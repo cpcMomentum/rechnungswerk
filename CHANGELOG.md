@@ -5,6 +5,20 @@ Alle nennenswerten Änderungen an RechnungsWerk werden hier dokumentiert.
 Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Added
+- **Auswertung.** Neuer Menüpunkt „Auswertung“ mit dem Umsatz für Jahr,
+  Quartal, Monat, Kalenderwoche oder einen frei gewählten Zeitraum. Grundlage
+  ist wahlweise das Rechnungsdatum (Soll-Versteuerung) oder der Zahlungseingang
+  (Ist-Versteuerung, EÜR). Die Auswertung zeigt Netto, Umsatzsteuer und Brutto,
+  aufgeteilt nach Steuersatz und Steuerfall (Kleinunternehmer, Reverse Charge,
+  innergemeinschaftliche Lieferung, Ausfuhr), bei längeren Zeiträumen zusätzlich
+  je Monat, darunter die einzelnen Belege. Export als CSV (für Excel und den
+  Steuerberater) und als PDF. Stornos zählen mit ihrem eigenen Datum und
+  negativem Betrag; Entwürfe und Angebote bleiben außen vor. Beigetragen von
+  UteHaus (#362)
+
 ## [0.9.2] - 2026-11-17
 
 Neuerungen jederzeit nachlesen, aufgeräumte Navigation und ein Sicherheitsfix

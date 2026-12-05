@@ -610,3 +610,103 @@
 	flex: 1 1 auto;
 	min-width: 0;
 }
+
+/* --- Auswertung ---
+   Werkzeugleiste, Umschaltleiste und Kennzahlen 1:1 aus der WorkTime-Auswertung
+   (worktime/src/views/EvaluationView.vue: .view-toolbar, .layout-seg, .seg-btn,
+   .period-nav, .ev-kpis, .kpi-card). */
+.app-rechnungswerk .rw-toolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin-bottom: 8px;
+}
+.app-rechnungswerk .rw-toolbar__nav {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.app-rechnungswerk .rw-seg {
+	display: flex;
+	background: var(--color-background-dark);
+	border-radius: var(--border-radius-element, 8px);
+	padding: 3px;
+}
+.app-rechnungswerk .rw-seg__btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-maxcontrast);
+	background: none;
+	border: none;
+	margin: 0;
+	min-height: 0;
+	padding: 6px 14px;
+	border-radius: var(--border-radius-element, 8px);
+	cursor: pointer;
+}
+.app-rechnungswerk .rw-seg__btn.active {
+	background: var(--color-main-background);
+	color: var(--color-primary-element);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.app-rechnungswerk .rw-period {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 11rem;
+}
+.app-rechnungswerk .rw-period__label {
+	font-size: 1.1em;
+	font-weight: 500;
+}
+.app-rechnungswerk .rw-period .rw-hint {
+	margin: 0;
+}
+.app-rechnungswerk .rw-report-date {
+	width: auto;
+}
+.app-rechnungswerk .rw-kpis {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: 12px;
+	margin: 18px 0 20px;
+}
+.app-rechnungswerk .rw-kpi {
+	background: var(--color-main-background);
+	border: 1px solid var(--color-border-dark, var(--color-border));
+	border-radius: var(--border-radius-large, 12px);
+	padding: 14px 16px;
+}
+.app-rechnungswerk .rw-kpi__lab {
+	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
+	margin-bottom: 4px;
+}
+.app-rechnungswerk .rw-kpi__num {
+	font-size: 1.5em;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+/* Tabelle in einer Abschnittskarte: die Karte bildet den Rahmen. */
+.app-rechnungswerk .rw-section > .rw-table-wrap {
+	border: none;
+	border-radius: 0;
+}
+.app-rechnungswerk .rw-table .rw-report-sum td {
+	font-weight: 700;
+	border-top: 2px solid var(--color-border);
+}
+/* Waehrend der naechste Zeitraum laedt, bleiben die alten Zahlen stehen —
+   abgeblendet, damit niemand sie fuer die neuen haelt. */
+.app-rechnungswerk .rw-report--stale {
+	opacity: 0.5;
+}
+.app-rechnungswerk .rw-report-loading {
+	margin: 60px auto 0;
+}
