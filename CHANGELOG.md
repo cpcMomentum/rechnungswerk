@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-06
+
+Auswertung des Umsatzes, mehr Klarheit rund um WerkPlus und Erweiterungen der
+Rechnungs-API.
+
 ### Added
 - **Auswertung.** Neuer Menüpunkt „Auswertung“ mit dem Umsatz für Jahr,
   Quartal, Monat, Kalenderwoche oder einen frei gewählten Zeitraum. Grundlage
@@ -22,6 +27,27 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   abgelaufen, gekündigt oder gesperrt), bekommen die Nextcloud-Admins einmal eine
   Benachrichtigung, welche Funktionen von RechnungsWerk jetzt aus sind, mit Link
   zum Verlängern. Gespeicherte Daten bleiben erhalten (#456)
+- **WerkPlus kaufen und Laufzeit sehen.** Unter Verwaltung › WerkPlus stehen
+  je nach Stand „30 Tage testen“, „WerkPlus kaufen“, das Ende des
+  Testzeitraums oder die gekaufte Laufzeit. Die Nextcloud-Admins bekommen 7 Tage
+  und 1 Tag vor dem Testende sowie danach eine Erinnerung (#419)
+- **Rechnungs-API: Filter.** `GET /api/v1/invoices` lässt sich nach
+  Klientenreferenz, Status, Rechnungsdatum und Ausschnitt eingrenzen (#331)
+- **Rechnungs-API: Idempotenzschlüssel.** `POST /api/v1/invoices` nimmt den Kopf
+  `Idempotency-Key` an; eine Wiederholung legt keine zweite Rechnung an (#330)
+- **Rechnungs-API: Fehlercodes.** Jede Fehlerantwort trägt neben dem Text ein
+  festes Feld `code` (#332)
+
+### Changed
+- **API-Dokumentation.** Die Zahlenschreibweise ist dokumentiert; überschreibt
+  RechnungsWerk einen Steuersatz, meldet die Antwort das unter `warnings` (#333)
+- Abhängigkeiten aktualisiert
+
+### Fixed
+- **Überholte Erinnerungen verschwinden.** Erinnerungen zum Testzeitraum, die
+  durch Kauf oder Verlängerung überholt sind, verschwinden aus der Glocke (#436)
+- Der WerkPlus-Absatz der App-Beschreibung nennt die abgeleitete Kennung und
+  die Werk-App-Versionen richtig (#433)
 
 ## [0.9.2] - 2026-11-17
 
@@ -737,7 +763,8 @@ Erster öffentlicher Release im Nextcloud App Store. Rechnungen und E-Rechnungen
   `SettingsService` (per-Owner-Stammdaten, jahresbasierter Nummernkreis)
 - REST-API `/api/v1/invoices` (CRUD + `/commit`, `/cancel`)
 
-[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.8.0...v0.9.0
