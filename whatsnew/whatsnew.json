@@ -1,4 +1,66 @@
 {
+	"0.9.3": [
+		{
+			"title": {
+				"de": "Auswertung des Umsatzes",
+				"en": "Revenue evaluation",
+				"fr": "Évaluation du chiffre d'affaires"
+			},
+			"text": {
+				"de": "Der neue Menüpunkt Auswertung zeigt den Umsatz für Jahr, Quartal, Monat, Woche oder einen frei gewählten Zeitraum, wahlweise nach Rechnungsdatum oder nach Zahlungseingang. Netto, Umsatzsteuer und Brutto stehen nach Steuersatz aufgeteilt, darunter die einzelnen Belege. Export als CSV und PDF.",
+				"en": "The new Evaluation menu item shows revenue for a year, quarter, month, week or any period, based on either the invoice date or the payment date. Net, VAT and gross are split by tax rate, followed by the individual documents. Export as CSV and PDF.",
+				"fr": "Le nouveau menu Évaluation affiche le chiffre d'affaires par année, trimestre, mois, semaine ou période libre, selon la date de facture ou la date de paiement. Le net, la TVA et le brut sont ventilés par taux, suivis des pièces. Export en CSV et en PDF."
+			},
+			"icon": "chart-bar",
+			"where": {
+				"de": "Auswertung",
+				"en": "Evaluation",
+				"fr": "Évaluation"
+			},
+			"adminOnly": false,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "WerkPlus testen, kaufen, Laufzeit sehen",
+				"en": "Try or buy WerkPlus, see the term",
+				"fr": "Essayer ou acheter WerkPlus, voir la durée"
+			},
+			"text": {
+				"de": "Unter Verwaltung › WerkPlus stehen Testzeitraum oder gekaufte Laufzeit samt Link zum Testen oder Kaufen. Vor dem Testende erinnert eine Benachrichtigung ans Kaufen.",
+				"en": "Administration › WerkPlus shows the trial or the purchased term together with a link to try or buy. Before the trial ends, a notification is sent as a reminder to buy.",
+				"fr": "Administration › WerkPlus affiche la période d'essai ou la durée achetée, avec un lien pour essayer ou acheter. Avant la fin de l'essai, une notification rappelle l'achat."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Verwaltung",
+				"en": "Administration",
+				"fr": "Administration"
+			},
+			"adminOnly": true,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Bescheid, wenn WerkPlus endet",
+				"en": "Notice when WerkPlus ends",
+				"fr": "Avis à la fin de WerkPlus"
+			},
+			"text": {
+				"de": "Endet WerkPlus, nennt eine Benachrichtigung die Funktionen, die dann aus sind. Gespeicherte Daten bleiben erhalten.",
+				"en": "When WerkPlus ends, a notification lists the features that are then off. Saved data is kept.",
+				"fr": "À la fin de WerkPlus, une notification indique les fonctions désactivées. Les données enregistrées sont conservées."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Verwaltung",
+				"en": "Administration",
+				"fr": "Administration"
+			},
+			"adminOnly": true,
+			"plus": true
+		}
+	],
 	"0.9.2": [
 		{
 			"title": {

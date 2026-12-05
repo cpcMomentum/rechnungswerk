@@ -16,16 +16,24 @@ use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\InvoiceItemMapper;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Db\Settings;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\NumberFormatException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\DB\Exception as DbException;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 
 class InvoiceService {
+
+	public const LIST_LIMIT_MAX = 500;
+	public const IDEMPOTENCY_KEY_MAX = 255;
+	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset'];
+	public const WARNING_IDEMPOTENT_REPLAY = 'IDEMPOTENT_REPLAY';
+	public const WARNING_TAX_RATE_OVERRIDDEN = 'TAX_RATE_OVERRIDDEN_SMALL_BUSINESS';
 
 	public function __construct(
 		private readonly InvoiceMapper $invoiceMapper,
@@ -46,16 +54,30 @@ class InvoiceService {
 	}
 
 	/**
+	 * @param array<string, mixed> $query Rohwerte der Filter; ohne Filter der ganze Bestand
 	 * @return array<int, array<string, mixed>> serialized invoices, each with a
 	 *   "relatedNumber" (the original invoice number a storno refers to, or null)
+	 * @throws ValidationException
 	 */
-	public function list(): array {
-		$invoices = $this->invoiceMapper->findAll();
+	public function list(array $query = []): array {
+		$filter = $this->listFilter($query);
+		$invoices = $filter === [] ? $this->invoiceMapper->findAll() : $this->invoiceMapper->findFiltered($filter);
 		// Build an id -> number lookup from the same result set so resolving the
 		// storno's original number needs no extra query (no N+1).
 		$numbersById = [];
 		foreach ($invoices as $invoice) {
 			$numbersById[(int)$invoice->getId()] = $invoice->getNumber();
+		}
+		// Im gefilterten Ausschnitt fehlt das Original eines Stornos oft: gesammelt nachladen statt je Zeile.
+		$missing = [];
+		foreach ($invoices as $invoice) {
+			$relatedId = $invoice->getRelatedInvoiceId();
+			if ($relatedId !== null && !array_key_exists($relatedId, $numbersById)) {
+				$missing[] = $relatedId;
+			}
+		}
+		if ($missing !== []) {
+			$numbersById += $this->invoiceMapper->findNumbersByIds($missing);
 		}
 		return array_map(function (Invoice $invoice) use ($numbersById): array {
 			$data = $invoice->jsonSerialize();
@@ -70,6 +92,70 @@ class InvoiceService {
 	}
 
 	/**
+	 * Gespeichert wird nur der Hash samt Urheber: so trifft der Schluessel eines Klienten nie die Rechnung eines anderen.
+	 *
+	 * @throws ValidationException
+	 */
+	private function idempotencyHash(string $userId, ?int $apiKeyId, ?string $key): ?string {
+		$key = trim((string)$key);
+		if ($key === '') {
+			return null;
+		}
+		if (mb_strlen($key) > self::IDEMPOTENCY_KEY_MAX) {
+			throw new ValidationException($this->l10n->t('Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein.', [(string)self::IDEMPOTENCY_KEY_MAX]));
+		}
+		$scope = $apiKeyId !== null ? 'key:' . $apiKeyId : 'user:' . $userId;
+		return hash('sha256', $scope . "\n" . $key);
+	}
+
+	/**
+	 * @param array<string, mixed> $query
+	 * @return array{orderNumber?: string, referenceNumber?: string, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
+	 * @throws ValidationException
+	 */
+	private function listFilter(array $query): array {
+		$given = static fn (string $key): bool => isset($query[$key]) && is_scalar($query[$key]) && trim((string)$query[$key]) !== '';
+		$filter = [];
+		foreach (['orderNumber', 'referenceNumber'] as $key) {
+			if ($given($key)) {
+				$filter[$key] = trim((string)$query[$key]);
+			}
+		}
+		if ($given('status')) {
+			$status = trim((string)$query['status']);
+			if (!in_array($status, Invoice::STATUSES, true)) {
+				throw new ValidationException($this->l10n->t('Unbekannter Status "%1$s". Erlaubt sind draft, committed und cancelled.', [$status]));
+			}
+			$filter['status'] = $status;
+		}
+		foreach (['from', 'to'] as $key) {
+			if (!$given($key)) {
+				continue;
+			}
+			$raw = trim((string)$query[$key]);
+			$date = DateTime::createFromFormat('!Y-m-d', $raw);
+			if ($date === false || $date->format('Y-m-d') !== $raw) {
+				throw new ValidationException($this->l10n->t('"%1$s" ist kein gültiges Datum. Erwartet wird JJJJ-MM-TT, zum Beispiel 2026-01-31.', [$raw]));
+			}
+			$filter[$key] = $date;
+		}
+		foreach (['limit' => 1, 'offset' => 0] as $key => $min) {
+			if (!$given($key)) {
+				continue;
+			}
+			$raw = trim((string)$query[$key]);
+			if (!ctype_digit($raw) || (int)$raw < $min) {
+				throw new ValidationException($this->l10n->t('"%1$s" ist keine gültige Angabe für %2$s. Erwartet wird eine ganze Zahl ab %3$s.', [$raw, $key, (string)$min]));
+			}
+			$filter[$key] = (int)$raw;
+		}
+		if (isset($filter['limit']) || isset($filter['offset'])) {
+			$filter['limit'] = min($filter['limit'] ?? self::LIST_LIMIT_MAX, self::LIST_LIMIT_MAX);
+		}
+		return $filter;
+	}
+
+	/**
 	 * @return array<string, mixed> invoice fields plus an "items" list
 	 * @throws NotFoundException
 	 */
@@ -80,14 +166,17 @@ class InvoiceService {
 
 	/**
 	 * @param array<string, mixed> $data
+	 * @param ?string $idempotencyKey Wiederholt ein Klient denselben Schluessel, bekommt er die schon angelegte Rechnung
 	 * @return array<string, mixed>
 	 * @throws ValidationException
 	 */
-	public function create(string $userId, array $data, ?int $apiKeyId = null): array {
+	public function create(string $userId, array $data, ?int $apiKeyId = null, ?string $idempotencyKey = null): array {
+		$idempotencyHash = $this->idempotencyHash($userId, $apiKeyId, $idempotencyKey);
 		$now = new DateTime(); // tz-ok: Zeitstempel, Kalendertage kommen aus CompanyClock
 		$invoice = new Invoice();
 		$invoice->setOwnerUserId($userId);
 		$invoice->setApiKeyId($apiKeyId);
+		$invoice->setIdempotencyKey($idempotencyHash);
 		$invoice->setStatus(Invoice::STATUS_DRAFT);
 		$invoice->setInvoiceType(Invoice::TYPE_INVOICE);
 		$invoice->setCreatedAt($now);
@@ -99,7 +188,13 @@ class InvoiceService {
 		// Nebeneffekt: der Settings-Zugriff darin kann eine Zeile anlegen, und ein
 		// fehlschlagender INSERT wuerde die Transaktion auf PostgreSQL abbrechen —
 		// dieselbe Ueberlegung wie in commit().
-		$items = $this->extractItems($data);
+		$warnings = [];
+		$items = $this->extractItems($data, $warnings);
+
+		$existing = $idempotencyHash !== null ? $this->invoiceMapper->findByIdempotencyKey($idempotencyHash) : null;
+		if ($existing !== null) {
+			return $this->present($existing) + ['warnings' => [...$warnings, self::WARNING_IDEMPOTENT_REPLAY]];
+		}
 
 		$this->db->beginTransaction();
 		try {
@@ -113,10 +208,17 @@ class InvoiceService {
 		} catch (\Throwable $e) {
 			$this->db->rollBack();
 			$this->auditService->discard();
+			// Zwei gleichzeitige Aufrufe mit demselben Schluessel: der zweite verliert am Unique-Index.
+			if ($idempotencyHash !== null && $e instanceof DbException && $e->getReason() === DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				$existing = $this->invoiceMapper->findByIdempotencyKey($idempotencyHash);
+				if ($existing !== null) {
+					return $this->present($existing) + ['warnings' => [...$warnings, self::WARNING_IDEMPOTENT_REPLAY]];
+				}
+			}
 			throw $e;
 		}
 
-		return $this->present($invoice);
+		return $this->present($invoice) + ['warnings' => $warnings];
 	}
 
 	/**
@@ -143,7 +245,8 @@ class InvoiceService {
 		// Fast 404/409 outside the transaction for a quick user-visible error.
 		$this->assertDraft($this->findById($id));
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
-		$items = array_key_exists('items', $data) ? $this->extractItems($data) : null;
+		$warnings = [];
+		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings) : null;
 
 		$this->db->beginTransaction();
 		try {
@@ -170,7 +273,7 @@ class InvoiceService {
 			throw $e;
 		}
 
-		return $this->present($invoice);
+		return $this->present($invoice) + ['warnings' => $warnings];
 	}
 
 	/**
@@ -446,7 +549,7 @@ class InvoiceService {
 	public function sendToCustomer(int $id, string $to, string $subject, string $body): void {
 		$invoice = $this->assertInvoiceType($this->findById($id));
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED) {
-			throw new IllegalStateException($this->l10n->t('Nur festgeschriebene Rechnungen können versendet werden.'));
+			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können versendet werden.'));
 		}
 		if (trim($subject) === '') {
 			throw new ValidationException($this->l10n->t('Ein Betreff ist erforderlich.'));
@@ -695,7 +798,7 @@ class InvoiceService {
 	public function generatePdf(int $id): array {
 		$invoice = $this->assertInvoiceType($this->findById($id));
 		if ($invoice->getStatus() === Invoice::STATUS_DRAFT) {
-			throw new IllegalStateException($this->l10n->t('Nur festgeschriebene Rechnungen können als PDF heruntergeladen werden.'));
+			throw (new IllegalStateException($this->l10n->t('Nur festgeschriebene Rechnungen können als PDF heruntergeladen werden.')))->withErrorCode(ErrorCode::INVOICE_NOT_COMMITTED);
 		}
 		// Der eingefrorene Beleg, nicht ein neu erzeugter (#181, Schritt 2).
 		return $this->documentFor($invoice);
@@ -713,7 +816,7 @@ class InvoiceService {
 	public function generatePreviewPdf(int $id): array {
 		$invoice = $this->assertInvoiceType($this->findById($id));
 		if ($invoice->getStatus() !== Invoice::STATUS_DRAFT) {
-			throw new IllegalStateException($this->l10n->t('Die Vorschau ist nur für Entwürfe verfügbar. Festgeschriebene Rechnungen können als PDF heruntergeladen werden.'));
+			throw $this->notDraft($invoice, $this->l10n->t('Die Vorschau ist nur für Entwürfe verfügbar. Festgeschriebene Rechnungen können als PDF heruntergeladen werden.'));
 		}
 		$items = $this->itemMapper->findByInvoice((int)$invoice->getId());
 		$settings = $this->settingsService->getCompany();
@@ -857,8 +960,26 @@ class InvoiceService {
 	 */
 	private function assertDraft(Invoice $invoice): void {
 		if ($invoice->getStatus() !== Invoice::STATUS_DRAFT) {
-			throw new IllegalStateException($this->l10n->t('Festgeschriebene oder stornierte Rechnungen können nicht mehr geändert werden.'));
+			throw $this->notDraft($invoice, $this->l10n->t('Festgeschriebene oder stornierte Rechnungen können nicht mehr geändert werden.'));
 		}
+	}
+
+	/** Fuer Vorgaenge, die einen Entwurf verlangen. */
+	private function notDraft(Invoice $invoice, string $message): IllegalStateException {
+		$code = $invoice->getStatus() === Invoice::STATUS_CANCELLED
+			? ErrorCode::INVOICE_CANCELLED
+			: ErrorCode::INVOICE_ALREADY_COMMITTED;
+		return (new IllegalStateException($message))->withErrorCode($code);
+	}
+
+	/** Fuer Vorgaenge, die eine festgeschriebene Rechnung verlangen. */
+	private function notCommitted(Invoice $invoice, string $message): IllegalStateException {
+		$code = match (true) {
+			$invoice->getStatus() === Invoice::STATUS_DRAFT => ErrorCode::INVOICE_NOT_COMMITTED,
+			$invoice->getStatus() === Invoice::STATUS_CANCELLED => ErrorCode::INVOICE_CANCELLED,
+			default => ErrorCode::INVOICE_STATE_INVALID,
+		};
+		return (new IllegalStateException($message))->withErrorCode($code);
 	}
 
 	/**
@@ -927,9 +1048,10 @@ class InvoiceService {
 	 * For small-business owners (§19) the effective tax rate is forced to 0.
 	 *
 	 * @param array<string, mixed> $data
+	 * @param list<string> $warnings Hinweise an den Klienten, siehe WARNING_*
 	 * @return InvoiceItem[]
 	 */
-	private function extractItems(array $data): array {
+	private function extractItems(array $data, array &$warnings = []): array {
 		$raw = $data['items'] ?? [];
 		if (!is_array($raw)) {
 			return [];
@@ -960,6 +1082,9 @@ class InvoiceService {
 				throw $this->numberFormatMessage->asValidationException($e);
 			}
 			$taxRateBp = $smallBusiness ? 0 : (int)($row['taxRateBp'] ?? 0);
+			if ($smallBusiness && (int)($row['taxRateBp'] ?? 0) !== 0 && !in_array(self::WARNING_TAX_RATE_OVERRIDDEN, $warnings, true)) {
+				$warnings[] = self::WARNING_TAX_RATE_OVERRIDDEN;
+			}
 
 			$name = (string)($row['name'] ?? '');
 			if (mb_strlen($name) > 255) {
@@ -1161,7 +1286,7 @@ class InvoiceService {
 		}
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED
 			|| $invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
-			throw new IllegalStateException($this->l10n->t('Nur festgeschriebene Rechnungen können storniert werden.'));
+			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können storniert werden.'));
 		}
 		return $invoice;
 	}
@@ -1172,7 +1297,7 @@ class InvoiceService {
 	private function assertPayable(Invoice $invoice): Invoice {
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED
 			|| $invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
-			throw new IllegalStateException($this->l10n->t('Nur festgeschriebene Rechnungen können als bezahlt markiert werden.'));
+			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können als bezahlt markiert werden.'));
 		}
 		return $invoice;
 	}
@@ -1250,7 +1375,9 @@ class InvoiceService {
 	 */
 	public function updateQuote(int $id, array $data): array {
 		$this->assertQuoteType($this->findById($id));
-		return $this->update($id, $data);
+		$quote = $this->update($id, $data);
+		unset($quote['warnings']);
+		return $quote;
 	}
 
 	/**

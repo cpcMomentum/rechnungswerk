@@ -54,6 +54,69 @@ class InvoiceMapper extends QBMapper {
 	}
 
 	/**
+	 * @param int[] $ids
+	 * @return array<int, ?string> Nummer je ID
+	 */
+	public function findNumbersByIds(array $ids): array {
+		$numbers = [];
+		foreach (array_chunk(array_values(array_unique($ids)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('id', 'number')->from($this->tableName)
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			$result = $qb->executeQuery();
+			while ($row = $result->fetch()) {
+				$numbers[(int)$row['id']] = $row['number'];
+			}
+			$result->closeCursor();
+		}
+		return $numbers;
+	}
+
+	public function findByIdempotencyKey(string $hash): ?Invoice {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('idempotency_key', $qb->createNamedParameter($hash)));
+		try {
+			return $this->findEntity($qb);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+	}
+
+	/**
+	 * Wie findAll(), eingegrenzt fuer Maschinenklienten. Entwuerfe haben kein
+	 * Rechnungsdatum und fallen bei einem Datumsfilter heraus.
+	 *
+	 * @param array{orderNumber?: string, referenceNumber?: string, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
+	 * @return Invoice[]
+	 */
+	public function findFiltered(array $filter): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)));
+		if (isset($filter['orderNumber'])) {
+			$qb->andWhere($qb->expr()->eq('order_number', $qb->createNamedParameter($filter['orderNumber'])));
+		}
+		if (isset($filter['referenceNumber'])) {
+			$qb->andWhere($qb->expr()->eq('reference_number', $qb->createNamedParameter($filter['referenceNumber'])));
+		}
+		if (isset($filter['status'])) {
+			$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($filter['status'])));
+		}
+		if (isset($filter['from'])) {
+			$qb->andWhere($qb->expr()->gte('issue_date', $qb->createNamedParameter($filter['from'], IQueryBuilder::PARAM_DATE_MUTABLE)));
+		}
+		if (isset($filter['to'])) {
+			$qb->andWhere($qb->expr()->lte('issue_date', $qb->createNamedParameter($filter['to'], IQueryBuilder::PARAM_DATE_MUTABLE)));
+		}
+		$qb->orderBy('created_at', 'DESC')->addOrderBy('id', 'DESC');
+		if (isset($filter['limit'])) {
+			$qb->setMaxResults($filter['limit'])->setFirstResult($filter['offset'] ?? 0);
+		}
+		return $this->findEntities($qb);
+	}
+
+	/**
 	 * All invoices (not quotes) referencing a given customer (newest first), for
 	 * the customer view (#60).
 	 *
@@ -66,6 +129,54 @@ class InvoiceMapper extends QBMapper {
 			->andWhere($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
 			->orderBy('created_at', 'DESC')
 			->addOrderBy('id', 'DESC');
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Belege fuer den Umsatzbericht, nach Rechnungsdatum: alles, was im Zeitraum
+	 * ausgestellt wurde — Rechnungen (auch spaeter stornierte) und Stornos. Die
+	 * stornierte Rechnung und ihr Storno heben sich auf, jeder im Zeitraum seines
+	 * eigenen Datums. Entwuerfe haben weder Nummer noch Rechnungsdatum und
+	 * Angebote (#111) sind kein Umsatz; beide bleiben draussen.
+	 *
+	 * @param \DateTime $from erster Tag des Zeitraums
+	 * @param \DateTime $toExclusive Tag NACH dem letzten Tag des Zeitraums
+	 * @return Invoice[] aelteste zuerst
+	 */
+	public function findIssuedBetween(\DateTime $from, \DateTime $toExclusive): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->in('status', $qb->createNamedParameter(
+				[Invoice::STATUS_COMMITTED, Invoice::STATUS_CANCELLED],
+				IQueryBuilder::PARAM_STR_ARRAY,
+			)))
+			->andWhere($qb->expr()->gte('issue_date', $qb->createNamedParameter($from, IQueryBuilder::PARAM_DATE_MUTABLE)))
+			->andWhere($qb->expr()->lt('issue_date', $qb->createNamedParameter($toExclusive, IQueryBuilder::PARAM_DATE_MUTABLE)))
+			->orderBy('issue_date', 'ASC')
+			->addOrderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Belege fuer den Umsatzbericht, nach Zahlungseingang: Rechnungen, deren
+	 * Zahldatum (#117) im Zeitraum liegt. Nur festgeschriebene Rechnungen sind
+	 * zahlbar; eine nachtraeglich stornierte Rechnung zaehlt nicht mehr, weil
+	 * die App die Rueckzahlung nicht kennt.
+	 *
+	 * @param \DateTime $from erster Tag des Zeitraums
+	 * @param \DateTime $toExclusive Tag NACH dem letzten Tag des Zeitraums
+	 * @return Invoice[] aelteste zuerst
+	 */
+	public function findPaidBetween(\DateTime $from, \DateTime $toExclusive): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
+			->andWhere($qb->expr()->gte('paid_at', $qb->createNamedParameter($from, IQueryBuilder::PARAM_DATETIME_MUTABLE)))
+			->andWhere($qb->expr()->lt('paid_at', $qb->createNamedParameter($toExclusive, IQueryBuilder::PARAM_DATETIME_MUTABLE)))
+			->orderBy('paid_at', 'ASC')
+			->addOrderBy('id', 'ASC');
 		return $this->findEntities($qb);
 	}
 

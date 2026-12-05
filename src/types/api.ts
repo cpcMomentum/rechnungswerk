@@ -7,6 +7,8 @@ export interface ApiError {
 	status: number
 	message: string
 	code?: string
+	/** Grenze des freien Umfangs; die Oberflaeche bietet „Mit WerkPlus freischalten“ an. */
+	werkplusLimit?: boolean
 }
 
 /** UN/ECE Rec. 20 unit codes used in EN16931. Labels are translated at render time. */
@@ -279,6 +281,8 @@ export interface Settings {
 	archiveSubfolder: string | null
 	archiveFolderPath?: string | null
 	timezones?: string[]
+	/** Heutiger Kalendertag (Y-m-d) in der Zeitzone der Firma. */
+	today?: string
 	girocodeEnabled: boolean
 	smallBusiness: boolean
 	/** Configurable §19 UStG hint printed on invoices; null = use default wording (#141). */
@@ -316,7 +320,7 @@ export interface WhatsNewEntry {
 	where: string
 	/** Stelle ist adminpflichtig; der Dialog schreibt es dazu. */
 	adminOnly: boolean
-	/** WerkPlus-Feature: Badge und Link auf werkwolke.de. */
+	/** WerkPlus-Feature: Badge und Link auf die Funktionen-Seite. */
 	plus: boolean
 }
 
@@ -332,4 +336,54 @@ export type WhatsNewGroup = WhatsNewPayload
 /** Antwort von `GET /whatsnew/all`, neueste Version zuerst. */
 export interface WhatsNewArchive {
 	versions: WhatsNewGroup[]
+}
+
+// --- Umsatzbericht -------------------------------------------------------
+
+/** Nach Rechnungsdatum (Soll) oder nach Zahlungseingang (Ist / EÜR). */
+export type ReportBasis = 'issue' | 'payment'
+
+export interface ReportRow {
+	id: number
+	number: string | null
+	invoiceType: InvoiceType
+	status: InvoiceStatus
+	recipientName: string | null
+	/** Das Datum, nach dem der Beleg in den Zeitraum fällt (Y-m-d). */
+	date: string
+	issueDate: string | null
+	paidAt: string | null
+	taxCategory: string
+	/** Steuerfreier Fall im Klartext, leer bei Regelbesteuerung. */
+	taxLabel: string
+	netCents: number
+	taxCents: number
+	grossCents: number
+}
+
+export interface ReportSums {
+	count: number
+	netCents: number
+	taxCents: number
+	grossCents: number
+}
+
+export interface ReportTaxGroup {
+	category: string
+	rateBp: number | null
+	label: string
+	netCents: number
+	taxCents: number
+}
+
+/** Antwort von `GET /reports`. */
+export interface Report {
+	from: string
+	to: string
+	basis: ReportBasis
+	rows: ReportRow[]
+	totals: ReportSums
+	taxGroups: ReportTaxGroup[]
+	/** Zwischensummen je Kalendermonat ("2026-03"), aufsteigend. */
+	months: (ReportSums & { month: string })[]
 }
