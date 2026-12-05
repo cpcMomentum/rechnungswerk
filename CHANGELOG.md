@@ -45,6 +45,18 @@ Eine WerkPlus-Lizenz für alle Werk-Apps einer Nextcloud.
   Erneuerung des gültigen nicht mehr, die Wartezeit nach einem Fehlversuch
   liegt unter dem Takt des Hintergrundjobs, und der Lizenzzustand wird bei
   jeder Abfrage neu berechnet statt in langlaufenden Prozessen festzuhängen (#420)
+## [Unreleased]
+
+### Added
+- **Berichte.** Neuer Menüpunkt „Berichte" mit einem Umsatzbericht für Jahr,
+  Quartal, Monat, Kalenderwoche oder einen frei gewählten Zeitraum — wahlweise
+  nach Rechnungsdatum (Soll-Versteuerung) oder nach Zahlungseingang
+  (Ist-Versteuerung, EÜR). Der Bericht zeigt Netto, Umsatzsteuer und Brutto,
+  aufgeteilt nach Steuersatz und Steuerfall (Kleinunternehmer, Reverse Charge,
+  innergemeinschaftliche Lieferung, Ausfuhr), bei längeren Zeiträumen zusätzlich
+  je Monat, darunter die einzelnen Belege. Export als CSV (für Excel und den
+  Steuerberater) und als PDF. Stornos zählen mit ihrem eigenen Datum und
+  negativem Betrag; Entwürfe und Angebote bleiben außen vor
 
 ## [0.9.0] - 2026-11-13
 
