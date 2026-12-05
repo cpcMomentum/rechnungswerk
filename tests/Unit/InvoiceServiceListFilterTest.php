@@ -85,6 +85,30 @@ class InvoiceServiceListFilterTest extends TestCase {
 		$this->assertSame([], $this->service->list(['orderNumber' => ' WP-2026-000123 ']));
 	}
 
+	/** Maschinenklienten tragen ihre Bestellnummer in referenceNumber (BT-14). */
+	public function testReferenceNumberIsPassedOnExactly(): void {
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')
+			->with(['referenceNumber' => 'WP-2026-000123-K'])
+			->willReturn([]);
+
+		$this->assertSame([], $this->service->list(['referenceNumber' => ' WP-2026-000123-K ']));
+	}
+
+	public function testOrderNumberAndReferenceNumberStaySeparate(): void {
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')
+			->with(['orderNumber' => 'A', 'referenceNumber' => 'B'])
+			->willReturn([]);
+
+		$this->service->list(['orderNumber' => 'A', 'referenceNumber' => 'B']);
+	}
+
+	public function testEmptyReferenceNumberIsNoFilter(): void {
+		$this->invoiceMapper->expects($this->once())->method('findAll')->willReturn([]);
+		$this->invoiceMapper->expects($this->never())->method('findFiltered');
+
+		$this->service->list(['referenceNumber' => '  ']);
+	}
+
 	public function testAllFiltersTogether(): void {
 		$captured = null;
 		$this->invoiceMapper->method('findFiltered')->willReturnCallback(function (array $filter) use (&$captured): array {

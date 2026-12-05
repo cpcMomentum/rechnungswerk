@@ -65,7 +65,8 @@ bei diesem Hinweis abbrechen, statt festzuschreiben.
 
 | Parameter | Bedeutung |
 |---|---|
-| `orderNumber` | Suche nach der eigenen Referenz, ganzer Wert. Groß-/Kleinschreibung hängt von der Datenbank ab (MySQL unterscheidet meist nicht) |
+| `referenceNumber` | Suche nach der Referenz des Verkäufers (BT-14), etwa der eigenen Vorgangsnummer, ganzer Wert |
+| `orderNumber` | Suche nach der Bestellreferenz des Käufers (BT-13), ganzer Wert |
 | `status` | `draft`, `committed` oder `cancelled` |
 | `from`, `to` | Rechnungsdatum von/bis, `JJJJ-MM-TT`, jeweils einschließlich |
 | `limit`, `offset` | Ausschnitt; `limit` ab 1, `offset` ab 0. Mehr als 500 je Aufruf gibt es nicht: ein größeres `limit` wird ohne Fehler auf 500 gekürzt |
@@ -74,6 +75,8 @@ bei diesem Hinweis abbrechen, statt festzuschreiben.
 - Unbekannte Parameter werden ignoriert.
 - Ein unlesbarer Wert eines bekannten Parameters ergibt `400` mit `VALIDATION_FAILED`.
 - Entwürfe haben noch kein Rechnungsdatum und fallen bei `from`/`to` heraus.
+- Ob Groß- und Kleinschreibung bei `referenceNumber` und `orderNumber` zählt, hängt von der Datenbank ab (MySQL unterscheidet meist nicht).
+- Mehrere Parameter gelten zusammen: `?referenceNumber=A&orderNumber=B` findet nur Rechnungen, die beides tragen.
 
 ## Doppeltes Anlegen vermeiden
 
@@ -99,7 +102,7 @@ Idempotency-Key: bestellung-4711
 - Wurde der Entwurf inzwischen gelöscht, ist der Schlüssel wieder frei.
 - Ohne den Kopf legt jeder Aufruf eine neue Rechnung an.
 
-Wer keinen Schlüssel mitschickt, sucht nach einer Zeitüberschreitung zuerst mit `?orderNumber=…` und legt nur
+Wer keinen Schlüssel mitschickt, sucht nach einer Zeitüberschreitung zuerst mit `?referenceNumber=…` und legt nur
 dann erneut an, wenn die Liste leer ist.
 
 ## Fehler
