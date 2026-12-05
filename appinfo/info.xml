@@ -38,7 +38,7 @@ Keine Rechnungen, keine Kunden.
 Ist der Server nicht erreichbar, arbeitet RechnungsWerk normal weiter.
     ]]></description>
 
-    <version>0.9.2</version>
+    <version>0.9.3</version>
     <licence>AGPL-3.0-or-later</licence>
 
     <author mail="axel.deffner@cpcmomentum.com" homepage="https://github.com/cpcMomentum">Axel Deffner</author>
