@@ -80,14 +80,16 @@ class InvoiceService {
 
 	/**
 	 * @param array<string, mixed> $query
-	 * @return array{orderNumber?: string, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
+	 * @return array{orderNumber?: string, referenceNumber?: string, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
 	 * @throws ValidationException
 	 */
 	private function listFilter(array $query): array {
 		$given = static fn (string $key): bool => isset($query[$key]) && is_scalar($query[$key]) && trim((string)$query[$key]) !== '';
 		$filter = [];
-		if ($given('orderNumber')) {
-			$filter['orderNumber'] = trim((string)$query['orderNumber']);
+		foreach (['orderNumber', 'referenceNumber'] as $key) {
+			if ($given($key)) {
+				$filter[$key] = trim((string)$query[$key]);
+			}
 		}
 		if ($given('status')) {
 			$status = trim((string)$query['status']);

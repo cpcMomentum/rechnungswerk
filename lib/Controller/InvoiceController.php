@@ -47,6 +47,7 @@ class InvoiceController extends Controller {
 	#[NoAdminRequired]
 	public function index(
 		?string $orderNumber = null,
+		?string $referenceNumber = null,
 		?string $status = null,
 		?string $from = null,
 		?string $to = null,
@@ -59,6 +60,7 @@ class InvoiceController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->list([
 				'orderNumber' => $orderNumber,
+				'referenceNumber' => $referenceNumber,
 				'status' => $status,
 				'from' => $from,
 				'to' => $to,

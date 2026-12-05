@@ -57,7 +57,7 @@ class InvoiceMapper extends QBMapper {
 	 * Wie findAll(), eingegrenzt fuer Maschinenklienten. Entwuerfe haben kein
 	 * Rechnungsdatum und fallen bei einem Datumsfilter heraus.
 	 *
-	 * @param array{orderNumber?: string, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
+	 * @param array{orderNumber?: string, referenceNumber?: string, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
 	 * @return Invoice[]
 	 */
 	public function findFiltered(array $filter): array {
@@ -66,6 +66,9 @@ class InvoiceMapper extends QBMapper {
 			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)));
 		if (isset($filter['orderNumber'])) {
 			$qb->andWhere($qb->expr()->eq('order_number', $qb->createNamedParameter($filter['orderNumber'])));
+		}
+		if (isset($filter['referenceNumber'])) {
+			$qb->andWhere($qb->expr()->eq('reference_number', $qb->createNamedParameter($filter['referenceNumber'])));
 		}
 		if (isset($filter['status'])) {
 			$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($filter['status'])));

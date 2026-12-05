@@ -130,10 +130,10 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 	public function testListPassesTheFiltersAndRefusesUnreadableOnes(): void {
 		$controller = $this->controller();
 		$this->service->expects($this->once())->method('list')
-			->with(['orderNumber' => 'WP-1', 'status' => null, 'from' => null, 'to' => null, 'limit' => null, 'offset' => null])
+			->with(['orderNumber' => 'WP-1', 'referenceNumber' => 'WP-2026-000123', 'status' => null, 'from' => null, 'to' => null, 'limit' => null, 'offset' => null])
 			->willReturn([]);
 
-		$response = $controller->index(orderNumber: 'WP-1');
+		$response = $controller->index(orderNumber: 'WP-1', referenceNumber: 'WP-2026-000123');
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame([], $response->getData());
