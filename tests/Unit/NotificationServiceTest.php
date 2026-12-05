@@ -67,6 +67,28 @@ class NotificationServiceTest extends TestCase {
 		$this->assertSame(['admin', 'zweitadmin'], $recipients);
 	}
 
+	public function testWerkPlusEndGoesToEachAdmin(): void {
+		$recipients = [];
+		$notification = $this->createMock(INotification::class);
+		foreach (['setApp', 'setDateTime'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		$notification->method('setUser')->willReturnCallback(function (string $uid) use (&$recipients, $notification) {
+			$recipients[] = $uid;
+			return $notification;
+		});
+		$notification->expects($this->exactly(2))->method('setObject')->with(Notifier::OBJECT_WERKPLUS_END, '1796134323')->willReturnSelf();
+		$notification->expects($this->exactly(2))->method('setSubject')
+			->with(Notifier::SUBJECT_WERKPLUS_END, ['until' => 1796134323])->willReturnSelf();
+		$this->notificationManager->method('createNotification')->willReturn($notification);
+		$this->notificationManager->expects($this->exactly(2))->method('notify');
+
+		$this->serviceWithAdmins($this->createMock(LoggerInterface::class), 'admin', 'zweitadmin')
+			->notifyAdminsAboutWerkPlusEnd(1796134323);
+
+		$this->assertSame(['admin', 'zweitadmin'], $recipients);
+	}
+
 	public function testWithoutAdminGroupNothingIsSent(): void {
 		$groupManager = $this->createMock(IGroupManager::class);
 		$groupManager->method('get')->willReturn(null);

@@ -115,6 +115,32 @@ class NotifierTest extends TestCase {
 		$this->notifier->prepare($notification, 'de');
 	}
 
+	public function testWerkPlusEndNamesTheFeaturesAndOffersRenewal(): void {
+		$this->tier = 'free';
+		$this->trialEndsAt = null;
+		$notification = $this->notification('rechnungswerk', Notifier::SUBJECT_WERKPLUS_END, ['until' => self::TRIAL_END]);
+		$action = $this->createMock(IAction::class);
+		$action->method('setLabel')->willReturnSelf();
+		$action->expects($this->once())->method('setParsedLabel')->with('WerkPlus verlängern')->willReturnSelf();
+		$action->method('setPrimary')->willReturnSelf();
+		$action->expects($this->once())->method('setLink')->with(WerkPlusLinks::BUY, IAction::TYPE_WEB)->willReturnSelf();
+		$notification->method('createAction')->willReturn($action);
+		$notification->expects($this->once())->method('addParsedAction')->with($action)->willReturnSelf();
+		$notification->expects($this->once())->method('setParsedSubject')
+			->with('WerkPlus ist für diese Nextcloud nicht mehr aktiv. API-Schlüssel sind jetzt aus, deine gespeicherten Daten bleiben erhalten.')
+			->willReturnSelf();
+
+		$this->notifier->prepare($notification, 'de');
+	}
+
+	public function testWerkPlusEndIsOutdatedOnceWerkPlusIsActiveAgain(): void {
+		$this->tier = 'werkplus';
+		$this->trialEndsAt = null;
+		$this->expectException(AlreadyProcessedException::class);
+
+		$this->notifier->prepare($this->notification('rechnungswerk', Notifier::SUBJECT_WERKPLUS_END, ['until' => self::TRIAL_END]), 'de');
+	}
+
 	public function testLinksCarryOnlyTheAppName(): void {
 		foreach (WerkPlusLinks::all() as $url) {
 			$query = (string)parse_url($url, PHP_URL_QUERY);
@@ -186,5 +212,14 @@ class NotifierTest extends TestCase {
 		$this->expectException(AlreadyProcessedException::class);
 
 		$this->prepareTrial('2d');
+	}
+
+	public function testEveryGatedFlagHasALabel(): void {
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+
+		foreach (EntitlementService::GATED_FLAGS as $flag) {
+			$this->assertArrayHasKey($flag, Notifier::featureLabels($l));
+		}
 	}
 }

@@ -695,7 +695,9 @@
 		"Als PDF": "En PDF",
 		"Grundlage": "Base",
 		"Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht.": "Seules les factures marquées comme payées sont prises en compte ici. Une facture sans date de paiement n’apparaît pas dans cette vue.",
-		"Der Zeitraum darf höchstens %s Jahre umfassen.": "La période ne peut pas dépasser %s ans."
+		"Der Zeitraum darf höchstens %s Jahre umfassen.": "La période ne peut pas dépasser %s ans.",
+		"WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.": "WerkPlus n’est plus actif pour cette Nextcloud. %s sont désormais désactivées ; vos données enregistrées sont conservées.",
+		"WerkPlus verlängern": "Renouveler WerkPlus"
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }
