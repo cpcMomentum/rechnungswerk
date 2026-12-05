@@ -18,6 +18,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Steuerberater) und als PDF. Stornos zählen mit ihrem eigenen Datum und
   negativem Betrag; Entwürfe und Angebote bleiben außen vor. Beigetragen von
   UteHaus (#362)
+- **Ende von WerkPlus melden.** Endet WerkPlus für eine Nextcloud (Laufzeit
+  abgelaufen, gekündigt oder gesperrt), bekommen die Nextcloud-Admins einmal eine
+  Benachrichtigung, welche Funktionen von RechnungsWerk jetzt aus sind, mit Link
+  zum Verlängern. Gespeicherte Daten bleiben erhalten (#456)
 
 ## [0.9.2] - 2026-11-17
 

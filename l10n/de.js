@@ -696,6 +696,8 @@ OC.L10N.register(
     "Als PDF" : "Als PDF",
     "Grundlage" : "Grundlage",
     "Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht." : "Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht.",
-    "Der Zeitraum darf höchstens %s Jahre umfassen." : "Der Zeitraum darf höchstens %s Jahre umfassen."
+    "Der Zeitraum darf höchstens %s Jahre umfassen." : "Der Zeitraum darf höchstens %s Jahre umfassen.",
+    "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten." : "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.",
+    "WerkPlus verlängern" : "WerkPlus verlängern"
 },
 "nplurals=2; plural=(n != 1);");

@@ -13,6 +13,7 @@ use OCA\Rechnungswerk\Exception\WerkPlusApiException;
 use OCA\Rechnungswerk\Notification\NotificationService;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\TrialNoticeService;
+use OCA\Rechnungswerk\Service\WerkPlusEndNoticeService;
 use OCA\Rechnungswerk\Service\WerkPlusClient;
 use OCA\Rechnungswerk\Service\WerkwolkeStore;
 use OCP\App\IAppManager;
@@ -34,6 +35,8 @@ class EntitlementServiceTest extends TestCase {
 	private array $config = [];
 	/** @var array<string, bool> */
 	private array $sensitive = [];
+	/** @var array<string, int> */
+	private array $reads = [];
 	/** @var array<string, string> */
 	private array $installedApps = [];
 	private int $now = self::NOW;
@@ -55,7 +58,10 @@ class EntitlementServiceTest extends TestCase {
 	private function service(): EntitlementService {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
-			fn (string $app, string $key, string $default = '') => $this->config["$app/$key"] ?? $default
+			function (string $app, string $key, string $default = '') {
+				$this->reads["$app/$key"] = ($this->reads["$app/$key"] ?? 0) + 1;
+				return $this->config["$app/$key"] ?? $default;
+			}
 		);
 		$appConfig->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value, bool $lazy = false, bool $sensitive = false): bool {
@@ -90,6 +96,7 @@ class EntitlementServiceTest extends TestCase {
 			$appManager,
 			$this->logger,
 			new TrialNoticeService($store, $this->notifications, $time),
+			new WerkPlusEndNoticeService($appConfig, $store, $this->verifier(), $this->notifications, $time, $this->logger),
 		);
 	}
 
@@ -606,7 +613,7 @@ class EntitlementServiceTest extends TestCase {
 		$this->assertSame(self::KEY, $this->shared('key'));
 		$this->assertTrue($this->sensitive['werkwolke/key']);
 		$this->assertNull($this->shared('token'));
-		$this->assertSame([], array_filter($this->config, fn ($k) => str_starts_with($k, 'rechnungswerk/'), ARRAY_FILTER_USE_KEY));
+		$this->assertSame([], array_filter($this->withoutEndNotice($this->config), fn ($k) => str_starts_with($k, 'rechnungswerk/'), ARRAY_FILTER_USE_KEY));
 		$this->assertTrue($service->isRefreshDue());
 	}
 
@@ -647,7 +654,21 @@ class EntitlementServiceTest extends TestCase {
 				$this->assertSame('storeTooNew', $e->getMessage());
 			}
 		}
-		$this->assertSame($before, $this->config);
+		// Die Meldung zum Ende schreibt nur in die eigene Konfiguration, das ist auch hier erlaubt.
+		$this->assertSame($before, $this->withoutEndNotice($this->config));
+	}
+
+	/**
+	 * @param array<string, string> $config
+	 * @return array<string, string>
+	 */
+	private function withoutEndNotice(array $config): array {
+		return array_filter($config, static fn (string $k) => !in_array($k, [
+			'rechnungswerk/' . WerkPlusEndNoticeService::K_CHECKED_AT,
+			'rechnungswerk/' . WerkPlusEndNoticeService::K_SEEN_KEY,
+			'rechnungswerk/' . WerkPlusEndNoticeService::K_SEEN_UNTIL,
+			'rechnungswerk/' . WerkPlusEndNoticeService::K_NOTICE_END,
+		], true), ARRAY_FILTER_USE_KEY);
 	}
 
 	public function testStatusHidesAnOldErrorWhenNoKeyIsStored(): void {
@@ -961,5 +982,28 @@ class EntitlementServiceTest extends TestCase {
 	public function testTrialEndsAtMatchesTheNoticeValueWithoutLicenseEnd(): void {
 		$this->storeToken(['trial' => true, 'licenseValidUntil' => null]);
 		$this->assertSame(self::NOW + 30 * 86400, $this->service()->trialEndsAt());
+	}
+
+	public function testEveryLicenseQueryReportsTheEndOfWerkPlus(): void {
+		$this->storeToken(['licenseValidUntil' => self::NOW + 10 * 86400]);
+		$this->assertTrue($this->service()->hasFeature('tenants'));
+
+		unset($this->config['werkwolke/token']);
+		$this->now += 86400;
+		$this->notifications->expects($this->once())->method('notifyAdminsAboutWerkPlusEnd')->with(self::NOW + 10 * 86400);
+
+		$this->assertFalse($this->service()->hasFeature('tenants'));
+	}
+
+	public function testEndIsCheckedOncePerProcessAndDay(): void {
+		$this->storeToken();
+		$service = $this->service();
+
+		$service->hasFeature('tenants');
+		$afterFirst = $this->reads['rechnungswerk/' . WerkPlusEndNoticeService::K_CHECKED_AT];
+		$service->hasFeature('inbound');
+		$service->tier();
+
+		$this->assertSame($afterFirst, $this->reads['rechnungswerk/' . WerkPlusEndNoticeService::K_CHECKED_AT]);
 	}
 }

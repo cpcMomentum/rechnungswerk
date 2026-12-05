@@ -16,6 +16,7 @@ use OCA\Rechnungswerk\Service\WerkPlusLinks;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDateTimeFormatter;
 use OCP\IDateTimeZone;
+use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 use OCP\Notification\AlreadyProcessedException;
@@ -28,6 +29,8 @@ class Notifier implements INotifier {
 
 	public const SUBJECT_TRIAL = 'werkplus_trial';
 	public const OBJECT_TRIAL = 'werkplus_trial';
+	public const SUBJECT_WERKPLUS_END = 'werkplus_end';
+	public const OBJECT_WERKPLUS_END = 'werkplus_end';
 
 	public function __construct(
 		private readonly IFactory $l10nFactory,
@@ -48,10 +51,16 @@ class Notifier implements INotifier {
 	}
 
 	public function prepare(INotification $notification, string $languageCode): INotification {
-		if ($notification->getApp() !== Application::APP_ID || $notification->getSubject() !== self::SUBJECT_TRIAL) {
+		if ($notification->getApp() !== Application::APP_ID) {
 			throw new UnknownNotificationException();
 		}
 		$l10n = $this->l10nFactory->get(Application::APP_ID, $languageCode);
+		if ($notification->getSubject() === self::SUBJECT_WERKPLUS_END) {
+			return $this->prepareWerkPlusEnd($notification, $l10n);
+		}
+		if ($notification->getSubject() !== self::SUBJECT_TRIAL) {
+			throw new UnknownNotificationException();
+		}
 		$params = $notification->getSubjectParameters();
 		$trialEnd = (int)($params['trialEnd'] ?? 0);
 		$isEnd = ($params['stage'] ?? '') === TrialNoticeService::STAGE_END;
@@ -77,6 +86,29 @@ class Notifier implements INotifier {
 			->setPrimary(true);
 		$notification->addParsedAction($buy);
 		return $notification;
+	}
+
+	private function prepareWerkPlusEnd(INotification $notification, IL10N $l10n): INotification {
+		if ($this->entitlement->tier() === 'werkplus') {
+			throw new AlreadyProcessedException();
+		}
+		$features = implode(', ', array_values(array_intersect_key(self::featureLabels($l10n), array_flip(EntitlementService::GATED_FLAGS))));
+		$notification->setParsedSubject($l10n->t('WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.', [$features]));
+		$notification->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
+		$renew = $notification->createAction();
+		$renew->setLabel('renew')
+			->setParsedLabel($l10n->t('WerkPlus verlängern'))
+			->setLink(WerkPlusLinks::BUY, IAction::TYPE_WEB)
+			->setPrimary(true);
+		$notification->addParsedAction($renew);
+		return $notification;
+	}
+
+	/** @return array<string, string> literale t()-Aufrufe, damit die Extraktion die Texte findet */
+	public static function featureLabels(IL10N $l10n): array {
+		return [
+			'api_keys' => $l10n->t('API-Schlüssel'),
+		];
 	}
 
 	// Nach Kauf, naechster Stufe oder neuem Testzeitraum ist die Erinnerung ueberholt.
