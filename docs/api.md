@@ -64,7 +64,8 @@ bei diesem Hinweis abbrechen, statt festzuschreiben.
 
 | Parameter | Bedeutung |
 |---|---|
-| `orderNumber` | exakte Suche nach der eigenen Referenz |
+| `referenceNumber` | exakte Suche nach der Referenz des Verkäufers (BT-14), etwa der eigenen Vorgangsnummer |
+| `orderNumber` | exakte Suche nach der Bestellreferenz des Käufers (BT-13) |
 | `status` | `draft`, `committed` oder `cancelled` |
 | `from`, `to` | Rechnungsdatum von/bis, `JJJJ-MM-TT`, jeweils einschließlich |
 | `limit`, `offset` | Ausschnitt; `limit` von 1 bis 500, `offset` ab 0 |
@@ -73,8 +74,9 @@ bei diesem Hinweis abbrechen, statt festzuschreiben.
 - Unbekannte Parameter werden ignoriert.
 - Ein unlesbarer Wert eines bekannten Parameters ergibt `400` mit `VALIDATION_FAILED`.
 - Entwürfe haben noch kein Rechnungsdatum und fallen bei `from`/`to` heraus.
+- Mehrere Parameter gelten zusammen: `?referenceNumber=A&orderNumber=B` findet nur Rechnungen, die beides tragen.
 
-Nach einer Zeitüberschreitung beim Anlegen zuerst mit `?orderNumber=…` suchen und nur dann erneut anlegen, wenn
+Nach einer Zeitüberschreitung beim Anlegen zuerst mit `?referenceNumber=…` suchen und nur dann erneut anlegen, wenn
 die Liste leer ist. So entsteht keine doppelte Rechnung.
 
 ## Fehler
