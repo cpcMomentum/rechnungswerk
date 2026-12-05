@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCA\Rechnungswerk\Service\ReportService;
@@ -43,7 +44,7 @@ class ReportController extends Controller {
 		try {
 			return new DataResponse($this->reportService->build($from, $to, $basis));
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return $this->validationFailed($e);
 		}
 	}
 
@@ -59,7 +60,7 @@ class ReportController extends Controller {
 		try {
 			$report = $this->reportService->build($from, $to, $basis);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return $this->validationFailed($e);
 		}
 		return new DataDownloadResponse(
 			$this->reportService->toCsv($report),
@@ -77,26 +78,35 @@ class ReportController extends Controller {
 		}
 		try {
 			$report = $this->reportService->build($from, $to, $basis);
+		} catch (ValidationException $e) {
+			return $this->validationFailed($e);
+		}
+		try {
 			return new DataDownloadResponse(
 				$this->reportService->toPdf($report),
 				$this->reportService->fileBaseName($report) . '.pdf',
 				'application/pdf',
 			);
-		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: report PDF generation failed', ['exception' => $e]);
-			return new DataResponse(['error' => 'Die PDF-Erzeugung ist fehlgeschlagen.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new DataResponse(['error' => 'Die PDF-Erzeugung ist fehlgeschlagen.', 'code' => ErrorCode::PDF_GENERATION_FAILED], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 
 	private function guardAccess(): ?DataResponse {
 		if ($this->userId === null) {
-			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
+			return new DataResponse(['error' => 'Not authenticated', 'code' => ErrorCode::NOT_AUTHENTICATED], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->hasAccess($this->userId)) {
-			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::FORBIDDEN], Http::STATUS_FORBIDDEN);
 		}
 		return null;
+	}
+
+	private function validationFailed(ValidationException $e): DataResponse {
+		return new DataResponse(
+			['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED],
+			Http::STATUS_BAD_REQUEST,
+		);
 	}
 }

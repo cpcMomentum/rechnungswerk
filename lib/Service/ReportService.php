@@ -34,6 +34,8 @@ use OCP\IL10N;
  */
 class ReportService {
 
+	public const MAX_YEARS = 5;
+
 	public const BASIS_ISSUE = 'issue';
 	public const BASIS_PAYMENT = 'payment';
 
@@ -78,6 +80,10 @@ class ReportService {
 		}
 		if ($fromDate > $toDate) {
 			throw new ValidationException($this->l10n->t('Der Beginn des Zeitraums liegt nach seinem Ende.'));
+		}
+		// Begrenzt, was eine Anfrage in den Speicher und ins PDF laedt.
+		if ($toDate >= (clone $fromDate)->modify('+' . self::MAX_YEARS . ' years')) {
+			throw new ValidationException($this->l10n->t('Der Zeitraum darf höchstens %s Jahre umfassen.', [(string)self::MAX_YEARS]));
 		}
 		$toExclusive = (clone $toDate)->modify('+1 day');
 

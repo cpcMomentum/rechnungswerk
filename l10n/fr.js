@@ -540,9 +540,6 @@ OC.L10N.register(
     "„Gültig bis“ setzt eine klare Annahmefrist (§ 148 BGB). „Freibleibend“ (§ 145 BGB) kennzeichnet das Angebot als unverbindlich – ein entsprechender Hinweis erscheint auf dem PDF." : "« Valable jusqu'au » fixe un délai d'acceptation clair (§ 148 BGB). « Sans engagement » (§ 145 BGB) indique que le devis n'est pas contraignant – une mention correspondante apparaît sur le PDF.",
     "„{name}“ wirklich löschen?" : "Voulez-vous vraiment supprimer « {name} » ?",
     "•••••••• (gespeichert, leer lassen)" : "•••••••• (enregistré, laisser vide)",
-    "Berichte" : "Rapports",
-    "CSV-Export" : "Export CSV",
-    "PDF-Export" : "Export PDF",
     "Von" : "Du",
     "Bis" : "Au",
     "Vorheriger Zeitraum" : "Période précédente",
@@ -692,6 +689,13 @@ OC.L10N.register(
     "Unbekannter Status \"%1$s\". Erlaubt sind draft, committed und cancelled." : "Statut inconnu \"%1$s\". Les valeurs autorisées sont draft, committed et cancelled.",
     "\"%1$s\" ist kein gültiges Datum. Erwartet wird JJJJ-MM-TT, zum Beispiel 2026-01-31." : "\"%1$s\" n'est pas une date valide. Le format attendu est AAAA-MM-JJ, par exemple 2026-01-31.",
     "\"%1$s\" ist keine gültige Angabe für %2$s. Erwartet wird eine ganze Zahl ab %3$s." : "\"%1$s\" n'est pas une valeur valide pour %2$s. Un nombre entier à partir de %3$s est attendu.",
-    "Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein." : "La clé d'idempotence ne doit pas dépasser %1$s caractères."
+    "Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein." : "La clé d'idempotence ne doit pas dépasser %1$s caractères.",
+    "Auswertung" : "Évaluation",
+    "Exportieren" : "Exporter",
+    "Als CSV" : "En CSV",
+    "Als PDF" : "En PDF",
+    "Grundlage" : "Base",
+    "Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht." : "Seules les factures marquées comme payées sont prises en compte ici. Une facture sans date de paiement n’apparaît pas dans cette vue.",
+    "Der Zeitraum darf höchstens %s Jahre umfassen." : "La période ne peut pas dépasser %s ans."
 },
 "nplurals=2; plural=(n > 1);");

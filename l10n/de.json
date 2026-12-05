@@ -539,9 +539,6 @@
 		"„Gültig bis“ setzt eine klare Annahmefrist (§ 148 BGB). „Freibleibend“ (§ 145 BGB) kennzeichnet das Angebot als unverbindlich – ein entsprechender Hinweis erscheint auf dem PDF.": "„Gültig bis“ setzt eine klare Annahmefrist (§ 148 BGB). „Freibleibend“ (§ 145 BGB) kennzeichnet das Angebot als unverbindlich – ein entsprechender Hinweis erscheint auf dem PDF.",
 		"„{name}“ wirklich löschen?": "„{name}“ wirklich löschen?",
 		"•••••••• (gespeichert, leer lassen)": "•••••••• (gespeichert, leer lassen)",
-		"Berichte": "Berichte",
-		"CSV-Export": "CSV-Export",
-		"PDF-Export": "PDF-Export",
 		"Von": "Von",
 		"Bis": "Bis",
 		"Vorheriger Zeitraum": "Vorheriger Zeitraum",
@@ -691,7 +688,14 @@
 		"Unbekannter Status \"%1$s\". Erlaubt sind draft, committed und cancelled.": "Unbekannter Status \"%1$s\". Erlaubt sind draft, committed und cancelled.",
 		"\"%1$s\" ist kein gültiges Datum. Erwartet wird JJJJ-MM-TT, zum Beispiel 2026-01-31.": "\"%1$s\" ist kein gültiges Datum. Erwartet wird JJJJ-MM-TT, zum Beispiel 2026-01-31.",
 		"\"%1$s\" ist keine gültige Angabe für %2$s. Erwartet wird eine ganze Zahl ab %3$s.": "\"%1$s\" ist keine gültige Angabe für %2$s. Erwartet wird eine ganze Zahl ab %3$s.",
-		"Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein.": "Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein."
+		"Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein.": "Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein.",
+		"Auswertung": "Auswertung",
+		"Exportieren": "Exportieren",
+		"Als CSV": "Als CSV",
+		"Als PDF": "Als PDF",
+		"Grundlage": "Grundlage",
+		"Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht.": "Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht.",
+		"Der Zeitraum darf höchstens %s Jahre umfassen.": "Der Zeitraum darf höchstens %s Jahre umfassen."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -611,65 +611,92 @@
 	min-width: 0;
 }
 
-/* --- Umsatzbericht --- */
-.app-rechnungswerk .rw-report-export {
+/* --- Auswertung ---
+   Werkzeugleiste, Umschaltleiste und Kennzahlen 1:1 aus der WorkTime-Auswertung
+   (worktime/src/views/EvaluationView.vue: .view-toolbar, .layout-seg, .seg-btn,
+   .period-nav, .ev-kpis, .kpi-card). */
+.app-rechnungswerk .rw-toolbar {
 	display: flex;
-	gap: 8px;
+	align-items: center;
 	flex-wrap: wrap;
+	gap: 16px;
+	margin-bottom: 8px;
 }
-.app-rechnungswerk .rw-report-period {
+.app-rechnungswerk .rw-toolbar__nav {
+	margin-left: auto;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	flex-wrap: wrap;
-	margin: 0 0 14px;
 }
-.app-rechnungswerk .rw-report-period__label {
+.app-rechnungswerk .rw-seg {
+	display: flex;
+	background: var(--color-background-dark);
+	border-radius: var(--border-radius-element, 8px);
+	padding: 3px;
+}
+.app-rechnungswerk .rw-seg__btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-maxcontrast);
+	background: none;
+	border: none;
+	margin: 0;
+	min-height: 0;
+	padding: 6px 14px;
+	border-radius: var(--border-radius-element, 8px);
+	cursor: pointer;
+}
+.app-rechnungswerk .rw-seg__btn.active {
+	background: var(--color-main-background);
+	color: var(--color-primary-element);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.app-rechnungswerk .rw-period {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	min-width: 190px;
-	line-height: 1.3;
+	min-width: 11rem;
 }
-.app-rechnungswerk .rw-report-period__label strong {
-	font-size: 16px;
+.app-rechnungswerk .rw-period__label {
+	font-size: 1.1em;
+	font-weight: 500;
+}
+.app-rechnungswerk .rw-period .rw-hint {
+	margin: 0;
 }
 .app-rechnungswerk .rw-report-date {
 	width: auto;
 }
-.app-rechnungswerk .rw-report-cards {
+.app-rechnungswerk .rw-kpis {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 	gap: 12px;
-	margin: 4px 0 8px;
+	margin: 18px 0 20px;
 }
-.app-rechnungswerk .rw-report-card {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	padding: 14px 16px;
+.app-rechnungswerk .rw-kpi {
 	background: var(--color-main-background);
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large);
+	border: 1px solid var(--color-border-dark, var(--color-border));
+	border-radius: var(--border-radius-large, 12px);
+	padding: 14px 16px;
 }
-.app-rechnungswerk .rw-report-card__label {
-	font-size: 12px;
-	font-weight: 600;
+.app-rechnungswerk .rw-kpi__lab {
 	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
+	margin-bottom: 4px;
 }
-.app-rechnungswerk .rw-report-card__value {
-	font-size: 20px;
-	font-weight: 700;
+.app-rechnungswerk .rw-kpi__num {
+	font-size: 1.5em;
+	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
-.app-rechnungswerk .rw-report-h {
-	margin: 22px 0 8px;
-	font-size: 13px;
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	color: var(--color-text-maxcontrast);
+/* Tabelle in einer Abschnittskarte: die Karte bildet den Rahmen. */
+.app-rechnungswerk .rw-section > .rw-table-wrap {
+	border: none;
+	border-radius: 0;
 }
 .app-rechnungswerk .rw-table .rw-report-sum td {
 	font-weight: 700;

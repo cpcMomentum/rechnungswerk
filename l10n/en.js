@@ -540,9 +540,6 @@ OC.L10N.register(
     "„Gültig bis“ setzt eine klare Annahmefrist (§ 148 BGB). „Freibleibend“ (§ 145 BGB) kennzeichnet das Angebot als unverbindlich – ein entsprechender Hinweis erscheint auf dem PDF." : "“Valid until” sets a clear acceptance deadline (§ 148 BGB). “Non-binding” (§ 145 BGB) marks the quote as non-committal – a corresponding note appears on the PDF.",
     "„{name}“ wirklich löschen?" : "Really delete “{name}”?",
     "•••••••• (gespeichert, leer lassen)" : "•••••••• (stored, leave blank)",
-    "Berichte" : "Reports",
-    "CSV-Export" : "CSV export",
-    "PDF-Export" : "PDF export",
     "Von" : "From",
     "Bis" : "To",
     "Vorheriger Zeitraum" : "Previous period",
@@ -692,6 +689,13 @@ OC.L10N.register(
     "Unbekannter Status \"%1$s\". Erlaubt sind draft, committed und cancelled." : "Unknown status \"%1$s\". Allowed are draft, committed and cancelled.",
     "\"%1$s\" ist kein gültiges Datum. Erwartet wird JJJJ-MM-TT, zum Beispiel 2026-01-31." : "\"%1$s\" is not a valid date. Expected is YYYY-MM-DD, for example 2026-01-31.",
     "\"%1$s\" ist keine gültige Angabe für %2$s. Erwartet wird eine ganze Zahl ab %3$s." : "\"%1$s\" is not a valid value for %2$s. Expected is a whole number of at least %3$s.",
-    "Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein." : "The idempotency key may be at most %1$s characters long."
+    "Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein." : "The idempotency key may be at most %1$s characters long.",
+    "Auswertung" : "Evaluation",
+    "Exportieren" : "Export",
+    "Als CSV" : "As CSV",
+    "Als PDF" : "As PDF",
+    "Grundlage" : "Basis",
+    "Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht." : "Only invoices marked as paid count here. An invoice without a recorded payment date is missing from this view.",
+    "Der Zeitraum darf höchstens %s Jahre umfassen." : "The period may span at most %s years."
 },
 "nplurals=2; plural=(n != 1);");

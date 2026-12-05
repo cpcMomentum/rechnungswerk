@@ -181,7 +181,17 @@ class ReportServiceTest extends TestCase {
 			'31. Februar' => ['2026-02-31', '2026-03-31', 'issue'],
 			'Ende vor Beginn' => ['2026-03-01', '2026-02-01', 'issue'],
 			'unbekannte Basis' => ['2026-01-01', '2026-01-31', 'due'],
+			'mehr als fünf Jahre' => ['2020-01-01', '2025-01-01', 'issue'],
+			'Jahrtausende' => ['0001-01-01', '9999-12-31', 'issue'],
 		];
+	}
+
+	public function testAcceptsFiveFullYears(): void {
+		$this->mapper->expects($this->once())->method('findIssuedBetween')->willReturn([]);
+
+		$report = $this->service->build('2021-01-01', '2025-12-31');
+
+		$this->assertSame(0, $report['totals']['count']);
 	}
 
 	public function testCsvIsReadableByGermanSpreadsheets(): void {

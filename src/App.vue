@@ -32,7 +32,7 @@
 				<NcAppNavigationItem :name="t('rechnungswerk', 'Textbausteine')" :to="{ name: 'text-snippets' }">
 					<template #icon><TextBoxIcon :size="20" /></template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem :name="t('rechnungswerk', 'Berichte')" :to="{ name: 'reports' }">
+				<NcAppNavigationItem :name="t('rechnungswerk', 'Auswertung')" :to="{ name: 'reports' }">
 					<template #icon><ChartBarIcon :size="20" /></template>
 				</NcAppNavigationItem>
 				<template #footer>

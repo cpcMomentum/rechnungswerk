@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
- * Umsatzbericht: Die Seite muss den gewählten Zeitraum abfragen, die Summen
+ * Auswertung: Die Seite muss den gewählten Zeitraum abfragen, die Summen
  * zeigen und genau diesen Zeitraum exportieren.
  */
 
@@ -31,6 +31,21 @@ vi.mock('@nextcloud/vue/components/NcButton', () => ({
 		props: ['variant', 'disabled'],
 		emits: ['click'],
 		template: '<button class="stub-button" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+	},
+}))
+vi.mock('@nextcloud/vue/components/NcActions', () => ({
+	default: {
+		name: 'NcActions',
+		props: ['menuName', 'disabled'],
+		template: '<div class="stub-actions" :data-disabled="disabled ? \'true\' : \'false\'"><slot /></div>',
+	},
+}))
+vi.mock('@nextcloud/vue/components/NcActionButton', () => ({
+	default: {
+		name: 'NcActionButton',
+		props: ['closeAfterClick'],
+		emits: ['click'],
+		template: '<button class="stub-action" @click="$emit(\'click\')"><slot /></button>',
 	},
 }))
 vi.mock('@nextcloud/vue/components/NcEmptyContent', () => ({
@@ -71,9 +86,9 @@ const report = (teil: Partial<Report> = {}): Report => ({
 })
 
 const chip = (wrapper: ReturnType<typeof mount>, label: string) =>
-	wrapper.findAll('.rw-chip').find(c => c.text() === label)!
-const button = (wrapper: ReturnType<typeof mount>, label: string) =>
-	wrapper.findAll('.stub-button').find(b => b.text() === label)!
+	wrapper.findAll('.rw-seg__btn').find(c => c.text() === label)!
+const action = (wrapper: ReturnType<typeof mount>, label: string) =>
+	wrapper.findAll('.stub-action').find(b => b.text() === label)!
 
 describe('ReportsView', () => {
 	beforeEach(() => {
@@ -103,7 +118,7 @@ describe('ReportsView', () => {
 		expect(getReport).toHaveBeenCalledWith({ ...periodContaining('year', new Date()), basis: 'issue' })
 		expect(wrapper.text()).toContain('RE-2026-0007')
 		expect(wrapper.text()).toContain('Umsätze zu 19 %')
-		expect(wrapper.findAll('.rw-report-card__value')).toHaveLength(4)
+		expect(wrapper.findAll('.rw-kpi__num')).toHaveLength(4)
 	})
 
 	it('fragt nach einem Wechsel den neuen Zeitraum und die neue Sicht ab', async () => {
@@ -123,7 +138,7 @@ describe('ReportsView', () => {
 
 		await chip(wrapper, 'Woche').trigger('click')
 		await flushPromises()
-		await button(wrapper, 'CSV-Export').trigger('click')
+		await action(wrapper, 'Als CSV').trigger('click')
 
 		expect(downloadReport).toHaveBeenCalledWith('csv', { ...periodContaining('week', new Date()), basis: 'issue' })
 	})
@@ -136,7 +151,42 @@ describe('ReportsView', () => {
 		await flushPromises()
 
 		expect(wrapper.find('.stub-empty').exists()).toBe(true)
-		expect(button(wrapper, 'PDF-Export').attributes('disabled')).toBeDefined()
+		expect(wrapper.find('.stub-actions').attributes('data-disabled')).toBe('true')
+	})
+
+	it('markiert die gewählte Ansicht für Screenreader', async () => {
+		const wrapper = mount(ReportsView)
+		await flushPromises()
+
+		expect(chip(wrapper, 'Jahr').attributes('aria-pressed')).toBe('true')
+		expect(chip(wrapper, 'Monat').attributes('aria-pressed')).toBe('false')
+	})
+
+	it('weist nach Zahlungseingang darauf hin, dass nur bezahlt markierte Rechnungen zählen', async () => {
+		const wrapper = mount(ReportsView)
+		await flushPromises()
+		expect(wrapper.find('.stub-note').exists()).toBe(false)
+
+		await chip(wrapper, 'Nach Zahlungseingang').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('.stub-note').text()).toContain('als bezahlt markiert')
+	})
+
+	it('warnt bei freiem Zeitraum mit Ende vor Beginn und fragt nichts ab', async () => {
+		const wrapper = mount(ReportsView)
+		await flushPromises()
+		await chip(wrapper, 'Zeitraum').trigger('click')
+		const [from, to] = wrapper.findAll('input[type=date]')
+		await from.setValue('2026-05-01')
+		await to.setValue('2026-04-01')
+		await flushPromises()
+		const calls = getReport.mock.calls.length
+
+		expect(wrapper.find('.stub-note').text()).toContain('liegt nach seinem Ende')
+		expect(wrapper.find('.rw-kpis').classes()).toContain('rw-report--stale')
+		expect(wrapper.find('.stub-actions').attributes('data-disabled')).toBe('true')
+		expect(getReport.mock.calls.length).toBe(calls)
 	})
 
 	it('zeigt die Fehlermeldung des Servers', async () => {
