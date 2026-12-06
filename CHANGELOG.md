@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+- **Keine Ende-Meldung bei freier Lizenz.** Läuft eine von Hand ausgestellte
+  freie Lizenz ab, auch nach einer Umstellung desselben Schlüssels von WerkPlus
+  auf frei, kommt keine Benachrichtigung „WerkPlus ist nicht mehr aktiv“ mehr (#460)
+
 ## [0.9.3] - 2026-12-06
 
 Auswertung des Umsatzes, mehr Klarheit rund um WerkPlus und Erweiterungen der
