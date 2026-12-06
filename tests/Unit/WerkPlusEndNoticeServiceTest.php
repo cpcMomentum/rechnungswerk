@@ -354,6 +354,39 @@ class WerkPlusEndNoticeServiceTest extends TestCase {
 		$this->assertNull($this->own('werkplus_seen_until'));
 	}
 
+	public function testValidFreeTokenClearsAllEntriesAndNeverReports(): void {
+		$this->storeToken();
+		$this->check();
+		$this->config['rechnungswerk/werkplus_notice_end'] = '123';
+
+		$this->storeToken(['tier' => 'free']);
+		$this->nextDay();
+		$this->check();
+
+		$this->assertNull($this->own('werkplus_seen_key'));
+		$this->assertNull($this->own('werkplus_seen_until'));
+		$this->assertNull($this->own('werkplus_notice_end'));
+
+		$this->now = self::NOW + 45 * self::DAY;
+		$this->check();
+		unset($this->config['werkwolke/token']);
+		$this->nextDay();
+		$this->check();
+		$this->assertSame([], $this->sent, 'Das Ende einer freien Lizenz ist kein Ende von WerkPlus');
+	}
+
+	public function testFreeTokenAlreadyPastGraceReportsNothing(): void {
+		$this->storeToken();
+		$this->check();
+
+		$this->storeToken(['tier' => 'free']);
+		$this->now = self::NOW + 45 * self::DAY;
+		$this->check();
+
+		$this->assertSame([], $this->sent);
+		$this->assertNull($this->own('werkplus_seen_key'));
+	}
+
 	public function testUnchangedTokenWritesOnlyTheCheckTime(): void {
 		$this->storeToken();
 		$this->check();
