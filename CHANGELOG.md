@@ -7,6 +7,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+- **Kontakt im App Store.** Die Kontaktadresse auf der App-Store-Seite ist
+  jetzt support@werkwolke.de (#449)
+
 ### Fixed
 - **Keine Ende-Meldung bei freier Lizenz.** Läuft eine von Hand ausgestellte
   freie Lizenz ab, auch nach einer Umstellung desselben Schlüssels von WerkPlus
