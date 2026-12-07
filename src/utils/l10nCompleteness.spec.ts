@@ -214,6 +214,8 @@ describe('Übersetzungen sind vollständig', () => {
 			'Standard (60)', 'Standard: 60',
 			// „Version {version}" lautet im Englischen wortgleich.
 			'Version {version}',
+			// Fachbegriff der deutschen E-Rechnung, auch im Englischen so.
+			'Leitweg-ID',
 		])
 		for (const name of ['en.json', 'en.js']) {
 			const untranslated = Object.entries(FILES[name])

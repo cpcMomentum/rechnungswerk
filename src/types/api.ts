@@ -253,6 +253,11 @@ export interface ContactMatch {
 	country: string
 }
 
+export type LogoPosition = 'left' | 'center' | 'right'
+
+export const INFO_FIELDS = ['customerNumber', 'contactPerson', 'orderNumber', 'referenceNumber', 'buyerReference', 'contractNumber', 'projectReference', 'supplierNumber'] as const
+export type InfoField = typeof INFO_FIELDS[number]
+
 export interface Settings {
 	id: number
 	companyName: string | null
@@ -269,6 +274,15 @@ export interface Settings {
 	contactEmail: string | null
 	logoFileId: number | null
 	accentColor: string | null
+	/** Pflichtangaben für den Fuß der Rechnung (§ 35a GmbHG, § 80 AktG). */
+	management: string | null
+	registeredOffice: string | null
+	registerCourt: string | null
+	website: string | null
+	footerText: string | null
+	logoPosition: LogoPosition
+	/** Infoblock-Felder, die nicht auf der Rechnung erscheinen. */
+	infoHidden: InfoField[]
 	numberFormat: string
 	numberCounter: number
 	numberCounterYear: number | null
