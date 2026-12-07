@@ -198,6 +198,33 @@ class CustomerServiceTest extends TestCase {
 		$this->assertSame('Neu', $updated->getName());
 	}
 
+	public function testUpdateRejectsTooLongSupplierNumber(): void {
+		$this->mapper->method('findOne')->willReturn($this->existing());
+		$this->mapper->expects($this->never())->method('update');
+
+		$this->expectException(ValidationException::class);
+		$this->service->update(1, ['supplierNumber' => str_repeat('L', 256)]);
+	}
+
+	public function testUpdateClearsBlankSupplierNumber(): void {
+		$current = $this->existing();
+		$current->setSupplierNumber('L-4711');
+		$this->mapper->method('findOne')->willReturn($current);
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$updated = $this->service->update(1, ['supplierNumber' => '   ']);
+		$this->assertNull($updated->getSupplierNumber());
+	}
+
+	private function existing(): Customer {
+		$current = new Customer();
+		$current->setId(1);
+		$current->setCustomerNumber('10001');
+		$current->setName('Alt');
+
+		return $current;
+	}
+
 	public function testGetUnknownThrowsNotFound(): void {
 		$this->mapper->method('findOne')
 			->willThrowException(new DoesNotExistException('nope'));
