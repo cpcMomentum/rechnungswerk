@@ -22,6 +22,11 @@
 						<span>{{ t('rechnungswerk', 'USt-IdNr.') }}</span>
 						<input v-model="form.vatId" class="input" type="text" />
 					</label>
+					<label class="field">
+						<span>{{ t('rechnungswerk', 'Lieferantennummer') }}</span>
+						<input v-model="form.supplierNumber" class="input" type="text" />
+						<span class="hint">{{ t('rechnungswerk', 'Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung.') }}</span>
+					</label>
 				</div>
 			</div>
 
@@ -159,6 +164,7 @@ type Form = {
 	customerNumber: string
 	name: string
 	vatId: string
+	supplierNumber: string
 	addressAddition: string
 	address: string
 	postalCode: string
@@ -175,7 +181,7 @@ type Form = {
 }
 
 const blank = (): Form => ({
-	customerNumber: '', name: '', vatId: '', addressAddition: '', address: '', postalCode: '', city: '',
+	customerNumber: '', name: '', vatId: '', supplierNumber: '', addressAddition: '', address: '', postalCode: '', city: '',
 	country: 'DE', contactPerson: '', phone: '', email: '', bankAccountHolder: '',
 	iban: '', bic: '', bankName: '', note: '',
 })
@@ -209,6 +215,7 @@ watch(() => props.open, (open) => {
 		form.customerNumber = c.customerNumber ?? ''
 		form.name = c.name ?? ''
 		form.vatId = c.vatId ?? ''
+		form.supplierNumber = c.supplierNumber ?? ''
 		form.addressAddition = c.addressAddition ?? ''
 		form.address = c.address ?? ''
 		form.postalCode = c.postalCode ?? ''
@@ -253,6 +260,7 @@ function onSave() {
 		customerNumber: form.customerNumber.trim(),
 		name: form.name.trim(),
 		vatId: trimmedOrNull(form.vatId),
+		supplierNumber: trimmedOrNull(form.supplierNumber),
 		addressAddition: trimmedOrNull(form.addressAddition),
 		address: trimmedOrNull(form.address),
 		postalCode: trimmedOrNull(form.postalCode),

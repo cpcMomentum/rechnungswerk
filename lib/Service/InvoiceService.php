@@ -995,6 +995,13 @@ class InvoiceService {
 			'specialTaxCase', 'greeting', 'extraText',
 			'discountTerms',
 		];
+		if (array_key_exists('supplierNumber', $data)) {
+			$supplierNumber = trim((string)($data['supplierNumber'] ?? ''));
+			if (mb_strlen($supplierNumber) > 255) {
+				throw new ValidationException($this->l10n->t('Die Lieferantennummer darf höchstens 255 Zeichen lang sein.'));
+			}
+			$invoice->setSupplierNumber($supplierNumber !== '' ? $supplierNumber : null);
+		}
 		foreach ($strings as $field) {
 			if (array_key_exists($field, $data)) {
 				$value = $data[$field];
@@ -1039,6 +1046,7 @@ class InvoiceService {
 		$to->setRecipientCountry($from->getRecipientCountry());
 		$to->setRecipientEmail($from->getRecipientEmail());
 		$to->setRecipientVatId($from->getRecipientVatId());
+		$to->setSupplierNumber($from->getSupplierNumber());
 		$to->setRecipientContactPerson($from->getRecipientContactPerson());
 		$to->setRecipientPhone($from->getRecipientPhone());
 	}

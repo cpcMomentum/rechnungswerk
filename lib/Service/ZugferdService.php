@@ -281,6 +281,11 @@ class ZugferdService {
 			throw new \RuntimeException('Cannot build an EN16931 document without a seller name (company name is empty, see #313)');
 		}
 		$builder->setDocumentSeller($seller);
+		// BT-29 nur mit Wert: eine leere Nummer ergaebe ein leeres <ram:ID>.
+		$supplierNumber = trim((string)$invoice->getSupplierNumber());
+		if ($supplierNumber !== '') {
+			$builder->addDocumentSellerId($supplierNumber);
+		}
 		if (($settings->getVatId() ?? '') !== '') {
 			$builder->addDocumentSellerVATRegistrationNumber($settings->getVatId());
 		}
@@ -748,6 +753,9 @@ class ZugferdService {
 		}
 		if (($invoice->getRecipientVatId() ?? '') !== '') {
 			$meta[] = ['USt-IdNr. (Kunde)', $e($invoice->getRecipientVatId())];
+		}
+		if (trim((string)$invoice->getSupplierNumber()) !== '') {
+			$meta[] = ['Lieferantennummer', $e(trim((string)$invoice->getSupplierNumber()))];
 		}
 		if ($relatedNumber !== null && $relatedNumber !== '') {
 			$reference = $relatedIssueDate !== null

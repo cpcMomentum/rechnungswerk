@@ -22,6 +22,8 @@ use OCP\DB\Types;
  * @method void setName(string $name)
  * @method ?string getVatId()
  * @method void setVatId(?string $vatId)
+ * @method ?string getSupplierNumber()
+ * @method void setSupplierNumber(?string $supplierNumber)
  * @method ?string getAddressAddition()
  * @method void setAddressAddition(?string $addressAddition)
  * @method ?string getAddress()
@@ -62,6 +64,7 @@ class Customer extends Entity implements JsonSerializable {
 	protected ?string $customerNumber = null;
 	protected ?string $name = null;
 	protected ?string $vatId = null;
+	protected ?string $supplierNumber = null;
 	/** Freie Zeile zwischen Firmenname und Strasse, etwa „z. Hd. ..." (#304). */
 	protected ?string $addressAddition = null;
 	protected ?string $address = null;
@@ -86,6 +89,7 @@ class Customer extends Entity implements JsonSerializable {
 		$this->addType('customerNumber', Types::STRING);
 		$this->addType('name', Types::STRING);
 		$this->addType('vatId', Types::STRING);
+		$this->addType('supplierNumber', Types::STRING);
 		$this->addType('addressAddition', Types::STRING);
 		$this->addType('address', Types::TEXT);
 		$this->addType('postalCode', Types::STRING);
@@ -111,6 +115,7 @@ class Customer extends Entity implements JsonSerializable {
 			'customerNumber' => $this->getCustomerNumber(),
 			'name' => $this->getName(),
 			'vatId' => $this->getVatId(),
+			'supplierNumber' => $this->getSupplierNumber(),
 			'addressAddition' => $this->getAddressAddition(),
 			'address' => $this->getAddress(),
 			'postalCode' => $this->getPostalCode(),

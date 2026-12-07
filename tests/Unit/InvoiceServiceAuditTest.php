@@ -16,6 +16,7 @@ use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\InvoiceItemMapper;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Db\Settings;
+use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\ArchiveService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
@@ -132,6 +133,16 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->assertSame([[AuditEntry::CREATE, 99]], $this->recorded);
 	}
 
+	public function testCreateTrimsTheSupplierNumber(): void {
+		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'supplierNumber' => '  L-4711  ', 'items' => []]);
+		$this->assertSame('L-4711', $result['supplierNumber']);
+	}
+
+	public function testCreateRejectsTooLongSupplierNumber(): void {
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'supplierNumber' => str_repeat('x', 256), 'items' => []]);
+	}
+
 	public function testUpdateRecordsOnce(): void {
 		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
 		$this->service->updateInvoice(7, ['recipientName' => 'Neu AG']);
@@ -173,6 +184,13 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_COMMITTED, 'RE-2026-0007');
 		$this->service->duplicate(7, 'alice');
 		$this->assertSame([[AuditEntry::DUPLICATE, 99]], $this->recorded);
+	}
+
+	public function testDuplicateCarriesTheSupplierNumber(): void {
+		$doc = $this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_COMMITTED, 'RE-2026-0007');
+		$doc->setSupplierNumber('L-4711');
+		$result = $this->service->duplicate(7, 'alice');
+		$this->assertSame('L-4711', $result['supplierNumber']);
 	}
 
 	public function testCreateQuoteRecordsOnce(): void {
@@ -219,6 +237,13 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->document(Invoice::TYPE_QUOTE, Invoice::STATUS_COMMITTED, 'AN-2026-0001');
 		$this->service->convertToInvoice(7, 'alice');
 		$this->assertSame([[AuditEntry::CONVERT, 7], [AuditEntry::CONVERT_DOCUMENT, 99]], $this->recorded);
+	}
+
+	public function testConvertCarriesTheSupplierNumber(): void {
+		$doc = $this->document(Invoice::TYPE_QUOTE, Invoice::STATUS_COMMITTED, 'AN-2026-0001');
+		$doc->setSupplierNumber('L-4711');
+		$result = $this->service->convertToInvoice(7, 'alice');
+		$this->assertSame('L-4711', $result['supplierNumber']);
 	}
 
 	public function testSendQuoteRecordsAfterMail(): void {
