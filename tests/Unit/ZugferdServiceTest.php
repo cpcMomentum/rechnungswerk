@@ -779,6 +779,53 @@ class ZugferdServiceTest extends TestCase {
 		);
 	}
 
+	/** @return array{0: Invoice, 1: string} */
+	private function storedDocument(string $type = Invoice::TYPE_INVOICE): array {
+		if (!is_dir(dirname(__DIR__, 2) . '/vendor/dompdf/dompdf/lib/fonts')) {
+			$this->markTestSkipped('vendor/dompdf nicht installiert');
+		}
+		$sign = $type === Invoice::TYPE_INVOICE ? 1 : -1;
+		$invoice = $this->invoice($type);
+		$invoice->setSubtotalCents(20000 * $sign);
+		$invoice->setTotalCents(23800 * $sign);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000 * $sign, 'taxCents' => 3800 * $sign]]));
+		$pdf = $this->service->generatePdf($invoice, [$this->item(1000000 * $sign, 1900, 20000 * $sign)], $this->settings());
+		return [$invoice, $pdf];
+	}
+
+	public function testAStoredDocumentIsRecognisedAsItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocument();
+		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	public function testAStoredCancellationIsRecognisedAsItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocument(Invoice::TYPE_CANCELLATION);
+		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	/** After a restore the counter is reset too, so the same number alone proves nothing. */
+	public function testSameNumberWithOtherDateTotalOrBuyerIsNotItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocument();
+
+		$otherDate = clone $invoice;
+		$otherDate->setIssueDate(new DateTime('2026-06-17'));
+		$otherTotal = clone $invoice;
+		$otherTotal->setTotalCents(23801);
+		$otherBuyer = clone $invoice;
+		$otherBuyer->setRecipientName('Andere GmbH');
+		$otherNumber = clone $invoice;
+		$otherNumber->setNumber('RE-2026-0002');
+
+		$this->assertFalse($this->service->isDocumentOf($otherDate, $pdf));
+		$this->assertFalse($this->service->isDocumentOf($otherTotal, $pdf));
+		$this->assertFalse($this->service->isDocumentOf($otherBuyer, $pdf));
+		$this->assertFalse($this->service->isDocumentOf($otherNumber, $pdf));
+	}
+
+	public function testAFileWithoutEInvoiceIsNotItsOwn(): void {
+		$this->assertFalse($this->service->isDocumentOf($this->invoice(), '%PDF-1.7 kein Beleg'));
+	}
+
 	/**
 	 * Ist der gemeinsame Cache-Ordner nicht nutzbar, darf NICHT nach vendor/
 	 * ausgewichen werden (#241).
