@@ -143,6 +143,12 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'supplierNumber' => str_repeat('x', 256), 'items' => []]);
 	}
 
+	public function testCreateStoresEmptySupplierNumberAsNull(): void {
+		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'supplierNumber' => '   ', 'items' => []]);
+		$this->assertArrayHasKey('supplierNumber', $result);
+		$this->assertNull($result['supplierNumber']);
+	}
+
 	public function testCreateTrimsTheCustomerNumber(): void {
 		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'recipientCustomerNumber' => '  K-1001  ', 'items' => []]);
 		$this->assertSame('K-1001', $result['recipientCustomerNumber']);
@@ -163,6 +169,18 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
 		$this->service->updateInvoice(7, ['recipientName' => 'Neu AG']);
 		$this->assertSame([[AuditEntry::UPDATE, 7]], $this->recorded);
+	}
+
+	public function testUpdateTrimsTheSupplierNumber(): void {
+		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
+		$result = $this->service->updateInvoice(7, ['supplierNumber' => '  L-4711  ']);
+		$this->assertSame('L-4711', $result['supplierNumber']);
+	}
+
+	public function testUpdateRejectsTooLongSupplierNumber(): void {
+		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
+		$this->expectException(ValidationException::class);
+		$this->service->updateInvoice(7, ['supplierNumber' => str_repeat('x', 256)]);
 	}
 
 	public function testUpdateRejectsTooLongCustomerNumber(): void {

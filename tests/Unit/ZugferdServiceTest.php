@@ -519,6 +519,30 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertDoesNotMatchRegularExpression('#<ram:SellerTradeParty>\s*<ram:ID>#', $xml);
 	}
 
+	public function testLieferantennummerImXmlWirdGetrimmt(): void {
+		$invoice = $this->invoice();
+		$invoice->setSupplierNumber('  L-4711  ');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertMatchesRegularExpression('#<ram:SellerTradeParty>\s*<ram:ID>L-4711</ram:ID>#', $xml);
+	}
+
+	public function testLeereLieferantennummerErgibtKeineVerkaeuferkennung(): void {
+		$invoice = $this->invoice();
+		$invoice->setSupplierNumber('   ');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertDoesNotMatchRegularExpression('#<ram:SellerTradeParty>\s*<ram:ID>#', $xml);
+	}
+
 	public function testLieferantennummerImBeleg(): void {
 		$settings = $this->settings();
 		$invoice = $this->invoice();
@@ -532,6 +556,21 @@ class ZugferdServiceTest extends TestCase {
 
 		$this->assertStringContainsString('Lieferantennummer', $html);
 		$this->assertStringContainsString('L-4711', $html);
+	}
+
+	public function testLieferantennummerImBelegWirdGetrimmt(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSupplierNumber('  L-4711  ');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('L-4711', $html);
+		$this->assertStringNotContainsString('  L-4711', $html);
 	}
 
 	public function testOhneLieferantennummerKeineZeileImBeleg(): void {
