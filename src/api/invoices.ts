@@ -34,6 +34,7 @@ export interface InvoiceInput {
 	recipientCountry?: string | null
 	recipientEmail?: string | null
 	recipientVatId?: string | null
+	supplierNumber?: string | null
 	recipientContactPerson?: string | null
 	recipientPhone?: string | null
 	sellerContactPerson?: string | null

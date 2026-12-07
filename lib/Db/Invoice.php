@@ -42,6 +42,8 @@ use OCP\DB\Types;
  * @method void setRecipientEmail(?string $recipientEmail)
  * @method ?string getRecipientVatId()
  * @method void setRecipientVatId(?string $recipientVatId)
+ * @method ?string getSupplierNumber()
+ * @method void setSupplierNumber(?string $supplierNumber)
  * @method ?string getRecipientContactPerson()
  * @method void setRecipientContactPerson(?string $recipientContactPerson)
  * @method ?string getRecipientPhone()
@@ -225,6 +227,7 @@ class Invoice extends Entity implements JsonSerializable {
 	protected ?string $recipientCountry = null;
 	protected ?string $recipientEmail = null;
 	protected ?string $recipientVatId = null;
+	protected ?string $supplierNumber = null;
 	protected ?string $recipientContactPerson = null;
 	protected ?string $recipientPhone = null;
 	protected ?string $sellerContactPerson = null;
@@ -311,6 +314,7 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('recipientCountry', Types::STRING);
 		$this->addType('recipientEmail', Types::STRING);
 		$this->addType('recipientVatId', Types::STRING);
+		$this->addType('supplierNumber', Types::STRING);
 		$this->addType('recipientContactPerson', Types::STRING);
 		$this->addType('recipientPhone', Types::STRING);
 		$this->addType('sellerContactPerson', Types::STRING);
@@ -429,6 +433,7 @@ class Invoice extends Entity implements JsonSerializable {
 			'recipientCountry' => $this->getRecipientCountry(),
 			'recipientEmail' => $this->getRecipientEmail(),
 			'recipientVatId' => $this->getRecipientVatId(),
+			'supplierNumber' => $this->getSupplierNumber(),
 			'recipientContactPerson' => $this->getRecipientContactPerson(),
 			'recipientPhone' => $this->getRecipientPhone(),
 			'sellerContactPerson' => $this->getSellerContactPerson(),

@@ -988,7 +988,7 @@ class InvoiceService {
 	private function applyHeader(Invoice $invoice, array $data): void {
 		$strings = [
 			'recipientName', 'recipientContactId', 'recipientAddressAddition', 'recipientAddress', 'recipientPostalCode',
-			'recipientCity', 'recipientEmail', 'recipientVatId', 'recipientContactPerson',
+			'recipientCity', 'recipientEmail', 'recipientVatId', 'supplierNumber', 'recipientContactPerson',
 			'recipientPhone', 'sellerContactPerson', 'sellerContactPhone', 'sellerContactEmail',
 			'referenceNumber',
 			'orderNumber', 'buyerReference', 'contractNumber', 'projectReference',
@@ -1039,6 +1039,7 @@ class InvoiceService {
 		$to->setRecipientCountry($from->getRecipientCountry());
 		$to->setRecipientEmail($from->getRecipientEmail());
 		$to->setRecipientVatId($from->getRecipientVatId());
+		$to->setSupplierNumber($from->getSupplierNumber());
 		$to->setRecipientContactPerson($from->getRecipientContactPerson());
 		$to->setRecipientPhone($from->getRecipientPhone());
 	}

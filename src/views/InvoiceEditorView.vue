@@ -110,6 +110,10 @@
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Telefon (optional)') }}</span>
 					<input v-model="form.recipientPhone" class="rw-input" type="text" :readonly="readonly" /></label>
 			</div>
+			<div class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Lieferantennummer (optional)') }}</span>
+					<input v-model="form.supplierNumber" class="rw-input" type="text" :readonly="readonly" /></label>
+			</div>
 		</section>
 
 		<!-- Rechnungssteller / Ansprechpartner (Verkäuferseite) -->
@@ -477,7 +481,7 @@ let savedState: string | null = null
 const emptyForm = () => ({
 	customerId: null as number | null,
 	recipientName: '', recipientEmail: '', recipientAddressAddition: '', recipientAddress: '', recipientPostalCode: '',
-	recipientCity: '', recipientCountry: 'DE', recipientVatId: '', recipientContactId: '',
+	recipientCity: '', recipientCountry: 'DE', recipientVatId: '', supplierNumber: '', recipientContactId: '',
 	recipientContactPerson: '', recipientPhone: '',
 	sellerContactPerson: '', sellerContactPhone: '', sellerContactEmail: '',
 	performanceDate: '', performancePeriodStart: '', performancePeriodEnd: '',
@@ -705,6 +709,7 @@ async function load(id: number, token: number = navToken) {
 	form.recipientCity = detail.recipientCity ?? ''
 	form.recipientCountry = detail.recipientCountry ?? 'DE'
 	form.recipientVatId = detail.recipientVatId ?? ''
+	form.supplierNumber = detail.supplierNumber ?? ''
 	form.recipientContactId = detail.recipientContactId ?? ''
 	form.recipientContactPerson = detail.recipientContactPerson ?? ''
 	form.recipientPhone = detail.recipientPhone ?? ''
@@ -752,6 +757,7 @@ function onCustomerSelect(c: Customer) {
 	form.recipientCity = c.city ?? ''
 	form.recipientCountry = c.country ?? 'DE'
 	form.recipientVatId = c.vatId ?? ''
+	form.supplierNumber = c.supplierNumber ?? ''
 	form.recipientContactPerson = c.contactPerson ?? ''
 	form.recipientPhone = c.phone ?? ''
 	// Customer default carries over to the invoice header (per-line tax stays per item).
@@ -771,6 +777,7 @@ function onContactSelect(c: ContactMatch) {
 	// Ein Nextcloud-Kontakt kennt keinen Adresszusatz; ein Rest vom vorher
 	// gewaehlten Kunden darf nicht stehenbleiben.
 	form.recipientAddressAddition = ''
+	form.supplierNumber = ''
 	form.recipientAddress = c.address
 	form.recipientPostalCode = c.postalCode
 	form.recipientCity = c.city

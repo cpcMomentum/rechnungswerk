@@ -697,7 +697,11 @@
 		"Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht.": "Seules les factures marquées comme payées sont prises en compte ici. Une facture sans date de paiement n’apparaît pas dans cette vue.",
 		"Der Zeitraum darf höchstens %s Jahre umfassen.": "La période ne peut pas dépasser %s ans.",
 		"WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.": "WerkPlus n’est plus actif pour cette Nextcloud. %s sont désormais désactivées ; vos données enregistrées sont conservées.",
-		"WerkPlus verlängern": "Renouveler WerkPlus"
+		"WerkPlus verlängern": "Renouveler WerkPlus",
+		"Lieferantennummer": "Numéro de fournisseur",
+		"Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung.": "Le numéro sous lequel ce client nous référence comme fournisseur. Figure sur les factures, les devis et dans la facture électronique.",
+		"Lieferantennummer (optional)": "Numéro de fournisseur (facultatif)",
+		"Die Lieferantennummer darf höchstens 255 Zeichen lang sein.": "Le numéro de fournisseur ne doit pas dépasser 255 caractères."
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

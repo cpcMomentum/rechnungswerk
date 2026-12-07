@@ -141,6 +141,12 @@ class CustomerService {
 				throw new ValidationException($this->l10n->t('Der Adresszusatz darf höchstens 255 Zeichen lang sein.'));
 			}
 		}
+		if (array_key_exists('supplierNumber', $data)) {
+			$supplierNumber = trim((string)($data['supplierNumber'] ?? ''));
+			if (mb_strlen($supplierNumber) > 255) {
+				throw new ValidationException($this->l10n->t('Die Lieferantennummer darf höchstens 255 Zeichen lang sein.'));
+			}
+		}
 		if (array_key_exists('iban', $data) && trim((string)$data['iban']) !== '' && !$this->isValidIban((string)$data['iban'])) {
 			throw new ValidationException($this->l10n->t('Die IBAN ist ungültig (Format oder Prüfziffer).'));
 		}
@@ -186,6 +192,7 @@ class CustomerService {
 		}
 		foreach ([
 			'vatId' => 'setVatId',
+			'supplierNumber' => 'setSupplierNumber',
 			'addressAddition' => 'setAddressAddition',
 			'address' => 'setAddress',
 			'postalCode' => 'setPostalCode',

@@ -698,6 +698,10 @@ OC.L10N.register(
     "Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht." : "Only invoices marked as paid count here. An invoice without a recorded payment date is missing from this view.",
     "Der Zeitraum darf höchstens %s Jahre umfassen." : "The period may span at most %s years.",
     "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten." : "WerkPlus is no longer active for this Nextcloud. %s are now off; your saved data is kept.",
-    "WerkPlus verlängern" : "Renew WerkPlus"
+    "WerkPlus verlängern" : "Renew WerkPlus",
+    "Lieferantennummer" : "Supplier number",
+    "Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung." : "The number under which this customer lists us as a supplier. Appears on invoices, quotes and in the e-invoice.",
+    "Lieferantennummer (optional)" : "Supplier number (optional)",
+    "Die Lieferantennummer darf höchstens 255 Zeichen lang sein." : "The supplier number must not exceed 255 characters."
 },
 "nplurals=2; plural=(n != 1);");

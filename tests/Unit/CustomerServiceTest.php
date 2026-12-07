@@ -72,6 +72,31 @@ class CustomerServiceTest extends TestCase {
 		$this->assertSame('AT', $customer->getCountry());
 	}
 
+	public function testCreateKeepsSupplierNumber(): void {
+		$this->freeNumber();
+		$this->mapper->method('insert')->willReturnArgument(0);
+
+		$customer = $this->service->create('alice', [
+			'customerNumber' => '10006',
+			'name' => 'Hofladen',
+			'supplierNumber' => '  L-4711  ',
+		]);
+
+		$this->assertSame('L-4711', $customer->getSupplierNumber());
+	}
+
+	public function testCreateRejectsTooLongSupplierNumber(): void {
+		$this->freeNumber();
+		$this->mapper->method('insert')->willReturnArgument(0);
+
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', [
+			'customerNumber' => '10007',
+			'name' => 'Hofladen',
+			'supplierNumber' => str_repeat('L', 256),
+		]);
+	}
+
 	/**
 	 * #167: Beim Uebernehmen aus dem Adressbuch kam "Deutschland" an und lief
 	 * ungeprueft in eine zwei Zeichen breite Spalte.

@@ -698,6 +698,10 @@ OC.L10N.register(
     "Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht." : "Hier zählen nur Rechnungen, die als bezahlt markiert sind. Ohne gepflegtes Zahldatum fehlt eine Rechnung in dieser Ansicht.",
     "Der Zeitraum darf höchstens %s Jahre umfassen." : "Der Zeitraum darf höchstens %s Jahre umfassen.",
     "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten." : "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, Ihre gespeicherten Daten bleiben erhalten.",
-    "WerkPlus verlängern" : "WerkPlus verlängern"
+    "WerkPlus verlängern" : "WerkPlus verlängern",
+    "Lieferantennummer" : "Lieferantennummer",
+    "Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung." : "Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung.",
+    "Lieferantennummer (optional)" : "Lieferantennummer (optional)",
+    "Die Lieferantennummer darf höchstens 255 Zeichen lang sein." : "Die Lieferantennummer darf höchstens 255 Zeichen lang sein."
 },
 "nplurals=2; plural=(n != 1);");

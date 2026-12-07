@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+- **Lieferantennummer je Kunde.** Am Kunden lässt sich die Nummer hinterlegen,
+  unter der er uns als Lieferanten führt. Sie wird in Rechnung und Angebot
+  übernommen, steht im Beleg und in der E-Rechnung (BT-29) (#329)
+
 ### Changed
 - **Kontakt im App Store.** Die Kontaktadresse auf der App-Store-Seite ist
   jetzt support@werkwolke.de (#449)

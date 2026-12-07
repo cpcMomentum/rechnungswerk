@@ -81,6 +81,7 @@ export interface Customer {
 	customerNumber: string
 	name: string
 	vatId: string | null
+	supplierNumber: string | null
 	/** Freie Zeile zwischen Firmenname und Straße, etwa „z. Hd. ..." (#304). */
 	addressAddition: string | null
 	address: string | null
@@ -169,6 +170,7 @@ export interface Invoice {
 	recipientCountry: string | null
 	recipientEmail: string | null
 	recipientVatId: string | null
+	supplierNumber: string | null
 	recipientContactPerson: string | null
 	recipientPhone: string | null
 	sellerContactPerson: string | null
