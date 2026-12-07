@@ -11,6 +11,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Lieferantennummer je Kunde.** Am Kunden lässt sich die Nummer hinterlegen,
   unter der er uns als Lieferanten führt. Sie wird in Rechnung und Angebot
   übernommen, steht im Beleg und in der E-Rechnung (BT-29) (#329)
+- **KI-Zugriff über MCP (WerkPlus).** KI-Werkzeuge wie Claude, Cursor oder
+  VS Code können Rechnungen, offene Posten, Kunden und Produkte lesen sowie
+  Entwürfe anlegen und ändern, festschreiben, stornieren, per E-Mail versenden
+  und als bezahlt markieren, jeweils mit den Rechten der angemeldeten Person.
+  Anmeldung mit persönlichem Schlüssel oder per OAuth, jede Änderung steht im
+  Audit-Log. Einrichtung in docs/mcp.md (#447)
 
 ### Changed
 - **Kontakt im App Store.** Die Kontaktadresse auf der App-Store-Seite ist

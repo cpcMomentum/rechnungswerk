@@ -37,6 +37,7 @@ sessions/
 docs/*
 !docs/design-system.md
 !docs/api.md
+!docs/mcp.md
 
 # App Store Tarballs
 *.tar.gz

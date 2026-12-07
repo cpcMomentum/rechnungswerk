@@ -440,7 +440,12 @@
 					<ApiKeysSection />
 				</section>
 
-					<div v-show="activeSection !== 'werkplus'" class="rw-action-bar">
+				<section v-show="activeSection === 'mcp'" class="rw-section">
+					<h3>{{ t('rechnungswerk', 'KI-Zugriff über MCP') }}</h3>
+					<McpSettings />
+				</section>
+
+					<div v-show="!['werkplus', 'mcp'].includes(activeSection)" class="rw-action-bar">
 						<NcButton variant="primary" :disabled="store.saving || savingPerms" @click="onSave">
 							<template #icon><ContentSaveIcon :size="20" /></template>
 							{{ t('rechnungswerk', 'Speichern') }}
@@ -525,7 +530,9 @@ import FolderOutlineIcon from 'vue-material-design-icons/FolderOutline.vue'
 import ShieldAccountOutlineIcon from 'vue-material-design-icons/ShieldAccountOutline.vue'
 import KeyOutlineIcon from 'vue-material-design-icons/KeyOutline.vue'
 import RobotIcon from 'vue-material-design-icons/Robot.vue'
+import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
 import ApiKeysSection from '@/components/ApiKeysSection.vue'
+import McpSettings from '@/components/McpSettings.vue'
 import WerkPlusSettings from '@/components/WerkPlusSettings.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { SMALL_BUSINESS_NOTE_DEFAULT, TAX_RATES_BP, type Settings } from '@/types/api'
@@ -624,6 +631,7 @@ const navGroups = computed<SettingsGroup[]>(() => [
 		items: [
 			{ key: 'werkplus', label: t('rechnungswerk', 'WerkPlus'), icon: KeyOutlineIcon },
 			{ key: 'apikeys', label: t('rechnungswerk', 'API-Schlüssel'), icon: RobotIcon },
+			{ key: 'mcp', label: t('rechnungswerk', 'KI-Zugriff über MCP'), icon: RobotOutlineIcon },
 		],
 	},
 ])

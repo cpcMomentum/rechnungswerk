@@ -21,6 +21,8 @@
     "lint": "eslint src",
     "l10n:check": "nc-l10n-check",
     "l10n:fix": "nc-l10n-check --fix",
+    "mcp:sync": "nc-mcp-sync",
+    "mcp:check": "nc-mcp-sync --check",
     "timezone:check": "nc-timezone-check",
     "whatsnew:check": "nc-whatsnew-check",
     "design:check": "nc-design-check",

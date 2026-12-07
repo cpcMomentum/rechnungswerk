@@ -68,6 +68,19 @@ return [
 		['name' => 'customer#update',   'url' => '/api/v1/customers/{id}',          'verb' => 'PATCH'],
 		['name' => 'customer#destroy',  'url' => '/api/v1/customers/{id}',          'verb' => 'DELETE'],
 
+		// KI-Zugriff über MCP (WerkPlus rw_mcp). Bearer-Token statt Sitzung.
+		['name' => 'mcp#handle', 'url' => '/mcp', 'verb' => 'POST'],
+		['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'GET'],
+		['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'DELETE', 'postfix' => 'delete'],
+		['name' => 'mcpMetadata#protectedResource', 'url' => '/mcp/oauth-protected-resource', 'verb' => 'GET'],
+		['name' => 'mcpSettings#show', 'url' => '/api/v1/settings/mcp', 'verb' => 'GET'],
+		['name' => 'mcpSettings#update', 'url' => '/api/v1/settings/mcp', 'verb' => 'PUT'],
+		['name' => 'mcpSettings#block', 'url' => '/api/v1/settings/mcp/accesses/{id}/block', 'verb' => 'POST'],
+		['name' => 'mcpSettings#unblock', 'url' => '/api/v1/settings/mcp/accesses/{id}/unblock', 'verb' => 'POST'],
+		['name' => 'mcpKey#index', 'url' => '/api/v1/mcp/keys', 'verb' => 'GET'],
+		['name' => 'mcpKey#create', 'url' => '/api/v1/mcp/keys', 'verb' => 'POST'],
+		['name' => 'mcpKey#destroy', 'url' => '/api/v1/mcp/keys/{id}', 'verb' => 'DELETE'],
+
 		// Settings (central company config)
 		['name' => 'settings#show', 'url' => '/api/v1/settings', 'verb' => 'GET'],
 		['name' => 'settings#save', 'url' => '/api/v1/settings', 'verb' => 'PUT'],

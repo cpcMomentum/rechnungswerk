@@ -108,6 +108,7 @@ class Notifier implements INotifier {
 	public static function featureLabels(IL10N $l10n): array {
 		return [
 			'api_keys' => $l10n->t('API-Schlüssel'),
+			'rw_mcp' => $l10n->t('KI-Zugriff über MCP'),
 		];
 	}
 

@@ -11,6 +11,7 @@ const getMyContact = vi.fn<() => Promise<MeContactDefaults>>()
 const saveMyContact = vi.fn<(d: MeContactDefaults) => Promise<MeContactDefaults>>()
 const getMyContactDefaults = vi.fn<() => Promise<MeContactDefaults>>()
 
+vi.mock('@/components/McpKeysSettings.vue', () => ({ default: { name: 'McpKeysSettings', template: '<div />' } }))
 vi.mock('@/api/me', () => ({
 	getMyContact: () => getMyContact(),
 	saveMyContact: (d: MeContactDefaults) => saveMyContact(d),
@@ -47,7 +48,7 @@ describe('MyContactView (persönliche Einstellungen)', () => {
 		getMyContactDefaults.mockReset()
 	})
 
-	it('zeigt die Seite Einstellungen mit Gruppe und genau einem Abschnitt', async () => {
+	it('zeigt die Seite Einstellungen mit Ansprechpartner und KI-Zugriff', async () => {
 		getMyContact.mockResolvedValue(kontakt('Lea'))
 		const wrapper = mount(MyContactView)
 		await flushPromises()
@@ -55,8 +56,8 @@ describe('MyContactView (persönliche Einstellungen)', () => {
 		expect(wrapper.find('h2').text()).toBe('Einstellungen')
 		expect(wrapper.find('.rw-subnav__group').text()).toBe('Persönlich')
 		expect(wrapper.find('.rw-subnav__item').attributes('aria-current')).toBe('page')
-		expect(wrapper.findAll('section.rw-section')).toHaveLength(1)
-		expect(wrapper.find('section h3').text()).toBe('Ansprechpartner')
+		expect(wrapper.findAll('section.rw-section').map(section => section.find('h3').text())).toEqual(['Ansprechpartner', 'KI-Zugriff'])
+		expect(wrapper.findAll('.rw-subnav__item').map(item => item.text())).toEqual(['Ansprechpartner', 'KI-Zugriff'])
 	})
 
 	it('speichert die geänderten Felder und meldet Erfolg', async () => {
