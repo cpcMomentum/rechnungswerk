@@ -68,6 +68,7 @@ class InvoicePresenter {
 				'email' => $invoice['recipientEmail'] ?? null,
 				'vat_id' => $invoice['recipientVatId'] ?? null,
 				'supplier_number' => $invoice['supplierNumber'] ?? null,
+				'customer_number' => $invoice['recipientCustomerNumber'] ?? null,
 			],
 			'performance_date' => $invoice['performanceDate'] ?? null,
 			'performance_period_start' => $invoice['performancePeriodStart'] ?? null,

@@ -21,6 +21,9 @@ use OCA\Rechnungswerk\Service\ProductService;
 /** Einzige Tür der Werkzeuge zu den Daten; actAs vor jedem Dienstaufruf, damit das Protokoll die Person nennt. */
 class InvoiceAccess {
 
+	public const IDEMPOTENCY_KEY_MAX = InvoiceService::IDEMPOTENCY_KEY_MAX;
+	public const REPLAYED = InvoiceService::WARNING_IDEMPOTENT_REPLAY;
+
 	public function __construct(
 		private InvoiceService $invoices,
 		private CustomerService $customers,
@@ -92,10 +95,10 @@ class InvoiceAccess {
 	}
 
 	/** @return array<string, mixed> */
-	public function create(string $userId, array $data): array {
+	public function create(string $userId, array $data, ?string $idempotencyKey = null): array {
 		$this->edit($userId);
 
-		return $this->invoices->create($userId, $data);
+		return $this->invoices->create($userId, $data, null, $idempotencyKey);
 	}
 
 	/** @return array<string, mixed> */

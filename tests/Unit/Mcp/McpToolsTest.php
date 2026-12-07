@@ -206,6 +206,7 @@ class McpToolsTest extends TestCase {
 			$this->assertSame('Alpha GmbH', $data['recipientName']);
 			$this->assertSame('Hauptstr. 1', $data['recipientAddress']);
 			$this->assertSame('L-4711', $data['supplierNumber']);
+			$this->assertSame('K-1001', $data['recipientCustomerNumber']);
 			$this->assertSame('rechnung@alpha.example', $data['recipientEmail']);
 			$this->assertSame(14, $data['paymentTermDays']);
 			$this->assertSame('B-77', $data['orderNumber']);
@@ -486,6 +487,87 @@ class McpToolsTest extends TestCase {
 		$this->invoices->expects($this->never())->method('markPaid');
 
 		$this->assertSame(ToolResult::NOT_FOUND, $this->call($this->tool(MarkInvoicePaid::class), ['invoice_id' => 9])->text());
+	}
+
+	public function testCreateDraftPassesTheRequestIdAsIdempotencyKey(): void {
+		$this->invoices->expects($this->once())->method('create')->with('vera', $this->anything(), null, 'mcp:7f3c-retry')
+			->willReturn($this->row(['id' => 9, 'status' => 'draft']));
+		$this->audit->expects($this->once())->method('record')->with($this->anything(), 'create_invoice_draft', 'invoice 9');
+
+		$result = $this->call($this->createTool(), ['recipient_name' => 'X', 'request_id' => '7f3c-retry', 'items' => [$this->item()]]);
+
+		$this->assertFalse($result->isError(), $result->text());
+		$this->assertFalse($result->structured()['already_created']);
+	}
+
+	public function testBlankRequestIdIsRefused(): void {
+		$this->invoices->expects($this->never())->method('create');
+
+		$result = $this->call($this->createTool(), ['recipient_name' => 'X', 'request_id' => '   ', 'items' => [$this->item()]]);
+
+		$this->assertTrue($result->isError());
+		$this->assertStringContainsString('request_id', $result->text());
+	}
+
+	public function testRequestIdIsTrimmed(): void {
+		$this->invoices->expects($this->once())->method('create')->with('vera', $this->anything(), null, 'mcp:7f3c')
+			->willReturn($this->row(['id' => 9, 'status' => 'draft']));
+
+		$this->assertFalse($this->call($this->createTool(), ['recipient_name' => 'X', 'request_id' => ' 7f3c ', 'items' => [$this->item()]])->isError());
+	}
+
+	public function testCreateDraftWithoutRequestIdHasNoIdempotencyKey(): void {
+		$this->invoices->expects($this->once())->method('create')->with('vera', $this->anything(), null, null)
+			->willReturn($this->row(['id' => 9, 'status' => 'draft']));
+
+		$this->assertFalse($this->call($this->createTool(), ['recipient_name' => 'X', 'items' => [$this->item()]])->isError());
+	}
+
+	public function testRepeatedCreateReturnsTheFirstDraftWithoutASecondAuditEntry(): void {
+		$this->invoices->method('create')->willReturn($this->row(['id' => 9, 'status' => 'draft', 'warnings' => ['NO_VAT_ID', InvoiceService::WARNING_IDEMPOTENT_REPLAY]]));
+		$this->audit->expects($this->never())->method('record');
+
+		$result = $this->call($this->createTool(), ['recipient_name' => 'X', 'request_id' => '7f3c-retry', 'items' => [$this->item()]]);
+
+		$this->assertFalse($result->isError(), $result->text());
+		$this->assertSame(9, $result->structured()['invoice']['id']);
+		$this->assertTrue($result->structured()['already_created']);
+		$this->assertSame(['NO_VAT_ID'], $result->structured()['warnings']);
+	}
+
+	public function testGivenCustomerNumberOverridesTheCopiedOne(): void {
+		$this->customers->method('get')->with(7)->willReturn($this->customer());
+		$seen = [];
+		$this->invoices->expects($this->exactly(2))->method('create')->willReturnCallback(function (string $userId, array $data) use (&$seen): array {
+			$seen[] = $data['recipientCustomerNumber'];
+
+			return $this->row(['id' => 9, 'status' => 'draft']);
+		});
+
+		$this->call($this->createTool(), ['customer_id' => 7, 'customer_number' => 'K-9', 'items' => [$this->item()]]);
+		$this->call($this->createTool(), ['customer_id' => 7, 'customer_number' => '', 'items' => [$this->item()]]);
+
+		$this->assertSame(['K-9', ''], $seen);
+	}
+
+	public function testRequestIdLengthLeavesRoomForThePrefix(): void {
+		$schema = $this->createTool()->inputSchema();
+
+		$this->assertSame(InvoiceService::IDEMPOTENCY_KEY_MAX - 4, $schema['properties']['request_id']['maxLength']);
+		$this->assertSame(1, $schema['properties']['request_id']['minLength']);
+	}
+
+	public function testUpdateDraftSetsTheCustomerNumber(): void {
+		$this->invoices->expects($this->once())->method('updateInvoice')->with(5, ['recipientCustomerNumber' => 'K-2002'])->willReturn($this->row(['id' => 5, 'status' => 'draft']));
+
+		$this->assertFalse($this->call($this->tool(UpdateInvoiceDraft::class), ['invoice_id' => 5, 'customer_number' => 'K-2002'])->isError());
+		$this->assertSame(64, $this->tool(UpdateInvoiceDraft::class)->inputSchema()['properties']['customer_number']['maxLength']);
+	}
+
+	public function testGetInvoiceShowsTheCustomerNumber(): void {
+		$this->invoices->method('get')->with(5)->willReturn($this->row(['id' => 5, 'recipientCustomerNumber' => 'K-1001']));
+
+		$this->assertSame('K-1001', $this->call(new GetInvoice($this->access, $this->presenter), ['invoice_id' => 5])->structured()['invoice']['recipient']['customer_number']);
 	}
 
 	public function testCreateDraftRejectsMalformedServiceDates(): void {

@@ -30,6 +30,7 @@ class InvoiceWriter {
 		'recipient_city' => 'recipientCity',
 		'recipient_country' => 'recipientCountry',
 		'recipient_email' => 'recipientEmail',
+		'customer_number' => 'recipientCustomerNumber',
 		'order_number' => 'orderNumber',
 		'reference_number' => 'referenceNumber',
 		'buyer_reference' => 'buyerReference',
@@ -57,6 +58,7 @@ class InvoiceWriter {
 			'recipient_city' => $text(255, 'City.'),
 			'recipient_country' => $text(2, 'ISO country code, e.g. "DE"; default DE.'),
 			'recipient_email' => $text(255, 'The only address send_invoice sends to; frozen when the invoice is committed.'),
+			'customer_number' => $text(64, 'Our customer number printed on the invoice (BT-46); copied from customer_id, "" for none.'),
 			'order_number' => $text(255, 'The customer\'s order number.'),
 			'reference_number' => $text(255, 'Your own reference.'),
 			'buyer_reference' => $text(255, 'Buyer reference (Leitweg-ID) for public authorities.'),
@@ -137,6 +139,7 @@ class InvoiceWriter {
 			'recipientCountry' => $customer->getCountry() ?? 'DE',
 			'recipientVatId' => $customer->getVatId() ?? '',
 			'supplierNumber' => $customer->getSupplierNumber() ?? '',
+			'recipientCustomerNumber' => $customer->getCustomerNumber() ?? '',
 			'recipientContactPerson' => $customer->getContactPerson() ?? '',
 			'recipientPhone' => $customer->getPhone() ?? '',
 		];
