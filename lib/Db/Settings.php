@@ -42,6 +42,20 @@ use OCP\DB\Types;
  * @method void setContactPhone(?string $contactPhone)
  * @method ?string getContactEmail()
  * @method void setContactEmail(?string $contactEmail)
+ * @method ?string getManagement()
+ * @method void setManagement(?string $management)
+ * @method ?string getRegisteredOffice()
+ * @method void setRegisteredOffice(?string $registeredOffice)
+ * @method ?string getRegisterCourt()
+ * @method void setRegisterCourt(?string $registerCourt)
+ * @method ?string getWebsite()
+ * @method void setWebsite(?string $website)
+ * @method ?string getFooterText()
+ * @method void setFooterText(?string $footerText)
+ * @method ?string getLogoPosition()
+ * @method void setLogoPosition(?string $logoPosition)
+ * @method ?string getInfoHidden()
+ * @method void setInfoHidden(?string $infoHidden)
  * @method ?int getLogoFileId()
  * @method void setLogoFileId(?int $logoFileId)
  * @method ?string getAccentColor()
@@ -133,6 +147,14 @@ class Settings extends Entity implements JsonSerializable {
 	public const RESET_MODES = [self::RESET_MODE_YEARLY, self::RESET_MODE_CONTINUOUS];
 	public const DEFAULT_RESET_MODE = self::RESET_MODE_YEARLY;
 
+	public const LOGO_POSITIONS = ['left', 'center', 'right'];
+	public const DEFAULT_LOGO_POSITION = 'right';
+	/** Optional info-block fields on the invoice PDF that can be switched off. */
+	public const INFO_FIELDS = [
+		'customerNumber', 'contactPerson', 'orderNumber', 'referenceNumber',
+		'buyerReference', 'contractNumber', 'projectReference', 'supplierNumber',
+	];
+
 	/** File-name scheme for generated PDFs; '{nummer}' = historical behaviour. */
 	public const DEFAULT_FILE_NAME_FORMAT = '{nummer}';
 
@@ -149,6 +171,13 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?string $contactPerson = null;
 	protected ?string $contactPhone = null;
 	protected ?string $contactEmail = null;
+	protected ?string $management = null;
+	protected ?string $registeredOffice = null;
+	protected ?string $registerCourt = null;
+	protected ?string $website = null;
+	protected ?string $footerText = null;
+	protected ?string $logoPosition = null;
+	protected ?string $infoHidden = null;
 	protected ?int $logoFileId = null;
 	protected ?string $accentColor = null;
 	protected ?string $numberFormat = null;
@@ -203,6 +232,13 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('contactPerson', Types::STRING);
 		$this->addType('contactPhone', Types::STRING);
 		$this->addType('contactEmail', Types::STRING);
+		$this->addType('management', Types::STRING);
+		$this->addType('registeredOffice', Types::STRING);
+		$this->addType('registerCourt', Types::STRING);
+		$this->addType('website', Types::STRING);
+		$this->addType('footerText', Types::TEXT);
+		$this->addType('logoPosition', Types::STRING);
+		$this->addType('infoHidden', Types::TEXT);
 		$this->addType('logoFileId', Types::INTEGER);
 		$this->addType('accentColor', Types::STRING);
 		$this->addType('numberFormat', Types::STRING);
@@ -259,6 +295,13 @@ class Settings extends Entity implements JsonSerializable {
 			'contactPerson' => $this->getContactPerson(),
 			'contactPhone' => $this->getContactPhone(),
 			'contactEmail' => $this->getContactEmail(),
+			'management' => $this->getManagement(),
+			'registeredOffice' => $this->getRegisteredOffice(),
+			'registerCourt' => $this->getRegisterCourt(),
+			'website' => $this->getWebsite(),
+			'footerText' => $this->getFooterText(),
+			'logoPosition' => $this->effectiveLogoPosition(),
+			'infoHidden' => $this->infoHiddenList(),
 			'logoFileId' => $this->getLogoFileId(),
 			'accentColor' => $this->getAccentColor(),
 			'numberFormat' => $this->getNumberFormat(),
@@ -298,5 +341,19 @@ class Settings extends Entity implements JsonSerializable {
 			'introDefault' => $this->getIntroDefault(),
 			'closingDefault' => $this->getClosingDefault(),
 		];
+	}
+
+	public function effectiveLogoPosition(): string {
+		$pos = (string)$this->getLogoPosition();
+		return in_array($pos, self::LOGO_POSITIONS, true) ? $pos : self::DEFAULT_LOGO_POSITION;
+	}
+
+	/** @return list<string> */
+	public function infoHiddenList(): array {
+		$list = json_decode((string)$this->getInfoHidden(), true);
+		if (!is_array($list)) {
+			return [];
+		}
+		return array_values(array_intersect(self::INFO_FIELDS, $list));
 	}
 }

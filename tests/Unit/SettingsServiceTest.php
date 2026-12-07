@@ -72,6 +72,78 @@ class SettingsServiceTest extends TestCase {
 		$this->service->save(['accentColor' => 'blau']);
 	}
 
+	public function testSaveStoresTheLayoutFields(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save([
+			'management' => 'Geschäftsführer: Erika Muster',
+			'registeredOffice' => 'Berlin',
+			'registerCourt' => 'Amtsgericht Charlottenburg',
+			'website' => 'www.muster.de',
+			'footerText' => 'Vorstand: A. Beispiel',
+			'logoPosition' => 'center',
+			'infoHidden' => ['customerNumber', 'orderNumber'],
+		]);
+
+		$json = $saved->jsonSerialize();
+		$this->assertSame('Geschäftsführer: Erika Muster', $json['management']);
+		$this->assertSame('Berlin', $json['registeredOffice']);
+		$this->assertSame('Amtsgericht Charlottenburg', $json['registerCourt']);
+		$this->assertSame('www.muster.de', $json['website']);
+		$this->assertSame('Vorstand: A. Beispiel', $json['footerText']);
+		$this->assertSame('center', $json['logoPosition']);
+		$this->assertSame(['customerNumber', 'orderNumber'], $json['infoHidden']);
+	}
+
+	public function testLayoutDefaultsWithoutStoredValues(): void {
+		$json = $this->existing()->jsonSerialize();
+		$this->assertSame('right', $json['logoPosition']);
+		$this->assertSame([], $json['infoHidden']);
+	}
+
+	public function testSaveRejectsUnknownLogoPosition(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['logoPosition' => 'top']);
+	}
+
+	public function testSaveRejectsUnknownInfoField(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['infoHidden' => ['customerNumber', 'recipientVatId']]);
+	}
+
+	public function testSaveRejectsNestedInfoFieldValues(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['infoHidden' => [['customerNumber']]]);
+	}
+
+	public function testSaveRejectsControlCharactersAndNonTextInLegalFields(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		foreach ([['management' => "Erika\x00Muster"], ['footerText' => ['x']], ['website' => 12]] as $data) {
+			try {
+				$this->service->save($data);
+				$this->fail('Ungültiger Wert angenommen: ' . json_encode(array_keys($data)));
+			} catch (ValidationException) {
+				$this->addToAssertionCount(1);
+			}
+		}
+	}
+
+	public function testSaveKeepsLineBreaksInTheFooterText(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+		$this->assertSame("Zeile 1\r\nZeile 2", $this->service->save(['footerText' => "Zeile 1\r\nZeile 2"])->getFooterText());
+	}
+
+	public function testSaveRejectsTooLongFooterText(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['footerText' => str_repeat('x', 201)]);
+	}
+
 	public function testSavedSmtpPasswordIsEncryptedAndMasked(): void {
 		$this->mapper->method('findByOwner')->willReturn($this->existing());
 		$this->mapper->method('update')->willReturnArgument(0);

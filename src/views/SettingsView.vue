@@ -27,9 +27,26 @@
 						<label class="rw-field"><span>{{ t('rechnungswerk', 'Steuernummer') }}</span>
 							<input v-model="form.taxNumber" class="rw-input" type="text" /></label>
 					</div>
-					<label class="rw-field"><span>{{ t('rechnungswerk', 'Registernummer') }}</span>
-						<input v-model="form.registerNumber" class="rw-input" type="text"
-							:placeholder="t('rechnungswerk', 'z. B. HRB 12345, Amtsgericht Stuttgart')" /></label>
+					<div class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Registergericht') }}</span>
+							<input v-model="form.registerCourt" class="rw-input" type="text"
+								:placeholder="t('rechnungswerk', 'z. B. Amtsgericht Stuttgart')" /></label>
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Registernummer') }}</span>
+							<input v-model="form.registerNumber" class="rw-input" type="text"
+								:placeholder="t('rechnungswerk', 'z. B. HRB 12345')" /></label>
+					</div>
+					<div class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Sitz') }}</span>
+							<input v-model="form.registeredOffice" class="rw-input" type="text"
+								:placeholder="t('rechnungswerk', 'z. B. Stuttgart')" /></label>
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Webseite') }}</span>
+							<input v-model="form.website" class="rw-input" type="text"
+								:placeholder="t('rechnungswerk', 'z. B. www.beispiel.de')" /></label>
+					</div>
+					<label class="rw-field"><span>{{ t('rechnungswerk', 'Geschäftsführung oder Vorstand') }}</span>
+						<input v-model="form.management" class="rw-input" type="text"
+							:placeholder="t('rechnungswerk', 'z. B. Geschäftsführer: Max Mustermann')" /></label>
+					<p class="rw-hint">{{ t('rechnungswerk', 'GmbH, UG, AG und eingetragene Kaufleute müssen Sitz, Registergericht, Registernummer und die Geschäftsführung bzw. den Vorstand auf ihren Rechnungen angeben. Die Angaben stehen im Fuß jeder Seite.') }}</p>
 					<NcNoteCard v-if="!hasSellerIdentifier" type="warning"
 						:heading="t('rechnungswerk', 'Deine E-Rechnungen lösen bei Prüfprogrammen einen Fehler aus.')"
 						:text="t('rechnungswerk', 'Ohne USt-IdNr. oder Registernummer (z. B. Handelsregister) meldet die Prüfung nach EN 16931 einen Fehler. Steuerlich ist das unschädlich, die Steuernummer reicht als Pflichtangabe. Manche Unternehmen weisen solche Rechnungen aber automatisch zurück. Trage für Rechnungen an Unternehmen deshalb eines der beiden Felder ein. Eine USt-IdNr. kannst du kostenlos beim Bundeszentralamt für Steuern beantragen, auch als Kleinunternehmer.')" />
@@ -147,6 +164,36 @@
 						</div>
 						<p class="rw-hint">{{ t('rechnungswerk', 'Wird oben auf der Rechnung angezeigt. PNG, JPEG oder GIF.') }}</p>
 					</div>
+
+					<div class="rw-field">
+						<span>{{ t('rechnungswerk', 'Position des Logos') }}</span>
+						<NcCheckboxRadioSwitch v-for="o in logoPositionOptions"
+							:key="o.value"
+							type="radio"
+							name="rw-logo-position"
+							:value="o.value"
+							:modelValue="form.logoPosition"
+							@update:modelValue="(v: string) => { if (form) form.logoPosition = v as LogoPosition }">
+							{{ o.label }}
+						</NcCheckboxRadioSwitch>
+						<p class="rw-hint">{{ t('rechnungswerk', 'Ohne Logo steht an dieser Stelle der Firmenname.') }}</p>
+					</div>
+
+					<div class="rw-field">
+						<span>{{ t('rechnungswerk', 'Angaben im Infoblock') }}</span>
+						<NcCheckboxRadioSwitch v-for="f in infoFieldOptions"
+							:key="f.value"
+							:modelValue="!form.infoHidden.includes(f.value)"
+							@update:modelValue="(v: boolean) => toggleInfoField(f.value, v)">
+							{{ f.label }}
+						</NcCheckboxRadioSwitch>
+						<p class="rw-hint">{{ t('rechnungswerk', 'Eingeschaltete Angaben erscheinen rechts neben der Anschrift, wenn sie auf der Rechnung ausgefüllt sind. Rechnungsnummer, Datum, Leistungszeitraum und Fälligkeit stehen immer dort. Die USt-IdNr. des Kunden erscheint bei innergemeinschaftlichen Lieferungen und Reverse Charge, wo sie Pflicht ist. In der E-Rechnung bleiben alle Angaben enthalten.') }}</p>
+					</div>
+
+					<label class="rw-field"><span>{{ t('rechnungswerk', 'Zusätzlicher Text im Fuß') }}</span>
+						<textarea v-model="form.footerText" class="rw-input" rows="2" maxlength="200"
+							:placeholder="t('rechnungswerk', 'z. B. Vorstand: Erika Muster (Vorsitzende), Max Beispiel')" /></label>
+					<p class="rw-hint">{{ t('rechnungswerk', 'Erscheint unter den Firmenangaben im Fuß jeder Seite, etwa für den Vorstand eines Vereins oder den Vorsitz des Aufsichtsrats.') }}</p>
 				</section>
 
 				<!-- Rechnungsnummer -->
@@ -514,6 +561,7 @@ import ContentSaveIcon from 'vue-material-design-icons/ContentSave.vue'
 import TextBoxIcon from 'vue-material-design-icons/TextBox.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import RwSettingsNav, { type SettingsGroup } from '@/components/RwSettingsNav.vue'
+import { withInfoField } from '@/utils/infoFields'
 import OfficeBuildingIcon from 'vue-material-design-icons/OfficeBuilding.vue'
 import BankIcon from 'vue-material-design-icons/Bank.vue'
 import PaletteIcon from 'vue-material-design-icons/Palette.vue'
@@ -535,7 +583,7 @@ import ApiKeysSection from '@/components/ApiKeysSection.vue'
 import McpSettings from '@/components/McpSettings.vue'
 import WerkPlusSettings from '@/components/WerkPlusSettings.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { SMALL_BUSINESS_NOTE_DEFAULT, TAX_RATES_BP, type Settings } from '@/types/api'
+import { INFO_FIELDS, SMALL_BUSINESS_NOTE_DEFAULT, TAX_RATES_BP, type InfoField, type LogoPosition, type Settings } from '@/types/api'
 import { testSmtp, setLogo, deleteLogo, logoUrl, setArchiveFolder, deleteArchiveFolder, type SettingsSave } from '@/api/settings'
 import { getPermissions, updatePermissions, searchPrincipals, type Principal } from '@/api/permissions'
 import { formatTaxRate } from '@/utils/money'
@@ -548,6 +596,31 @@ type SettingsForm = Omit<Settings, 'id' | 'numberCounter' | 'numberCounterYear' 
 const router = useRouter()
 const store = useSettingsStore()
 const form = ref<SettingsForm | null>(null)
+
+const logoPositionOptions: { value: LogoPosition, label: string }[] = [
+	{ value: 'left', label: t('rechnungswerk', 'Links') },
+	{ value: 'center', label: t('rechnungswerk', 'Mittig') },
+	{ value: 'right', label: t('rechnungswerk', 'Rechts') },
+]
+
+const INFO_FIELD_LABELS: Record<InfoField, string> = {
+	customerNumber: t('rechnungswerk', 'Kundennummer'),
+	contactPerson: t('rechnungswerk', 'Ansprechpartner'),
+	orderNumber: t('rechnungswerk', 'Bestellnummer'),
+	referenceNumber: t('rechnungswerk', 'Referenznummer'),
+	buyerReference: t('rechnungswerk', 'Leitweg-ID'),
+	contractNumber: t('rechnungswerk', 'Vertragsnummer'),
+	projectReference: t('rechnungswerk', 'Projekt'),
+	supplierNumber: t('rechnungswerk', 'Lieferantennummer'),
+}
+const infoFieldOptions = INFO_FIELDS.map(value => ({ value, label: INFO_FIELD_LABELS[value] }))
+
+function toggleInfoField(field: InfoField, shown: boolean) {
+	if (!form.value) {
+		return
+	}
+	form.value.infoHidden = withInfoField(form.value.infoHidden, field, shown)
+}
 
 // The server's own list: browsers offer legacy names that some PHP builds reject.
 const serverTimezones = ref<string[]>([])
@@ -849,6 +922,13 @@ function hydrate() {
 		contactEmail: s.contactEmail,
 		logoFileId: s.logoFileId,
 		accentColor: s.accentColor,
+		management: s.management,
+		registeredOffice: s.registeredOffice,
+		registerCourt: s.registerCourt,
+		website: s.website,
+		footerText: s.footerText,
+		logoPosition: s.logoPosition ?? 'right',
+		infoHidden: [...(s.infoHidden ?? [])],
 		numberFormat: s.numberFormat,
 		numberResetMode: s.numberResetMode,
 		quoteNumberFormat: s.quoteNumberFormat,
