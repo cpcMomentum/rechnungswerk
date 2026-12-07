@@ -26,6 +26,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   jetzt support@werkwolke.de (#449)
 
 ### Fixed
+- **Kein fremder Beleg nach Datenbank-Rücksicherung.** Wurde die Datenbank
+  ohne die Nextcloud-Daten zurückgespielt, konnte eine neue Rechnung beim
+  Festschreiben den abgelegten Beleg einer früheren Rechnung mit derselben ID
+  übernehmen. Jetzt müssen Nummer, Datum, Betrag und Empfänger in der Datei zur
+  Rechnung passen. Eine fremde Datei wird unverändert nach `documents/fremd`
+  im App-Speicher verschoben, und die Rechnung bekommt ihren eigenen Beleg (#469)
 - **Keine Ende-Meldung bei freier Lizenz.** Läuft eine von Hand ausgestellte
   freie Lizenz ab, auch nach einer Umstellung desselben Schlüssels von WerkPlus
   auf frei, kommt keine Benachrichtigung „WerkPlus ist nicht mehr aktiv“ mehr (#460)

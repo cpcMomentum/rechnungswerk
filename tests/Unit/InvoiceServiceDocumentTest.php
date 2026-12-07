@@ -54,6 +54,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 	private DocumentStore $documentStore;
 	private MailService $mailService;
 	private IDBConnection $db;
+	private LoggerInterface $logger;
 	private InvoiceService $service;
 
 	protected function setUp(): void {
@@ -66,6 +67,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 		$this->documentStore = $this->createMock(DocumentStore::class);
 		$this->mailService = $this->createMock(MailService::class);
 		$this->db = $this->createMock(IDBConnection::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		$settings = new Settings();
 		$settings->setOwnerUserId('__company__');
@@ -85,7 +87,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->mailService,
 			$this->createMock(CountryService::class),
 			$this->db,
-			$this->createMock(LoggerInterface::class),
+			$this->logger,
 			new NumberFormatMessage($this->l10nStub()),
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
@@ -200,6 +202,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 		// Der Beleg ist beim Versand bereits eingefroren.
 		$this->documentStore->method('has')->willReturn(true);
 		$this->documentStore->method('read')->willReturn(self::FROZEN);
+		$this->zugferdService->method('isDocumentOf')->willReturn(true);
 
 		$service = new InvoiceService(
 			$this->invoiceMapper,
@@ -290,12 +293,80 @@ class InvoiceServiceDocumentTest extends TestCase {
 		$invoice->setDocumentFileName(null);
 		$invoice->setDocumentFrozenAt(null);
 		$this->documentStore->method('read')->willReturn(self::FROZEN);
+		$this->zugferdService->method('isDocumentOf')->willReturn(true);
 		$this->documentStore->expects($this->never())->method('freeze');
 		$this->zugferdService->expects($this->never())->method('generatePdf');
 
 		$this->assertTrue($this->service->freezeDocument($invoice, true));
 		$this->assertSame(hash('sha256', self::FROZEN), $invoice->getDocumentSha256());
 		$this->assertSame(1, $invoice->getDocumentBackfilled());
+	}
+
+	// After a database restore without the app data, ids are reused and the stored file belongs to another invoice.
+	public function testAForeignFileIsSetAsideAndTheInvoiceGetsItsOwnDocument(): void {
+		$invoice = $this->unstampedInvoice();
+		$this->documentStore->method('read')->willReturn(self::FROZEN);
+		$this->zugferdService->method('isDocumentOf')->willReturn(false);
+		$this->documentStore->expects($this->once())->method('setAside')->with($invoice)->willReturn('documents/fremd/2026-7-abc.pdf');
+		$this->documentStore->expects($this->once())->method('freeze')->with($invoice, self::RENDERED)->willReturn(hash('sha256', self::RENDERED));
+		$this->logger->expects($this->once())->method('warning');
+
+		$this->assertTrue($this->service->freezeDocument($invoice, true));
+		$this->assertSame(hash('sha256', self::RENDERED), $invoice->getDocumentSha256());
+		$this->assertNotNull($invoice->getDocumentFrozenAt());
+	}
+
+	public function testAStampedDocumentIsNeverSetAside(): void {
+		$invoice = $this->committedInvoice();
+		$this->documentStore->method('read')->willReturn(self::FROZEN);
+		$this->zugferdService->expects($this->never())->method('isDocumentOf');
+		$this->documentStore->expects($this->never())->method('setAside');
+
+		$this->assertTrue($this->service->freezeDocument($invoice));
+	}
+
+	/** Der Kunde bekommt dann einen frisch erzeugten Beleg, nicht den fremden. */
+	public function testCustomerMailRendersFreshWhenTheStoredFileBelongsToAnotherInvoice(): void {
+		$invoice = $this->unstampedInvoice();
+		$this->invoiceMapper->method('findOne')->willReturn($invoice);
+		$this->documentStore->method('read')->willReturn(self::FROZEN);
+		$this->zugferdService->method('isDocumentOf')->willReturn(false);
+
+		$this->mailService->expects($this->once())
+			->method('sendInvoicePdf')
+			->with(
+				$this->anything(),
+				$this->anything(),
+				$this->anything(),
+				self::RENDERED,
+				'RE-2026-0007.pdf',
+				$this->anything(),
+				$this->anything(),
+			);
+
+		$this->service->sendToCustomer(7, 'kunde@example.com', 'Betreff', 'Text');
+	}
+
+	/** Mit Prüfsumme am Datensatz wird die Datei nicht erneut geprüft. */
+	public function testAStampedDocumentIsServedWithoutReadingItsNumber(): void {
+		$invoice = $this->committedInvoice();
+		$this->invoiceMapper->method('findOne')->willReturn($invoice);
+		$this->documentStore->method('read')->willReturn(self::FROZEN);
+		$this->zugferdService->expects($this->never())->method('isDocumentOf');
+
+		$this->mailService->expects($this->once())
+			->method('sendInvoicePdf')
+			->with($this->anything(), $this->anything(), $this->anything(), self::FROZEN, $this->anything(), $this->anything(), $this->anything());
+
+		$this->service->sendToCustomer(7, 'kunde@example.com', 'Betreff', 'Text');
+	}
+
+	private function unstampedInvoice(): Invoice {
+		$invoice = $this->committedInvoice();
+		$invoice->setDocumentSha256(null);
+		$invoice->setDocumentFileName(null);
+		$invoice->setDocumentFrozenAt(null);
+		return $invoice;
 	}
 
 	/** Ist schon alles eingefroren, wird nichts angefasst. */

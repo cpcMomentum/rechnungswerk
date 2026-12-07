@@ -416,17 +416,26 @@ class InvoiceService {
 		try {
 			$settings = $this->settingsService->getCompany();
 
-			// Liegt die Datei schon, wird nie neu gerendert: die Ablage ist nur
+			// Liegt die eigene Datei schon, wird nie neu gerendert: die Ablage ist nur
 			// einmal beschreibbar. Fehlen dann noch die Angaben am Datensatz — die
 			// Datei war geschrieben, das Update danach scheiterte —, werden sie aus
 			// dem abgelegten Inhalt nachgezogen. Ohne das bliebe document_frozen_at
 			// leer und der Hintergrundauftrag griffe dieselbe Rechnung endlos auf.
 			$existing = $this->documentStore->read($invoice);
 			if ($existing !== null) {
-				if ($invoice->getDocumentFrozenAt() === null) {
-					$this->stampDocument($invoice, hash('sha256', $existing), $settings, $backfilled);
+				if ($invoice->getDocumentFrozenAt() !== null) {
+					return true;
 				}
-				return true;
+				if ($this->zugferdService->isDocumentOf($invoice, $existing)) {
+					$this->stampDocument($invoice, hash('sha256', $existing), $settings, $backfilled);
+					return true;
+				}
+				// After a database restore without the app data, ids are reused and the file belongs to another invoice.
+				$this->logger->warning('Rechnungswerk: abgelegter Beleg einer anderen Rechnung beiseitegelegt', [
+					'invoice' => $invoice->getId(),
+					'number' => $invoice->getNumber(),
+					'keptAs' => $this->documentStore->setAside($invoice),
+				]);
 			}
 
 			$items = $this->itemMapper->findByInvoice((int)$invoice->getId());
@@ -473,7 +482,7 @@ class InvoiceService {
 	 */
 	private function documentFor(Invoice $invoice): array {
 		$frozen = $this->documentStore->read($invoice);
-		if ($frozen !== null) {
+		if ($frozen !== null && ($invoice->getDocumentFrozenAt() !== null || $this->zugferdService->isDocumentOf($invoice, $frozen))) {
 			$name = (string)$invoice->getDocumentFileName();
 			if ($name === '') {
 				$name = InvoiceCalculator::buildPdfFileName($invoice, $this->settingsService->getCompany());

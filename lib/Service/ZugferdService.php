@@ -19,6 +19,7 @@ use horstoeko\zugferd\codelists\ZugferdVatCategoryCodes;
 use horstoeko\zugferd\codelists\ZugferdVatTypeCodes;
 use horstoeko\zugferd\ZugferdDocumentBuilder;
 use horstoeko\zugferd\ZugferdDocumentPdfBuilder;
+use horstoeko\zugferd\ZugferdDocumentPdfReader;
 use horstoeko\zugferd\ZugferdProfiles;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceItem;
@@ -91,6 +92,28 @@ class ZugferdService {
 
 			return $pdfBuilder->downloadString();
 		});
+	}
+
+	/**
+	 * Whether a stored PDF carries this invoice's number, issue date, total and buyer in its e-invoice XML.
+	 */
+	public function isDocumentOf(Invoice $invoice, string $pdf): bool {
+		try {
+			$reader = ZugferdDocumentPdfReader::readAndGuessFromContent($pdf);
+			$reader->getDocumentInformation($number, $type, $date, $currency, $taxCurrency, $name, $language, $period);
+			$reader->getDocumentSummation($grand, $due, $line, $charge, $allowance, $basis, $tax, $rounding, $prepaid);
+			$reader->getDocumentBuyer($buyer, $buyerId, $buyerDescription);
+		} catch (\Throwable) {
+			return false;
+		}
+		$issueDate = $invoice->getIssueDate() ?? $invoice->getCommittedAt();
+		return $invoice->getNumber() !== null
+			&& $number === $invoice->getNumber()
+			&& $date instanceof \DateTimeInterface
+			&& $issueDate !== null
+			&& $date->format('Y-m-d') === $issueDate->format('Y-m-d')
+			&& (int)round((float)$grand * 100) === (int)$invoice->getTotalCents()
+			&& (string)$buyer === (string)($invoice->getRecipientName() ?? '');
 	}
 
 	/**
