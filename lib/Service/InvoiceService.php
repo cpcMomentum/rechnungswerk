@@ -988,13 +988,20 @@ class InvoiceService {
 	private function applyHeader(Invoice $invoice, array $data): void {
 		$strings = [
 			'recipientName', 'recipientContactId', 'recipientAddressAddition', 'recipientAddress', 'recipientPostalCode',
-			'recipientCity', 'recipientEmail', 'recipientVatId', 'supplierNumber', 'recipientContactPerson',
+			'recipientCity', 'recipientEmail', 'recipientVatId', 'recipientContactPerson',
 			'recipientPhone', 'sellerContactPerson', 'sellerContactPhone', 'sellerContactEmail',
 			'referenceNumber',
 			'orderNumber', 'buyerReference', 'contractNumber', 'projectReference',
 			'specialTaxCase', 'greeting', 'extraText',
 			'discountTerms',
 		];
+		if (array_key_exists('supplierNumber', $data)) {
+			$supplierNumber = trim((string)($data['supplierNumber'] ?? ''));
+			if (mb_strlen($supplierNumber) > 255) {
+				throw new ValidationException($this->l10n->t('Die Lieferantennummer darf höchstens 255 Zeichen lang sein.'));
+			}
+			$invoice->setSupplierNumber($supplierNumber !== '' ? $supplierNumber : null);
+		}
 		foreach ($strings as $field) {
 			if (array_key_exists($field, $data)) {
 				$value = $data[$field];

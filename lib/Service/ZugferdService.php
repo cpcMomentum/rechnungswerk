@@ -755,7 +755,7 @@ class ZugferdService {
 			$meta[] = ['USt-IdNr. (Kunde)', $e($invoice->getRecipientVatId())];
 		}
 		if (trim((string)$invoice->getSupplierNumber()) !== '') {
-			$meta[] = ['Lieferantennummer', $e($invoice->getSupplierNumber())];
+			$meta[] = ['Lieferantennummer', $e(trim((string)$invoice->getSupplierNumber()))];
 		}
 		if ($relatedNumber !== null && $relatedNumber !== '') {
 			$reference = $relatedIssueDate !== null

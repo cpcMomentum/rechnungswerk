@@ -537,6 +537,28 @@ class InvoiceServiceDocumentTest extends TestCase {
 		$this->assertSame('2026-06-30', $storno->getPerformancePeriodEnd()?->format('Y-m-d'));
 	}
 
+	public function testStornoCarriesTheSupplierNumber(): void {
+		$original = $this->committedInvoice();
+		$original->setSupplierNumber('L-4711');
+		$this->invoiceMapper->method('findOne')->willReturn($original);
+		$this->invoiceMapper->method('findOneForUpdate')->willReturn($original);
+		$this->invoiceMapper->method('update')->willReturnArgument(0);
+		$storno = null;
+		$this->invoiceMapper->method('insert')->willReturnCallback(function (Invoice $inv) use (&$storno): Invoice {
+			$inv->setId(8);
+			$storno = $inv;
+			return $inv;
+		});
+		$this->itemMapper->method('findByInvoice')->willReturn([$this->anItem()]);
+		$this->documentStore->method('read')->willReturn(self::FROZEN);
+		$this->settingsService->method('reserveNextNumber')->willReturn('RE-2026-0008');
+
+		$this->service->cancel((int)$original->getId(), 'alice');
+
+		$this->assertInstanceOf(Invoice::class, $storno);
+		$this->assertSame('L-4711', $storno->getSupplierNumber());
+	}
+
 	private function draftInvoice(): Invoice {
 		$invoice = new Invoice();
 		$invoice->setId(9);
