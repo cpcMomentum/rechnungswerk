@@ -331,6 +331,10 @@ class ZugferdService {
 
 	private function applyBuyer(ZugferdDocumentBuilder $builder, Invoice $invoice): void {
 		$builder->setDocumentBuyer($invoice->getRecipientName() ?? '');
+		$customerNumber = trim((string)$invoice->getRecipientCustomerNumber());
+		if ($customerNumber !== '') {
+			$builder->addDocumentBuyerId($customerNumber);
+		}
 		if (($invoice->getRecipientVatId() ?? '') !== '') {
 			$builder->addDocumentBuyerVATRegistrationNumber($invoice->getRecipientVatId());
 		}
@@ -753,6 +757,10 @@ class ZugferdService {
 		}
 		if (($invoice->getRecipientVatId() ?? '') !== '') {
 			$meta[] = ['USt-IdNr. (Kunde)', $e($invoice->getRecipientVatId())];
+		}
+		$customerNumber = trim((string)$invoice->getRecipientCustomerNumber());
+		if ($customerNumber !== '') {
+			$meta[] = ['Kundennummer', $e($customerNumber)];
 		}
 		if (trim((string)$invoice->getSupplierNumber()) !== '') {
 			$meta[] = ['Lieferantennummer', $e(trim((string)$invoice->getSupplierNumber()))];

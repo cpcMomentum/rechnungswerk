@@ -702,6 +702,7 @@ OC.L10N.register(
     "Lieferantennummer" : "Lieferantennummer",
     "Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung." : "Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung.",
     "Lieferantennummer (optional)" : "Lieferantennummer (optional)",
-    "Die Lieferantennummer darf höchstens 255 Zeichen lang sein." : "Die Lieferantennummer darf höchstens 255 Zeichen lang sein."
+    "Die Lieferantennummer darf höchstens 255 Zeichen lang sein." : "Die Lieferantennummer darf höchstens 255 Zeichen lang sein.",
+    "Kundennummer (optional)" : "Kundennummer (optional)"
 },
 "nplurals=2; plural=(n != 1);");

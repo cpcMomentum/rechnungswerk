@@ -702,6 +702,7 @@ OC.L10N.register(
     "Lieferantennummer" : "Numéro de fournisseur",
     "Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung." : "Le numéro sous lequel ce client nous référence comme fournisseur. Figure sur les factures, les devis et dans la facture électronique.",
     "Lieferantennummer (optional)" : "Numéro de fournisseur (facultatif)",
-    "Die Lieferantennummer darf höchstens 255 Zeichen lang sein." : "Le numéro de fournisseur ne doit pas dépasser 255 caractères."
+    "Die Lieferantennummer darf höchstens 255 Zeichen lang sein." : "Le numéro de fournisseur ne doit pas dépasser 255 caractères.",
+    "Kundennummer (optional)" : "Numéro de client (facultatif)"
 },
 "nplurals=2; plural=(n > 1);");

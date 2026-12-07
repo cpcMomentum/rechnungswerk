@@ -701,7 +701,8 @@
 		"Lieferantennummer": "Supplier number",
 		"Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung.": "The number under which this customer lists us as a supplier. Appears on invoices, quotes and in the e-invoice.",
 		"Lieferantennummer (optional)": "Supplier number (optional)",
-		"Die Lieferantennummer darf höchstens 255 Zeichen lang sein.": "The supplier number must not exceed 255 characters."
+		"Die Lieferantennummer darf höchstens 255 Zeichen lang sein.": "The supplier number must not exceed 255 characters.",
+		"Kundennummer (optional)": "Customer number (optional)"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

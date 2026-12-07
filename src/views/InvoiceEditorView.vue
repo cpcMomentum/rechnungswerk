@@ -111,6 +111,8 @@
 					<input v-model="form.recipientPhone" class="rw-input" type="text" :readonly="readonly" /></label>
 			</div>
 			<div class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Kundennummer (optional)') }}</span>
+					<input v-model="form.recipientCustomerNumber" class="rw-input" type="text" :readonly="readonly" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Lieferantennummer (optional)') }}</span>
 					<input v-model="form.supplierNumber" class="rw-input" type="text" :readonly="readonly" /></label>
 			</div>
@@ -481,7 +483,7 @@ let savedState: string | null = null
 const emptyForm = () => ({
 	customerId: null as number | null,
 	recipientName: '', recipientEmail: '', recipientAddressAddition: '', recipientAddress: '', recipientPostalCode: '',
-	recipientCity: '', recipientCountry: 'DE', recipientVatId: '', supplierNumber: '', recipientContactId: '',
+	recipientCity: '', recipientCountry: 'DE', recipientVatId: '', supplierNumber: '', recipientCustomerNumber: '', recipientContactId: '',
 	recipientContactPerson: '', recipientPhone: '',
 	sellerContactPerson: '', sellerContactPhone: '', sellerContactEmail: '',
 	performanceDate: '', performancePeriodStart: '', performancePeriodEnd: '',
@@ -710,6 +712,7 @@ async function load(id: number, token: number = navToken) {
 	form.recipientCountry = detail.recipientCountry ?? 'DE'
 	form.recipientVatId = detail.recipientVatId ?? ''
 	form.supplierNumber = detail.supplierNumber ?? ''
+	form.recipientCustomerNumber = detail.recipientCustomerNumber ?? ''
 	form.recipientContactId = detail.recipientContactId ?? ''
 	form.recipientContactPerson = detail.recipientContactPerson ?? ''
 	form.recipientPhone = detail.recipientPhone ?? ''
@@ -758,6 +761,7 @@ function onCustomerSelect(c: Customer) {
 	form.recipientCountry = c.country ?? 'DE'
 	form.recipientVatId = c.vatId ?? ''
 	form.supplierNumber = c.supplierNumber ?? ''
+	form.recipientCustomerNumber = c.customerNumber ?? ''
 	form.recipientContactPerson = c.contactPerson ?? ''
 	form.recipientPhone = c.phone ?? ''
 	// Customer default carries over to the invoice header (per-line tax stays per item).
@@ -778,6 +782,7 @@ function onContactSelect(c: ContactMatch) {
 	// gewaehlten Kunden darf nicht stehenbleiben.
 	form.recipientAddressAddition = ''
 	form.supplierNumber = ''
+	form.recipientCustomerNumber = ''
 	form.recipientAddress = c.address
 	form.recipientPostalCode = c.postalCode
 	form.recipientCity = c.city
