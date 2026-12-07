@@ -779,6 +779,7 @@ OC.L10N.register(
     "Der MCP-Endpunkt ist ausgeschaltet." : "The MCP endpoint is switched off.",
     "Der MCP-Endpunkt ist eingeschaltet und vollständig eingerichtet." : "The MCP endpoint is switched on and fully set up.",
     "Höchstens {count} gültige Schlüssel gleichzeitig." : "At most {count} valid keys at a time.",
-    "Gültigkeit eines neuen Schlüssels in Tagen: {days}" : "Validity of a new key in days: {days}"
+    "Gültigkeit eines neuen Schlüssels in Tagen: {days}" : "Validity of a new key in days: {days}",
+    "Kundennummer (optional)" : "Customer number (optional)"
 },
 "nplurals=2; plural=(n != 1);");

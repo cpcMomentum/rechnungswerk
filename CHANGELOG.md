@@ -11,6 +11,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Lieferantennummer je Kunde.** Am Kunden lässt sich die Nummer hinterlegen,
   unter der er uns als Lieferanten führt. Sie wird in Rechnung und Angebot
   übernommen, steht im Beleg und in der E-Rechnung (BT-29) (#329)
+- **Kundennummer auf dem Beleg.** Unsere Kundennummer wird beim Auswählen des
+  Kunden in Rechnung und Angebot übernommen und steht im Beleg und in der
+  E-Rechnung (BT-46) (#465)
 - **KI-Zugriff über MCP (WerkPlus).** KI-Werkzeuge wie Claude, Cursor oder
   VS Code können Rechnungen, offene Posten, Kunden und Produkte lesen sowie
   Entwürfe anlegen und ändern, festschreiben, stornieren, per E-Mail versenden

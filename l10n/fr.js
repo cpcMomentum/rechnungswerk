@@ -779,6 +779,7 @@ OC.L10N.register(
     "Der MCP-Endpunkt ist ausgeschaltet." : "Le point d'accès MCP est désactivé.",
     "Der MCP-Endpunkt ist eingeschaltet und vollständig eingerichtet." : "Le point d'accès MCP est activé et entièrement configuré.",
     "Höchstens {count} gültige Schlüssel gleichzeitig." : "Au plus {count} clés valides à la fois.",
-    "Gültigkeit eines neuen Schlüssels in Tagen: {days}" : "Validité d'une nouvelle clé en jours : {days}"
+    "Gültigkeit eines neuen Schlüssels in Tagen: {days}" : "Validité d'une nouvelle clé en jours : {days}",
+    "Kundennummer (optional)" : "Numéro de client (facultatif)"
 },
 "nplurals=2; plural=(n > 1);");

@@ -1002,6 +1002,13 @@ class InvoiceService {
 			}
 			$invoice->setSupplierNumber($supplierNumber !== '' ? $supplierNumber : null);
 		}
+		if (array_key_exists('recipientCustomerNumber', $data)) {
+			$customerNumber = trim((string)($data['recipientCustomerNumber'] ?? ''));
+			if (mb_strlen($customerNumber) > 64) {
+				throw new ValidationException($this->l10n->t('Die Kundennummer darf höchstens 64 Zeichen lang sein.'));
+			}
+			$invoice->setRecipientCustomerNumber($customerNumber !== '' ? $customerNumber : null);
+		}
 		foreach ($strings as $field) {
 			if (array_key_exists($field, $data)) {
 				$value = $data[$field];
@@ -1047,6 +1054,7 @@ class InvoiceService {
 		$to->setRecipientEmail($from->getRecipientEmail());
 		$to->setRecipientVatId($from->getRecipientVatId());
 		$to->setSupplierNumber($from->getSupplierNumber());
+		$to->setRecipientCustomerNumber($from->getRecipientCustomerNumber());
 		$to->setRecipientContactPerson($from->getRecipientContactPerson());
 		$to->setRecipientPhone($from->getRecipientPhone());
 	}

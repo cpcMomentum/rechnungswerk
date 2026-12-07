@@ -143,10 +143,32 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'supplierNumber' => str_repeat('x', 256), 'items' => []]);
 	}
 
+	public function testCreateTrimsTheCustomerNumber(): void {
+		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'recipientCustomerNumber' => '  K-1001  ', 'items' => []]);
+		$this->assertSame('K-1001', $result['recipientCustomerNumber']);
+	}
+
+	public function testCreateStoresEmptyCustomerNumberAsNull(): void {
+		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'recipientCustomerNumber' => '   ', 'items' => []]);
+		$this->assertArrayHasKey('recipientCustomerNumber', $result);
+		$this->assertNull($result['recipientCustomerNumber']);
+	}
+
+	public function testCreateRejectsTooLongCustomerNumber(): void {
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'recipientCustomerNumber' => str_repeat('x', 65), 'items' => []]);
+	}
+
 	public function testUpdateRecordsOnce(): void {
 		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
 		$this->service->updateInvoice(7, ['recipientName' => 'Neu AG']);
 		$this->assertSame([[AuditEntry::UPDATE, 7]], $this->recorded);
+	}
+
+	public function testUpdateRejectsTooLongCustomerNumber(): void {
+		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
+		$this->expectException(ValidationException::class);
+		$this->service->updateInvoice(7, ['recipientCustomerNumber' => str_repeat('x', 65)]);
 	}
 
 	public function testDeleteRecordsOnce(): void {
@@ -191,6 +213,13 @@ class InvoiceServiceAuditTest extends TestCase {
 		$doc->setSupplierNumber('L-4711');
 		$result = $this->service->duplicate(7, 'alice');
 		$this->assertSame('L-4711', $result['supplierNumber']);
+	}
+
+	public function testDuplicateCarriesTheCustomerNumber(): void {
+		$doc = $this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_COMMITTED, 'RE-2026-0007');
+		$doc->setRecipientCustomerNumber('K-1001');
+		$result = $this->service->duplicate(7, 'alice');
+		$this->assertSame('K-1001', $result['recipientCustomerNumber']);
 	}
 
 	public function testCreateQuoteRecordsOnce(): void {
@@ -244,6 +273,13 @@ class InvoiceServiceAuditTest extends TestCase {
 		$doc->setSupplierNumber('L-4711');
 		$result = $this->service->convertToInvoice(7, 'alice');
 		$this->assertSame('L-4711', $result['supplierNumber']);
+	}
+
+	public function testConvertCarriesTheCustomerNumber(): void {
+		$doc = $this->document(Invoice::TYPE_QUOTE, Invoice::STATUS_COMMITTED, 'AN-2026-0001');
+		$doc->setRecipientCustomerNumber('K-1001');
+		$result = $this->service->convertToInvoice(7, 'alice');
+		$this->assertSame('K-1001', $result['recipientCustomerNumber']);
 	}
 
 	public function testSendQuoteRecordsAfterMail(): void {

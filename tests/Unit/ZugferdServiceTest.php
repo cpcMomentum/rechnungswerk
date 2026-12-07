@@ -547,6 +547,80 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringNotContainsString('Lieferantennummer', $html);
 	}
 
+	public function testKundennummerStehtAlsKaeuferkennungImXml(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setRecipientCustomerNumber('K-1001');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertMatchesRegularExpression(
+			'#<ram:BuyerTradeParty>\s*<ram:ID>K-1001</ram:ID>#',
+			$xml,
+			'BT-46 traegt die Kundennummer als Kaeuferkennung.',
+		);
+	}
+
+	public function testOhneKundennummerKeineKaeuferkennung(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertDoesNotMatchRegularExpression('#<ram:BuyerTradeParty>\s*<ram:ID>#', $xml);
+	}
+
+	public function testKundennummerImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setRecipientCustomerNumber('K-1001');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('Kundennummer', $html);
+		$this->assertStringContainsString('K-1001', $html);
+	}
+
+	public function testKundennummerImBelegWirdGetrimmt(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setRecipientCustomerNumber('  K-1001  ');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('K-1001', $html);
+		$this->assertStringNotContainsString('  K-1001', $html);
+	}
+
+	public function testOhneKundennummerKeineZeileImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringNotContainsString('Kundennummer', $html);
+	}
+
 	public function testAdresszusatzStehtImPdfZwischenNameUndStrasse(): void {
 		$settings = $this->settings();
 		$invoice = $this->invoice();

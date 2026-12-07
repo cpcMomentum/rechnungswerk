@@ -171,6 +171,7 @@ export interface Invoice {
 	recipientEmail: string | null
 	recipientVatId: string | null
 	supplierNumber: string | null
+	recipientCustomerNumber: string | null
 	recipientContactPerson: string | null
 	recipientPhone: string | null
 	sellerContactPerson: string | null
