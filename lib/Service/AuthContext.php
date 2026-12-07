@@ -59,6 +59,15 @@ class AuthContext {
 		return in_array($scope, $this->key->scopeList(), true);
 	}
 
+	/** Für den MCP-Endpunkt: dessen Token ist kein API-Schlüssel und darf nie als solcher geprüft werden. */
+	public function actAs(string $userId): void {
+		$this->resolved = true;
+		$this->machine = false;
+		$this->key = null;
+		$this->rejection = null;
+		$this->actingUserId = $userId;
+	}
+
 	/** @return ?array{status: int, error: string, message: string, retryAfter: int} */
 	public function rejection(): ?array {
 		$this->resolve();

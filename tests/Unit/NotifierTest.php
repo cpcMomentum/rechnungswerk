@@ -127,7 +127,7 @@ class NotifierTest extends TestCase {
 		$notification->method('createAction')->willReturn($action);
 		$notification->expects($this->once())->method('addParsedAction')->with($action)->willReturnSelf();
 		$notification->expects($this->once())->method('setParsedSubject')
-			->with('WerkPlus ist für diese Nextcloud nicht mehr aktiv. API-Schlüssel sind jetzt aus, deine gespeicherten Daten bleiben erhalten.')
+			->with('WerkPlus ist für diese Nextcloud nicht mehr aktiv. API-Schlüssel, KI-Zugriff über MCP sind jetzt aus, deine gespeicherten Daten bleiben erhalten.')
 			->willReturnSelf();
 
 		$this->notifier->prepare($notification, 'de');
