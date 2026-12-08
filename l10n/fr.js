@@ -810,7 +810,7 @@ OC.L10N.register(
     "Rundungsausgleich" : "Ajustement d’arrondi",
     "z. B. 0,01 für einen festen Endbetrag" : "p. ex. 0,01 pour un montant final fixe",
     "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "L’ajustement d’arrondi doit être un nombre entier de centimes.",
-    "Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen." : "L’ajustement d’arrondi ne peut pas dépasser 99 centimes en montant.",
+    "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen." : "L’ajustement d’arrondi doit être compris entre -0,99 € et 0,99 €.",
     "Gesamtbetrag" : "Montant total",
     "Zahlbetrag" : "Montant à payer"
 },

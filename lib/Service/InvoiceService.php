@@ -1039,7 +1039,7 @@ class InvoiceService {
 				}
 				// Ein Ausgleich dieser Groesse macht den Zahlbetrag negativ oder laesst die Rechnung nicht wiedererkennbar.
 				if (abs($cents) > self::MAX_ROUNDING_ADJUSTMENT_CENTS) {
-					throw new ValidationException($this->l10n->t('Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen.'));
+					throw new ValidationException($this->l10n->t('Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.'));
 				}
 				$invoice->setRoundingAdjustmentCents($cents);
 			}

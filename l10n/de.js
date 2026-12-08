@@ -810,7 +810,7 @@ OC.L10N.register(
     "Rundungsausgleich" : "Rundungsausgleich",
     "z. B. 0,01 für einen festen Endbetrag" : "z. B. 0,01 für einen festen Endbetrag",
     "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "Der Rundungsausgleich muss eine ganze Zahl in Cent sein.",
-    "Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen." : "Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen.",
+    "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen." : "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.",
     "Gesamtbetrag" : "Gesamtbetrag",
     "Zahlbetrag" : "Zahlbetrag"
 },

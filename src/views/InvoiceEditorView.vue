@@ -184,7 +184,7 @@
 				<span class="rw-field" aria-hidden="true" />
 			</div>
 			<NcNoteCard v-if="roundingAdjustmentInvalid" type="error"
-				:text="t('rechnungswerk', 'Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen.')" />
+				:text="t('rechnungswerk', 'Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.')" />
 			<div class="rw-totals">
 				<div class="rw-kpi-card">
 					<div class="rw-kpi-row">

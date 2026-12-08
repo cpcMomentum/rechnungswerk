@@ -810,7 +810,7 @@ OC.L10N.register(
     "Rundungsausgleich" : "Rounding adjustment",
     "z. B. 0,01 für einen festen Endbetrag" : "e.g. 0.01 for a fixed final amount",
     "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "The rounding adjustment must be a whole number of cents.",
-    "Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen." : "The rounding adjustment may be at most 99 cents.",
+    "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen." : "The rounding adjustment must be between -€0.99 and €0.99.",
     "Gesamtbetrag" : "Grand total",
     "Zahlbetrag" : "Amount due"
 },

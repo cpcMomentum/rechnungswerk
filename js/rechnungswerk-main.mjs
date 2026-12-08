@@ -6315,7 +6315,7 @@ var cm = Sn("textSnippet", () => {
 					ke.value ? (Z(), N(H($), {
 						key: 1,
 						type: "error",
-						text: H(C)("rechnungswerk", "Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen.")
+						text: H(C)("rechnungswerk", "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.")
 					}, null, 8, ["text"])) : n("", !0),
 					R("div", Gh, [R("div", Kh, [
 						R("div", qh, [R("span", null, G(H(C)("rechnungswerk", "Zwischensumme (netto)")), 1), R("strong", null, G(H(Pu)(Ae.value.subtotalCents)), 1)]),
@@ -6640,7 +6640,7 @@ var cm = Sn("textSnippet", () => {
 			]);
 		};
 	}
-}), [["__scopeId", "data-v-c035b3b7"]]), wg = {
+}), [["__scopeId", "data-v-a501c702"]]), wg = {
 	name: "AlertCircleOutlineIcon",
 	emits: ["click"],
 	props: {
