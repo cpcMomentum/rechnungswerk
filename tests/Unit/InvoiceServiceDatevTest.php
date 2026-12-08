@@ -52,6 +52,7 @@ class InvoiceServiceDatevTest extends TestCase {
 	private InvoiceService $service;
 	private IDBConnection $db;
 	private LoggerInterface $logger;
+	private Settings $companySettings;
 
 	/** @var list<string> */
 	private array $recorded = [];
@@ -74,7 +75,8 @@ class InvoiceServiceDatevTest extends TestCase {
 			fn (string $action): mixed => $this->recorded[] = $action
 		);
 
-		$this->settingsService->method('getCompany')->willReturn($this->settings());
+		$this->companySettings = $this->settings();
+		$this->settingsService->method('getCompany')->willReturn($this->companySettings);
 		$this->settingsService->method('reserveNextNumber')->willReturn('RE-2026-0007');
 		$this->invoiceMapper->method('update')->willReturnArgument(0);
 
@@ -176,7 +178,7 @@ class InvoiceServiceDatevTest extends TestCase {
 	}
 
 	public function testWithAutoSendOffNothingIsSentAndNoStatusAppears(): void {
-		$this->settingsService->method('getCompany')->willReturn($this->settings(autoSend: 0));
+		$this->companySettings->setDatevAutoSend(0);
 		$draft = $this->draftForCommit();
 		$this->mailService->expects($this->never())->method('sendInvoicePdf');
 
@@ -267,7 +269,7 @@ class InvoiceServiceDatevTest extends TestCase {
 	}
 
 	public function testResendRejectsWithoutAnUploadAddress(): void {
-		$this->settingsService->method('getCompany')->willReturn($this->settings(uploadMail: null));
+		$this->companySettings->setDatevUploadMail(null);
 		$this->resendFixture($this->invoice(Invoice::DATEV_SEND_FAILED));
 
 		$this->expectException(ValidationException::class);
