@@ -119,10 +119,12 @@ Der Beleg trägt den Status `datevStatus`:
 | `failed` | DATEV hat den Beleg abgelehnt |
 | `unknown` | Rückmeldung von DATEV eingetroffen, aber nicht eindeutig bestätigend |
 | `send_failed` | Upload-Mail selbst ist fehlgeschlagen, Nachversand möglich |
+| `sending` | Versand begonnen, Upload-Mail nicht als verschickt bestätigt |
 
 `POST /invoices/{id}/datev` (Scope `invoices:send`) sendet einen Beleg mit Status `null`, `send_failed`
 oder `unknown` erneut an DATEV. `pending` und `confirmed` werden mit `409` und `INVOICE_STATE_INVALID`
-abgewiesen, damit der Beleg nicht doppelt ankommt. Ohne hinterlegte Upload-Adresse gibt es `400` mit
+abgewiesen, damit der Beleg nicht doppelt ankommt. `sending` gilt 20 Minuten lang als laufender Versand und wird
+ebenso abgewiesen; danach ist der Versand abgebrochen und der Beleg lässt sich erneut senden. Ohne hinterlegte Upload-Adresse gibt es `400` mit
 `VALIDATION_FAILED`.
 
 ## Fehler

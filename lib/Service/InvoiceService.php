@@ -31,6 +31,7 @@ class InvoiceService {
 
 	public const LIST_LIMIT_MAX = 500;
 	public const IDEMPOTENCY_KEY_MAX = 255;
+	public const DATEV_SEND_LEASE_SECONDS = 1200;
 	public const MAX_ROUNDING_ADJUSTMENT_CENTS = 99;
 	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset'];
 	public const WARNING_IDEMPOTENT_REPLAY = 'IDEMPOTENT_REPLAY';
@@ -544,6 +545,8 @@ class InvoiceService {
 				$this->settingsService->getSmtpConfig(),
 			);
 			$mailSent = true;
+			$locked->setDatevStatus(Invoice::DATEV_PENDING);
+			$locked->setDatevStatusAt(new \DateTime());
 			// Die Message-ID erlaubt dem Bestaetigungskanal, die Antwort zuzuordnen.
 			if ($messageId !== null && $messageId !== '') {
 				$locked->setDatevMessageId($messageId);
@@ -565,31 +568,55 @@ class InvoiceService {
 		return true;
 	}
 
-	/** Row-locked claim: pending goes on the record before the mail, so parallel sends cannot duplicate. */
+	/** Row-locked claim: "sending" goes on the record before the mail, so parallel sends cannot duplicate. */
 	private function claimDatevSend(Invoice $invoice): ?Invoice {
 		$this->db->beginTransaction();
 		try {
 			$locked = $this->invoiceMapper->findOneForUpdate($invoice->getId());
-			$status = $locked->getDatevStatus();
-			if ($status === Invoice::DATEV_PENDING || $status === Invoice::DATEV_CONFIRMED) {
-				$this->db->rollBack();
+			if ($this->datevSendBlocked($locked)) {
 				throw (new IllegalStateException($this->l10n->t('Diese Rechnung wurde bereits an DATEV gesendet. Ein erneuter Versand ist nicht nötig.')))
 					->withErrorCode(ErrorCode::INVOICE_STATE_INVALID);
 			}
-			$locked->setDatevStatus(Invoice::DATEV_PENDING);
+			$locked->setDatevStatus(Invoice::DATEV_SENDING);
 			$locked->setDatevStatusAt(new \DateTime());
+			$locked->setDatevMessageId(null);
 			$this->invoiceMapper->update($locked);
 			$this->db->commit();
 			return $locked;
 		} catch (IllegalStateException $e) {
+			$this->rollBackQuietly($invoice);
 			throw $e;
 		} catch (\Throwable $e) {
-			$this->db->rollBack();
+			$this->rollBackQuietly($invoice);
 			$this->logger->error('Rechnungswerk: DATEV-Claim fehlgeschlagen', [
 				'exception' => $e,
 				'invoice' => $invoice->getId(),
 			]);
 			return null;
+		}
+	}
+
+	/** A "sending" claim older than the lease belongs to a request that died before the mail went out. */
+	private function datevSendBlocked(Invoice $invoice): bool {
+		$status = $invoice->getDatevStatus();
+		if ($status === Invoice::DATEV_PENDING || $status === Invoice::DATEV_CONFIRMED) {
+			return true;
+		}
+		if ($status !== Invoice::DATEV_SENDING) {
+			return false;
+		}
+		$claimedAt = $invoice->getDatevStatusAt();
+		return $claimedAt !== null && $claimedAt->getTimestamp() > time() - self::DATEV_SEND_LEASE_SECONDS;
+	}
+
+	private function rollBackQuietly(Invoice $invoice): void {
+		try {
+			$this->db->rollBack();
+		} catch (\Throwable $e) {
+			$this->logger->error('Rechnungswerk: DATEV-Claim konnte nicht zurückgerollt werden', [
+				'exception' => $e,
+				'invoice' => $invoice->getId(),
+			]);
 		}
 	}
 
@@ -606,7 +633,7 @@ class InvoiceService {
 		}
 	}
 
-	/** Only pending/confirmed are refused: the document must not reach DATEV twice. */
+	/** Only pending/confirmed and a fresh "sending" claim are refused: the document must not reach DATEV twice. */
 	public function resendToDatev(int $id): bool {
 		$invoice = $this->assertInvoiceType($this->findById($id));
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED) {

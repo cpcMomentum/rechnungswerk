@@ -50,6 +50,7 @@
 											<span class="rw-legend__item"><ClockOutlineIcon :size="16" class="rw-sicon rw-sicon--datev-pending" /> {{ t('rechnungswerk', 'gesendet') }}</span>
 											<span class="rw-legend__item"><HelpCircleOutlineIcon :size="16" class="rw-sicon rw-sicon--datev-unknown" /> {{ t('rechnungswerk', 'Antwort prüfen') }}</span>
 											<span class="rw-legend__item"><AlertCircleOutlineIcon :size="16" class="rw-sicon rw-sicon--datev-send_failed" /> {{ t('rechnungswerk', 'nicht gesendet') }}</span>
+											<span class="rw-legend__item"><HelpCircleOutlineIcon :size="16" class="rw-sicon rw-sicon--datev-sending" /> {{ t('rechnungswerk', 'Versand unklar') }}</span>
 										</div>
 									</div>
 								</InfoIcon>
@@ -335,7 +336,7 @@ async function savePaidDate(inv: Invoice) {
 }
 
 const STATUS_ICON: Record<string, unknown> = { draft: PencilOutlineIcon, committed: LockIcon, cancelled: CloseCircleIcon }
-const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon, send_failed: AlertCircleOutlineIcon }
+const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon, send_failed: AlertCircleOutlineIcon, sending: HelpCircleOutlineIcon }
 const statusIcon = (s: string): unknown => STATUS_ICON[s] ?? FileDocumentIcon
 const datevIcon = (s: string | null): unknown => (s ? DATEV_ICON[s] ?? null : null)
 const DATEV_TITLE: Record<string, string> = {
@@ -344,6 +345,7 @@ const DATEV_TITLE: Record<string, string> = {
 	unknown: t('rechnungswerk', 'DATEV-Antwort prüfen'),
 	failed: t('rechnungswerk', 'Von DATEV abgelehnt'),
 	send_failed: t('rechnungswerk', 'Nicht an DATEV gesendet, im Editor nachsenden'),
+	sending: t('rechnungswerk', 'DATEV-Versand unklar, nach 20 Minuten im Editor erneut senden'),
 }
 const datevTitle = (s: string): string => DATEV_TITLE[s] ?? ''
 

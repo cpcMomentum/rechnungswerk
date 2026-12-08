@@ -217,6 +217,8 @@ class Invoice extends Entity implements JsonSerializable {
 	public const DATEV_UNKNOWN = 'unknown';
 	/** The hand-off mail itself could not be sent; the document can be resent manually. */
 	public const DATEV_SEND_FAILED = 'send_failed';
+	/** Claimed for a hand-off whose mail is not confirmed out yet; resendable once stale. */
+	public const DATEV_SENDING = 'sending';
 
 	protected ?string $ownerUserId = null;
 	protected ?string $number = null;

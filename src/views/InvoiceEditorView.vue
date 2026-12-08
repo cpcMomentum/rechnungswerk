@@ -542,7 +542,7 @@ const dueDatePreview = computed(() => {
 
 const readonly = computed(() => invoice.value !== null && invoice.value.status !== 'draft')
 const STATUS_ICON: Record<string, unknown> = { draft: PencilOutlineIcon, committed: LockIcon, cancelled: CloseCircleIcon }
-const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon, send_failed: AlertCircleOutlineIcon }
+const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon, send_failed: AlertCircleOutlineIcon, sending: HelpCircleOutlineIcon }
 const statusIcon = (s: string): unknown => STATUS_ICON[s] ?? PencilOutlineIcon
 const datevIcon = (s: string): unknown => DATEV_ICON[s] ?? HelpCircleOutlineIcon
 // For a committed quote the derived quote status (Offen/Angenommen/…) is more
@@ -564,10 +564,14 @@ const datevStatusLabel = computed(() => {
 		failed: t('rechnungswerk', 'DATEV: abgelehnt'),
 		unknown: t('rechnungswerk', 'DATEV: Antwort prüfen'),
 		send_failed: t('rechnungswerk', 'DATEV: nicht gesendet'),
+		sending: t('rechnungswerk', 'DATEV: Versand unklar'),
 	}
 	const s = invoice.value?.datevStatus
 	return s ? (map[s] ?? '') : ''
 })
+// A stalled DATEV send becomes resendable while the editor stays open.
+const nowMs = ref(Date.now())
+const clockTimer = window.setInterval(() => { nowMs.value = Date.now() }, 30000)
 const datevSendAvailable = computed(() => {
 	if (!invoice.value) {
 		return false
@@ -576,8 +580,9 @@ const datevSendAvailable = computed(() => {
 		status: invoice.value.status,
 		invoiceType: invoice.value.invoiceType,
 		datevStatus: invoice.value.datevStatus,
+		datevStatusAt: invoice.value.datevStatusAt,
 		hasUploadMail: !!(settingsStore.settings?.datevUploadMail ?? '').trim(),
-	})
+	}, nowMs.value)
 })
 const typeTooltip = computed(() => {
 	if (!invoice.value) {
@@ -933,7 +938,10 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 	}
 }
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
-onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
+onUnmounted(() => {
+	window.removeEventListener('beforeunload', onBeforeUnload)
+	window.clearInterval(clockTimer)
+})
 
 async function save(): Promise<InvoiceDetail | null> {
 	error.value = ''

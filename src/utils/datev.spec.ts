@@ -29,6 +29,20 @@ describe('canSendToDatev', () => {
 		expect(canSendToDatev({ ...base, datevStatus: 'confirmed' })).toBe(false)
 	})
 
+	it('hides the resend while another send is still in flight', () => {
+		const now = Date.parse('2026-12-08T12:00:00Z')
+		expect(canSendToDatev({ ...base, datevStatus: 'sending', datevStatusAt: '2026-12-08T11:50:00Z' }, now)).toBe(false)
+	})
+
+	it('offers the resend once an interrupted send is older than the lease', () => {
+		const now = Date.parse('2026-12-08T12:00:00Z')
+		expect(canSendToDatev({ ...base, datevStatus: 'sending', datevStatusAt: '2026-12-08T11:39:00Z' }, now)).toBe(true)
+	})
+
+	it('offers the resend for an interrupted send without a timestamp', () => {
+		expect(canSendToDatev({ ...base, datevStatus: 'sending', datevStatusAt: null })).toBe(true)
+	})
+
 	it('hides the resend for drafts', () => {
 		expect(canSendToDatev({ ...base, status: 'draft' })).toBe(false)
 	})
