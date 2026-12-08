@@ -449,6 +449,9 @@
 .rw-sicon--datev-failed {
 	color: #cc4b42;
 }
+.rw-sicon--datev-send_failed {
+	color: #cc4b42;
+}
 /* "Status" column header gets a quiet ⓘ that opens the legend as a popover —
    no permanent legend bar, stays put even on long lists. */
 .rw-th-info {

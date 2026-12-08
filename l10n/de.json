@@ -370,7 +370,6 @@
 		"Rechnung an Kunde senden": "Rechnung an Kunde senden",
 		"Rechnung an {to} gesendet.": "Rechnung an {to} gesendet.",
 		"Rechnung erstellen": "Rechnung erstellen",
-		"Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden.": "Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden.",
 		"Rechnung festschreiben": "Rechnung festschreiben",
 		"Rechnung nicht gefunden.": "Rechnung nicht gefunden.",
 		"Rechnung stornieren": "Rechnung stornieren",
@@ -421,7 +420,6 @@
 		"Storniert": "Storniert",
 		"Storniert. Der Stornobeleg wurde automatisch an DATEV gesendet.": "Storniert. Der Stornobeleg wurde automatisch an DATEV gesendet.",
 		"Storno": "Storno",
-		"Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden.": "Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden.",
 		"Stornobelege können nicht dupliziert werden.": "Stornobelege können nicht dupliziert werden.",
 		"Stornorechnung erstellen": "Stornorechnung erstellen",
 		"Straße": "Straße",
@@ -805,7 +803,18 @@
 		"Projekt": "Projekt",
 		"Die Position des Logos muss links, mittig oder rechts sein.": "Die Position des Logos muss links, mittig oder rechts sein.",
 		"Unbekanntes Feld für den Infoblock.": "Unbekanntes Feld für den Infoblock.",
-		"Feld \"%s\" enthält ungültige Zeichen.": "Feld \"%s\" enthält ungültige Zeichen."
+		"Feld \"%s\" enthält ungültige Zeichen.": "Feld \"%s\" enthält ungültige Zeichen.",
+		"An DATEV senden": "An DATEV senden",
+		"DATEV: nicht gesendet": "DATEV: nicht gesendet",
+		"Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Über die Schaltfläche „An DATEV senden\" lässt sich die Rechnung nachsenden.": "Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Über die Schaltfläche „An DATEV senden\" lässt sich die Rechnung nachsenden.",
+		"Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Über die Schaltfläche „An DATEV senden\" lässt sich der Stornobeleg nachsenden.": "Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Über die Schaltfläche „An DATEV senden\" lässt sich der Stornobeleg nachsenden.",
+		"Rechnung wurde an DATEV gesendet.": "Rechnung wurde an DATEV gesendet.",
+		"Der DATEV-Versand ist fehlgeschlagen.": "Der DATEV-Versand ist fehlgeschlagen.",
+		"nicht gesendet": "nicht gesendet",
+		"Nicht an DATEV gesendet, im Editor nachsenden": "Nicht an DATEV gesendet, im Editor nachsenden",
+		"Nur festgeschriebene Rechnungen können an DATEV gesendet werden.": "Nur festgeschriebene Rechnungen können an DATEV gesendet werden.",
+		"Diese Rechnung wurde bereits an DATEV gesendet. Ein erneuter Versand ist nicht nötig.": "Diese Rechnung wurde bereits an DATEV gesendet. Ein erneuter Versand ist nicht nötig.",
+		"Bitte zuerst die DATEV-Upload-Adresse hinterlegen. Zu finden unter Verwaltung (nur für Administratoren).": "Bitte zuerst die DATEV-Upload-Adresse hinterlegen. Zu finden unter Verwaltung (nur für Administratoren)."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

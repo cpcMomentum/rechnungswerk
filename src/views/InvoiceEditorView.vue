@@ -292,6 +292,10 @@
 					<template #icon><SendIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'An Kunde senden') }}
 				</NcButton>
+				<NcButton v-if="datevSendAvailable" :disabled="datevSending" @click="doSendToDatev">
+					<template #icon><UploadIcon :size="20" /></template>
+					{{ t('rechnungswerk', 'An DATEV senden') }}
+				</NcButton>
 				<!-- Invoice: correction via storno -->
 				<NcButton v-if="invoice.invoiceType === 'invoice' && invoice.status === 'committed'" variant="error" :disabled="saving" @click="askCancel">
 					{{ t('rechnungswerk', 'Stornieren') }}
@@ -389,6 +393,8 @@ import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import SendIcon from 'vue-material-design-icons/Send.vue'
+import UploadIcon from 'vue-material-design-icons/Upload.vue'
+import AlertCircleOutlineIcon from 'vue-material-design-icons/AlertCircleOutline.vue'
 import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
 import EyeOutlineIcon from 'vue-material-design-icons/EyeOutline.vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
@@ -406,6 +412,7 @@ import InvoiceItemsTable from '@/components/InvoiceItemsTable.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
 import { customerMailFallbackBody } from '@/utils/customerMail'
+import { canSendToDatev } from '@/utils/datev'
 import AuditTrail from '@/components/AuditTrail.vue'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -419,7 +426,7 @@ import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type C
 import { emptyItem, itemFromInvoiceItem, type EditorItem } from '@/types/editor'
 import { formatCents, formatTaxRate, euroInputToE4 } from '@/utils/money'
 import { computeTotals, lineTotalCents } from '@/utils/invoiceCalc'
-import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, type InvoiceInput } from '@/api/invoices'
+import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, sendInvoiceToDatev, type InvoiceInput } from '@/api/invoices'
 import { downloadQuotePdf, quotePreviewUrl, sendQuote } from '@/api/quotes'
 import { getMyContact } from '@/api/me'
 
@@ -470,6 +477,7 @@ const error = ref('')
 const notice = ref('')
 const saving = ref(false)
 const sending = ref(false)
+const datevSending = ref(false)
 const sendDialogOpen = ref(false)
 const previewOpen = ref(false)
 const previewUrl = ref('')
@@ -517,7 +525,7 @@ const dueDatePreview = computed(() => {
 
 const readonly = computed(() => invoice.value !== null && invoice.value.status !== 'draft')
 const STATUS_ICON: Record<string, unknown> = { draft: PencilOutlineIcon, committed: LockIcon, cancelled: CloseCircleIcon }
-const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon }
+const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon, send_failed: AlertCircleOutlineIcon }
 const statusIcon = (s: string): unknown => STATUS_ICON[s] ?? PencilOutlineIcon
 const datevIcon = (s: string): unknown => DATEV_ICON[s] ?? HelpCircleOutlineIcon
 // For a committed quote the derived quote status (Offen/Angenommen/…) is more
@@ -538,9 +546,21 @@ const datevStatusLabel = computed(() => {
 		confirmed: t('rechnungswerk', 'DATEV: bestätigt'),
 		failed: t('rechnungswerk', 'DATEV: abgelehnt'),
 		unknown: t('rechnungswerk', 'DATEV: Antwort prüfen'),
+		send_failed: t('rechnungswerk', 'DATEV: nicht gesendet'),
 	}
 	const s = invoice.value?.datevStatus
 	return s ? (map[s] ?? '') : ''
+})
+const datevSendAvailable = computed(() => {
+	if (!invoice.value) {
+		return false
+	}
+	return canSendToDatev({
+		status: invoice.value.status,
+		invoiceType: invoice.value.invoiceType,
+		datevStatus: invoice.value.datevStatus,
+		hasUploadMail: !!(settingsStore.settings?.datevUploadMail ?? '').trim(),
+	})
 })
 const typeTooltip = computed(() => {
 	if (!invoice.value) {
@@ -983,7 +1003,7 @@ async function doFinalize() {
 			if (datevMailSent === true) {
 				notice.value = t('rechnungswerk', 'Festgeschrieben. E-Rechnung wurde automatisch an DATEV gesendet.')
 			} else if (datevMailSent === null) {
-				error.value = t('rechnungswerk', 'Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden.')
+				error.value = t('rechnungswerk', 'Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Über die Schaltfläche „An DATEV senden" lässt sich die Rechnung nachsenden.')
 			}
 		}
 	} catch (e) {
@@ -1119,12 +1139,34 @@ async function doCancel() {
 		if (datevMailSent === true) {
 			notice.value = t('rechnungswerk', 'Storniert. Der Stornobeleg wurde automatisch an DATEV gesendet.')
 		} else if (datevMailSent === null) {
-			error.value = t('rechnungswerk', 'Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden.')
+			error.value = t('rechnungswerk', 'Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Über die Schaltfläche „An DATEV senden" lässt sich der Stornobeleg nachsenden.')
 		}
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Stornieren fehlgeschlagen'))
 	} finally {
 		saving.value = false
+	}
+}
+
+async function doSendToDatev() {
+	if (!invoice.value) {
+		return
+	}
+	datevSending.value = true
+	error.value = ''
+	notice.value = ''
+	try {
+		const result = await sendInvoiceToDatev(invoice.value.id)
+		await load(invoice.value.id)
+		if (result.sent) {
+			notice.value = t('rechnungswerk', 'Rechnung wurde an DATEV gesendet.')
+		} else {
+			error.value = t('rechnungswerk', 'Der DATEV-Versand ist fehlgeschlagen.')
+		}
+	} catch (e) {
+		fail(e, t('rechnungswerk', 'DATEV-Versand fehlgeschlagen'))
+	} finally {
+		datevSending.value = false
 	}
 }
 
