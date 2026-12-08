@@ -54,6 +54,7 @@ export interface InvoiceInput {
 	extraText?: string | null
 	notes?: string[]
 	paymentTermDays?: number | null
+	roundingAdjustmentCents?: number
 	discountTerms?: string | null
 	/** Quote validity date "gültig bis" (#111); quotes only. */
 	validUntil?: string | null

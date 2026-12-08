@@ -112,7 +112,7 @@ class ZugferdService {
 			&& $date instanceof \DateTimeInterface
 			&& $issueDate !== null
 			&& $date->format('Y-m-d') === $issueDate->format('Y-m-d')
-			&& (int)round((float)$grand * 100) === (int)$invoice->getTotalCents()
+			&& (int)round(((float)$grand + (float)($rounding ?? 0.0)) * 100) === (int)$invoice->getTotalCents()
 			&& (string)$buyer === (string)($invoice->getRecipientName() ?? '');
 	}
 
@@ -485,15 +485,20 @@ class ZugferdService {
 
 	private function applySummation(ZugferdDocumentBuilder $builder, Invoice $invoice): void {
 		$net = (int)$invoice->getSubtotalCents();
-		$gross = (int)$invoice->getTotalCents();
+		$adjustment = (int)$invoice->getRoundingAdjustmentCents();
+		$taxTotal = 0;
+		foreach ($invoice->getTaxBreakdownArray() as $group) {
+			$taxTotal += (int)$group['taxCents'];
+		}
 		$builder->setDocumentSummation(
-			$this->toEuro($gross),        // grandTotal
-			$this->toEuro($gross),        // duePayable
-			$this->toEuro($net),          // lineTotal
-			0.0,                          // charges
-			0.0,                          // allowances
-			$this->toEuro($net),          // taxBasisTotal
-			$this->toEuro($gross - $net), // taxTotal
+			$this->toEuro($net + $taxTotal),                        // grandTotal BT-112 (BR-CO-15)
+			$this->toEuro($net + $taxTotal + $adjustment),          // duePayable BT-115 (BR-CO-16)
+			$this->toEuro($net),                                    // lineTotal
+			0.0,                                                    // charges
+			0.0,                                                    // allowances
+			$this->toEuro($net),                                    // taxBasisTotal
+			$this->toEuro($taxTotal),                               // taxTotal
+			$adjustment !== 0 ? $this->toEuro($adjustment) : null,  // rounding BT-114
 		);
 	}
 
@@ -898,11 +903,22 @@ class ZugferdService {
 				$taxRows .= '<tr><td>' . $label . '</td><td class="num">' . $this->formatMoney((int)$group['taxCents']) . '</td></tr>';
 			}
 		}
-		// For §19 the net subtotal equals the total, so a separate "Zwischensumme"
-		// line would just repeat the amount — show only the grand total.
+		// §19: net equals total, so a Zwischensumme line would just repeat the amount.
 		$subtotalRow = $hideVat
 			? ''
 			: '<tr><td>Zwischensumme</td><td class="num">' . $this->formatMoney((int)$invoice->getSubtotalCents()) . '</td></tr>';
+		$roundingAdjustmentCents = (int)$invoice->getRoundingAdjustmentCents();
+		// Non-zero adjustment: mirror the XML three-line split (BT-112, BT-114, BT-115).
+		$grandRow = '<tr class="grand"><td>Gesamtbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
+		if ($roundingAdjustmentCents !== 0) {
+			$taxTotal = 0;
+			foreach ($invoice->getTaxBreakdownArray() as $group) {
+				$taxTotal += (int)$group['taxCents'];
+			}
+			$grandRow = '<tr><td>Gesamtbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getSubtotalCents() + $taxTotal) . '</td></tr>'
+				. '<tr><td>Rundungsausgleich</td><td class="num">' . $this->formatMoney($roundingAdjustmentCents) . '</td></tr>'
+				. '<tr class="grand"><td>Zahlbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
+		}
 
 		$paymentHtml = '';
 		if (!$isQuote && (int)$invoice->getTotalCents() > 0) {
@@ -1061,7 +1077,7 @@ td.qr img { width: 24mm; height: 24mm; }
 <table class="totals">
   {$subtotalRow}
   {$taxRows}
-  <tr class="grand"><td>Gesamtbetrag</td><td class="num">{$this->formatMoney((int)$invoice->getTotalCents())}</td></tr>
+  {$grandRow}
 </table>
 {$exemptNoteHtml}
 {$smallBusinessNoteHtml}

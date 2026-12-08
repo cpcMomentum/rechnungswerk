@@ -806,6 +806,12 @@ OC.L10N.register(
     "Projekt" : "Projekt",
     "Die Position des Logos muss links, mittig oder rechts sein." : "Die Position des Logos muss links, mittig oder rechts sein.",
     "Unbekanntes Feld für den Infoblock." : "Unbekanntes Feld für den Infoblock.",
-    "Feld \"%s\" enthält ungültige Zeichen." : "Feld \"%s\" enthält ungültige Zeichen."
+    "Feld \"%s\" enthält ungültige Zeichen." : "Feld \"%s\" enthält ungültige Zeichen.",
+    "Rundungsausgleich" : "Rundungsausgleich",
+    "z. B. 0,01 für einen festen Endbetrag" : "z. B. 0,01 für einen festen Endbetrag",
+    "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "Der Rundungsausgleich muss eine ganze Zahl in Cent sein.",
+    "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen." : "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.",
+    "Gesamtbetrag" : "Gesamtbetrag",
+    "Zahlbetrag" : "Zahlbetrag"
 },
 "nplurals=2; plural=(n != 1);");

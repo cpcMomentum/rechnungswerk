@@ -805,7 +805,13 @@
 		"Projekt": "Project",
 		"Die Position des Logos muss links, mittig oder rechts sein.": "The logo position must be left, centre or right.",
 		"Unbekanntes Feld für den Infoblock.": "Unknown field for the info block.",
-		"Feld \"%s\" enthält ungültige Zeichen.": "Field \"%s\" contains invalid characters."
+		"Feld \"%s\" enthält ungültige Zeichen.": "Field \"%s\" contains invalid characters.",
+		"Rundungsausgleich": "Rounding adjustment",
+		"z. B. 0,01 für einen festen Endbetrag": "e.g. 0.01 for a fixed final amount",
+		"Der Rundungsausgleich muss eine ganze Zahl in Cent sein.": "The rounding adjustment must be a whole number of cents.",
+		"Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.": "The rounding adjustment must be between -€0.99 and €0.99.",
+		"Gesamtbetrag": "Grand total",
+		"Zahlbetrag": "Amount due"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

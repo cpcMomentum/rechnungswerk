@@ -20,6 +20,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Kundennummer auf dem Beleg.** Unsere Kundennummer wird beim Auswählen des
   Kunden in Rechnung und Angebot übernommen und steht im Beleg und in der
   E-Rechnung (BT-46) (#465)
+- **Rundungsausgleich für feste Endbeträge.** Rechnungen und Angebote lassen
+  sich um wenige Cent nachjustieren, damit der Endbetrag exakt auf einen
+  festen Bruttopreis fällt. Der Ausgleich wird gespeichert, im Beleg und in
+  der E-Rechnung ausgewiesen (BT-114) und beim Stornieren vorzeichenverkehrt
+  übernommen (#371)
 - **KI-Zugriff über MCP (WerkPlus).** KI-Werkzeuge wie Claude, Cursor oder
   VS Code können Rechnungen, offene Posten, Kunden und Produkte lesen sowie
   Entwürfe anlegen und ändern, festschreiben, stornieren, per E-Mail versenden
