@@ -789,7 +789,6 @@ OC.L10N.register(
     "z. B. www.beispiel.de" : "e.g. www.example.com",
     "Geschäftsführung oder Vorstand" : "Managing directors or board",
     "z. B. Geschäftsführer: Max Mustermann" : "e.g. Geschäftsführer: Max Mustermann",
-    "GmbH, UG, AG und eingetragene Kaufleute müssen Sitz, Registergericht, Registernummer und die Geschäftsführung bzw. den Vorstand auf ihren Rechnungen angeben. Die Angaben stehen im Fuß jeder Seite." : "A GmbH, UG, AG or registered merchant must state the registered office, register court, register number and the managing directors or board on its invoices. These details appear in the footer of every page.",
     "Position des Logos" : "Logo position",
     "Ohne Logo steht an dieser Stelle der Firmenname." : "Without a logo, the company name appears here.",
     "Angaben im Infoblock" : "Details in the info block",
@@ -812,6 +811,7 @@ OC.L10N.register(
     "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "The rounding adjustment must be a whole number of cents.",
     "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen." : "The rounding adjustment must be between -€0.99 and €0.99.",
     "Gesamtbetrag" : "Grand total",
-    "Zahlbetrag" : "Amount due"
+    "Zahlbetrag" : "Amount due",
+    "Pflichtangaben im Fuß: GmbH, UG und AG nennen Sitz, Registergericht und Registernummer, dazu GmbH und UG alle Geschäftsführer, eine AG alle Vorstandsmitglieder und den Vorsitz des Vorstands, jeweils mit ausgeschriebenem Vornamen. Gibt es einen Aufsichtsrat, gehört dessen Vorsitz in den zusätzlichen Text im Fuß. Eine GmbH & Co. KG nennt dort zusätzlich Firma, Sitz, Registergericht, Registernummer und Geschäftsführer der Komplementärin. Eingetragene Kaufleute, OHG und KG nennen Sitz, Registergericht und Registernummer. Der Sitz ist der Ort laut Handelsregister und steht zusätzlich zur Anschrift, auch wenn der Ort derselbe ist. Leere Felder erscheinen nicht auf der Rechnung." : "Mandatory footer details: a GmbH, UG or AG states its registered office, register court and register number; in addition, a GmbH or UG states all managing directors and an AG all members of the board and its chair, each with at least one first name written out. If there is a supervisory board, its chair belongs in the additional footer text. A GmbH & Co. KG also states the name, registered office, register court, register number and managing directors of its general partner there. Registered merchants, OHG and KG state the registered office, register court and register number. The registered office is the place entered in the commercial register and is shown in addition to the address, even if the place is the same. Empty fields do not appear on the invoice."
 },
 "nplurals=2; plural=(n != 1);");

@@ -434,7 +434,7 @@ class SettingsService {
 			'smtpHost' => 255, 'smtpUser' => 255,
 			'imapHost' => 255, 'imapUser' => 255,
 			'management' => 255, 'registeredOffice' => 128, 'registerCourt' => 128, 'website' => 255,
-			'footerText' => 200,
+			'footerText' => 300,
 		];
 		foreach (['management', 'registeredOffice', 'registerCourt', 'website', 'footerText'] as $field) {
 			$value = $data[$field] ?? null;

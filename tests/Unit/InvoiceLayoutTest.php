@@ -100,8 +100,14 @@ class InvoiceLayoutTest extends TestCase {
 	}
 
 	private function footer(string $html): string {
-		$this->assertSame(1, preg_match('#<div class="footer">(.*?)</div>#s', $html, $m), 'Fuß fehlt');
+		$this->assertSame(1, preg_match('#<div class="footer">((?:<div class="fl">.*?</div>)*)</div>#s', $html, $m), 'Fuß fehlt');
 		return $m[1];
+	}
+
+	/** @return string[] footer lines as plain text */
+	private function footerLines(string $html): array {
+		preg_match_all('#<div class="fl">(.*?)</div>#s', $this->footer($html), $m);
+		return array_map(static fn (string $l): string => html_entity_decode(strip_tags($l)), $m[1]);
 	}
 
 	private function infoBlock(string $html): string {
@@ -145,8 +151,8 @@ class InvoiceLayoutTest extends TestCase {
 		$footer = $this->footer($html);
 
 		foreach (['Muster GmbH', 'Hauptstraße 1', 'Geschäftsführer: Erika Muster', '+49 30 123456', 'info@muster.de',
-			'www.muster.de', 'Sparkasse Berlin', 'DE02120300000000202051', 'BYLADEM1001', 'Sitz: Berlin',
-			'Amtsgericht Charlottenburg', 'HRB 12345', 'USt-IdNr. DE123456789', 'Steuernr. 33/145/02918'] as $part) {
+			'www.muster.de', 'Sparkasse Berlin', 'DE02120300000000202051', 'BYLADEM1001', 'Sitz Berlin',
+			'Amtsgericht Charlottenburg HRB 12345', 'USt-IdNr. DE123456789', 'Steuernr. 33/145/02918'] as $part) {
 			$this->assertStringContainsString($part, $footer);
 		}
 		$this->assertMatchesRegularExpression('#\.footer\s*\{[^}]*position:\s*fixed#', $html, 'Der Fuß muss sich auf jeder Seite wiederholen');
@@ -159,7 +165,7 @@ class InvoiceLayoutTest extends TestCase {
 
 		$footer = $this->footer($this->html($this->invoice(), $s));
 
-		$this->assertStringNotContainsString('Sitz:', $footer);
+		$this->assertStringNotContainsString('Sitz', $footer);
 		$this->assertStringNotContainsString('Steuernr.', $footer);
 		$this->assertStringNotContainsString('Sparkasse', $footer);
 		$this->assertStringContainsString('HRB 12345', $footer);
@@ -313,23 +319,51 @@ class InvoiceLayoutTest extends TestCase {
 		$this->assertGreaterThan(1, $this->pageCount((string)$m->invoke($this->service, $this->invoice(), $this->items(30), $s, null, null, false)));
 	}
 
-	public function testPageNumbersAppearOnlyFromTheSecondPageOn(): void {
-		$this->requireDompdf();
+	public function testFooterRunsInContinuousLinesInAFixedOrder(): void {
+		$s = $this->settings();
+		$s->setManagement('Geschäftsführer: Erika Muster');
+		$s->setRegisteredOffice('Berlin');
+		$s->setRegisterCourt('Amtsgericht Charlottenburg');
+		$s->setWebsite('www.muster.de');
+		$s->setFooterText("Aufsichtsrat: Max Beispiel\nVereinsregister VR 1");
 
-		$long = $this->pdfText($this->visiblePdf($this->invoice(), $this->settings(), 30));
-		$short = $this->pdfText($this->visiblePdf($this->invoice(), $this->settings(), 2));
-
-		$this->assertMatchesRegularExpression('#Seite 1 von [2-9]#', $long);
-		$this->assertStringNotContainsString('Seite 1 von', $short);
+		$this->assertSame([
+			'Muster GmbH | Hauptstraße 1 | 10115 Berlin | Tel. +49 30 123456 | info@muster.de | www.muster.de',
+			'Sparkasse Berlin | IBAN DE02120300000000202051 | BIC BYLADEM1001 | USt-IdNr. DE123456789 | Steuernr. 33/145/02918',
+			'Geschäftsführer: Erika Muster | Sitz Berlin | Amtsgericht Charlottenburg HRB 12345',
+			'Aufsichtsrat: Max Beispiel | Vereinsregister VR 1',
+		], $this->footerLines($this->html($this->invoice(), $s)));
 	}
 
-	public function testOtherPdfsKeepTheirLayoutWithoutPageNumbers(): void {
+	public function testFooterBreaksOnlyBetweenTwoDetails(): void {
+		$html = $this->html($this->invoice(), $this->settings());
+
+		$this->assertMatchesRegularExpression('#\.footer \.fi\s*\{[^}]*white-space:\s*nowrap#', $html);
+		$this->assertStringContainsString('<span class="fi">IBAN DE02120300000000202051</span>', $this->footer($html));
+	}
+
+	public function testEmptyDetailsLeaveNoEmptyLineOrStraySeparator(): void {
+		$s = $this->settings();
+		$s->setBankName(null);
+		$s->setIban(null);
+		$s->setBic(null);
+		$s->setTaxNumber(null);
+		$s->setContactPhone(null);
+
+		$lines = $this->footerLines($this->html($this->invoice(), $s));
+
+		$this->assertSame(['Muster GmbH | Hauptstraße 1 | 10115 Berlin | info@muster.de', 'USt-IdNr. DE123456789', 'HRB 12345'], $lines);
+	}
+
+	public function testInvoicePdfHasNoPageNumbers(): void {
 		$this->requireDompdf();
 
-		$pdf = $this->service->renderHtmlToPdf('<html><body>' . str_repeat('<p>Umsatz</p>', 200) . '</body></html>');
+		$pdf = $this->visiblePdf($this->invoice(), $this->settings(), 30);
+		$text = $this->pdfText($pdf);
 
 		$this->assertGreaterThan(1, $this->pageCount($pdf));
-		$this->assertStringNotContainsString('Seite 1 von', $this->pdfText($pdf));
+		$this->assertStringContainsString('Muster GmbH', $text);
+		$this->assertStringNotContainsString('Seite 1 von', $text);
 	}
 
 	public function testLongManagementStaysOnOnePage(): void {
@@ -339,6 +373,85 @@ class InvoiceLayoutTest extends TestCase {
 		$s->setRegisterCourt(str_repeat('Amtsgericht ', 10));
 
 		$this->assertSame(1, $this->pageCount($this->visiblePdf($this->invoice(), $s, 2)));
+	}
+
+	public function testLongDetailsMayWrapSoNothingRunsOffThePage(): void {
+		$long = 'Geschäftsführer: ' . str_repeat('Dr. Erika Mustermann-Beispielfrau, ', 6);
+		$s = $this->settings();
+		$s->setManagement($long);
+
+		$footer = $this->footer($this->html($this->invoice(), $s));
+
+		$this->assertStringContainsString('<span class="fi fi--wrap">' . trim($long) . '</span>', $footer);
+		$this->assertStringContainsString('<span class="fi">HRB 12345</span>', $footer);
+	}
+
+	public function testLongestFooterStaysClearOfAFullPage(): void {
+		$this->requireDompdf();
+		$s = $this->settings();
+		$s->setCompanyAddress("Gebäude C, 3. Obergeschoss\nHauptstraße 123\nPostfach 1234\n10115 Berlin");
+		$s->setManagement(mb_substr(str_repeat('Geschäftsführer: Dr. Erika Mustermann-Beispielfrau, ', 6), 0, 255));
+		$s->setRegisteredOffice('Berlin');
+		$s->setRegisterCourt('Amtsgericht Berlin-Charlottenburg');
+		$s->setWebsite('www.muster-software-und-beratung.de');
+		$s->setFooterText(mb_substr(str_repeat('Komplementärin: Muster Verwaltungs GmbH, Sitz Berlin, ', 8), 0, 300));
+
+		$pdf = $this->visiblePdf($this->invoice(), $s, 30);
+		$this->assertSame(1, preg_match('#stream\r?\n(.*?)\r?\nendstream#s', $pdf, $m));
+		$page = (string)gzuncompress($m[1]);
+		preg_match_all('#BT [\d.]+ ([\d.]+) Td /F\d+ ([\d.]+) Tf#', $page, $runs, PREG_SET_ORDER);
+		$footerTop = max(array_map(static fn (array $r): float => (float)$r[1], array_filter($runs, static fn (array $r): bool => (float)$r[2] === 6.0)));
+		$contentBottom = min(array_map(static fn (array $r): float => (float)$r[1], array_filter($runs, static fn (array $r): bool => (float)$r[2] >= 7.5)));
+
+		$this->assertGreaterThan($footerTop + 6, $contentBottom, 'Der längste Fuß darf die letzte Zeile einer vollen Seite nicht berühren');
+	}
+
+	/** @return array<string, array{callable(Settings): void, string[]}> */
+	public static function emptyDetailCases(): array {
+		return [
+			'register court without number' => [static function (Settings $s): void {
+				$s->setRegisterNumber(null);
+				$s->setRegisterCourt('Amtsgericht Berlin');
+			}, ['Muster GmbH | Hauptstraße 1 | 10115 Berlin | Tel. +49 30 123456 | info@muster.de',
+				'Sparkasse Berlin | IBAN DE02120300000000202051 | BIC BYLADEM1001 | USt-IdNr. DE123456789 | Steuernr. 33/145/02918',
+				'Amtsgericht Berlin']],
+			'blank address lines and whitespace values' => [static function (Settings $s): void {
+				$s->setCompanyAddress("Hauptstraße 1\n\n   \n10115 Berlin\n");
+				$s->setWebsite('   ');
+				$s->setBankName(' ');
+				$s->setRegisterNumber('0');
+			}, ['Muster GmbH | Hauptstraße 1 | 10115 Berlin | Tel. +49 30 123456 | info@muster.de',
+				'IBAN DE02120300000000202051 | BIC BYLADEM1001 | USt-IdNr. DE123456789 | Steuernr. 33/145/02918',
+				'0']],
+			'only the free footer text besides the company' => [static function (Settings $s): void {
+				foreach (['setCompanyAddress', 'setContactPhone', 'setContactEmail', 'setIban', 'setBic', 'setBankName', 'setVatId', 'setTaxNumber', 'setRegisterNumber'] as $setter) {
+					$s->$setter(null);
+				}
+				$s->setFooterText("\n  Vereinsregister VR 1  \n\n");
+			}, ['Muster GmbH', 'Vereinsregister VR 1']],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('emptyDetailCases')]
+	public function testEmptyDetailsAreLeftOutCleanly(callable $prepare, array $expected): void {
+		$s = $this->settings();
+		$prepare($s);
+
+		$this->assertSame($expected, $this->footerLines($this->html($this->invoice(), $s)));
+	}
+
+	public function testEveryFooterValueIsEscaped(): void {
+		$evil = 'A&B "Q" <i>x</i>';
+		$s = $this->settings();
+		foreach (['setCompanyAddress', 'setContactPhone', 'setContactEmail', 'setWebsite', 'setBankName', 'setIban', 'setBic', 'setVatId',
+			'setTaxNumber', 'setManagement', 'setRegisteredOffice', 'setRegisterCourt', 'setRegisterNumber', 'setFooterText'] as $setter) {
+			$s->$setter($evil);
+		}
+
+		$footer = $this->footer($this->html($this->invoice(), $s));
+
+		$this->assertStringNotContainsString('<i>', $footer);
+		$this->assertSame(14, substr_count($footer, 'A&amp;B &quot;Q&quot; &lt;i&gt;x&lt;/i&gt;'));
 	}
 
 	public function testEveryUserValueIsEscaped(): void {

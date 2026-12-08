@@ -788,7 +788,6 @@
 		"z. B. www.beispiel.de": "z. B. www.beispiel.de",
 		"Geschäftsführung oder Vorstand": "Geschäftsführung oder Vorstand",
 		"z. B. Geschäftsführer: Max Mustermann": "z. B. Geschäftsführer: Max Mustermann",
-		"GmbH, UG, AG und eingetragene Kaufleute müssen Sitz, Registergericht, Registernummer und die Geschäftsführung bzw. den Vorstand auf ihren Rechnungen angeben. Die Angaben stehen im Fuß jeder Seite.": "GmbH, UG, AG und eingetragene Kaufleute müssen Sitz, Registergericht, Registernummer und die Geschäftsführung bzw. den Vorstand auf ihren Rechnungen angeben. Die Angaben stehen im Fuß jeder Seite.",
 		"Position des Logos": "Position des Logos",
 		"Ohne Logo steht an dieser Stelle der Firmenname.": "Ohne Logo steht an dieser Stelle der Firmenname.",
 		"Angaben im Infoblock": "Angaben im Infoblock",
@@ -811,7 +810,8 @@
 		"Der Rundungsausgleich muss eine ganze Zahl in Cent sein.": "Der Rundungsausgleich muss eine ganze Zahl in Cent sein.",
 		"Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.": "Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.",
 		"Gesamtbetrag": "Gesamtbetrag",
-		"Zahlbetrag": "Zahlbetrag"
+		"Zahlbetrag": "Zahlbetrag",
+		"Pflichtangaben im Fuß: GmbH, UG und AG nennen Sitz, Registergericht und Registernummer, dazu GmbH und UG alle Geschäftsführer, eine AG alle Vorstandsmitglieder und den Vorsitz des Vorstands, jeweils mit ausgeschriebenem Vornamen. Gibt es einen Aufsichtsrat, gehört dessen Vorsitz in den zusätzlichen Text im Fuß. Eine GmbH & Co. KG nennt dort zusätzlich Firma, Sitz, Registergericht, Registernummer und Geschäftsführer der Komplementärin. Eingetragene Kaufleute, OHG und KG nennen Sitz, Registergericht und Registernummer. Der Sitz ist der Ort laut Handelsregister und steht zusätzlich zur Anschrift, auch wenn der Ort derselbe ist. Leere Felder erscheinen nicht auf der Rechnung.": "Pflichtangaben im Fuß: GmbH, UG und AG nennen Sitz, Registergericht und Registernummer, dazu GmbH und UG alle Geschäftsführer, eine AG alle Vorstandsmitglieder und den Vorsitz des Vorstands, jeweils mit ausgeschriebenem Vornamen. Gibt es einen Aufsichtsrat, gehört dessen Vorsitz in den zusätzlichen Text im Fuß. Eine GmbH & Co. KG nennt dort zusätzlich Firma, Sitz, Registergericht, Registernummer und Geschäftsführer der Komplementärin. Eingetragene Kaufleute, OHG und KG nennen Sitz, Registergericht und Registernummer. Der Sitz ist der Ort laut Handelsregister und steht zusätzlich zur Anschrift, auch wenn der Ort derselbe ist. Leere Felder erscheinen nicht auf der Rechnung."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
