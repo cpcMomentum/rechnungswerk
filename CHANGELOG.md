@@ -39,10 +39,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Changed
 - **Neues Standardlayout für Rechnung und Angebot.** Anschriftfeld und Falzmarken
-  nach DIN 5008 Form B, Infoblock rechts neben der Anschrift, Bankverbindung,
-  Kontakt und Pflichtangaben der Firma in einer Fußzeile auf jeder Seite,
-  Seitenzahl ab zwei Seiten, Zahlungssatz mit Verwendungszweck und Girocode neben
-  dem Schlusstext. Bereits festgeschriebene Belege behalten ihr PDF (#125)
+  nach DIN 5008 Form B, Infoblock rechts neben der Anschrift, Zahlungssatz mit
+  Verwendungszweck und Girocode neben dem Schlusstext. Firma, Kontakt,
+  Bankverbindung, Steuernummern und Pflichtangaben stehen in fortlaufenden Zeilen
+  im Fuß jeder Seite; leere Angaben fallen weg. Bereits festgeschriebene Belege
+  behalten ihr PDF (#125)
 - **Kontakt im App Store.** Die Kontaktadresse auf der App-Store-Seite ist
   jetzt support@werkwolke.de (#449)
 
