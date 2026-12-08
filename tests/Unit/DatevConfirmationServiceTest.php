@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace OCA\Rechnungswerk\Tests\Unit;
 
+use DateTime;
+use DateTimeImmutable;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
@@ -111,6 +113,119 @@ class DatevConfirmationServiceTest extends TestCase {
 
 		$this->assertFalse($this->service($audit)->apply($invoice, 'Beleg konnte nicht verarbeitet werden'));
 		$this->assertSame(Invoice::DATEV_UNKNOWN, $invoice->getDatevStatus());
+	}
+
+	public function testAReplyOlderThanTheCurrentSendIsIgnored(): void {
+		$invoice = $this->resent('2026-12-08 15:00:00');
+		$match = DatevConfirmationService::resolve(
+			'',
+			'AW: ZUGFeRD-Rechnung RE-2026-0020',
+			'Beleg konnte nicht verarbeitet werden',
+			[],
+			['RE-2026-0020' => $invoice],
+			new DateTimeImmutable('2026-12-08 14:30:00'),
+		);
+		$this->assertNull($match);
+	}
+
+	public function testTheReplyToTheNewSendStillMatchesWithoutMessageId(): void {
+		$invoice = $this->resent('2026-12-08 15:00:00');
+		$match = DatevConfirmationService::resolve(
+			'',
+			'AW: ZUGFeRD-Rechnung RE-2026-0020',
+			'Alle Belege erfolgreich hochgeladen (1)',
+			[],
+			['RE-2026-0020' => $invoice],
+			new DateTimeImmutable('2026-12-08 15:05:00'),
+		);
+		$this->assertSame($invoice, $match);
+	}
+
+	public function testAReplyWithoutDateStillMatchesByNumber(): void {
+		$invoice = $this->resent('2026-12-08 15:00:00');
+		$match = DatevConfirmationService::resolve(
+			'',
+			'AW: ZUGFeRD-Rechnung RE-2026-0020',
+			'Alle Belege erfolgreich hochgeladen (1)',
+			[],
+			['RE-2026-0020' => $invoice],
+			null,
+		);
+		$this->assertSame($invoice, $match);
+	}
+
+	public function testAStaleReplyWithAForeignInReplyToIsIgnored(): void {
+		$invoice = $this->resent('2026-12-08 15:00:00');
+		$invoice->setDatevMessageId('<new@localhost>');
+		$match = DatevConfirmationService::resolve(
+			'<old@localhost>',
+			'AW: ZUGFeRD-Rechnung RE-2026-0020',
+			'Beleg konnte nicht verarbeitet werden',
+			['new@localhost' => $invoice],
+			['RE-2026-0020' => $invoice],
+			new DateTimeImmutable('2026-12-08 14:30:00'),
+		);
+		$this->assertNull($match);
+	}
+
+	public function testAnIgnoredOldReplyDoesNotHideAnotherInvoice(): void {
+		$resent = $this->resent('2026-12-08 15:00:00');
+		$other = new Invoice();
+		$other->setNumber('RE-2026-0021');
+		$match = DatevConfirmationService::resolve(
+			'',
+			'AW: Rechnungen RE-2026-0020 und RE-2026-0021',
+			'Alle Belege erfolgreich hochgeladen (2)',
+			[],
+			['RE-2026-0020' => $resent, 'RE-2026-0021' => $other],
+			new DateTimeImmutable('2026-12-08 14:30:00'),
+		);
+		$this->assertSame($other, $match);
+	}
+
+	public function testAStoredMessageIdInvoiceStillMatchesANewerReplyByNumber(): void {
+		$invoice = $this->resent('2026-12-08 15:00:00');
+		$invoice->setDatevMessageId('<new@localhost>');
+		$match = DatevConfirmationService::resolve(
+			'',
+			'AW: ZUGFeRD-Rechnung RE-2026-0020',
+			'Alle Belege erfolgreich hochgeladen (1)',
+			['new@localhost' => $invoice],
+			['RE-2026-0020' => $invoice],
+			new DateTimeImmutable('2026-12-08 15:05:00'),
+		);
+		$this->assertSame($invoice, $match);
+	}
+
+	public function testAnUndatedReplyDoesNotMatchAStoredMessageIdInvoiceByNumber(): void {
+		$invoice = $this->resent('2026-12-08 15:00:00');
+		$invoice->setDatevMessageId('<new@localhost>');
+		$match = DatevConfirmationService::resolve(
+			'',
+			'AW: ZUGFeRD-Rechnung RE-2026-0020',
+			'Alle Belege erfolgreich hochgeladen (1)',
+			['new@localhost' => $invoice],
+			['RE-2026-0020' => $invoice],
+			null,
+		);
+		$this->assertNull($match);
+	}
+
+	public function testAReplySlightlyBeforeTheSendIsToleratedAsClockSkew(): void {
+		$invoice = $this->resent('2026-12-08 15:00:00');
+		$atBoundary = DatevConfirmationService::resolve('', 'RE-2026-0020', '', [], ['RE-2026-0020' => $invoice], new DateTimeImmutable('2026-12-08 14:58:00'));
+		$beyond = DatevConfirmationService::resolve('', 'RE-2026-0020', '', [], ['RE-2026-0020' => $invoice], new DateTimeImmutable('2026-12-08 14:57:59'));
+		$this->assertSame($invoice, $atBoundary);
+		$this->assertNull($beyond);
+	}
+
+	private function resent(string $sentAt): Invoice {
+		$invoice = new Invoice();
+		$invoice->setId(20);
+		$invoice->setNumber('RE-2026-0020');
+		$invoice->setDatevStatus(Invoice::DATEV_PENDING);
+		$invoice->setDatevStatusAt(new DateTime($sentAt));
+		return $invoice;
 	}
 
 	private function service(AuditService $audit): DatevConfirmationService {

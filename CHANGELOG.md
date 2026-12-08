@@ -58,6 +58,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Keine Ende-Meldung bei freier Lizenz.** Läuft eine von Hand ausgestellte
   freie Lizenz ab, auch nach einer Umstellung desselben Schlüssels von WerkPlus
   auf frei, kommt keine Benachrichtigung „WerkPlus ist nicht mehr aktiv“ mehr (#460)
+- **Alte DATEV-Antwort ändert den Status nicht mehr.** Nach einem erneuten
+  Versand an DATEV wird eine Antwort auf den früheren Versand ignoriert. Die
+  Rechnung wartet weiter auf die Antwort zum neuen Versand (#478)
 
 ## [0.9.3] - 2026-12-06
 
