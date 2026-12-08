@@ -105,9 +105,17 @@ class ReportService {
 			}
 			$net = (int)$invoice->getSubtotalCents();
 			$gross = (int)$invoice->getTotalCents();
-			$tax = $gross - $net;
+			// BT-114 ist weder Netto noch Steuer: USt kommt aus der Aufschluesselung, brutto bleibt der Zahlbetrag (BT-115).
+			$adjustment = (int)$invoice->getRoundingAdjustmentCents();
 			$category = $this->taxCategory($invoice);
 			$breakdown = $category === self::TAX_STANDARD ? $this->breakdownOf($invoice) : [];
+			$tax = 0;
+			foreach ($breakdown as $part) {
+				$tax += (int)$part['taxCents'];
+			}
+			if ($breakdown === []) {
+				$tax = $gross - $net - $adjustment;
+			}
 
 			$rows[] = [
 				'id' => (int)$invoice->getId(),
