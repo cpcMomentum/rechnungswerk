@@ -54,6 +54,7 @@ export interface InvoiceInput {
 	extraText?: string | null
 	notes?: string[]
 	paymentTermDays?: number | null
+	roundingAdjustmentCents?: number
 	discountTerms?: string | null
 	/** Quote validity date "gültig bis" (#111); quotes only. */
 	validUntil?: string | null
@@ -132,3 +133,6 @@ export interface InvoiceSendInput {
 
 export const sendInvoice = (id: number, data: InvoiceSendInput): Promise<{ sent: boolean }> =>
 	apiPost<{ sent: boolean }, InvoiceSendInput>(`/invoices/${id}/send`, data)
+
+export const sendInvoiceToDatev = (id: number): Promise<{ sent: boolean }> =>
+	apiPost<{ sent: boolean }, Record<string, never>>(`/invoices/${id}/datev`, {})

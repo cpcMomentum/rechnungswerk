@@ -114,6 +114,19 @@ class McpToolsTest extends TestCase {
 		$this->assertNull($result['next_cursor']);
 	}
 
+	public function testSummaryAndDetailExposeTheRoundingAdjustment(): void {
+		$row = $this->row(['roundingAdjustmentCents' => 1, 'subtotalCents' => 10000, 'totalCents' => 11901]);
+		$this->invoices->method('list')->willReturn([$row]);
+		$this->invoices->method('get')->with(1)->willReturn($row);
+
+		$list = $this->call(new ListInvoices($this->access, $this->presenter), [])->structured();
+		$detail = $this->call(new GetInvoice($this->access, $this->presenter), ['invoice_id' => 1])->structured()['invoice'];
+
+		$this->assertSame('0.01', $list['invoices'][0]['rounding_adjustment']);
+		$this->assertSame('0.01', $detail['rounding_adjustment']);
+		$this->assertSame('119.01', $detail['total_gross']);
+	}
+
 	public function testListInvoicesReportsAFilterErrorFromTheService(): void {
 		$this->invoices->method('list')->willThrowException(new ValidationException('"2026-02-30" ist kein gültiges Datum.'));
 

@@ -141,7 +141,7 @@ class SettingsServiceTest extends TestCase {
 	public function testSaveRejectsTooLongFooterText(): void {
 		$this->mapper->method('findByOwner')->willReturn($this->existing());
 		$this->expectException(ValidationException::class);
-		$this->service->save(['footerText' => str_repeat('x', 201)]);
+		$this->service->save(['footerText' => str_repeat('x', 301)]);
 	}
 
 	public function testSavedSmtpPasswordIsEncryptedAndMasked(): void {

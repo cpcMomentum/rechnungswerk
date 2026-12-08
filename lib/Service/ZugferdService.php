@@ -41,6 +41,8 @@ use Psr\Log\LoggerInterface;
  * once (cents/100, basis-points/100).
  */
 class ZugferdService {
+	/** Longer footer details may wrap instead of running off the page. */
+	private const FOOTER_NOWRAP_MAX = 60;
 
 	/** §19 UStG exemption reason placed on the VAT breakdown (category E). */
 	private const SMALL_BUSINESS_REASON = 'Steuerbefreit gemäß § 19 UStG (Kleinunternehmer)';
@@ -112,7 +114,7 @@ class ZugferdService {
 			&& $date instanceof \DateTimeInterface
 			&& $issueDate !== null
 			&& $date->format('Y-m-d') === $issueDate->format('Y-m-d')
-			&& (int)round((float)$grand * 100) === (int)$invoice->getTotalCents()
+			&& (int)round(((float)$grand + (float)($rounding ?? 0.0)) * 100) === (int)$invoice->getTotalCents()
 			&& (string)$buyer === (string)($invoice->getRecipientName() ?? '');
 	}
 
@@ -485,15 +487,20 @@ class ZugferdService {
 
 	private function applySummation(ZugferdDocumentBuilder $builder, Invoice $invoice): void {
 		$net = (int)$invoice->getSubtotalCents();
-		$gross = (int)$invoice->getTotalCents();
+		$adjustment = (int)$invoice->getRoundingAdjustmentCents();
+		$taxTotal = 0;
+		foreach ($invoice->getTaxBreakdownArray() as $group) {
+			$taxTotal += (int)$group['taxCents'];
+		}
 		$builder->setDocumentSummation(
-			$this->toEuro($gross),        // grandTotal
-			$this->toEuro($gross),        // duePayable
-			$this->toEuro($net),          // lineTotal
-			0.0,                          // charges
-			0.0,                          // allowances
-			$this->toEuro($net),          // taxBasisTotal
-			$this->toEuro($gross - $net), // taxTotal
+			$this->toEuro($net + $taxTotal),                        // grandTotal BT-112 (BR-CO-15)
+			$this->toEuro($net + $taxTotal + $adjustment),          // duePayable BT-115 (BR-CO-16)
+			$this->toEuro($net),                                    // lineTotal
+			0.0,                                                    // charges
+			0.0,                                                    // allowances
+			$this->toEuro($net),                                    // taxBasisTotal
+			$this->toEuro($taxTotal),                               // taxTotal
+			$adjustment !== 0 ? $this->toEuro($adjustment) : null,  // rounding BT-114
 		);
 	}
 
@@ -625,7 +632,7 @@ class ZugferdService {
 	 * @param InvoiceItem[] $items
 	 */
 	private function renderVisiblePdf(Invoice $invoice, array $items, Settings $settings, ?string $relatedNumber = null, ?\DateTimeInterface $relatedIssueDate = null, bool $preview = false): string {
-		return $this->renderHtmlToPdf($this->renderHtml($invoice, $items, $settings, $relatedNumber, $relatedIssueDate, $preview), true);
+		return $this->renderHtmlToPdf($this->renderHtml($invoice, $items, $settings, $relatedNumber, $relatedIssueDate, $preview));
 	}
 
 	/**
@@ -633,7 +640,7 @@ class ZugferdService {
 	 * Umsatzbericht dieselbe Einstellung (Schrift, Font-Cache ausserhalb von
 	 * vendor/, keine Fremdzugriffe) nutzt wie die Belege.
 	 */
-	public function renderHtmlToPdf(string $html, bool $pageNumbers = false): string {
+	public function renderHtmlToPdf(string $html): string {
 		$options = new Options();
 		$options->set('defaultFont', 'DejaVu Sans');
 		$options->set('isRemoteEnabled', false);
@@ -644,14 +651,6 @@ class ZugferdService {
 		$dompdf->loadHtml($html, 'UTF-8');
 		$dompdf->setPaper('A4');
 		$dompdf->render();
-		$canvas = $dompdf->getCanvas();
-		if ($pageNumbers && $canvas->get_page_count() > 1) {
-			$metrics = $dompdf->getFontMetrics();
-			$font = $metrics->getFont('DejaVu Sans');
-			$count = $canvas->get_page_count();
-			$width = $metrics->getTextWidth('Seite ' . $count . ' von ' . $count, $font, 6.5);
-			$canvas->page_text($canvas->get_width() - 56.69 - $width, 752, 'Seite {PAGE_NUM} von {PAGE_COUNT}', $font, 6.5, [0.47, 0.47, 0.47]);
-		}
 		return (string)$dompdf->output();
 	}
 
@@ -808,34 +807,47 @@ class ZugferdService {
 			$metaHtml .= '<tr><td class="l">' . $label . '</td><td>' . $value . '</td></tr>';
 		}
 
-		$footerCols = [
-			array_merge(['<b>' . $company . '</b>'], array_map($e, $addressLines)),
-			array_filter([
-				$scPhone !== null ? 'Tel. ' . $e($scPhone) : null,
-				$scEmail !== null ? $e($scEmail) : null,
-				($settings->getWebsite() ?? '') !== '' ? $e($settings->getWebsite()) : null,
+		$text = static fn (?string $v): string => trim((string)$v);
+		$withLabel = static fn (string $label, ?string $v): string => trim((string)$v) !== '' ? $label . trim((string)$v) : '';
+		$footerLines = [
+			array_merge([$text($settings->getCompanyName())], $addressLines, [
+				$withLabel('Tel. ', $scPhone),
+				$text($scEmail),
+				$text($settings->getWebsite()),
 			]),
-			array_filter([
-				($settings->getBankName() ?? '') !== '' ? $e($settings->getBankName()) : null,
-				($settings->getIban() ?? '') !== '' ? 'IBAN ' . $e($settings->getIban()) : null,
-				($settings->getBic() ?? '') !== '' ? 'BIC ' . $e($settings->getBic()) : null,
-			]),
-			array_filter([
-				($settings->getRegisteredOffice() ?? '') !== '' ? 'Sitz: ' . $e($settings->getRegisteredOffice()) : null,
-				($settings->getRegisterCourt() ?? '') !== '' ? $e($settings->getRegisterCourt()) : null,
-				($settings->getRegisterNumber() ?? '') !== '' ? $e($settings->getRegisterNumber()) : null,
-				($settings->getVatId() ?? '') !== '' ? 'USt-IdNr. ' . $e($settings->getVatId()) : null,
-				($settings->getTaxNumber() ?? '') !== '' ? 'Steuernr. ' . $e($settings->getTaxNumber()) : null,
-			]),
+			[
+				$text($settings->getBankName()),
+				$withLabel('IBAN ', $settings->getIban()),
+				$withLabel('BIC ', $settings->getBic()),
+				$withLabel('USt-IdNr. ', $settings->getVatId()),
+				$withLabel('Steuernr. ', $settings->getTaxNumber()),
+			],
+			[
+				$text($settings->getManagement()),
+				$withLabel('Sitz ', $settings->getRegisteredOffice()),
+				trim($text($settings->getRegisterCourt()) . ' ' . $text($settings->getRegisterNumber())),
+			],
+			array_map($text, preg_split('/\R/', (string)$settings->getFooterText()) ?: []),
 		];
-		$footerCells = '';
-		foreach (array_filter($footerCols) as $col) {
-			$footerCells .= '<td>' . implode('<br>', $col) . '</td>';
+		$footerHtml = '';
+		foreach ($footerLines as $index => $line) {
+			$parts = [];
+			foreach ($line as $position => $detail) {
+				$detail = trim((string)$detail);
+				if ($detail === '') {
+					continue;
+				}
+				$detailHtml = $e($detail);
+				if ($index === 0 && $position === 0) {
+					$detailHtml = '<b>' . $detailHtml . '</b>';
+				}
+				$parts[] = '<span class="' . (mb_strlen($detail) <= self::FOOTER_NOWRAP_MAX ? 'fi' : 'fi fi--wrap') . '">' . $detailHtml . '</span>';
+			}
+			if ($parts !== []) {
+				$footerHtml .= '<div class="fl">' . implode(' <span class="sep">|</span> ', $parts) . '</div>';
+			}
 		}
-		$footerTextLines = array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$settings->getManagement() . "\n" . (string)$settings->getFooterText()) ?: []), static fn (string $l): bool => $l !== ''));
-		$footerTextHtml = $footerTextLines !== []
-			? '<div class="footer-text">' . implode(' &middot; ', array_map($e, $footerTextLines)) . '</div>' : '';
-		$footer = '<div class="footer"><table><tr>' . $footerCells . '</tr></table>' . $footerTextHtml . '</div>';
+		$footer = '<div class="footer">' . $footerHtml . '</div>';
 
 		// Der Steuerfall kommt aus der RECHNUNG, nicht aus den Einstellungen (#181).
 		// Andernfalls bewertet jeder Zugriff den Beleg neu: nach einem Wechsel der
@@ -898,11 +910,22 @@ class ZugferdService {
 				$taxRows .= '<tr><td>' . $label . '</td><td class="num">' . $this->formatMoney((int)$group['taxCents']) . '</td></tr>';
 			}
 		}
-		// For §19 the net subtotal equals the total, so a separate "Zwischensumme"
-		// line would just repeat the amount — show only the grand total.
+		// §19: net equals total, so a Zwischensumme line would just repeat the amount.
 		$subtotalRow = $hideVat
 			? ''
 			: '<tr><td>Zwischensumme</td><td class="num">' . $this->formatMoney((int)$invoice->getSubtotalCents()) . '</td></tr>';
+		$roundingAdjustmentCents = (int)$invoice->getRoundingAdjustmentCents();
+		// Non-zero adjustment: mirror the XML three-line split (BT-112, BT-114, BT-115).
+		$grandRow = '<tr class="grand"><td>Gesamtbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
+		if ($roundingAdjustmentCents !== 0) {
+			$taxTotal = 0;
+			foreach ($invoice->getTaxBreakdownArray() as $group) {
+				$taxTotal += (int)$group['taxCents'];
+			}
+			$grandRow = '<tr><td>Gesamtbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getSubtotalCents() + $taxTotal) . '</td></tr>'
+				. '<tr><td>Rundungsausgleich</td><td class="num">' . $this->formatMoney($roundingAdjustmentCents) . '</td></tr>'
+				. '<tr class="grand"><td>Zahlbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
+		}
 
 		$paymentHtml = '';
 		if (!$isQuote && (int)$invoice->getTotalCents() > 0) {
@@ -991,14 +1014,14 @@ class ZugferdService {
 		return <<<HTML
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="UTF-8"><style>
-@page { margin: 12mm 20mm 33mm 25mm; }
+@page { margin: 12mm 20mm 38mm 25mm; }
 * { font-family: "DejaVu Sans", sans-serif; }
 body { font-size: 9.5pt; color: #1a1a1a; margin: 0; }
 .fold { position: fixed; left: -21mm; width: 4mm; border-top: 0.6pt solid #999; }
-.footer { position: fixed; bottom: -26mm; left: 0; right: 0; border-top: 0.5pt solid #bbb; padding-top: 1.2mm; }
-.footer table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.footer td { width: 25%; vertical-align: top; font-size: 6pt; color: #666; line-height: 1.2; padding-right: 2mm; word-wrap: break-word; }
-.footer-text { font-size: 6pt; color: #666; text-align: center; margin-top: 0.8mm; }
+.footer { position: fixed; bottom: -30mm; left: 0; right: 0; border-top: 0.5pt solid #bbb; padding-top: 1.5mm; text-align: center; font-size: 6pt; color: #666; line-height: 1.45; }
+.footer .fi { white-space: nowrap; }
+.footer .fi--wrap { white-space: normal; }
+.footer .sep { color: #bbb; }
 .head { height: 33mm; }
 .head table { width: 100%; border-collapse: collapse; }
 .head td { vertical-align: top; }
@@ -1061,7 +1084,7 @@ td.qr img { width: 24mm; height: 24mm; }
 <table class="totals">
   {$subtotalRow}
   {$taxRows}
-  <tr class="grand"><td>Gesamtbetrag</td><td class="num">{$this->formatMoney((int)$invoice->getTotalCents())}</td></tr>
+  {$grandRow}
 </table>
 {$exemptNoteHtml}
 {$smallBusinessNoteHtml}

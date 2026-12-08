@@ -98,6 +98,8 @@ use OCP\DB\Types;
  * @method void setSubtotalCents(int $subtotalCents)
  * @method int getTotalCents()
  * @method void setTotalCents(int $totalCents)
+ * @method int getRoundingAdjustmentCents()
+ * @method void setRoundingAdjustmentCents(int $roundingAdjustmentCents)
  * @method ?string getTaxBreakdown()
  * @method void setTaxBreakdown(?string $taxBreakdown)
  * @method ?string getSpecialTaxCase()
@@ -213,6 +215,10 @@ class Invoice extends Entity implements JsonSerializable {
 	public const DATEV_CONFIRMED = 'confirmed';
 	public const DATEV_FAILED = 'failed';
 	public const DATEV_UNKNOWN = 'unknown';
+	/** The hand-off mail itself could not be sent; the document can be resent manually. */
+	public const DATEV_SEND_FAILED = 'send_failed';
+	/** Claimed for a hand-off whose mail is not confirmed out yet; resendable once stale. */
+	public const DATEV_SENDING = 'sending';
 
 	protected ?string $ownerUserId = null;
 	protected ?string $number = null;
@@ -281,6 +287,7 @@ class Invoice extends Entity implements JsonSerializable {
 	protected ?int $relatedQuoteId = null;
 	protected ?int $subtotalCents = null;
 	protected ?int $totalCents = null;
+	protected ?int $roundingAdjustmentCents = null;
 	protected ?string $taxBreakdown = null;
 	protected ?string $specialTaxCase = null;
 	protected ?string $greeting = null;
@@ -345,6 +352,7 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('relatedQuoteId', Types::INTEGER);
 		$this->addType('subtotalCents', Types::INTEGER);
 		$this->addType('totalCents', Types::INTEGER);
+		$this->addType('roundingAdjustmentCents', Types::INTEGER);
 		$this->addType('taxBreakdown', Types::TEXT);
 		$this->addType('specialTaxCase', Types::STRING);
 		$this->addType('greeting', Types::TEXT);
@@ -464,6 +472,7 @@ class Invoice extends Entity implements JsonSerializable {
 			'relatedQuoteId' => $this->getRelatedQuoteId(),
 			'subtotalCents' => $this->getSubtotalCents(),
 			'totalCents' => $this->getTotalCents(),
+			'roundingAdjustmentCents' => (int)$this->getRoundingAdjustmentCents(),
 			'taxBreakdown' => $this->getTaxBreakdownArray(),
 			'specialTaxCase' => $this->getSpecialTaxCase(),
 			'greeting' => $this->getGreeting(),

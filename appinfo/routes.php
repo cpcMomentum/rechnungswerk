@@ -25,6 +25,7 @@ return [
 		['name' => 'invoice#download', 'url' => '/api/v1/invoices/{id}/pdf',   'verb' => 'GET'],
 		['name' => 'invoice#preview', 'url' => '/api/v1/invoices/{id}/preview', 'verb' => 'GET'],
 		['name' => 'invoice#send',    'url' => '/api/v1/invoices/{id}/send',  'verb' => 'POST'],
+		['name' => 'invoice#sendToDatev', 'url' => '/api/v1/invoices/{id}/datev', 'verb' => 'POST'],
 
 		// Quotes (#111) — third document type on the invoice table, own list
 		['name' => 'quote#index',     'url' => '/api/v1/quotes',                'verb' => 'GET'],

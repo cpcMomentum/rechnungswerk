@@ -31,6 +31,8 @@ class InvoiceService {
 
 	public const LIST_LIMIT_MAX = 500;
 	public const IDEMPOTENCY_KEY_MAX = 255;
+	public const DATEV_SEND_LEASE_SECONDS = 1200;
+	public const MAX_ROUNDING_ADJUSTMENT_CENTS = 99;
 	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset'];
 	public const WARNING_IDEMPOTENT_REPLAY = 'IDEMPOTENT_REPLAY';
 	public const WARNING_TAX_RATE_OVERRIDDEN = 'TAX_RATE_OVERRIDDEN_SMALL_BUSINESS';
@@ -499,20 +501,36 @@ class InvoiceService {
 		];
 	}
 
-	/**
-	 * Attempt the automatic DATEV hand-off for a freshly committed invoice.
-	 * Returns true if a mail was sent, false if skipped (toggle off / no
-	 * address), null if the mail could not be sent.
-	 */
+	/** Auto hand-off after commit: true sent, false skipped, null mail failed. */
 	private function maybeSendToDatev(Invoice $invoice): ?bool {
-		$mailSent = false;
 		try {
 			$settings = $this->settingsService->getCompany();
 			$target = $settings->getDatevUploadMail();
 			if ($settings->getDatevAutoSend() !== 1 || $target === null || $target === '') {
 				return false;
 			}
-			// Derselbe eingefrorene Beleg, den auch Kunde und Download bekommen (#181).
+			return $this->sendToDatev($invoice) ? true : null;
+		} catch (\Throwable $e) {
+			// Ein DATEV-Problem darf den fertig festgeschriebenen Beleg nie kippen.
+			$this->logger->error('Rechnungswerk: DATEV-Versand fehlgeschlagen', [
+				'exception' => $e,
+				'invoice' => $invoice->getId(),
+			]);
+			return null;
+		}
+	}
+
+	/** Hands the frozen document over by upload mail: pending on success, send_failed when the mail never went out. */
+	private function sendToDatev(Invoice $invoice): bool {
+		$settings = $this->settingsService->getCompany();
+		$target = (string)$settings->getDatevUploadMail();
+		$locked = $this->claimDatevSend($invoice);
+		if ($locked === null) {
+			return false;
+		}
+		$mailSent = false;
+		try {
+			// Derselbe eingefrorene Beleg, den auch Kunde und Download bekommen.
 			$document = $this->documentFor($invoice);
 			$pdf = $document['content'];
 			$number = (string)$invoice->getNumber();
@@ -527,25 +545,104 @@ class InvoiceService {
 				$this->settingsService->getSmtpConfig(),
 			);
 			$mailSent = true;
-			// Record the hand-off so the DATEV confirmation channel (#36) can match
-			// the reply (via In-Reply-To = this Message-ID) and flip the status.
-			$invoice->setDatevStatus(Invoice::DATEV_PENDING);
-			$invoice->setDatevStatusAt(new \DateTime());
+			$locked->setDatevStatus(Invoice::DATEV_PENDING);
+			$locked->setDatevStatusAt(new \DateTime());
+			// Die Message-ID erlaubt dem Bestaetigungskanal, die Antwort zuzuordnen.
 			if ($messageId !== null && $messageId !== '') {
-				$invoice->setDatevMessageId($messageId);
+				$locked->setDatevMessageId($messageId);
 			}
-			$this->invoiceMapper->update($invoice);
+			$this->invoiceMapper->update($locked);
 		} catch (\Throwable $e) {
-			$this->logger->error('Rechnungswerk: DATEV-Auto-Versand fehlgeschlagen', [
+			$this->logger->error('Rechnungswerk: DATEV-Versand fehlgeschlagen', [
 				'exception' => $e,
 				'invoice' => $invoice->getId(),
 			]);
 			// Once the mail is out, report it as sent: a "failed" notice would invite a duplicate upload.
+			if (!$mailSent) {
+				$this->markSendFailed($locked);
+			}
 			$this->auditService->recordNow($mailSent ? AuditEntry::DATEV_SEND : AuditEntry::DATEV_SEND_FAILED, $invoice);
-			return $mailSent ? true : null;
+			return $mailSent;
 		}
 		$this->auditService->recordNow(AuditEntry::DATEV_SEND, $invoice);
 		return true;
+	}
+
+	/** Row-locked claim: "sending" goes on the record before the mail, so parallel sends cannot duplicate. */
+	private function claimDatevSend(Invoice $invoice): ?Invoice {
+		$this->db->beginTransaction();
+		try {
+			$locked = $this->invoiceMapper->findOneForUpdate($invoice->getId());
+			if ($this->datevSendBlocked($locked)) {
+				throw (new IllegalStateException($this->l10n->t('Diese Rechnung wurde bereits an DATEV gesendet. Ein erneuter Versand ist nicht nötig.')))
+					->withErrorCode(ErrorCode::INVOICE_STATE_INVALID);
+			}
+			$locked->setDatevStatus(Invoice::DATEV_SENDING);
+			$locked->setDatevStatusAt(new \DateTime());
+			$locked->setDatevMessageId(null);
+			$this->invoiceMapper->update($locked);
+			$this->db->commit();
+			return $locked;
+		} catch (IllegalStateException $e) {
+			$this->rollBackQuietly($invoice);
+			throw $e;
+		} catch (\Throwable $e) {
+			$this->rollBackQuietly($invoice);
+			$this->logger->error('Rechnungswerk: DATEV-Claim fehlgeschlagen', [
+				'exception' => $e,
+				'invoice' => $invoice->getId(),
+			]);
+			return null;
+		}
+	}
+
+	/** A "sending" claim older than the lease belongs to a request that died before the mail went out. */
+	private function datevSendBlocked(Invoice $invoice): bool {
+		$status = $invoice->getDatevStatus();
+		if ($status === Invoice::DATEV_PENDING || $status === Invoice::DATEV_CONFIRMED) {
+			return true;
+		}
+		if ($status !== Invoice::DATEV_SENDING) {
+			return false;
+		}
+		$claimedAt = $invoice->getDatevStatusAt();
+		return $claimedAt !== null && $claimedAt->getTimestamp() > time() - self::DATEV_SEND_LEASE_SECONDS;
+	}
+
+	private function rollBackQuietly(Invoice $invoice): void {
+		try {
+			$this->db->rollBack();
+		} catch (\Throwable $e) {
+			$this->logger->error('Rechnungswerk: DATEV-Claim konnte nicht zurückgerollt werden', [
+				'exception' => $e,
+				'invoice' => $invoice->getId(),
+			]);
+		}
+	}
+
+	private function markSendFailed(Invoice $invoice): void {
+		try {
+			$invoice->setDatevStatus(Invoice::DATEV_SEND_FAILED);
+			$invoice->setDatevStatusAt(new \DateTime());
+			$this->invoiceMapper->update($invoice);
+		} catch (\Throwable $e) {
+			$this->logger->error('Rechnungswerk: DATEV-Status konnte nicht gespeichert werden', [
+				'exception' => $e,
+				'invoice' => $invoice->getId(),
+			]);
+		}
+	}
+
+	/** Only pending/confirmed and a fresh "sending" claim are refused: the document must not reach DATEV twice. */
+	public function resendToDatev(int $id): bool {
+		$invoice = $this->assertInvoiceType($this->findById($id));
+		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED) {
+			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können an DATEV gesendet werden.'));
+		}
+		if (($this->settingsService->getCompany()->getDatevUploadMail() ?? '') === '') {
+			throw new ValidationException($this->l10n->t('Bitte zuerst die DATEV-Upload-Adresse hinterlegen. Zu finden unter Verwaltung (nur für Administratoren).'));
+		}
+		return $this->sendToDatev($invoice);
 	}
 
 	/**
@@ -610,6 +707,7 @@ class InvoiceService {
 			$storno->setSellerContactPhone($original->getSellerContactPhone());
 			$storno->setSellerContactEmail($original->getSellerContactEmail());
 			$storno->setSpecialTaxCase($original->getSpecialTaxCase());
+			$storno->setRoundingAdjustmentCents(-(int)$original->getRoundingAdjustmentCents());
 			// Same supply as the original; an intra-community storno is invalid without it (BR-IC-11).
 			$storno->setPerformanceDate($original->getPerformanceDate());
 			$storno->setPerformancePeriodStart($original->getPerformancePeriodStart());
@@ -723,6 +821,7 @@ class InvoiceService {
 			$copy->setSellerContactPhone($original->getSellerContactPhone());
 			$copy->setSellerContactEmail($original->getSellerContactEmail());
 			$copy->setSpecialTaxCase($original->getSpecialTaxCase());
+			$copy->setRoundingAdjustmentCents((int)$original->getRoundingAdjustmentCents());
 			$copy->setGreeting($original->getGreeting());
 			$copy->setCustomFields($original->getCustomFields());
 			$copy->setReferenceNumber($original->getReferenceNumber());
@@ -1018,6 +1117,29 @@ class InvoiceService {
 			}
 			$invoice->setRecipientCustomerNumber($customerNumber !== '' ? $customerNumber : null);
 		}
+		if (array_key_exists('roundingAdjustmentCents', $data)) {
+			$raw = $data['roundingAdjustmentCents'];
+			if ($raw === null || $raw === '') {
+				$invoice->setRoundingAdjustmentCents(0);
+			} else {
+				$cents = null;
+				if (is_int($raw) && abs($raw) < 1.0E15) {
+					$cents = $raw;
+				} elseif (is_float($raw) && floor($raw) === $raw && abs($raw) < 1.0E15) {
+					$cents = (int)$raw;
+				} elseif (is_string($raw) && preg_match('/^-?\d{1,15}\z/', $raw)) {
+					$cents = (int)$raw;
+				}
+				if ($cents === null) {
+					throw new ValidationException($this->l10n->t('Der Rundungsausgleich muss eine ganze Zahl in Cent sein.'));
+				}
+				// Ein Ausgleich dieser Groesse macht den Zahlbetrag negativ oder laesst die Rechnung nicht wiedererkennbar.
+				if (abs($cents) > self::MAX_ROUNDING_ADJUSTMENT_CENTS) {
+					throw new ValidationException($this->l10n->t('Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.'));
+				}
+				$invoice->setRoundingAdjustmentCents($cents);
+			}
+		}
 		foreach ($strings as $field) {
 			if (array_key_exists($field, $data)) {
 				$value = $data[$field];
@@ -1175,7 +1297,7 @@ class InvoiceService {
 		// Stand; ab dem Festschreiben ist sie unveraenderlich.
 		$invoice->setSmallBusiness($smallBusiness ? 1 : 0);
 		$taxExempt = $smallBusiness || $invoice->isTaxExemptCase();
-		$totals = InvoiceCalculator::computeTotals($lines, $taxExempt);
+		$totals = InvoiceCalculator::computeTotals($lines, $taxExempt, (int)$invoice->getRoundingAdjustmentCents());
 		$invoice->setSubtotalCents($totals['subtotalCents']);
 		$invoice->setTotalCents($totals['totalCents']);
 		$invoice->setTaxBreakdown(json_encode($totals['taxBreakdown']) ?: '[]');
@@ -1580,6 +1702,7 @@ class InvoiceService {
 			$revision->setSellerContactPhone($source->getSellerContactPhone());
 			$revision->setSellerContactEmail($source->getSellerContactEmail());
 			$revision->setSpecialTaxCase($source->getSpecialTaxCase());
+			$revision->setRoundingAdjustmentCents((int)$source->getRoundingAdjustmentCents());
 			$revision->setGreeting($source->getGreeting());
 			$revision->setCustomFields($source->getCustomFields());
 			$revision->setExtraText($source->getExtraText());
@@ -1705,6 +1828,7 @@ class InvoiceService {
 			$invoice->setSellerContactPhone($quote->getSellerContactPhone());
 			$invoice->setSellerContactEmail($quote->getSellerContactEmail());
 			$invoice->setSpecialTaxCase($quote->getSpecialTaxCase());
+			$invoice->setRoundingAdjustmentCents((int)$quote->getRoundingAdjustmentCents());
 			$invoice->setGreeting($quote->getGreeting());
 			$invoice->setCustomFields($quote->getCustomFields());
 			$invoice->setExtraText($quote->getExtraText());

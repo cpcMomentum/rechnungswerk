@@ -20,19 +20,31 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Kundennummer auf dem Beleg.** Unsere Kundennummer wird beim Auswählen des
   Kunden in Rechnung und Angebot übernommen und steht im Beleg und in der
   E-Rechnung (BT-46) (#465)
+- **Rundungsausgleich für feste Endbeträge.** Rechnungen und Angebote lassen
+  sich um wenige Cent nachjustieren, damit der Endbetrag exakt auf einen
+  festen Bruttopreis fällt. Der Ausgleich wird gespeichert, im Beleg und in
+  der E-Rechnung ausgewiesen (BT-114) und beim Stornieren vorzeichenverkehrt
+  übernommen (#371)
 - **KI-Zugriff über MCP (WerkPlus).** KI-Werkzeuge wie Claude, Cursor oder
   VS Code können Rechnungen, offene Posten, Kunden und Produkte lesen sowie
   Entwürfe anlegen und ändern, festschreiben, stornieren, per E-Mail versenden
   und als bezahlt markieren, jeweils mit den Rechten der angemeldeten Person.
   Anmeldung mit persönlichem Schlüssel oder per OAuth, jede Änderung steht im
   Audit-Log. Einrichtung in docs/mcp.md (#447)
+- **DATEV-Versandstatus und Nachversand.** Scheitert die automatische Übergabe
+  an DATEV beim Festschreiben oder Stornieren, trägt der Beleg den Status
+  „Nicht an DATEV gesendet" statt ohne Status zu bleiben. Im Editor lässt sich
+  die Rechnung oder der Stornobeleg per Knopfdruck erneut an DATEV senden, der
+  Status wird danach aktualisiert. Bricht ein Versand mittendrin ab, zeigt der
+  Beleg „Versand unklar“ und lässt sich nach 20 Minuten erneut senden (#25)
 
 ### Changed
 - **Neues Standardlayout für Rechnung und Angebot.** Anschriftfeld und Falzmarken
-  nach DIN 5008 Form B, Infoblock rechts neben der Anschrift, Bankverbindung,
-  Kontakt und Pflichtangaben der Firma in einer Fußzeile auf jeder Seite,
-  Seitenzahl ab zwei Seiten, Zahlungssatz mit Verwendungszweck und Girocode neben
-  dem Schlusstext. Bereits festgeschriebene Belege behalten ihr PDF (#125)
+  nach DIN 5008 Form B, Infoblock rechts neben der Anschrift, Zahlungssatz mit
+  Verwendungszweck und Girocode neben dem Schlusstext. Firma, Kontakt,
+  Bankverbindung, Steuernummern und Pflichtangaben stehen in fortlaufenden Zeilen
+  im Fuß jeder Seite; leere Angaben fallen weg. Bereits festgeschriebene Belege
+  behalten ihr PDF (#125)
 - **Kontakt im App Store.** Die Kontaktadresse auf der App-Store-Seite ist
   jetzt support@werkwolke.de (#449)
 

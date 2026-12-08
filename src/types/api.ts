@@ -191,6 +191,7 @@ export interface Invoice {
 	relatedNumber: string | null
 	subtotalCents: number
 	totalCents: number
+	roundingAdjustmentCents: number
 	taxBreakdown: TaxBreakdownRow[]
 	specialTaxCase: string | null
 	greeting: string | null
