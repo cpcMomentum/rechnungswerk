@@ -171,6 +171,50 @@ class InvoiceCalculatorTest extends TestCase {
 		$this->assertSame(-23800, $result['totalCents']);
 	}
 
+	public function testComputeTotalsRoundingAdjustmentRaisesTheTotal(): void {
+		// 436,13 € net + 63,86 € VAT + 1 cent adjustment = exactly 500,00 €.
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => 33613],
+			['taxRateBp' => 0, 'lineTotalCents' => 10000],
+		], false, 1);
+		$this->assertSame(43613, $result['subtotalCents']);
+		$this->assertSame(6386, $result['taxBreakdown'][1]['taxCents']);
+		$this->assertSame(50000, $result['totalCents']);
+	}
+
+	public function testComputeTotalsRoundingAdjustmentDefaultsToZero(): void {
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => 10000],
+		]);
+		$this->assertSame(11900, $result['totalCents']);
+	}
+
+	public function testComputeTotalsNegativeRoundingAdjustmentLowersTheTotal(): void {
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => 10000],
+		], false, -1);
+		$this->assertSame(11899, $result['totalCents']);
+	}
+
+	public function testComputeTotalsRoundingAdjustmentAppliesToTaxExempt(): void {
+		// §19 / special tax case: no VAT, but the adjustment still applies.
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => 10000],
+		], true, 1);
+		$this->assertSame(10001, $result['totalCents']);
+	}
+
+	public function testComputeTotalsStornoWithNegatedAdjustmentIsExact(): void {
+		// Storno: negated lines and negated adjustment must yield exactly −500,00 €.
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => -33613],
+			['taxRateBp' => 0, 'lineTotalCents' => -10000],
+		], false, -1);
+		$this->assertSame(-43613, $result['subtotalCents']);
+		$this->assertSame(-6386, $result['taxBreakdown'][1]['taxCents']);
+		$this->assertSame(-50000, $result['totalCents']);
+	}
+
 	public function testNextCounterYearlyIncrementsWithinSameYear(): void {
 		$this->assertSame(8, InvoiceCalculator::nextCounter('yearly', 7, 2026, 2026));
 	}

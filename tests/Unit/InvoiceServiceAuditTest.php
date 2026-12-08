@@ -165,6 +165,38 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'recipientCustomerNumber' => str_repeat('x', 65), 'items' => []]);
 	}
 
+	public function testCreateAppliesTheRoundingAdjustment(): void {
+		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => 1, 'items' => []]);
+		$this->assertSame(1, $result['roundingAdjustmentCents']);
+		$this->assertSame(11901, $result['totalCents']);
+	}
+
+	public function testCreateStoresAMissingRoundingAdjustmentAsZero(): void {
+		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'items' => []]);
+		$this->assertArrayHasKey('roundingAdjustmentCents', $result);
+		$this->assertSame(0, $result['roundingAdjustmentCents']);
+	}
+
+	public function testCreateAcceptsANumericStringRoundingAdjustment(): void {
+		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => '-1', 'items' => []]);
+		$this->assertSame(-1, $result['roundingAdjustmentCents']);
+	}
+
+	public function testCreateRejectsANonIntegerRoundingAdjustment(): void {
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => 1.5, 'items' => []]);
+	}
+
+	public function testCreateRejectsANonNumericRoundingAdjustment(): void {
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => 'abc', 'items' => []]);
+	}
+
+	public function testCreateRejectsANumericStringWithTrailingNewline(): void {
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => '1' . "\n", 'items' => []]);
+	}
+
 	public function testUpdateRecordsOnce(): void {
 		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
 		$this->service->updateInvoice(7, ['recipientName' => 'Neu AG']);
@@ -187,6 +219,19 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
 		$this->expectException(ValidationException::class);
 		$this->service->updateInvoice(7, ['recipientCustomerNumber' => str_repeat('x', 65)]);
+	}
+
+	public function testUpdateRejectsANonIntegerRoundingAdjustment(): void {
+		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
+		$this->expectException(ValidationException::class);
+		$this->service->updateInvoice(7, ['roundingAdjustmentCents' => '1.5']);
+	}
+
+	public function testUpdateKeepsTheStoredRoundingAdjustmentWhenAbsent(): void {
+		$doc = $this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
+		$doc->setRoundingAdjustmentCents(2);
+		$result = $this->service->updateInvoice(7, ['recipientName' => 'Neu AG']);
+		$this->assertSame(2, $result['roundingAdjustmentCents']);
 	}
 
 	public function testDeleteRecordsOnce(): void {
@@ -238,6 +283,13 @@ class InvoiceServiceAuditTest extends TestCase {
 		$doc->setRecipientCustomerNumber('K-1001');
 		$result = $this->service->duplicate(7, 'alice');
 		$this->assertSame('K-1001', $result['recipientCustomerNumber']);
+	}
+
+	public function testDuplicateCarriesTheRoundingAdjustment(): void {
+		$doc = $this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_COMMITTED, 'RE-2026-0007');
+		$doc->setRoundingAdjustmentCents(1);
+		$result = $this->service->duplicate(7, 'alice');
+		$this->assertSame(1, $result['roundingAdjustmentCents']);
 	}
 
 	public function testCreateQuoteRecordsOnce(): void {
@@ -298,6 +350,13 @@ class InvoiceServiceAuditTest extends TestCase {
 		$doc->setRecipientCustomerNumber('K-1001');
 		$result = $this->service->convertToInvoice(7, 'alice');
 		$this->assertSame('K-1001', $result['recipientCustomerNumber']);
+	}
+
+	public function testConvertCarriesTheRoundingAdjustment(): void {
+		$doc = $this->document(Invoice::TYPE_QUOTE, Invoice::STATUS_COMMITTED, 'AN-2026-0001');
+		$doc->setRoundingAdjustmentCents(1);
+		$result = $this->service->convertToInvoice(7, 'alice');
+		$this->assertSame(1, $result['roundingAdjustmentCents']);
 	}
 
 	public function testSendQuoteRecordsAfterMail(): void {

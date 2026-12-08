@@ -177,6 +177,12 @@
 			</div>
 			<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
 				:text="t('rechnungswerk', 'Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.')" />
+			<div class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
+					<input v-model="form.roundingAdjustmentCents" class="rw-input" type="number" step="0.01" :readonly="readonly"
+						:placeholder="t('rechnungswerk', 'z. B. 0,01 für einen festen Endbetrag')" /></label>
+				<span class="rw-field" aria-hidden="true" />
+			</div>
 			<div class="rw-totals">
 				<div class="rw-kpi-card">
 					<div class="rw-kpi-row">
@@ -186,6 +192,10 @@
 					<div v-for="row in totals.taxBreakdown" :key="row.rateBp" class="rw-kpi-row rw-kpi-row--muted">
 						<span>{{ t('rechnungswerk', 'USt {rate}', { rate: formatTaxRate(row.rateBp) }) }} ({{ formatCents(row.netCents) }})</span>
 						<span>{{ formatCents(row.taxCents) }}</span>
+					</div>
+					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row rw-kpi-row--muted">
+						<span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
+						<span>{{ formatCents(totals.roundingAdjustmentCents) }}</span>
 					</div>
 					<div class="rw-kpi-row rw-kpi-row--grand">
 						<span>{{ t('rechnungswerk', 'Gesamt (brutto)') }}</span>
@@ -491,6 +501,7 @@ const emptyForm = () => ({
 	contractNumber: '', projectReference: '', specialTaxCase: '',
 	greeting: '', extraText: '',
 	paymentTermDays: '' as string | number, discountTerms: '',
+	roundingAdjustmentCents: '' as string | number,
 	validUntil: '', offerFreeform: false,
 })
 const form = reactive(emptyForm())
@@ -589,10 +600,19 @@ const headerTitle = computed(() => {
 	return isQuote.value ? t('rechnungswerk', 'Neues Angebot') : t('rechnungswerk', 'Neue Rechnung')
 })
 
+const roundingAdjustmentCents = computed(() => {
+	if (form.roundingAdjustmentCents === '') {
+		return 0
+	}
+	const euros = Number(form.roundingAdjustmentCents)
+	const cents = Math.round(euros * 100)
+	return Number.isSafeInteger(cents) ? cents : 0
+})
+
 const totals = computed(() => computeTotals(items.value.map(i => ({
 	taxRateBp: i.taxRateBp,
 	lineTotalCents: lineTotalCents(i.quantity, euroInputToE4(i.priceInput)),
-})), taxExempt.value))
+})), taxExempt.value, roundingAdjustmentCents.value))
 
 // Bumped on every navigation-driven (re-)load below; load()/initNew() compare
 // the token they were called with against the current value after their
@@ -735,6 +755,9 @@ async function load(id: number, token: number = navToken) {
 	form.greeting = detail.greeting ?? ''
 	form.extraText = detail.extraText ?? ''
 	form.paymentTermDays = detail.paymentTermDays ?? ''
+	form.roundingAdjustmentCents = detail.roundingAdjustmentCents
+		? (detail.roundingAdjustmentCents / 100).toFixed(2)
+		: ''
 	form.discountTerms = detail.discountTerms ?? ''
 	form.validUntil = detail.validUntil ?? ''
 	form.offerFreeform = detail.offerFreeform ?? false
@@ -803,6 +826,7 @@ function buildInput(): InvoiceInput {
 		...form,
 		...dates,
 		paymentTermDays: form.paymentTermDays === '' ? null : Number(form.paymentTermDays),
+		roundingAdjustmentCents: roundingAdjustmentCents.value,
 		notes: notes.value.map(n => n.trim()).filter(n => n !== ''),
 		items: items.value
 			.filter(i => i.name.trim() !== '')

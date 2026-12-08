@@ -780,6 +780,9 @@ OC.L10N.register(
     "Der MCP-Endpunkt ist eingeschaltet und vollständig eingerichtet." : "Le point d'accès MCP est activé et entièrement configuré.",
     "Höchstens {count} gültige Schlüssel gleichzeitig." : "Au plus {count} clés valides à la fois.",
     "Gültigkeit eines neuen Schlüssels in Tagen: {days}" : "Validité d'une nouvelle clé en jours : {days}",
-    "Kundennummer (optional)" : "Numéro de client (facultatif)"
+    "Kundennummer (optional)" : "Numéro de client (facultatif)",
+    "Rundungsausgleich" : "Ajustement d'arrondi",
+    "z. B. 0,01 für einen festen Endbetrag" : "p. ex. 0,01 pour un montant final fixe",
+    "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "L'ajustement d'arrondi doit être un nombre entier de centimes."
 },
 "nplurals=2; plural=(n > 1);");

@@ -5028,21 +5028,22 @@ function jf(e, t) {
 	let r = Math.round(Number(n) * 1e3);
 	return Math.round(r * t / 1e5);
 }
-function Mf(e, t = !1) {
-	let n = /* @__PURE__ */ new Map(), r = 0;
+function Mf(e, t = !1, n = 0) {
+	let r = /* @__PURE__ */ new Map(), i = 0;
 	for (let t of e) {
-		let e = Number(t.taxRateBp), i = Number(t.lineTotalCents);
-		r += i, n.set(e, (n.get(e) ?? 0) + i);
+		let e = Number(t.taxRateBp), n = Number(t.lineTotalCents);
+		i += n, r.set(e, (r.get(e) ?? 0) + n);
 	}
-	let i = [...n.entries()].sort((e, t) => e[0] - t[0]).map(([e, n]) => ({
+	let a = [...r.entries()].sort((e, t) => e[0] - t[0]).map(([e, n]) => ({
 		rateBp: e,
 		netCents: n,
 		taxCents: t ? 0 : Math.round(n * e / 1e4)
-	})), a = i.reduce((e, t) => e + t.taxCents, 0);
+	})), o = a.reduce((e, t) => e + t.taxCents, 0);
 	return {
-		subtotalCents: r,
-		taxBreakdown: i,
-		totalCents: r + a
+		subtotalCents: i,
+		taxBreakdown: a,
+		totalCents: i + o + n,
+		roundingAdjustmentCents: n
 	};
 }
 // src/components/InvoiceItemsTable.vue?vue&type=script&setup=true&lang.ts
@@ -5614,23 +5615,26 @@ var sm = Sn("textSnippet", () => {
 }, Fm = { class: "rw-form-row" }, Im = { class: "rw-field" }, Lm = ["readonly"], Rm = { class: "rw-field" }, zm = ["readonly"], Bm = { class: "rw-section" }, Vm = {
 	key: 0,
 	class: "rw-form-row"
-}, Hm = { class: "rw-field" }, Um = { class: "rw-hint" }, Wm = { class: "rw-form-row" }, Gm = { class: "rw-field" }, Km = ["value"], qm = { class: "rw-field" }, Jm = ["readonly"], Ym = { class: "rw-form-row" }, Xm = { class: "rw-field" }, Zm = ["readonly"], Qm = { class: "rw-hint" }, $m = { class: "rw-form-row" }, eh = { class: "rw-field" }, th = ["readonly"], nh = { class: "rw-field rw-field--narrow" }, rh = ["readonly"], ih = { class: "rw-field" }, ah = ["readonly"], oh = { class: "rw-field rw-field--country" }, sh = { class: "rw-form-row" }, ch = { class: "rw-field" }, lh = ["readonly"], uh = { class: "rw-field" }, dh = ["readonly"], fh = { class: "rw-field" }, ph = ["readonly"], mh = { class: "rw-form-row" }, hh = { class: "rw-field" }, gh = ["readonly"], _h = { class: "rw-field" }, vh = ["readonly"], yh = { class: "rw-section" }, bh = { class: "rw-form-row" }, xh = { class: "rw-field" }, Sh = ["readonly"], Ch = { class: "rw-field" }, wh = ["readonly"], Th = { class: "rw-field" }, Eh = ["readonly"], Dh = { class: "rw-hint" }, Oh = { class: "rw-section" }, kh = { class: "rw-section-head" }, Ah = { class: "rw-field" }, jh = ["readonly", "placeholder"], Mh = { class: "rw-section" }, Nh = { class: "rw-section" }, Ph = { class: "rw-form-row" }, Fh = { class: "rw-field" }, Ih = ["disabled"], Lh = { value: "" }, Rh = { value: "reverse_charge" }, zh = { value: "intra_community" }, Bh = { value: "export" }, Vh = { class: "rw-totals" }, Hh = { class: "rw-kpi-card" }, Uh = { class: "rw-kpi-row" }, Wh = { class: "rw-kpi-row rw-kpi-row--grand" }, Gh = {
+}, Hm = { class: "rw-field" }, Um = { class: "rw-hint" }, Wm = { class: "rw-form-row" }, Gm = { class: "rw-field" }, Km = ["value"], qm = { class: "rw-field" }, Jm = ["readonly"], Ym = { class: "rw-form-row" }, Xm = { class: "rw-field" }, Zm = ["readonly"], Qm = { class: "rw-hint" }, $m = { class: "rw-form-row" }, eh = { class: "rw-field" }, th = ["readonly"], nh = { class: "rw-field rw-field--narrow" }, rh = ["readonly"], ih = { class: "rw-field" }, ah = ["readonly"], oh = { class: "rw-field rw-field--country" }, sh = { class: "rw-form-row" }, ch = { class: "rw-field" }, lh = ["readonly"], uh = { class: "rw-field" }, dh = ["readonly"], fh = { class: "rw-field" }, ph = ["readonly"], mh = { class: "rw-form-row" }, hh = { class: "rw-field" }, gh = ["readonly"], _h = { class: "rw-field" }, vh = ["readonly"], yh = { class: "rw-section" }, bh = { class: "rw-form-row" }, xh = { class: "rw-field" }, Sh = ["readonly"], Ch = { class: "rw-field" }, wh = ["readonly"], Th = { class: "rw-field" }, Eh = ["readonly"], Dh = { class: "rw-hint" }, Oh = { class: "rw-section" }, kh = { class: "rw-section-head" }, Ah = { class: "rw-field" }, jh = ["readonly", "placeholder"], Mh = { class: "rw-section" }, Nh = { class: "rw-section" }, Ph = { class: "rw-form-row" }, Fh = { class: "rw-field" }, Ih = ["disabled"], Lh = { value: "" }, Rh = { value: "reverse_charge" }, zh = { value: "intra_community" }, Bh = { value: "export" }, Vh = { class: "rw-form-row" }, Hh = { class: "rw-field" }, Uh = ["readonly", "placeholder"], Wh = { class: "rw-totals" }, Gh = { class: "rw-kpi-card" }, Kh = { class: "rw-kpi-row" }, qh = {
+	key: 0,
+	class: "rw-kpi-row rw-kpi-row--muted"
+}, Jh = { class: "rw-kpi-row rw-kpi-row--grand" }, Yh = {
 	key: 4,
 	class: "rw-section"
-}, Kh = { class: "rw-form-row" }, qh = { class: "rw-field payterm-days" }, Jh = ["readonly"], Yh = { class: "rw-field" }, Xh = ["value"], Zh = { class: "rw-field" }, Qh = ["readonly", "placeholder"], $h = {
+}, Xh = { class: "rw-form-row" }, Zh = { class: "rw-field payterm-days" }, Qh = ["readonly"], $h = { class: "rw-field" }, eg = ["value"], tg = { class: "rw-field" }, ng = ["readonly", "placeholder"], rg = {
 	key: 5,
 	class: "rw-section"
-}, eg = { class: "rw-form-row" }, tg = { class: "rw-field payterm-days" }, ng = ["readonly"], rg = { class: "rw-field rw-checkbox-field" }, ig = { class: "rw-checkbox-row" }, ag = ["disabled"], og = { class: "rw-hint" }, sg = { class: "rw-section" }, cg = { class: "rw-section-head" }, lg = { class: "rw-field" }, ug = ["readonly", "placeholder"], dg = {
+}, ig = { class: "rw-form-row" }, ag = { class: "rw-field payterm-days" }, og = ["readonly"], sg = { class: "rw-field rw-checkbox-field" }, cg = { class: "rw-checkbox-row" }, lg = ["disabled"], ug = { class: "rw-hint" }, dg = { class: "rw-section" }, fg = { class: "rw-section-head" }, pg = { class: "rw-field" }, mg = ["readonly", "placeholder"], hg = {
 	key: 6,
 	class: "rw-section"
-}, fg = [
+}, gg = [
 	"onUpdate:modelValue",
 	"readonly",
 	"aria-label"
-], pg = { class: "rw-hint" }, mg = {
+], _g = { class: "rw-hint" }, vg = {
 	key: 7,
 	class: "rw-section"
-}, hg = { class: "rw-action-bar" }, gg = ["src", "title"], _g = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, yg = { class: "rw-action-bar" }, bg = ["src", "title"], xg = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "InvoiceEditorView",
 	props: { id: {} },
 	setup(e) {
@@ -5676,6 +5680,7 @@ var sm = Sn("textSnippet", () => {
 			extraText: "",
 			paymentTermDays: "",
 			discountTerms: "",
+			roundingAdjustmentCents: "",
 			validUntil: "",
 			offerFreeform: !1
 		}), j = te(de()), fe = [
@@ -5719,38 +5724,42 @@ var sm = Sn("textSnippet", () => {
 		}), Ee = L(() => {
 			let e = (b.value?.greeting ?? l.defaultContent(p.value, "opening")).trim(), t = (b.value?.extraText ?? l.defaultContent(p.value, "closing")).trim(), n = hp(u.value);
 			return [e === "" ? n : e, t].filter((e) => e !== "").join("\n\n");
-		}), De = L(() => b.value ? b.value.number ?? w("rechnungswerk", "Entwurf") : u.value ? w("rechnungswerk", "Neues Angebot") : w("rechnungswerk", "Neue Rechnung")), Oe = L(() => Mf(ne.value.map((e) => ({
+		}), De = L(() => b.value ? b.value.number ?? w("rechnungswerk", "Entwurf") : u.value ? w("rechnungswerk", "Neues Angebot") : w("rechnungswerk", "Neue Rechnung")), Oe = L(() => {
+			if (j.roundingAdjustmentCents === "") return 0;
+			let e = Number(j.roundingAdjustmentCents), t = Math.round(e * 100);
+			return Number.isSafeInteger(t) ? t : 0;
+		}), ke = L(() => Mf(ne.value.map((e) => ({
 			taxRateBp: e.taxRateBp,
 			lineTotalCents: jf(e.quantity, ju(e.priceInput))
-		})), pe.value)), ke = 0;
+		})), pe.value, Oe.value)), Ae = 0;
 		Ie(async () => {
-			let e = ++ke;
+			let e = ++Ae;
 			try {
 				if (await Promise.all([
 					s.fetchAll(),
 					c.fetch(),
 					l.ensureLoaded()
-				]), e !== ke) return;
-				t.id ? await Me(Number(t.id), e) : await je(e);
+				]), e !== Ae) return;
+				t.id ? await Ne(Number(t.id), e) : await Me(e);
 			} catch (e) {
-				ft(e, w("rechnungswerk", "Laden fehlgeschlagen"));
+				pt(e, w("rechnungswerk", "Laden fehlgeschlagen"));
 			}
 		}), M(() => [r.name, t.id], async ([, e]) => {
-			let t = ++ke;
+			let t = ++Ae;
 			try {
-				if (!e) Ae(), await je(t);
+				if (!e) je(), await Me(t);
 				else {
 					let n = b.value !== null && b.value.invoiceType === "quote" !== u.value;
-					(b.value?.id !== Number(e) || n) && (Ae(), await Me(Number(e), t));
+					(b.value?.id !== Number(e) || n) && (je(), await Ne(Number(e), t));
 				}
 			} catch (e) {
-				ft(e, w("rechnungswerk", "Laden fehlgeschlagen"));
+				pt(e, w("rechnungswerk", "Laden fehlgeschlagen"));
 			}
 		});
-		function Ae() {
+		function je() {
 			b.value = null, ne.value = [Of()], re.value = [], T.value = "", ie.value = "", oe.value = !1, se.value = !1, ce.value = "", A.value = null, le.value = !1, Object.assign(j, de()), ue = null;
 		}
-		async function je(e = ke) {
+		async function Me(e = Ae) {
 			let t = c.settings;
 			j.greeting = l.defaultContent(p.value, "opening"), j.extraText = l.defaultContent(p.value, "closing"), j.paymentTermDays = u.value ? "" : t?.defaultPaymentTermDays ?? "";
 			let n = {
@@ -5761,31 +5770,31 @@ var sm = Sn("textSnippet", () => {
 			try {
 				n = await cm();
 			} catch {}
-			e === ke && (j.sellerContactPerson = n.person || (t?.contactPerson ?? ""), j.sellerContactPhone = n.phone || (t?.contactPhone ?? ""), j.sellerContactEmail = n.email || (t?.contactEmail ?? ""), Be());
+			e === Ae && (j.sellerContactPerson = n.person || (t?.contactPerson ?? ""), j.sellerContactPhone = n.phone || (t?.contactPhone ?? ""), j.sellerContactEmail = n.email || (t?.contactEmail ?? ""), Ve());
 		}
-		async function Me(e, t = ke) {
+		async function Ne(e, t = Ae) {
 			let n = await d.value.get(e);
-			t === ke && (b.value = n, j.customerId = n.customerId ?? null, j.recipientName = n.recipientName ?? "", j.recipientEmail = n.recipientEmail ?? "", j.recipientAddressAddition = n.recipientAddressAddition ?? "", j.recipientAddress = n.recipientAddress ?? "", j.recipientPostalCode = n.recipientPostalCode ?? "", j.recipientCity = n.recipientCity ?? "", j.recipientCountry = n.recipientCountry ?? "DE", j.recipientVatId = n.recipientVatId ?? "", j.supplierNumber = n.supplierNumber ?? "", j.recipientCustomerNumber = n.recipientCustomerNumber ?? "", j.recipientContactId = n.recipientContactId ?? "", j.recipientContactPerson = n.recipientContactPerson ?? "", j.recipientPhone = n.recipientPhone ?? "", j.sellerContactPerson = n.sellerContactPerson ?? "", j.sellerContactPhone = n.sellerContactPhone ?? "", j.sellerContactEmail = n.sellerContactEmail ?? "", j.performancePeriodStart = n.performancePeriodStart ?? n.performanceDate ?? "", j.performancePeriodEnd = n.performancePeriodEnd ?? "", j.referenceNumber = n.referenceNumber ?? "", j.orderNumber = n.orderNumber ?? "", j.buyerReference = n.buyerReference ?? "", j.contractNumber = n.contractNumber ?? "", j.projectReference = n.projectReference ?? "", le.value = [
+			t === Ae && (b.value = n, j.customerId = n.customerId ?? null, j.recipientName = n.recipientName ?? "", j.recipientEmail = n.recipientEmail ?? "", j.recipientAddressAddition = n.recipientAddressAddition ?? "", j.recipientAddress = n.recipientAddress ?? "", j.recipientPostalCode = n.recipientPostalCode ?? "", j.recipientCity = n.recipientCity ?? "", j.recipientCountry = n.recipientCountry ?? "DE", j.recipientVatId = n.recipientVatId ?? "", j.supplierNumber = n.supplierNumber ?? "", j.recipientCustomerNumber = n.recipientCustomerNumber ?? "", j.recipientContactId = n.recipientContactId ?? "", j.recipientContactPerson = n.recipientContactPerson ?? "", j.recipientPhone = n.recipientPhone ?? "", j.sellerContactPerson = n.sellerContactPerson ?? "", j.sellerContactPhone = n.sellerContactPhone ?? "", j.sellerContactEmail = n.sellerContactEmail ?? "", j.performancePeriodStart = n.performancePeriodStart ?? n.performanceDate ?? "", j.performancePeriodEnd = n.performancePeriodEnd ?? "", j.referenceNumber = n.referenceNumber ?? "", j.orderNumber = n.orderNumber ?? "", j.buyerReference = n.buyerReference ?? "", j.contractNumber = n.contractNumber ?? "", j.projectReference = n.projectReference ?? "", le.value = [
 				j.referenceNumber,
 				j.orderNumber,
 				u.value ? "" : j.buyerReference,
 				j.contractNumber,
 				j.projectReference
-			].some((e) => e.trim() !== ""), re.value = [...n.notes ?? []], j.specialTaxCase = n.specialTaxCase ?? "", j.greeting = n.greeting ?? "", j.extraText = n.extraText ?? "", j.paymentTermDays = n.paymentTermDays ?? "", j.discountTerms = n.discountTerms ?? "", j.validUntil = n.validUntil ?? "", j.offerFreeform = n.offerFreeform ?? !1, ne.value = n.items.length > 0 ? n.items.map(Af) : [Of()], Be());
+			].some((e) => e.trim() !== ""), re.value = [...n.notes ?? []], j.specialTaxCase = n.specialTaxCase ?? "", j.greeting = n.greeting ?? "", j.extraText = n.extraText ?? "", j.paymentTermDays = n.paymentTermDays ?? "", j.roundingAdjustmentCents = n.roundingAdjustmentCents ? (n.roundingAdjustmentCents / 100).toFixed(2) : "", j.discountTerms = n.discountTerms ?? "", j.validUntil = n.validUntil ?? "", j.offerFreeform = n.offerFreeform ?? !1, ne.value = n.items.length > 0 ? n.items.map(Af) : [Of()], Ve());
 		}
-		function Ne() {
+		function Pe() {
 			re.value.push("");
 		}
-		function Pe(e) {
+		function Fe(e) {
 			re.value.splice(e, 1);
 		}
-		function Fe(e) {
+		function Le(e) {
 			j.customerId = e.id, j.recipientName = e.name, j.recipientContactId = "", j.recipientEmail = e.email ?? "", j.recipientAddressAddition = e.addressAddition ?? "", j.recipientAddress = e.address ?? "", j.recipientPostalCode = e.postalCode ?? "", j.recipientCity = e.city ?? "", j.recipientCountry = e.country ?? "DE", j.recipientVatId = e.vatId ?? "", j.supplierNumber = e.supplierNumber ?? "", j.recipientCustomerNumber = e.customerNumber ?? "", j.recipientContactPerson = e.contactPerson ?? "", j.recipientPhone = e.phone ?? "", e.defaultPaymentTermDays != null && (j.paymentTermDays = e.defaultPaymentTermDays);
 		}
-		function Le(e) {
+		function Re(e) {
 			j.customerId = null, j.recipientName = e.name, j.recipientEmail = e.email, e.phone && (j.recipientPhone = e.phone), j.recipientAddressAddition = "", j.supplierNumber = "", j.recipientCustomerNumber = "", j.recipientAddress = e.address, j.recipientPostalCode = e.postalCode, j.recipientCity = e.city, e.country && (j.recipientCountry = e.country);
 		}
-		function Re() {
+		function ze() {
 			let e = j.performancePeriodStart, t = j.performancePeriodEnd, n = e && t ? {
 				performanceDate: "",
 				performancePeriodStart: e,
@@ -5798,6 +5807,7 @@ var sm = Sn("textSnippet", () => {
 				...j,
 				...n,
 				paymentTermDays: j.paymentTermDays === "" ? null : Number(j.paymentTermDays),
+				roundingAdjustmentCents: Oe.value,
 				notes: re.value.map((e) => e.trim()).filter((e) => e !== ""),
 				items: ne.value.filter((e) => e.name.trim() !== "").map((e) => ({
 					productId: e.productId,
@@ -5812,73 +5822,73 @@ var sm = Sn("textSnippet", () => {
 			};
 			return u.value ? (r.validUntil = j.validUntil === "" ? null : j.validUntil, r.offerFreeform = j.offerFreeform, r.paymentTermDays = null, r.discountTerms = null) : (delete r.validUntil, delete r.offerFreeform), r;
 		}
-		let ze = null;
-		function Be(e = JSON.stringify(Re())) {
+		let Be = null;
+		function Ve(e = JSON.stringify(ze())) {
 			ue = e;
 		}
-		function Ve() {
-			return !P.value && ue !== null && JSON.stringify(Re()) !== ue;
-		}
-		function He(e) {
-			return !Ve() || (ze = e.fullPath, A.value = "leave", !1);
+		function He() {
+			return !P.value && ue !== null && JSON.stringify(ze()) !== ue;
 		}
 		function Ue(e) {
-			A.value = null;
-			let t = ze;
-			ze = null, e && t !== null && (ue = null, i.push(t));
+			return !He() || (Be = e.fullPath, A.value = "leave", !1);
 		}
-		Nr(He), Pr(He);
 		function We(e) {
-			Ve() && e.preventDefault();
+			A.value = null;
+			let t = Be;
+			Be = null, e && t !== null && (ue = null, i.push(t));
 		}
-		Ie(() => window.addEventListener("beforeunload", We)), Nt(() => window.removeEventListener("beforeunload", We));
-		async function Ge() {
+		Nr(Ue), Pr(Ue);
+		function Ge(e) {
+			He() && e.preventDefault();
+		}
+		Ie(() => window.addEventListener("beforeunload", Ge)), Nt(() => window.removeEventListener("beforeunload", Ge));
+		async function z() {
 			T.value = "", O.value = !0;
 			try {
-				let e = Re(), t = !b.value, n = b.value ? await d.value.update(b.value.id, e) : await d.value.create(e);
-				return b.value = n, Be(JSON.stringify(e)), t && i.replace({
+				let e = ze(), t = !b.value, n = b.value ? await d.value.update(b.value.id, e) : await d.value.create(e);
+				return b.value = n, Ve(JSON.stringify(e)), t && i.replace({
 					name: y.value,
 					params: { id: String(n.id) }
 				}), n;
 			} catch (e) {
-				return ft(e, w("rechnungswerk", "Speichern fehlgeschlagen")), null;
+				return pt(e, w("rechnungswerk", "Speichern fehlgeschlagen")), null;
 			} finally {
 				O.value = !1;
 			}
 		}
-		async function z() {
-			let e = await Ge();
+		async function Ke() {
+			let e = await z();
 			e && (ce.value = u.value ? qp(e.id) : nu(e.id), se.value = !0);
 		}
-		function Ke(e) {
+		function qe(e) {
 			e || (se.value = !1, ce.value = "");
 		}
-		function qe() {
+		function Je() {
 			A.value = "finalize";
 		}
-		function Je() {
+		function Ye() {
 			A.value = "delete";
 		}
-		function Ye() {
+		function Ze() {
 			A.value = "cancel";
 		}
-		function Ze() {
+		function U() {
 			A.value = "convert";
 		}
-		function U() {
+		function $e() {
 			A.value = "revise";
 		}
-		let $e = L(() => u.value && b.value?.status === "committed" && !["converted", "superseded"].includes(b.value?.quoteStatus ?? "")), et = L(() => u.value && b.value?.status === "committed" && [
+		let et = L(() => u.value && b.value?.status === "committed" && !["converted", "superseded"].includes(b.value?.quoteStatus ?? "")), W = L(() => u.value && b.value?.status === "committed" && [
 			"open",
 			"expired",
 			"accepted"
-		].includes(b.value?.quoteStatus ?? "")), W = L(() => u.value && b.value?.status === "committed" && ["open", "expired"].includes(b.value?.quoteStatus ?? ""));
-		function tt() {
+		].includes(b.value?.quoteStatus ?? "")), tt = L(() => u.value && b.value?.status === "committed" && ["open", "expired"].includes(b.value?.quoteStatus ?? ""));
+		function nt() {
 			b.value && (u.value ? Jp(b.value.id) : ru(b.value.id));
 		}
-		async function nt() {
+		async function rt() {
 			A.value = null;
-			let e = await Ge();
+			let e = await z();
 			if (e) {
 				O.value = !0;
 				try {
@@ -5889,19 +5899,7 @@ var sm = Sn("textSnippet", () => {
 						e === !0 ? ie.value = w("rechnungswerk", "Festgeschrieben. E-Rechnung wurde automatisch an DATEV gesendet.") : e === null && (T.value = w("rechnungswerk", "Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden."));
 					}
 				} catch (e) {
-					ft(e, w("rechnungswerk", "Festschreiben fehlgeschlagen"));
-				} finally {
-					O.value = !1;
-				}
-			}
-		}
-		async function rt() {
-			if (b.value) {
-				O.value = !0, T.value = "";
-				try {
-					b.value = await o.accept(b.value.id), ie.value = w("rechnungswerk", "Angebot als angenommen markiert.");
-				} catch (e) {
-					ft(e, w("rechnungswerk", "Aktion fehlgeschlagen"));
+					pt(e, w("rechnungswerk", "Festschreiben fehlgeschlagen"));
 				} finally {
 					O.value = !1;
 				}
@@ -5911,25 +5909,21 @@ var sm = Sn("textSnippet", () => {
 			if (b.value) {
 				O.value = !0, T.value = "";
 				try {
-					b.value = await o.reject(b.value.id), ie.value = w("rechnungswerk", "Angebot als abgelehnt markiert.");
+					b.value = await o.accept(b.value.id), ie.value = w("rechnungswerk", "Angebot als angenommen markiert.");
 				} catch (e) {
-					ft(e, w("rechnungswerk", "Aktion fehlgeschlagen"));
+					pt(e, w("rechnungswerk", "Aktion fehlgeschlagen"));
 				} finally {
 					O.value = !1;
 				}
 			}
 		}
 		async function at() {
-			if (A.value = null, b.value) {
+			if (b.value) {
 				O.value = !0, T.value = "";
 				try {
-					let e = await o.convert(b.value.id);
-					i.push({
-						name: "invoice-detail",
-						params: { id: String(e.id) }
-					});
+					b.value = await o.reject(b.value.id), ie.value = w("rechnungswerk", "Angebot als abgelehnt markiert.");
 				} catch (e) {
-					ft(e, w("rechnungswerk", "Übernahme fehlgeschlagen"));
+					pt(e, w("rechnungswerk", "Aktion fehlgeschlagen"));
 				} finally {
 					O.value = !1;
 				}
@@ -5939,60 +5933,76 @@ var sm = Sn("textSnippet", () => {
 			if (A.value = null, b.value) {
 				O.value = !0, T.value = "";
 				try {
+					let e = await o.convert(b.value.id);
+					i.push({
+						name: "invoice-detail",
+						params: { id: String(e.id) }
+					});
+				} catch (e) {
+					pt(e, w("rechnungswerk", "Übernahme fehlgeschlagen"));
+				} finally {
+					O.value = !1;
+				}
+			}
+		}
+		async function st() {
+			if (A.value = null, b.value) {
+				O.value = !0, T.value = "";
+				try {
 					let e = await o.revise(b.value.id);
 					i.push({
 						name: "quote-detail",
 						params: { id: String(e.id) }
 					});
 				} catch (e) {
-					ft(e, w("rechnungswerk", "Revidieren fehlgeschlagen"));
+					pt(e, w("rechnungswerk", "Revidieren fehlgeschlagen"));
 				} finally {
 					O.value = !1;
 				}
 			}
 		}
-		async function st(e) {
+		async function ct(e) {
 			if (b.value) {
 				ae.value = !0, T.value = "";
 				try {
 					u.value ? (await Yp(b.value.id, e), x.value++, oe.value = !1, ie.value = w("rechnungswerk", "Angebot an {to} gesendet.", { to: e.to })) : (await iu(b.value.id, e), x.value++, oe.value = !1, ie.value = w("rechnungswerk", "Rechnung an {to} gesendet.", { to: e.to }));
 				} catch (e) {
-					ft(e, w("rechnungswerk", "Versand fehlgeschlagen"));
+					pt(e, w("rechnungswerk", "Versand fehlgeschlagen"));
 				} finally {
 					ae.value = !1;
 				}
 			}
 		}
-		async function ct() {
-			if (A.value = null, !b.value) dt();
+		async function ut() {
+			if (A.value = null, !b.value) ft();
 			else {
 				O.value = !0;
 				try {
-					await d.value.remove(b.value.id), ue = null, dt();
+					await d.value.remove(b.value.id), ue = null, ft();
 				} catch (e) {
-					ft(e, w("rechnungswerk", "Löschen fehlgeschlagen"));
+					pt(e, w("rechnungswerk", "Löschen fehlgeschlagen"));
 				} finally {
 					O.value = !1;
 				}
 			}
 		}
-		async function ut() {
+		async function dt() {
 			if (A.value = null, b.value) {
 				O.value = !0;
 				try {
 					let e = await a.cancel(b.value.id), t = e.datevMailSent;
-					await Me(e.id), ie.value = "", t === !0 ? ie.value = w("rechnungswerk", "Storniert. Der Stornobeleg wurde automatisch an DATEV gesendet.") : t === null && (T.value = w("rechnungswerk", "Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden."));
+					await Ne(e.id), ie.value = "", t === !0 ? ie.value = w("rechnungswerk", "Storniert. Der Stornobeleg wurde automatisch an DATEV gesendet.") : t === null && (T.value = w("rechnungswerk", "Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden."));
 				} catch (e) {
-					ft(e, w("rechnungswerk", "Stornieren fehlgeschlagen"));
+					pt(e, w("rechnungswerk", "Stornieren fehlgeschlagen"));
 				} finally {
 					O.value = !1;
 				}
 			}
 		}
-		function dt() {
+		function ft() {
 			i.push({ name: ee.value });
 		}
-		function ft(e, t) {
+		function pt(e, t) {
 			T.value = e.message ?? t, console.error("[rechnungswerk] editor:", e);
 		}
 		return (e, t) => {
@@ -6103,7 +6113,7 @@ var sm = Sn("textSnippet", () => {
 								type: "text",
 								readonly: P.value
 							}, null, 8, zm), [[I, j.projectReference]])]),
-							t[41] ||= R("span", {
+							t[42] ||= R("span", {
 								class: "rw-field",
 								"aria-hidden": "true"
 							}, null, -1)
@@ -6114,7 +6124,7 @@ var sm = Sn("textSnippet", () => {
 					R("h3", null, G(H(w)("rechnungswerk", "Empfänger")), 1),
 					P.value ? n("", !0) : (Z(), V("div", Vm, [R("label", Hm, [
 						R("span", null, G(H(w)("rechnungswerk", "Kunde übernehmen")), 1),
-						J(yf, { onSelect: Fe }),
+						J(yf, { onSelect: Le }),
 						R("span", Um, G(H(w)("rechnungswerk", "Kunde auswählen, um die Empfängerdaten automatisch zu übernehmen.")), 1)
 					])])),
 					R("div", Wm, [R("label", Gm, [R("span", null, G(H(w)("rechnungswerk", "Name")), 1), P.value ? (Z(), V("input", {
@@ -6127,7 +6137,7 @@ var sm = Sn("textSnippet", () => {
 						key: 0,
 						modelValue: j.recipientName,
 						"onUpdate:modelValue": t[8] ||= (e) => j.recipientName = e,
-						onSelect: Le
+						onSelect: Re
 					}, null, 8, ["modelValue"]))]), R("label", qm, [R("span", null, G(H(w)("rechnungswerk", "E-Mail")), 1), k(R("input", {
 						"onUpdate:modelValue": t[9] ||= (e) => j.recipientEmail = e,
 						class: "rw-input",
@@ -6270,7 +6280,7 @@ var sm = Sn("textSnippet", () => {
 						R("option", Rh, G(H(w)("rechnungswerk", "Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)")), 1),
 						R("option", zh, G(H(w)("rechnungswerk", "Innergemeinschaftliche Lieferung (steuerfrei)")), 1),
 						R("option", Bh, G(H(w)("rechnungswerk", "Ausfuhrlieferung Drittland (steuerfrei)")), 1)
-					], 8, Ih), [[Ce, j.specialTaxCase]])]), t[42] ||= R("span", {
+					], 8, Ih), [[Ce, j.specialTaxCase]])]), t[43] ||= R("span", {
 						class: "rw-field",
 						"aria-hidden": "true"
 					}, null, -1)]),
@@ -6279,52 +6289,64 @@ var sm = Sn("textSnippet", () => {
 						type: "info",
 						text: H(w)("rechnungswerk", "Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.")
 					}, null, 8, ["text"])),
-					R("div", Vh, [R("div", Hh, [
-						R("div", Uh, [R("span", null, G(H(w)("rechnungswerk", "Zwischensumme (netto)")), 1), R("strong", null, G(H(Nu)(Oe.value.subtotalCents)), 1)]),
-						(Z(!0), V(E, null, X(Oe.value.taxBreakdown, (e) => (Z(), V("div", {
+					R("div", Vh, [R("label", Hh, [R("span", null, G(H(w)("rechnungswerk", "Rundungsausgleich")), 1), k(R("input", {
+						"onUpdate:modelValue": t[26] ||= (e) => j.roundingAdjustmentCents = e,
+						class: "rw-input",
+						type: "number",
+						step: "0.01",
+						readonly: P.value,
+						placeholder: H(w)("rechnungswerk", "z. B. 0,01 für einen festen Endbetrag")
+					}, null, 8, Uh), [[I, j.roundingAdjustmentCents]])]), t[44] ||= R("span", {
+						class: "rw-field",
+						"aria-hidden": "true"
+					}, null, -1)]),
+					R("div", Wh, [R("div", Gh, [
+						R("div", Kh, [R("span", null, G(H(w)("rechnungswerk", "Zwischensumme (netto)")), 1), R("strong", null, G(H(Nu)(ke.value.subtotalCents)), 1)]),
+						(Z(!0), V(E, null, X(ke.value.taxBreakdown, (e) => (Z(), V("div", {
 							key: e.rateBp,
 							class: "rw-kpi-row rw-kpi-row--muted"
 						}, [R("span", null, G(H(w)("rechnungswerk", "USt {rate}", { rate: H(Pu)(e.rateBp) })) + " (" + G(H(Nu)(e.netCents)) + ")", 1), R("span", null, G(H(Nu)(e.taxCents)), 1)]))), 128)),
-						R("div", Wh, [R("span", null, G(H(w)("rechnungswerk", "Gesamt (brutto)")), 1), R("strong", null, G(H(Nu)(Oe.value.totalCents)), 1)])
+						ke.value.roundingAdjustmentCents === 0 ? n("", !0) : (Z(), V("div", qh, [R("span", null, G(H(w)("rechnungswerk", "Rundungsausgleich")), 1), R("span", null, G(H(Nu)(ke.value.roundingAdjustmentCents)), 1)])),
+						R("div", Jh, [R("span", null, G(H(w)("rechnungswerk", "Gesamt (brutto)")), 1), R("strong", null, G(H(Nu)(ke.value.totalCents)), 1)])
 					])])
 				]),
-				u.value ? (Z(), V("section", $h, [
+				u.value ? (Z(), V("section", rg, [
 					R("h3", null, G(H(w)("rechnungswerk", "Gültigkeit")), 1),
-					R("div", eg, [R("label", tg, [R("span", null, G(H(w)("rechnungswerk", "Gültig bis")), 1), k(R("input", {
-						"onUpdate:modelValue": t[28] ||= (e) => j.validUntil = e,
+					R("div", ig, [R("label", ag, [R("span", null, G(H(w)("rechnungswerk", "Gültig bis")), 1), k(R("input", {
+						"onUpdate:modelValue": t[29] ||= (e) => j.validUntil = e,
 						class: "rw-input",
 						type: "date",
 						readonly: P.value
-					}, null, 8, ng), [[I, j.validUntil]])]), R("label", rg, [R("span", ig, [k(R("input", {
-						"onUpdate:modelValue": t[29] ||= (e) => j.offerFreeform = e,
+					}, null, 8, og), [[I, j.validUntil]])]), R("label", sg, [R("span", cg, [k(R("input", {
+						"onUpdate:modelValue": t[30] ||= (e) => j.offerFreeform = e,
 						type: "checkbox",
 						disabled: P.value
-					}, null, 8, ag), [[S, j.offerFreeform]]), K(" " + G(H(w)("rechnungswerk", "Freibleibendes Angebot (unverbindlich)")), 1)])])]),
-					R("p", og, G(H(w)("rechnungswerk", "„Gültig bis“ setzt eine klare Annahmefrist (§ 148 BGB). „Freibleibend“ (§ 145 BGB) kennzeichnet das Angebot als unverbindlich – ein entsprechender Hinweis erscheint auf dem PDF.")), 1)
-				])) : (Z(), V("section", Gh, [R("h3", null, G(H(w)("rechnungswerk", "Zahlungsbedingungen")), 1), R("div", Kh, [
-					R("label", qh, [R("span", null, G(H(w)("rechnungswerk", "Zahlungsziel (Tage)")), 1), k(R("input", {
-						"onUpdate:modelValue": t[26] ||= (e) => j.paymentTermDays = e,
+					}, null, 8, lg), [[S, j.offerFreeform]]), K(" " + G(H(w)("rechnungswerk", "Freibleibendes Angebot (unverbindlich)")), 1)])])]),
+					R("p", ug, G(H(w)("rechnungswerk", "„Gültig bis“ setzt eine klare Annahmefrist (§ 148 BGB). „Freibleibend“ (§ 145 BGB) kennzeichnet das Angebot als unverbindlich – ein entsprechender Hinweis erscheint auf dem PDF.")), 1)
+				])) : (Z(), V("section", Yh, [R("h3", null, G(H(w)("rechnungswerk", "Zahlungsbedingungen")), 1), R("div", Xh, [
+					R("label", Zh, [R("span", null, G(H(w)("rechnungswerk", "Zahlungsziel (Tage)")), 1), k(R("input", {
+						"onUpdate:modelValue": t[27] ||= (e) => j.paymentTermDays = e,
 						class: "rw-input",
 						type: "number",
 						min: "0",
 						step: "1",
 						readonly: P.value
-					}, null, 8, Jh), [[I, j.paymentTermDays]])]),
-					R("label", Yh, [R("span", null, G(H(w)("rechnungswerk", "Fällig am")), 1), R("input", {
+					}, null, 8, Qh), [[I, j.paymentTermDays]])]),
+					R("label", $h, [R("span", null, G(H(w)("rechnungswerk", "Fällig am")), 1), R("input", {
 						class: "rw-input",
 						type: "text",
 						readonly: "",
 						value: me.value || "—"
-					}, null, 8, Xh)]),
-					R("label", Zh, [R("span", null, G(H(w)("rechnungswerk", "Skonto")), 1), k(R("input", {
-						"onUpdate:modelValue": t[27] ||= (e) => j.discountTerms = e,
+					}, null, 8, eg)]),
+					R("label", tg, [R("span", null, G(H(w)("rechnungswerk", "Skonto")), 1), k(R("input", {
+						"onUpdate:modelValue": t[28] ||= (e) => j.discountTerms = e,
 						class: "rw-input",
 						type: "text",
 						readonly: P.value,
 						placeholder: H(w)("rechnungswerk", "z. B. 2 % bei Zahlung bis\xA0…")
-					}, null, 8, Qh), [[I, j.discountTerms]])])
+					}, null, 8, ng), [[I, j.discountTerms]])])
 				])])),
-				R("section", sg, [R("div", cg, [R("h3", null, G(H(w)("rechnungswerk", "Schlusstext")), 1), !P.value && h.value.length > 0 ? (Z(), N(H(f), {
+				R("section", dg, [R("div", fg, [R("h3", null, G(H(w)("rechnungswerk", "Schlusstext")), 1), !P.value && h.value.length > 0 ? (Z(), N(H(f), {
 					key: 0,
 					menuName: H(w)("rechnungswerk", "Vorlage einfügen")
 				}, {
@@ -6337,14 +6359,14 @@ var sm = Sn("textSnippet", () => {
 						_: 2
 					}, 1032, ["onClick"]))), 128))]),
 					_: 1
-				}, 8, ["menuName"])) : n("", !0)]), R("label", lg, [R("span", null, G(H(w)("rechnungswerk", "Schlusstext / Anmerkungen")), 1), k(R("textarea", {
-					"onUpdate:modelValue": t[30] ||= (e) => j.extraText = e,
+				}, 8, ["menuName"])) : n("", !0)]), R("label", pg, [R("span", null, G(H(w)("rechnungswerk", "Schlusstext / Anmerkungen")), 1), k(R("textarea", {
+					"onUpdate:modelValue": t[31] ||= (e) => j.extraText = e,
 					class: "rw-input",
 					rows: "3",
 					readonly: P.value,
 					placeholder: H(w)("rechnungswerk", "Schlusstext – Vorgabe aus den Textbausteinen")
-				}, null, 8, ug), [[I, j.extraText]])])]),
-				!P.value || re.value.length > 0 ? (Z(), V("section", dg, [
+				}, null, 8, mg), [[I, j.extraText]])])]),
+				!P.value || re.value.length > 0 ? (Z(), V("section", hg, [
 					R("h3", null, G(u.value ? H(w)("rechnungswerk", "Notizen / Hinweise auf dem Angebot") : H(w)("rechnungswerk", "Notizen / Hinweise auf der Rechnung")), 1),
 					(Z(!0), V(E, null, X(re.value, (e, t) => (Z(), V("div", {
 						key: t,
@@ -6355,11 +6377,11 @@ var sm = Sn("textSnippet", () => {
 						type: "text",
 						readonly: P.value,
 						"aria-label": H(w)("rechnungswerk", "Notiz {index}", { index: t + 1 })
-					}, null, 8, fg), [[I, re.value[t]]]), P.value ? n("", !0) : (Z(), N(H(B), {
+					}, null, 8, gg), [[I, re.value[t]]]), P.value ? n("", !0) : (Z(), N(H(B), {
 						key: 0,
 						variant: "tertiary",
 						"aria-label": H(w)("rechnungswerk", "Notiz entfernen"),
-						onClick: (e) => Pe(t)
+						onClick: (e) => Fe(t)
 					}, {
 						icon: C(() => [J(Cd, { size: 20 })]),
 						_: 1
@@ -6367,20 +6389,20 @@ var sm = Sn("textSnippet", () => {
 					P.value ? n("", !0) : (Z(), N(H(B), {
 						key: 0,
 						variant: "tertiary",
-						onClick: Ne
+						onClick: Pe
 					}, {
 						icon: C(() => [J(Mc, { size: 20 })]),
 						default: C(() => [K(" " + G(H(w)("rechnungswerk", "Notiz hinzufügen")), 1)]),
 						_: 1
 					})),
-					R("p", pg, G(u.value ? H(w)("rechnungswerk", "Erscheint als Freitext auf dem Angebot – kein strukturiertes Datenfeld.") : H(w)("rechnungswerk", "Erscheint als Freitext auf der Rechnung und in der E-Rechnung (Notiz, BT-22) – kein strukturiertes Datenfeld.")), 1)
+					R("p", _g, G(u.value ? H(w)("rechnungswerk", "Erscheint als Freitext auf dem Angebot – kein strukturiertes Datenfeld.") : H(w)("rechnungswerk", "Erscheint als Freitext auf der Rechnung und in der E-Rechnung (Notiz, BT-22) – kein strukturiertes Datenfeld.")), 1)
 				])) : n("", !0),
-				b.value ? (Z(), V("section", mg, [R("h3", null, G(H(w)("rechnungswerk", "Verlauf")), 1), J(Fp, {
+				b.value ? (Z(), V("section", vg, [R("h3", null, G(H(w)("rechnungswerk", "Verlauf")), 1), J(Fp, {
 					documentId: b.value.id,
 					refreshKey: x.value
 				}, null, 8, ["documentId", "refreshKey"])])) : n("", !0),
-				R("div", hg, [P.value ? b.value ? (Z(), V(E, { key: 1 }, [
-					J(H(B), { onClick: tt }, {
+				R("div", yg, [P.value ? b.value ? (Z(), V(E, { key: 1 }, [
+					J(H(B), { onClick: nt }, {
 						icon: C(() => [J(Rc, { size: 20 })]),
 						default: C(() => [K(" " + G(H(w)("rechnungswerk", "PDF herunterladen")), 1)]),
 						_: 1
@@ -6388,7 +6410,7 @@ var sm = Sn("textSnippet", () => {
 					J(H(B), {
 						variant: u.value ? "secondary" : "primary",
 						disabled: ae.value,
-						onClick: t[32] ||= (e) => oe.value = !0
+						onClick: t[33] ||= (e) => oe.value = !0
 					}, {
 						icon: C(() => [J(kd, { size: 20 })]),
 						default: C(() => [K(" " + G(H(w)("rechnungswerk", "An Kunde senden")), 1)]),
@@ -6398,44 +6420,44 @@ var sm = Sn("textSnippet", () => {
 						key: 0,
 						variant: "error",
 						disabled: O.value,
-						onClick: Ye
+						onClick: Ze
 					}, {
 						default: C(() => [K(G(H(w)("rechnungswerk", "Stornieren")), 1)]),
 						_: 1
 					}, 8, ["disabled"])) : n("", !0),
 					u.value ? (Z(), V(E, { key: 1 }, [
-						W.value ? (Z(), N(H(B), {
+						tt.value ? (Z(), N(H(B), {
 							key: 0,
 							disabled: O.value,
-							onClick: rt
+							onClick: it
 						}, {
 							icon: C(() => [J(Rl, { size: 20 })]),
 							default: C(() => [K(" " + G(H(w)("rechnungswerk", "Annehmen")), 1)]),
 							_: 1
 						}, 8, ["disabled"])) : n("", !0),
-						W.value ? (Z(), N(H(B), {
+						tt.value ? (Z(), N(H(B), {
 							key: 1,
 							disabled: O.value,
-							onClick: it
+							onClick: at
 						}, {
 							icon: C(() => [J(Wl, { size: 20 })]),
 							default: C(() => [K(" " + G(H(w)("rechnungswerk", "Ablehnen")), 1)]),
 							_: 1
 						}, 8, ["disabled"])) : n("", !0),
-						$e.value ? (Z(), N(H(B), {
+						et.value ? (Z(), N(H(B), {
 							key: 2,
 							disabled: O.value,
-							onClick: U
+							onClick: $e
 						}, {
 							icon: C(() => [J(qd, { size: 20 })]),
 							default: C(() => [K(" " + G(H(w)("rechnungswerk", "Revidieren")), 1)]),
 							_: 1
 						}, 8, ["disabled"])) : n("", !0),
-						et.value ? (Z(), N(H(B), {
+						W.value ? (Z(), N(H(B), {
 							key: 3,
 							variant: "primary",
 							disabled: O.value,
-							onClick: Ze
+							onClick: U
 						}, {
 							icon: C(() => [J(Vd, { size: 20 })]),
 							default: C(() => [K(" " + G(H(w)("rechnungswerk", "In Rechnung übernehmen")), 1)]),
@@ -6445,14 +6467,14 @@ var sm = Sn("textSnippet", () => {
 				], 64)) : n("", !0) : (Z(), V(E, { key: 0 }, [
 					J(H(B), {
 						disabled: O.value,
-						onClick: t[31] ||= (e) => Ge()
+						onClick: t[32] ||= (e) => z()
 					}, {
 						default: C(() => [K(G(H(w)("rechnungswerk", "Speichern")), 1)]),
 						_: 1
 					}, 8, ["disabled"]),
 					J(H(B), {
 						disabled: O.value,
-						onClick: z
+						onClick: Ke
 					}, {
 						icon: C(() => [J(Fd, { size: 20 })]),
 						default: C(() => [K(" " + G(H(w)("rechnungswerk", "Vorschau")), 1)]),
@@ -6461,7 +6483,7 @@ var sm = Sn("textSnippet", () => {
 					J(H(B), {
 						variant: "primary",
 						disabled: O.value,
-						onClick: qe
+						onClick: Je
 					}, {
 						icon: C(() => [J(Qo, { size: 20 })]),
 						default: C(() => [K(" " + G(H(w)("rechnungswerk", "Festschreiben")), 1)]),
@@ -6471,7 +6493,7 @@ var sm = Sn("textSnippet", () => {
 						key: 0,
 						variant: "error",
 						disabled: O.value,
-						onClick: Je
+						onClick: Ye
 					}, {
 						default: C(() => [K(G(H(w)("rechnungswerk", "Löschen")), 1)]),
 						_: 1
@@ -6482,8 +6504,8 @@ var sm = Sn("textSnippet", () => {
 					name: u.value ? H(w)("rechnungswerk", "Angebot festschreiben") : H(w)("rechnungswerk", "Rechnung festschreiben"),
 					message: Te.value,
 					confirmLabel: H(w)("rechnungswerk", "Festschreiben"),
-					onClose: t[33] ||= (e) => A.value = null,
-					onConfirm: nt
+					onClose: t[34] ||= (e) => A.value = null,
+					onConfirm: rt
 				}, {
 					default: C(() => [we.value ? (Z(), N(H($), {
 						key: 0,
@@ -6504,8 +6526,8 @@ var sm = Sn("textSnippet", () => {
 					message: u.value ? H(w)("rechnungswerk", "Diesen Angebots-Entwurf wirklich löschen?") : H(w)("rechnungswerk", "Diesen Entwurf wirklich löschen?"),
 					confirmLabel: H(w)("rechnungswerk", "Löschen"),
 					destructive: "",
-					onClose: t[34] ||= (e) => A.value = null,
-					onConfirm: ct
+					onClose: t[35] ||= (e) => A.value = null,
+					onConfirm: ut
 				}, null, 8, [
 					"open",
 					"name",
@@ -6518,8 +6540,8 @@ var sm = Sn("textSnippet", () => {
 					message: H(w)("rechnungswerk", "Es wird ein Stornobeleg erstellt und diese Rechnung als storniert markiert. Fortfahren?"),
 					confirmLabel: H(w)("rechnungswerk", "Stornorechnung erstellen"),
 					destructive: "",
-					onClose: t[35] ||= (e) => A.value = null,
-					onConfirm: ut
+					onClose: t[36] ||= (e) => A.value = null,
+					onConfirm: dt
 				}, null, 8, [
 					"open",
 					"name",
@@ -6531,8 +6553,8 @@ var sm = Sn("textSnippet", () => {
 					name: H(w)("rechnungswerk", "In Rechnung übernehmen"),
 					message: H(w)("rechnungswerk", "Aus diesem Angebot wird ein neuer Rechnungs-Entwurf mit denselben Positionen erstellt. Das Angebot wird als „übernommen“ markiert. Fortfahren?"),
 					confirmLabel: H(w)("rechnungswerk", "Rechnung erstellen"),
-					onClose: t[36] ||= (e) => A.value = null,
-					onConfirm: at
+					onClose: t[37] ||= (e) => A.value = null,
+					onConfirm: ot
 				}, null, 8, [
 					"open",
 					"name",
@@ -6544,8 +6566,8 @@ var sm = Sn("textSnippet", () => {
 					name: H(w)("rechnungswerk", "Angebot revidieren"),
 					message: H(w)("rechnungswerk", "Es wird eine überarbeitbare Kopie als neue Angebots-Revision erstellt. Beim Festschreiben erhält sie eine Revisionsnummer (z. B. AN-…-1) und dieses Angebot wird als „revidiert“ markiert. Fortfahren?"),
 					confirmLabel: H(w)("rechnungswerk", "Revision erstellen"),
-					onClose: t[37] ||= (e) => A.value = null,
-					onConfirm: ot
+					onClose: t[38] ||= (e) => A.value = null,
+					onConfirm: st
 				}, null, 8, [
 					"open",
 					"name",
@@ -6559,8 +6581,8 @@ var sm = Sn("textSnippet", () => {
 					cancelLabel: H(w)("rechnungswerk", "Weiter bearbeiten"),
 					confirmLabel: H(w)("rechnungswerk", "Verwerfen"),
 					destructive: "",
-					onClose: t[38] ||= (e) => Ue(!1),
-					onConfirm: t[39] ||= (e) => Ue(!0)
+					onClose: t[39] ||= (e) => We(!1),
+					onConfirm: t[40] ||= (e) => We(!0)
 				}, null, 8, [
 					"open",
 					"name",
@@ -6574,8 +6596,8 @@ var sm = Sn("textSnippet", () => {
 					defaultBody: Ee.value,
 					saving: ae.value,
 					kind: u.value ? "quote" : "invoice",
-					onClose: t[40] ||= (e) => oe.value = !1,
-					onSend: st
+					onClose: t[41] ||= (e) => oe.value = !1,
+					onSend: ct
 				}, null, 8, [
 					"open",
 					"invoice",
@@ -6587,20 +6609,20 @@ var sm = Sn("textSnippet", () => {
 					open: se.value,
 					name: H(w)("rechnungswerk", "Vorschau (Entwurf)"),
 					size: "large",
-					"onUpdate:open": Ke
+					"onUpdate:open": qe
 				}, {
 					default: C(() => [ce.value ? (Z(), V("iframe", {
 						key: 0,
 						src: ce.value,
 						class: "preview-frame",
 						title: H(w)("rechnungswerk", "Vorschau (Entwurf)")
-					}, null, 8, gg)) : n("", !0)]),
+					}, null, 8, bg)) : n("", !0)]),
 					_: 1
 				}, 8, ["open", "name"])
 			]);
 		};
 	}
-}), [["__scopeId", "data-v-38433b09"]]), vg = {
+}), [["__scopeId", "data-v-9d0c2005"]]), Sg = {
 	name: "AlertCircleOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -6614,12 +6636,12 @@ var sm = Sn("textSnippet", () => {
 			default: 24
 		}
 	}
-}, yg = ["aria-hidden", "aria-label"], bg = [
+}, Cg = ["aria-hidden", "aria-label"], wg = [
 	"fill",
 	"width",
 	"height"
-], xg = { key: 0 };
-function Sg(e, t, r, i, a, o) {
+], Tg = { key: 0 };
+function Eg(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -6632,9 +6654,9 @@ function Sg(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", xg, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z" }, null, -1)], 8, bg))], 16, yg);
+	}, [r.title ? (Z(), V("title", Tg, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z" }, null, -1)], 8, wg))], 16, Cg);
 }
-var Cg = /*#__PURE__*/ Q(vg, [["render", Sg]]), wg = { class: "rw-view" }, Tg = { class: "rw-view__head" }, Eg = { key: 2 }, Dg = { class: "rw-filterbar" }, Og = ["onClick"], kg = { class: "rw-chip__n" }, Ag = { class: "rw-table-wrap" }, jg = { class: "rw-table" }, Mg = { class: "num" }, Ng = ["onClick"], Pg = { class: "rw-status-cell" }, Fg = { class: "rw-qstatus-text" }, Ig = { class: "rw-nowrap" }, Lg = { class: "num" }, Rg = { class: "rw-col-actions" }, zg = { class: "rw-actions" }, Bg = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+var Dg = /*#__PURE__*/ Q(Sg, [["render", Eg]]), Og = { class: "rw-view" }, kg = { class: "rw-view__head" }, Ag = { key: 2 }, jg = { class: "rw-filterbar" }, Mg = ["onClick"], Ng = { class: "rw-chip__n" }, Pg = { class: "rw-table-wrap" }, Fg = { class: "rw-table" }, Ig = { class: "num" }, Lg = ["onClick"], Rg = { class: "rw-status-cell" }, zg = { class: "rw-qstatus-text" }, Bg = { class: "rw-nowrap" }, Vg = { class: "num" }, Hg = { class: "rw-col-actions" }, Ug = { class: "rw-actions" }, Wg = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "QuotesView",
 	setup(e) {
 		let t = Wr(), r = Xp(), i = D(""), a = [
@@ -6679,7 +6701,7 @@ var Cg = /*#__PURE__*/ Q(vg, [["render", Sg]]), wg = { class: "rw-view" }, Tg = 
 		}), u = (e) => e.status === "committed" && (e.quoteStatus === "open" || e.quoteStatus === "expired" || e.quoteStatus === "accepted"), d = {
 			draft: Xc,
 			open: ml,
-			expired: Cg,
+			expired: Dg,
 			accepted: cl,
 			rejected: nl,
 			converted: Vd,
@@ -6717,8 +6739,8 @@ var Cg = /*#__PURE__*/ Q(vg, [["render", Sg]]), wg = { class: "rw-view" }, Tg = 
 				i.value = e.message ?? w("rechnungswerk", "Übernahme fehlgeschlagen");
 			}
 		}
-		return (e, t) => (Z(), V("div", wg, [
-			R("div", Tg, [R("h2", null, G(H(w)("rechnungswerk", "Angebote")), 1), J(H(B), {
+		return (e, t) => (Z(), V("div", Og, [
+			R("div", kg, [R("h2", null, G(H(w)("rechnungswerk", "Angebote")), 1), J(H(B), {
 				variant: "primary",
 				onClick: h
 			}, {
@@ -6738,34 +6760,34 @@ var Cg = /*#__PURE__*/ Q(vg, [["render", Sg]]), wg = { class: "rw-view" }, Tg = 
 			}, {
 				icon: C(() => [J(Za, { size: 20 })]),
 				_: 1
-			}, 8, ["name", "description"])) : H(r).quotes.length > 0 ? (Z(), V("div", Eg, [R("div", Dg, [(Z(), V(E, null, X(a, (e) => R("button", {
+			}, 8, ["name", "description"])) : H(r).quotes.length > 0 ? (Z(), V("div", Ag, [R("div", jg, [(Z(), V(E, null, X(a, (e) => R("button", {
 				key: e.key,
 				class: Y(["rw-chip", { "rw-chip--active": o.value === e.key }]),
 				onClick: (t) => o.value = e.key
-			}, [K(G(H(w)("rechnungswerk", e.label)) + " ", 1), R("span", kg, G(c.value[e.key]), 1)], 10, Og)), 64))]), R("div", Ag, [R("table", jg, [R("thead", null, [R("tr", null, [
+			}, [K(G(H(w)("rechnungswerk", e.label)) + " ", 1), R("span", Ng, G(c.value[e.key]), 1)], 10, Mg)), 64))]), R("div", Pg, [R("table", Fg, [R("thead", null, [R("tr", null, [
 				R("th", null, G(H(w)("rechnungswerk", "Status")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Nummer")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Empfänger")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Datum")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Gültig bis")), 1),
-				R("th", Mg, G(H(w)("rechnungswerk", "Brutto")), 1),
+				R("th", Ig, G(H(w)("rechnungswerk", "Brutto")), 1),
 				t[0] ||= R("th", { class: "rw-col-actions" }, null, -1)
 			])]), R("tbody", null, [(Z(!0), V(E, null, X(l.value, (e) => (Z(), V("tr", {
 				key: e.id,
 				class: Y(["rw-row-clickable", { "rw-row--overdue": e.quoteStatus === "expired" }]),
 				onClick: (t) => g(e.id)
 			}, [
-				R("td", null, [R("span", Pg, [(Z(), N(ye(f(e.quoteStatus)), {
+				R("td", null, [R("span", Rg, [(Z(), N(ye(f(e.quoteStatus)), {
 					size: 20,
 					class: Y(["rw-sicon", `rw-qsicon--${e.quoteStatus}`]),
 					title: p(e.quoteStatus)
-				}, null, 8, ["class", "title"])), R("span", Fg, G(p(e.quoteStatus)), 1)])]),
-				R("td", Ig, G(e.number ?? H(w)("rechnungswerk", "(Entwurf)")), 1),
+				}, null, 8, ["class", "title"])), R("span", zg, G(p(e.quoteStatus)), 1)])]),
+				R("td", Bg, G(e.number ?? H(w)("rechnungswerk", "(Entwurf)")), 1),
 				R("td", null, G(e.recipientName ?? "—"), 1),
 				R("td", null, G(m(e.issueDate ?? e.createdAt)), 1),
 				R("td", null, [R("span", { class: Y({ "rw-amt-overdue": e.quoteStatus === "expired" }) }, G(m(e.validUntil)), 3)]),
-				R("td", Lg, G(H(Nu)(e.totalCents)), 1),
-				R("td", Rg, [R("div", zg, [u(e) ? (Z(), N(H(B), {
+				R("td", Vg, G(H(Nu)(e.totalCents)), 1),
+				R("td", Hg, [R("div", Ug, [u(e) ? (Z(), N(H(B), {
 					key: 0,
 					variant: "tertiary",
 					"aria-label": H(w)("rechnungswerk", "In Rechnung übernehmen"),
@@ -6792,10 +6814,10 @@ var Cg = /*#__PURE__*/ Q(vg, [["render", Sg]]), wg = { class: "rw-view" }, Tg = 
 					"title",
 					"onClick"
 				]))])])
-			], 10, Ng))), 128))])])])])) : n("", !0)
+			], 10, Lg))), 128))])])])])) : n("", !0)
 		]));
 	}
-}), [["__scopeId", "data-v-c26e3d67"]]), Vg = {
+}), [["__scopeId", "data-v-c26e3d67"]]), Gg = {
 	name: "ChevronLeftIcon",
 	emits: ["click"],
 	props: {
@@ -6809,12 +6831,12 @@ var Cg = /*#__PURE__*/ Q(vg, [["render", Sg]]), wg = { class: "rw-view" }, Tg = 
 			default: 24
 		}
 	}
-}, Hg = ["aria-hidden", "aria-label"], Ug = [
+}, Kg = ["aria-hidden", "aria-label"], qg = [
 	"fill",
 	"width",
 	"height"
-], Wg = { key: 0 };
-function Gg(e, t, r, i, a, o) {
+], Jg = { key: 0 };
+function Yg(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -6827,9 +6849,9 @@ function Gg(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", Wg, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" }, null, -1)], 8, Ug))], 16, Hg);
+	}, [r.title ? (Z(), V("title", Jg, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" }, null, -1)], 8, qg))], 16, Kg);
 }
-var Kg = /*#__PURE__*/ Q(Vg, [["render", Gg]]), qg = {
+var Xg = /*#__PURE__*/ Q(Gg, [["render", Yg]]), Zg = {
 	name: "ChevronRightIcon",
 	emits: ["click"],
 	props: {
@@ -6843,12 +6865,12 @@ var Kg = /*#__PURE__*/ Q(Vg, [["render", Gg]]), qg = {
 			default: 24
 		}
 	}
-}, Jg = ["aria-hidden", "aria-label"], Yg = [
+}, Qg = ["aria-hidden", "aria-label"], $g = [
 	"fill",
 	"width",
 	"height"
-], Xg = { key: 0 };
-function Zg(e, t, r, i, a, o) {
+], e_ = { key: 0 };
+function t_(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -6861,9 +6883,9 @@ function Zg(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", Xg, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" }, null, -1)], 8, Yg))], 16, Jg);
+	}, [r.title ? (Z(), V("title", e_, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" }, null, -1)], 8, $g))], 16, Qg);
 }
-var Qg = /*#__PURE__*/ Q(qg, [["render", Zg]]), $g = {
+var n_ = /*#__PURE__*/ Q(Zg, [["render", t_]]), r_ = {
 	name: "FileDelimitedIcon",
 	emits: ["click"],
 	props: {
@@ -6877,12 +6899,12 @@ var Qg = /*#__PURE__*/ Q(qg, [["render", Zg]]), $g = {
 			default: 24
 		}
 	}
-}, e_ = ["aria-hidden", "aria-label"], t_ = [
+}, i_ = ["aria-hidden", "aria-label"], a_ = [
 	"fill",
 	"width",
 	"height"
-], n_ = { key: 0 };
-function r_(e, t, r, i, a, o) {
+], o_ = { key: 0 };
+function s_(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -6895,9 +6917,9 @@ function r_(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", n_, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2M15 16L13 20H10L12 16H9V11H15V16M13 9V3.5L18.5 9H13Z" }, null, -1)], 8, t_))], 16, e_);
+	}, [r.title ? (Z(), V("title", o_, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2M15 16L13 20H10L12 16H9V11H15V16M13 9V3.5L18.5 9H13Z" }, null, -1)], 8, a_))], 16, i_);
 }
-var i_ = /*#__PURE__*/ Q($g, [["render", r_]]), a_ = {
+var c_ = /*#__PURE__*/ Q(r_, [["render", s_]]), l_ = {
 	name: "FilePdfBoxIcon",
 	emits: ["click"],
 	props: {
@@ -6911,12 +6933,12 @@ var i_ = /*#__PURE__*/ Q($g, [["render", r_]]), a_ = {
 			default: 24
 		}
 	}
-}, o_ = ["aria-hidden", "aria-label"], s_ = [
+}, u_ = ["aria-hidden", "aria-label"], d_ = [
 	"fill",
 	"width",
 	"height"
-], c_ = { key: 0 };
-function l_(e, t, r, i, a, o) {
+], f_ = { key: 0 };
+function p_(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -6929,94 +6951,94 @@ function l_(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", c_, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M9.5 11.5C9.5 12.3 8.8 13 8 13H7V15H5.5V9H8C8.8 9 9.5 9.7 9.5 10.5V11.5M14.5 13.5C14.5 14.3 13.8 15 13 15H10.5V9H13C13.8 9 14.5 9.7 14.5 10.5V13.5M18.5 10.5H17V11.5H18.5V13H17V15H15.5V9H18.5V10.5M12 10.5H13V13.5H12V10.5M7 10.5H8V11.5H7V10.5Z" }, null, -1)], 8, s_))], 16, o_);
+	}, [r.title ? (Z(), V("title", f_, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M9.5 11.5C9.5 12.3 8.8 13 8 13H7V15H5.5V9H8C8.8 9 9.5 9.7 9.5 10.5V11.5M14.5 13.5C14.5 14.3 13.8 15 13 15H10.5V9H13C13.8 9 14.5 9.7 14.5 10.5V13.5M18.5 10.5H17V11.5H18.5V13H17V15H15.5V9H18.5V10.5M12 10.5H13V13.5H12V10.5M7 10.5H8V11.5H7V10.5Z" }, null, -1)], 8, d_))], 16, u_);
 }
-var u_ = /*#__PURE__*/ Q(a_, [["render", l_]]), d_ = (e) => "?" + new URLSearchParams({
+var m_ = /*#__PURE__*/ Q(l_, [["render", p_]]), h_ = (e) => "?" + new URLSearchParams({
 	from: e.from,
 	to: e.to,
 	basis: e.basis
-}).toString(), f_ = (e) => Ls("/reports" + d_(e)), p_ = (e, t) => {
+}).toString(), g_ = (e) => Ls("/reports" + h_(e)), __ = (e, t) => {
 	let n = document.createElement("a");
-	n.href = Fs(`/reports/${e}`) + d_(t), n.download = "", n.rel = "noopener", n.style.display = "none", document.body.appendChild(n), n.click(), n.remove();
+	n.href = Fs(`/reports/${e}`) + h_(t), n.download = "", n.rel = "noopener", n.style.display = "none", document.body.appendChild(n), n.click(), n.remove();
 };
 // src/utils/reportPeriod.ts
-function m_(e) {
+function v_(e) {
 	let t = String(e.getMonth() + 1).padStart(2, "0"), n = String(e.getDate()).padStart(2, "0");
 	return `${String(e.getFullYear()).padStart(4, "0")}-${t}-${n}`;
 }
-function h_(e) {
+function y_(e) {
 	let [t, n, r] = e.split("-").map(Number);
 	return new Date(t, n - 1, r, 12);
 }
-function g_(e, t) {
+function b_(e, t) {
 	let n = t.getFullYear(), r = t.getMonth();
 	switch (e) {
 		case "year": return {
-			from: m_(new Date(n, 0, 1, 12)),
-			to: m_(new Date(n, 11, 31, 12))
+			from: v_(new Date(n, 0, 1, 12)),
+			to: v_(new Date(n, 11, 31, 12))
 		};
 		case "quarter": {
 			let e = r - r % 3;
 			return {
-				from: m_(new Date(n, e, 1, 12)),
-				to: m_(new Date(n, e + 3, 0, 12))
+				from: v_(new Date(n, e, 1, 12)),
+				to: v_(new Date(n, e + 3, 0, 12))
 			};
 		}
 		case "month": return {
-			from: m_(new Date(n, r, 1, 12)),
-			to: m_(new Date(n, r + 1, 0, 12))
+			from: v_(new Date(n, r, 1, 12)),
+			to: v_(new Date(n, r + 1, 0, 12))
 		};
 		case "week": {
 			let e = (t.getDay() + 6) % 7, i = new Date(n, r, t.getDate() - e, 12), a = new Date(i.getFullYear(), i.getMonth(), i.getDate() + 6, 12);
 			return {
-				from: m_(i),
-				to: m_(a)
+				from: v_(i),
+				to: v_(a)
 			};
 		}
 	}
 }
-function __(e, t, n) {
-	let r = h_(t.from);
+function x_(e, t, n) {
+	let r = y_(t.from);
 	switch (e) {
-		case "year": return g_(e, new Date(r.getFullYear() + n, 0, 1, 12));
-		case "quarter": return g_(e, new Date(r.getFullYear(), r.getMonth() + 3 * n, 1, 12));
-		case "month": return g_(e, new Date(r.getFullYear(), r.getMonth() + n, 1, 12));
-		case "week": return g_(e, new Date(r.getFullYear(), r.getMonth(), r.getDate() + 7 * n, 12));
+		case "year": return b_(e, new Date(r.getFullYear() + n, 0, 1, 12));
+		case "quarter": return b_(e, new Date(r.getFullYear(), r.getMonth() + 3 * n, 1, 12));
+		case "month": return b_(e, new Date(r.getFullYear(), r.getMonth() + n, 1, 12));
+		case "week": return b_(e, new Date(r.getFullYear(), r.getMonth(), r.getDate() + 7 * n, 12));
 	}
 }
-function v_(e) {
+function S_(e) {
 	let t = new Date(e.getFullYear(), e.getMonth(), e.getDate() + 3 - (e.getDay() + 6) % 7, 12), n = t.getFullYear(), r = new Date(n, 0, 1, 12), i = Math.round((t.getTime() - r.getTime()) / 864e5);
 	return {
 		week: Math.floor(i / 7) + 1,
 		year: n
 	};
 }
-function y_(e) {
+function C_(e) {
 	return Math.floor(e.getMonth() / 3) + 1;
 }
 // src/views/ReportsView.vue?vue&type=script&setup=true&lang.ts
-var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "rw-toolbar" }, C_ = ["aria-label"], w_ = ["aria-pressed", "onClick"], T_ = ["aria-label"], E_ = ["aria-pressed", "onClick"], D_ = {
+var w_ = { class: "rw-view" }, T_ = { class: "rw-view__head" }, E_ = { class: "rw-toolbar" }, D_ = ["aria-label"], O_ = ["aria-pressed", "onClick"], k_ = ["aria-label"], A_ = ["aria-pressed", "onClick"], j_ = {
 	key: 0,
 	class: "rw-toolbar__nav"
-}, O_ = ["aria-label"], k_ = ["aria-label"], A_ = {
+}, M_ = ["aria-label"], N_ = ["aria-label"], P_ = {
 	key: 1,
 	class: "rw-toolbar__nav"
-}, j_ = {
+}, F_ = {
 	class: "rw-period",
 	"aria-live": "polite"
-}, M_ = { class: "rw-period__label" }, N_ = { class: "rw-hint" }, P_ = { class: "rw-hint" }, F_ = ["aria-busy"], I_ = { class: "rw-kpi" }, L_ = { class: "rw-kpi__lab" }, R_ = { class: "rw-kpi__num" }, z_ = { class: "rw-kpi" }, B_ = { class: "rw-kpi__lab" }, V_ = { class: "rw-kpi__num" }, H_ = { class: "rw-kpi" }, U_ = { class: "rw-kpi__lab" }, W_ = { class: "rw-kpi__num" }, G_ = { class: "rw-kpi" }, K_ = { class: "rw-kpi__lab" }, q_ = { class: "rw-kpi__num" }, J_ = ["aria-busy"], Y_ = { class: "rw-section" }, X_ = { class: "rw-table-wrap" }, Z_ = { class: "rw-table" }, Q_ = { class: "num" }, $_ = { class: "num" }, e1 = { class: "num" }, t1 = { class: "num" }, n1 = { class: "num" }, r1 = { class: "num" }, i1 = { class: "rw-report-sum" }, a1 = { class: "num" }, o1 = { class: "num" }, s1 = { class: "num" }, c1 = {
+}, I_ = { class: "rw-period__label" }, L_ = { class: "rw-hint" }, R_ = { class: "rw-hint" }, z_ = ["aria-busy"], B_ = { class: "rw-kpi" }, V_ = { class: "rw-kpi__lab" }, H_ = { class: "rw-kpi__num" }, U_ = { class: "rw-kpi" }, W_ = { class: "rw-kpi__lab" }, G_ = { class: "rw-kpi__num" }, K_ = { class: "rw-kpi" }, q_ = { class: "rw-kpi__lab" }, J_ = { class: "rw-kpi__num" }, Y_ = { class: "rw-kpi" }, X_ = { class: "rw-kpi__lab" }, Z_ = { class: "rw-kpi__num" }, Q_ = ["aria-busy"], $_ = { class: "rw-section" }, e1 = { class: "rw-table-wrap" }, t1 = { class: "rw-table" }, n1 = { class: "num" }, r1 = { class: "num" }, i1 = { class: "num" }, a1 = { class: "num" }, o1 = { class: "num" }, s1 = { class: "num" }, c1 = { class: "rw-report-sum" }, l1 = { class: "num" }, u1 = { class: "num" }, d1 = { class: "num" }, f1 = {
 	key: 0,
 	class: "rw-section"
-}, l1 = { class: "rw-table-wrap" }, u1 = { class: "rw-table" }, d1 = { class: "num" }, f1 = { class: "num" }, p1 = { class: "num" }, m1 = { class: "num" }, h1 = { class: "num" }, g1 = { class: "num" }, _1 = { class: "num" }, v1 = { class: "num" }, y1 = { class: "rw-section" }, b1 = { class: "rw-table-wrap" }, x1 = { class: "rw-table" }, S1 = { class: "num" }, C1 = { class: "num" }, w1 = { class: "num" }, T1 = ["onClick"], E1 = {
+}, p1 = { class: "rw-table-wrap" }, m1 = { class: "rw-table" }, h1 = { class: "num" }, g1 = { class: "num" }, _1 = { class: "num" }, v1 = { class: "num" }, y1 = { class: "num" }, b1 = { class: "num" }, x1 = { class: "num" }, S1 = { class: "num" }, C1 = { class: "rw-section" }, w1 = { class: "rw-table-wrap" }, T1 = { class: "rw-table" }, E1 = { class: "num" }, D1 = { class: "num" }, O1 = { class: "num" }, k1 = ["onClick"], A1 = {
 	key: 0,
 	class: "rw-pill"
-}, D1 = {
+}, j1 = {
 	key: 1,
 	class: "rw-pill"
-}, O1 = {
+}, M1 = {
 	key: 0,
 	class: "rw-subline"
-}, k1 = { class: "num" }, A1 = { class: "num" }, j1 = { class: "num" }, M1 = /* @__PURE__ */ W({
+}, N1 = { class: "num" }, P1 = { class: "num" }, F1 = { class: "num" }, I1 = /* @__PURE__ */ W({
 	__name: "ReportsView",
 	setup(e) {
 		let t = [
@@ -7046,7 +7068,7 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 		}, {
 			key: "payment",
 			label: "Nach Zahlungseingang"
-		}], i = Wr(), a = mu(), o = D(/* @__PURE__ */ new Date()), s = D("year"), c = D("issue"), l = D(g_("year", o.value)), u = D(l.value.from), d = D(l.value.to), p = D(null), h = D(!1), g = D(""), v = L(() => s.value === "custom" ? !u.value || !d.value || u.value > d.value ? null : {
+		}], i = Wr(), a = mu(), o = D(/* @__PURE__ */ new Date()), s = D("year"), c = D("issue"), l = D(b_("year", o.value)), u = D(l.value.from), d = D(l.value.to), p = D(null), h = D(!1), g = D(""), v = L(() => s.value === "custom" ? !u.value || !d.value || u.value > d.value ? null : {
 			from: u.value,
 			to: d.value,
 			basis: c.value
@@ -7055,29 +7077,29 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 			basis: c.value
 		}), ee = L(() => s.value === "custom" && !!u.value && !!d.value && u.value > d.value), te = L(() => v.value !== null && !!p.value && p.value.rows.length > 0);
 		function y(e) {
-			e === "custom" ? s.value !== "custom" && (u.value = l.value.from, d.value = l.value.to) : l.value = g_(e, o.value), s.value = e;
+			e === "custom" ? s.value !== "custom" && (u.value = l.value.from, d.value = l.value.to) : l.value = b_(e, o.value), s.value = e;
 		}
 		function b(e) {
-			s.value !== "custom" && (l.value = __(s.value, l.value, e));
+			s.value !== "custom" && (l.value = x_(s.value, l.value, e));
 		}
-		let x = L(() => s.value === "custom" || l.value.from === g_(s.value, o.value).from), S = (e) => h_(e).toLocaleDateString();
+		let x = L(() => s.value === "custom" || l.value.from === b_(s.value, o.value).from), S = (e) => y_(e).toLocaleDateString();
 		function ne(e) {
-			return h_(`${e}-01`).toLocaleDateString(void 0, {
+			return y_(`${e}-01`).toLocaleDateString(void 0, {
 				month: "long",
 				year: "numeric"
 			});
 		}
 		let re = L(() => {
-			let e = h_(l.value.from);
+			let e = y_(l.value.from);
 			switch (s.value) {
 				case "year": return String(e.getFullYear());
 				case "quarter": return w("rechnungswerk", "{quarter}. Quartal {year}", {
-					quarter: String(y_(e)),
+					quarter: String(C_(e)),
 					year: String(e.getFullYear())
 				});
 				case "month": return ne(l.value.from.slice(0, 7));
 				case "week": {
-					let { week: t, year: n } = v_(e);
+					let { week: t, year: n } = S_(e);
 					return w("rechnungswerk", "KW {week}/{year}", {
 						week: String(t),
 						year: String(n)
@@ -7092,7 +7114,7 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 			let t = ++ae;
 			h.value = !0, g.value = "";
 			try {
-				let n = await f_(e);
+				let n = await g_(e);
 				t === ae && (p.value = n);
 			} catch (e) {
 				t === ae && (p.value = null, g.value = e.message ?? w("rechnungswerk", "Laden fehlgeschlagen"));
@@ -7105,10 +7127,10 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 				await a.fetch();
 			} catch {}
 			let e = a.settings?.today;
-			e && (o.value = h_(e), s.value !== "custom" && (l.value = g_(s.value, o.value))), M(v, oe), await oe();
+			e && (o.value = y_(e), s.value !== "custom" && (l.value = b_(s.value, o.value))), M(v, oe), await oe();
 		});
 		function se(e) {
-			v.value !== null && p_(e, v.value);
+			v.value !== null && __(e, v.value);
 		}
 		function ce(e) {
 			i.push({
@@ -7116,8 +7138,8 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 				params: { id: String(e) }
 			});
 		}
-		return (e, i) => (Z(), V("div", b_, [
-			R("div", x_, [R("h2", null, G(H(w)("rechnungswerk", "Auswertung")), 1), J(H(f), {
+		return (e, i) => (Z(), V("div", w_, [
+			R("div", T_, [R("h2", null, G(H(w)("rechnungswerk", "Auswertung")), 1), J(H(f), {
 				menuName: H(w)("rechnungswerk", "Exportieren"),
 				disabled: !te.value
 			}, {
@@ -7126,20 +7148,20 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 					closeAfterClick: !0,
 					onClick: i[0] ||= (e) => se("csv")
 				}, {
-					icon: C(() => [J(i_, { size: 20 })]),
+					icon: C(() => [J(c_, { size: 20 })]),
 					default: C(() => [K(" " + G(H(w)("rechnungswerk", "Als CSV")), 1)]),
 					_: 1
 				}), J(H(_), {
 					closeAfterClick: !0,
 					onClick: i[1] ||= (e) => se("pdf")
 				}, {
-					icon: C(() => [J(u_, { size: 20 })]),
+					icon: C(() => [J(m_, { size: 20 })]),
 					default: C(() => [K(" " + G(H(w)("rechnungswerk", "Als PDF")), 1)]),
 					_: 1
 				})]),
 				_: 1
 			}, 8, ["menuName", "disabled"])]),
-			R("div", S_, [
+			R("div", E_, [
 				R("div", {
 					class: "rw-seg",
 					role: "group",
@@ -7150,7 +7172,7 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 					class: Y(["rw-seg__btn", { active: s.value === e.key }]),
 					"aria-pressed": s.value === e.key,
 					onClick: (t) => y(e.key)
-				}, G(H(w)("rechnungswerk", e.label)), 11, w_)), 64))], 8, C_),
+				}, G(H(w)("rechnungswerk", e.label)), 11, O_)), 64))], 8, D_),
 				R("div", {
 					class: "rw-seg",
 					role: "group",
@@ -7161,39 +7183,39 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 					class: Y(["rw-seg__btn", { active: c.value === e.key }]),
 					"aria-pressed": c.value === e.key,
 					onClick: (t) => c.value = e.key
-				}, G(H(w)("rechnungswerk", e.label)), 11, E_)), 64))], 8, T_),
-				s.value === "custom" ? (Z(), V("div", D_, [
+				}, G(H(w)("rechnungswerk", e.label)), 11, A_)), 64))], 8, k_),
+				s.value === "custom" ? (Z(), V("div", j_, [
 					k(R("input", {
 						"onUpdate:modelValue": i[2] ||= (e) => u.value = e,
 						type: "date",
 						class: "rw-input rw-report-date",
 						"aria-label": H(w)("rechnungswerk", "Von")
-					}, null, 8, O_), [[I, u.value]]),
+					}, null, 8, M_), [[I, u.value]]),
 					i[7] ||= R("span", null, "–", -1),
 					k(R("input", {
 						"onUpdate:modelValue": i[3] ||= (e) => d.value = e,
 						type: "date",
 						class: "rw-input rw-report-date",
 						"aria-label": H(w)("rechnungswerk", "Bis")
-					}, null, 8, k_), [[I, d.value]])
-				])) : (Z(), V("div", A_, [
+					}, null, 8, N_), [[I, d.value]])
+				])) : (Z(), V("div", P_, [
 					J(H(B), {
 						variant: "tertiary",
 						"aria-label": H(w)("rechnungswerk", "Vorheriger Zeitraum"),
 						title: H(w)("rechnungswerk", "Vorheriger Zeitraum"),
 						onClick: i[4] ||= (e) => b(-1)
 					}, {
-						icon: C(() => [J(Kg, { size: 20 })]),
+						icon: C(() => [J(Xg, { size: 20 })]),
 						_: 1
 					}, 8, ["aria-label", "title"]),
-					R("div", j_, [R("span", M_, G(re.value), 1), R("span", N_, G(T.value), 1)]),
+					R("div", F_, [R("span", I_, G(re.value), 1), R("span", L_, G(T.value), 1)]),
 					J(H(B), {
 						variant: "tertiary",
 						"aria-label": H(w)("rechnungswerk", "Nächster Zeitraum"),
 						title: H(w)("rechnungswerk", "Nächster Zeitraum"),
 						onClick: i[5] ||= (e) => b(1)
 					}, {
-						icon: C(() => [J(Qg, { size: 20 })]),
+						icon: C(() => [J(n_, { size: 20 })]),
 						_: 1
 					}, 8, ["aria-label", "title"]),
 					x.value ? n("", !0) : (Z(), N(H(B), {
@@ -7206,7 +7228,7 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 					}))
 				]))
 			]),
-			R("p", P_, G(ie.value), 1),
+			R("p", R_, G(ie.value), 1),
 			c.value === "payment" ? (Z(), N(H($), {
 				key: 0,
 				type: "info",
@@ -7231,11 +7253,11 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 				class: Y(["rw-kpis", { "rw-report--stale": h.value || ee.value }]),
 				"aria-busy": h.value
 			}, [
-				R("div", I_, [R("div", L_, G(H(w)("rechnungswerk", "Netto")), 1), R("div", R_, G(H(Nu)(p.value.totals.netCents)), 1)]),
-				R("div", z_, [R("div", B_, G(H(w)("rechnungswerk", "USt")), 1), R("div", V_, G(H(Nu)(p.value.totals.taxCents)), 1)]),
-				R("div", H_, [R("div", U_, G(H(w)("rechnungswerk", "Brutto")), 1), R("div", W_, G(H(Nu)(p.value.totals.grossCents)), 1)]),
-				R("div", G_, [R("div", K_, G(H(w)("rechnungswerk", "Belege")), 1), R("div", q_, G(p.value.totals.count), 1)])
-			], 10, F_), p.value.rows.length === 0 ? (Z(), N(H(Rt), {
+				R("div", B_, [R("div", V_, G(H(w)("rechnungswerk", "Netto")), 1), R("div", H_, G(H(Nu)(p.value.totals.netCents)), 1)]),
+				R("div", U_, [R("div", W_, G(H(w)("rechnungswerk", "USt")), 1), R("div", G_, G(H(Nu)(p.value.totals.taxCents)), 1)]),
+				R("div", K_, [R("div", q_, G(H(w)("rechnungswerk", "Brutto")), 1), R("div", J_, G(H(Nu)(p.value.totals.grossCents)), 1)]),
+				R("div", Y_, [R("div", X_, G(H(w)("rechnungswerk", "Belege")), 1), R("div", Z_, G(p.value.totals.count), 1)])
+			], 10, z_), p.value.rows.length === 0 ? (Z(), N(H(Rt), {
 				key: 0,
 				name: H(w)("rechnungswerk", "Keine Belege im Zeitraum."),
 				description: O.value
@@ -7247,58 +7269,58 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 				class: Y({ "rw-report--stale": h.value || ee.value }),
 				"aria-busy": h.value
 			}, [
-				R("section", Y_, [R("h3", null, G(H(w)("rechnungswerk", "Nach Steuersatz")), 1), R("div", X_, [R("table", Z_, [R("thead", null, [R("tr", null, [
+				R("section", $_, [R("h3", null, G(H(w)("rechnungswerk", "Nach Steuersatz")), 1), R("div", e1, [R("table", t1, [R("thead", null, [R("tr", null, [
 					R("th", null, G(H(w)("rechnungswerk", "Steuerfall")), 1),
-					R("th", Q_, G(H(w)("rechnungswerk", "Netto")), 1),
-					R("th", $_, G(H(w)("rechnungswerk", "USt")), 1),
-					R("th", e1, G(H(w)("rechnungswerk", "Brutto")), 1)
+					R("th", n1, G(H(w)("rechnungswerk", "Netto")), 1),
+					R("th", r1, G(H(w)("rechnungswerk", "USt")), 1),
+					R("th", i1, G(H(w)("rechnungswerk", "Brutto")), 1)
 				])]), R("tbody", null, [(Z(!0), V(E, null, X(p.value.taxGroups, (e) => (Z(), V("tr", { key: `${e.category}:${e.rateBp}` }, [
 					R("td", null, G(e.label), 1),
-					R("td", t1, G(H(Nu)(e.netCents)), 1),
-					R("td", n1, G(H(Nu)(e.taxCents)), 1),
-					R("td", r1, G(H(Nu)(e.netCents + e.taxCents)), 1)
-				]))), 128)), R("tr", i1, [
+					R("td", a1, G(H(Nu)(e.netCents)), 1),
+					R("td", o1, G(H(Nu)(e.taxCents)), 1),
+					R("td", s1, G(H(Nu)(e.netCents + e.taxCents)), 1)
+				]))), 128)), R("tr", c1, [
 					R("td", null, G(H(w)("rechnungswerk", "Summe")), 1),
-					R("td", a1, G(H(Nu)(p.value.totals.netCents)), 1),
-					R("td", o1, G(H(Nu)(p.value.totals.taxCents)), 1),
-					R("td", s1, G(H(Nu)(p.value.totals.grossCents)), 1)
+					R("td", l1, G(H(Nu)(p.value.totals.netCents)), 1),
+					R("td", u1, G(H(Nu)(p.value.totals.taxCents)), 1),
+					R("td", d1, G(H(Nu)(p.value.totals.grossCents)), 1)
 				])])])])]),
-				p.value.months.length > 1 ? (Z(), V("section", c1, [R("h3", null, G(H(w)("rechnungswerk", "Nach Monat")), 1), R("div", l1, [R("table", u1, [R("thead", null, [R("tr", null, [
+				p.value.months.length > 1 ? (Z(), V("section", f1, [R("h3", null, G(H(w)("rechnungswerk", "Nach Monat")), 1), R("div", p1, [R("table", m1, [R("thead", null, [R("tr", null, [
 					R("th", null, G(H(w)("rechnungswerk", "Monat")), 1),
-					R("th", d1, G(H(w)("rechnungswerk", "Belege")), 1),
-					R("th", f1, G(H(w)("rechnungswerk", "Netto")), 1),
-					R("th", p1, G(H(w)("rechnungswerk", "USt")), 1),
-					R("th", m1, G(H(w)("rechnungswerk", "Brutto")), 1)
+					R("th", h1, G(H(w)("rechnungswerk", "Belege")), 1),
+					R("th", g1, G(H(w)("rechnungswerk", "Netto")), 1),
+					R("th", _1, G(H(w)("rechnungswerk", "USt")), 1),
+					R("th", v1, G(H(w)("rechnungswerk", "Brutto")), 1)
 				])]), R("tbody", null, [(Z(!0), V(E, null, X(p.value.months, (e) => (Z(), V("tr", { key: e.month }, [
 					R("td", null, G(ne(e.month)), 1),
-					R("td", h1, G(e.count), 1),
-					R("td", g1, G(H(Nu)(e.netCents)), 1),
-					R("td", _1, G(H(Nu)(e.taxCents)), 1),
-					R("td", v1, G(H(Nu)(e.grossCents)), 1)
+					R("td", y1, G(e.count), 1),
+					R("td", b1, G(H(Nu)(e.netCents)), 1),
+					R("td", x1, G(H(Nu)(e.taxCents)), 1),
+					R("td", S1, G(H(Nu)(e.grossCents)), 1)
 				]))), 128))])])])])) : n("", !0),
-				R("section", y1, [R("h3", null, G(H(w)("rechnungswerk", "Belege")), 1), R("div", b1, [R("table", x1, [R("thead", null, [R("tr", null, [
+				R("section", C1, [R("h3", null, G(H(w)("rechnungswerk", "Belege")), 1), R("div", w1, [R("table", T1, [R("thead", null, [R("tr", null, [
 					R("th", null, G(c.value === "payment" ? H(w)("rechnungswerk", "Zahldatum") : H(w)("rechnungswerk", "Rechnungsdatum")), 1),
 					R("th", null, G(H(w)("rechnungswerk", "Nummer")), 1),
 					R("th", null, G(H(w)("rechnungswerk", "Empfänger")), 1),
-					R("th", S1, G(H(w)("rechnungswerk", "Netto")), 1),
-					R("th", C1, G(H(w)("rechnungswerk", "USt")), 1),
-					R("th", w1, G(H(w)("rechnungswerk", "Brutto")), 1)
+					R("th", E1, G(H(w)("rechnungswerk", "Netto")), 1),
+					R("th", D1, G(H(w)("rechnungswerk", "USt")), 1),
+					R("th", O1, G(H(w)("rechnungswerk", "Brutto")), 1)
 				])]), R("tbody", null, [(Z(!0), V(E, null, X(p.value.rows, (e) => (Z(), V("tr", {
 					key: e.id,
 					class: "rw-row-clickable",
 					onClick: (t) => ce(e.id)
 				}, [
 					R("td", null, G(S(e.date)), 1),
-					R("td", null, [K(G(e.number) + " ", 1), e.invoiceType === "cancellation" ? (Z(), V("span", E1, G(H(w)("rechnungswerk", "Storno")), 1)) : e.status === "cancelled" ? (Z(), V("span", D1, G(H(w)("rechnungswerk", "Storniert")), 1)) : n("", !0)]),
-					R("td", null, [K(G(e.recipientName ?? "—") + " ", 1), e.taxLabel ? (Z(), V("div", O1, G(e.taxLabel), 1)) : n("", !0)]),
-					R("td", k1, G(H(Nu)(e.netCents)), 1),
-					R("td", A1, G(H(Nu)(e.taxCents)), 1),
-					R("td", j1, G(H(Nu)(e.grossCents)), 1)
-				], 8, T1))), 128))])])])])
-			], 10, J_))], 64)) : n("", !0)
+					R("td", null, [K(G(e.number) + " ", 1), e.invoiceType === "cancellation" ? (Z(), V("span", A1, G(H(w)("rechnungswerk", "Storno")), 1)) : e.status === "cancelled" ? (Z(), V("span", j1, G(H(w)("rechnungswerk", "Storniert")), 1)) : n("", !0)]),
+					R("td", null, [K(G(e.recipientName ?? "—") + " ", 1), e.taxLabel ? (Z(), V("div", M1, G(e.taxLabel), 1)) : n("", !0)]),
+					R("td", N1, G(H(Nu)(e.netCents)), 1),
+					R("td", P1, G(H(Nu)(e.taxCents)), 1),
+					R("td", F1, G(H(Nu)(e.grossCents)), 1)
+				], 8, k1))), 128))])])])])
+			], 10, Q_))], 64)) : n("", !0)
 		]));
 	}
-}), N1 = { class: "product-modal" }, P1 = { class: "field" }, F1 = { class: "field" }, I1 = { class: "field-row" }, L1 = { class: "field" }, R1 = ["value"], z1 = { class: "field" }, B1 = { class: "field" }, V1 = ["value"], H1 = { class: "field" }, U1 = ["placeholder"], W1 = { class: "hint" }, G1 = { class: "actions" }, K1 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}), L1 = { class: "product-modal" }, R1 = { class: "field" }, z1 = { class: "field" }, B1 = { class: "field-row" }, V1 = { class: "field" }, H1 = ["value"], U1 = { class: "field" }, W1 = { class: "field" }, G1 = ["value"], K1 = { class: "field" }, q1 = ["placeholder"], J1 = { class: "hint" }, Y1 = { class: "actions" }, X1 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "ProductEditModal",
 	props: {
 		open: { type: Boolean },
@@ -7339,49 +7361,49 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 			onKeydown: r[7] ||= O((e) => H(Gs)(e, () => t.$emit("close")), ["esc"]),
 			onClose: r[8] ||= (e) => t.$emit("close")
 		}, {
-			default: C(() => [R("div", N1, [
+			default: C(() => [R("div", L1, [
 				R("h2", null, G(l.value), 1),
-				R("label", P1, [R("span", null, G(H(w)("rechnungswerk", "Name")) + " *", 1), k(R("input", {
+				R("label", R1, [R("span", null, G(H(w)("rechnungswerk", "Name")) + " *", 1), k(R("input", {
 					ref_key: "nameInput",
 					ref: a,
 					"onUpdate:modelValue": r[0] ||= (e) => o.name = e,
 					class: "input",
 					type: "text"
 				}, null, 512), [[I, o.name]])]),
-				R("label", F1, [R("span", null, G(H(w)("rechnungswerk", "Beschreibung")), 1), k(R("textarea", {
+				R("label", z1, [R("span", null, G(H(w)("rechnungswerk", "Beschreibung")), 1), k(R("textarea", {
 					"onUpdate:modelValue": r[1] ||= (e) => o.description = e,
 					class: "input",
 					rows: "2"
 				}, null, 512), [[I, o.description]])]),
-				R("div", I1, [
-					R("label", L1, [R("span", null, G(H(w)("rechnungswerk", "Einheit")), 1), k(R("select", {
+				R("div", B1, [
+					R("label", V1, [R("span", null, G(H(w)("rechnungswerk", "Einheit")), 1), k(R("select", {
 						"onUpdate:modelValue": r[2] ||= (e) => o.defaultUnitCode = e,
 						class: "input"
 					}, [(Z(!0), V(E, null, X(H(hu), (e) => (Z(), V("option", {
 						key: e,
 						value: e
-					}, G(H(w)("rechnungswerk", H(gu)[e])), 9, R1))), 128))], 512), [[Ce, o.defaultUnitCode]])]),
-					R("label", z1, [R("span", null, G(H(w)("rechnungswerk", "Standard-Preis (€)")), 1), k(R("input", {
+					}, G(H(w)("rechnungswerk", H(gu)[e])), 9, H1))), 128))], 512), [[Ce, o.defaultUnitCode]])]),
+					R("label", U1, [R("span", null, G(H(w)("rechnungswerk", "Standard-Preis (€)")), 1), k(R("input", {
 						"onUpdate:modelValue": r[3] ||= (e) => s.value = e,
 						class: "input",
 						type: "text",
 						inputmode: "decimal",
 						onBlur: c
 					}, null, 544), [[I, s.value]])]),
-					R("label", B1, [R("span", null, G(H(w)("rechnungswerk", "USt-Satz")), 1), k(R("select", {
+					R("label", W1, [R("span", null, G(H(w)("rechnungswerk", "USt-Satz")), 1), k(R("select", {
 						"onUpdate:modelValue": r[4] ||= (e) => o.defaultTaxRateBp = e,
 						class: "input"
 					}, [(Z(!0), V(E, null, X(H(_u), (e) => (Z(), V("option", {
 						key: e,
 						value: e
-					}, G(H(Pu)(e)), 9, V1))), 128))], 512), [[
+					}, G(H(Pu)(e)), 9, G1))), 128))], 512), [[
 						Ce,
 						o.defaultTaxRateBp,
 						void 0,
 						{ number: !0 }
 					]])])
 				]),
-				R("label", H1, [
+				R("label", K1, [
 					R("span", null, G(H(w)("rechnungswerk", "Eigene Einheit (optional)")), 1),
 					k(R("input", {
 						"onUpdate:modelValue": r[5] ||= (e) => o.defaultUnitLabel = e,
@@ -7389,10 +7411,10 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 						type: "text",
 						maxlength: "64",
 						placeholder: H(w)("rechnungswerk", "z. B. Personen, Sitzung")
-					}, null, 8, U1), [[I, o.defaultUnitLabel]]),
-					R("span", W1, G(H(w)("rechnungswerk", "Freie Bezeichnung – erscheint auf dem PDF. In der E-Rechnung wird die Einheit generisch (Stück) abgebildet, damit sie gültig bleibt.")), 1)
+					}, null, 8, q1), [[I, o.defaultUnitLabel]]),
+					R("span", J1, G(H(w)("rechnungswerk", "Freie Bezeichnung – erscheint auf dem PDF. In der E-Rechnung wird die Einheit generisch (Stück) abgebildet, damit sie gültig bleibt.")), 1)
 				]),
-				R("div", G1, [J(H(B), { onClick: r[6] ||= (e) => t.$emit("close") }, {
+				R("div", Y1, [J(H(B), { onClick: r[6] ||= (e) => t.$emit("close") }, {
 					default: C(() => [K(G(H(w)("rechnungswerk", "Abbrechen")), 1)]),
 					_: 1
 				}), J(H(B), {
@@ -7407,13 +7429,13 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 			_: 1
 		}, 8, ["name"])) : n("", !0);
 	}
-}), [["__scopeId", "data-v-e77e93c0"]]), q1 = { class: "rw-view" }, J1 = { class: "rw-view__head" }, Y1 = {
+}), [["__scopeId", "data-v-e77e93c0"]]), Z1 = { class: "rw-view" }, Q1 = { class: "rw-view__head" }, $1 = {
 	key: 2,
 	class: "rw-table-wrap"
-}, X1 = { class: "rw-table" }, Z1 = { class: "num" }, Q1 = { class: "num" }, $1 = ["onClick"], e0 = {
+}, e0 = { class: "rw-table" }, t0 = { class: "num" }, n0 = { class: "num" }, r0 = ["onClick"], i0 = {
 	key: 0,
 	class: "rw-muted"
-}, t0 = { class: "num" }, n0 = { class: "num" }, r0 = { class: "rw-col-actions" }, i0 = { class: "rw-actions" }, a0 = /* @__PURE__ */ W({
+}, a0 = { class: "num" }, o0 = { class: "num" }, s0 = { class: "rw-col-actions" }, c0 = { class: "rw-actions" }, l0 = /* @__PURE__ */ W({
 	__name: "ProductsView",
 	setup(e) {
 		let t = tm(), r = D(!1), i = D(null), a = D(null), o = D(""), s = (e) => gu[e] ?? e;
@@ -7452,8 +7474,8 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 				}
 			}
 		}
-		return (e, c) => (Z(), V("div", q1, [
-			R("div", J1, [R("h2", null, G(H(w)("rechnungswerk", "Produkte")), 1), J(H(B), {
+		return (e, c) => (Z(), V("div", Z1, [
+			R("div", Q1, [R("h2", null, G(H(w)("rechnungswerk", "Produkte")), 1), J(H(B), {
 				variant: "primary",
 				onClick: l
 			}, {
@@ -7473,22 +7495,22 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 			}, {
 				icon: C(() => [J(lo, { size: 20 })]),
 				_: 1
-			}, 8, ["name", "description"])) : H(t).products.length > 0 ? (Z(), V("div", Y1, [R("table", X1, [R("thead", null, [R("tr", null, [
+			}, 8, ["name", "description"])) : H(t).products.length > 0 ? (Z(), V("div", $1, [R("table", e0, [R("thead", null, [R("tr", null, [
 				R("th", null, G(H(w)("rechnungswerk", "Name")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Einheit")), 1),
-				R("th", Z1, G(H(w)("rechnungswerk", "Preis")), 1),
-				R("th", Q1, G(H(w)("rechnungswerk", "USt")), 1),
+				R("th", t0, G(H(w)("rechnungswerk", "Preis")), 1),
+				R("th", n0, G(H(w)("rechnungswerk", "USt")), 1),
 				c[2] ||= R("th", { class: "num" }, null, -1)
 			])]), R("tbody", null, [(Z(!0), V(E, null, X(H(t).products, (e) => (Z(), V("tr", {
 				key: e.id,
 				class: "rw-row-clickable",
 				onClick: (t) => u(e)
 			}, [
-				R("td", null, [K(G(e.name) + " ", 1), e.description ? (Z(), V("div", e0, G(e.description), 1)) : n("", !0)]),
+				R("td", null, [K(G(e.name) + " ", 1), e.description ? (Z(), V("div", i0, G(e.description), 1)) : n("", !0)]),
 				R("td", null, G(e.defaultUnitLabel || H(w)("rechnungswerk", s(e.defaultUnitCode))), 1),
-				R("td", t0, G(H(Mu)(e.defaultPriceE4)), 1),
-				R("td", n0, G(H(Pu)(e.defaultTaxRateBp)), 1),
-				R("td", r0, [R("div", i0, [J(H(B), {
+				R("td", a0, G(H(Mu)(e.defaultPriceE4)), 1),
+				R("td", o0, G(H(Pu)(e.defaultTaxRateBp)), 1),
+				R("td", s0, [R("div", c0, [J(H(B), {
 					variant: "tertiary",
 					"aria-label": H(w)("rechnungswerk", "Löschen"),
 					title: H(w)("rechnungswerk", "Löschen"),
@@ -7501,8 +7523,8 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 					"title",
 					"onClick"
 				])])])
-			], 8, $1))), 128))])])])) : n("", !0),
-			J(K1, {
+			], 8, r0))), 128))])])])) : n("", !0),
+			J(X1, {
 				open: r.value,
 				product: i.value,
 				saving: H(t).loading,
@@ -7529,7 +7551,7 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 			])
 		]));
 	}
-}), o0 = {
+}), u0 = {
 	name: "StarOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -7543,12 +7565,12 @@ var b_ = { class: "rw-view" }, x_ = { class: "rw-view__head" }, S_ = { class: "r
 			default: 24
 		}
 	}
-}, s0 = ["aria-hidden", "aria-label"], c0 = [
+}, d0 = ["aria-hidden", "aria-label"], f0 = [
 	"fill",
 	"width",
 	"height"
-], l0 = { key: 0 };
-function u0(e, t, r, i, a, o) {
+], p0 = { key: 0 };
+function m0(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -7561,9 +7583,9 @@ function u0(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", l0, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M12,15.39L8.24,17.66L9.23,13.38L5.91,10.5L10.29,10.13L12,6.09L13.71,10.13L18.09,10.5L14.77,13.38L15.76,17.66M22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.45,13.97L5.82,21L12,17.27L18.18,21L16.54,13.97L22,9.24Z" }, null, -1)], 8, c0))], 16, s0);
+	}, [r.title ? (Z(), V("title", p0, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M12,15.39L8.24,17.66L9.23,13.38L5.91,10.5L10.29,10.13L12,6.09L13.71,10.13L18.09,10.5L14.77,13.38L15.76,17.66M22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.45,13.97L5.82,21L12,17.27L18.18,21L16.54,13.97L22,9.24Z" }, null, -1)], 8, f0))], 16, d0);
 }
-var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" }, p0 = { class: "field" }, m0 = ["placeholder"], h0 = { class: "field-row" }, g0 = { class: "field" }, _0 = ["value"], v0 = { class: "field" }, y0 = ["value"], b0 = { class: "field" }, x0 = { class: "hint" }, S0 = { class: "actions" }, C0 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+var h0 = /*#__PURE__*/ Q(u0, [["render", m0]]), g0 = { class: "snippet-modal" }, _0 = { class: "field" }, v0 = ["placeholder"], y0 = { class: "field-row" }, b0 = { class: "field" }, x0 = ["value"], S0 = { class: "field" }, C0 = ["value"], w0 = { class: "field" }, T0 = { class: "hint" }, E0 = { class: "actions" }, D0 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "TextSnippetEditModal",
 	props: {
 		open: { type: Boolean },
@@ -7599,30 +7621,30 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 			onKeydown: a[6] ||= O((e) => H(Gs)(e, () => t.$emit("close")), ["esc"]),
 			onClose: a[7] ||= (e) => t.$emit("close")
 		}, {
-			default: C(() => [R("div", f0, [
+			default: C(() => [R("div", g0, [
 				R("h2", null, G(l.value), 1),
-				R("label", p0, [R("span", null, G(H(w)("rechnungswerk", "Name")) + " *", 1), k(R("input", {
+				R("label", _0, [R("span", null, G(H(w)("rechnungswerk", "Name")) + " *", 1), k(R("input", {
 					ref_key: "nameInput",
 					ref: s,
 					"onUpdate:modelValue": a[0] ||= (e) => c.label = e,
 					class: "input",
 					type: "text",
 					placeholder: H(w)("rechnungswerk", "z. B. Neukunde, Mahnfreundlich")
-				}, null, 8, m0), [[I, c.label]])]),
-				R("div", h0, [R("label", g0, [R("span", null, G(H(w)("rechnungswerk", "Dokument")), 1), k(R("select", {
+				}, null, 8, v0), [[I, c.label]])]),
+				R("div", y0, [R("label", b0, [R("span", null, G(H(w)("rechnungswerk", "Dokument")), 1), k(R("select", {
 					"onUpdate:modelValue": a[1] ||= (e) => c.docType = e,
 					class: "input"
 				}, [(Z(), V(E, null, X(r, (e) => R("option", {
 					key: e,
 					value: e
-				}, G(H(w)("rechnungswerk", H(yu)[e])), 9, _0)), 64))], 512), [[Ce, c.docType]])]), R("label", v0, [R("span", null, G(H(w)("rechnungswerk", "Textbereich")), 1), k(R("select", {
+				}, G(H(w)("rechnungswerk", H(yu)[e])), 9, x0)), 64))], 512), [[Ce, c.docType]])]), R("label", S0, [R("span", null, G(H(w)("rechnungswerk", "Textbereich")), 1), k(R("select", {
 					"onUpdate:modelValue": a[2] ||= (e) => c.slot = e,
 					class: "input"
 				}, [(Z(), V(E, null, X(i, (e) => R("option", {
 					key: e,
 					value: e
-				}, G(H(w)("rechnungswerk", H(bu)[e])), 9, y0)), 64))], 512), [[Ce, c.slot]])])]),
-				R("label", b0, [R("span", null, G(H(w)("rechnungswerk", "Text")), 1), k(R("textarea", {
+				}, G(H(w)("rechnungswerk", H(bu)[e])), 9, C0)), 64))], 512), [[Ce, c.slot]])])]),
+				R("label", w0, [R("span", null, G(H(w)("rechnungswerk", "Text")), 1), k(R("textarea", {
 					"onUpdate:modelValue": a[3] ||= (e) => c.content = e,
 					class: "input",
 					rows: "6"
@@ -7634,8 +7656,8 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 					default: C(() => [K(G(H(w)("rechnungswerk", "Als Standard für neue Dokumente verwenden")), 1)]),
 					_: 1
 				}, 8, ["modelValue"]),
-				R("p", x0, G(H(w)("rechnungswerk", "Der Standard-Baustein füllt neue Dokumente dieses Typs automatisch vor. Je Dokument und Textbereich gibt es genau einen Standard.")), 1),
-				R("div", S0, [J(H(B), { onClick: a[5] ||= (e) => t.$emit("close") }, {
+				R("p", T0, G(H(w)("rechnungswerk", "Der Standard-Baustein füllt neue Dokumente dieses Typs automatisch vor. Je Dokument und Textbereich gibt es genau einen Standard.")), 1),
+				R("div", E0, [J(H(B), { onClick: a[5] ||= (e) => t.$emit("close") }, {
 					default: C(() => [K(G(H(w)("rechnungswerk", "Abbrechen")), 1)]),
 					_: 1
 				}), J(H(B), {
@@ -7650,13 +7672,13 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 			_: 1
 		}, 8, ["name"])) : n("", !0);
 	}
-}), [["__scopeId", "data-v-b60fbea6"]]), w0 = { class: "rw-view" }, T0 = { class: "rw-view__head" }, E0 = { class: "rw-muted rw-intro" }, D0 = {
+}), [["__scopeId", "data-v-b60fbea6"]]), O0 = { class: "rw-view" }, k0 = { class: "rw-view__head" }, A0 = { class: "rw-muted rw-intro" }, j0 = {
 	key: 2,
 	class: "rw-snippet-groups"
-}, O0 = { class: "rw-snippet-group__head" }, k0 = { class: "rw-table-wrap" }, A0 = { class: "rw-table" }, j0 = ["onClick"], M0 = {
+}, M0 = { class: "rw-snippet-group__head" }, N0 = { class: "rw-table-wrap" }, P0 = { class: "rw-table" }, F0 = ["onClick"], I0 = {
 	key: 0,
 	class: "rw-muted rw-snippet-content"
-}, N0 = { class: "rw-snippet-actions" }, P0 = { class: "rw-actions" }, F0 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, L0 = { class: "rw-snippet-actions" }, R0 = { class: "rw-actions" }, z0 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "TextSnippetsView",
 	setup(e) {
 		let t = sm(), r = ["invoice", "quote"], i = ["opening", "closing"], a = L(() => {
@@ -7717,8 +7739,8 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 				}
 			}
 		}
-		return (e, r) => (Z(), V("div", w0, [
-			R("div", T0, [R("h2", null, G(H(w)("rechnungswerk", "Textbausteine")), 1), J(H(B), {
+		return (e, r) => (Z(), V("div", O0, [
+			R("div", k0, [R("h2", null, G(H(w)("rechnungswerk", "Textbausteine")), 1), J(H(B), {
 				variant: "primary",
 				onClick: d
 			}, {
@@ -7726,7 +7748,7 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 				default: C(() => [K(" " + G(H(w)("rechnungswerk", "Textbaustein anlegen")), 1)]),
 				_: 1
 			})]),
-			R("p", E0, G(H(w)("rechnungswerk", "Pflege wiederverwendbare Anrede-/Einleitungs- und Schlusstexte – getrennt für Rechnungen und Angebote. Beim Anlegen eines Dokuments füllt der jeweilige Standard-Baustein die Texte vor; weitere Bausteine lassen sich im Editor per Klick einfügen.")), 1),
+			R("p", A0, G(H(w)("rechnungswerk", "Pflege wiederverwendbare Anrede-/Einleitungs- und Schlusstexte – getrennt für Rechnungen und Angebote. Beim Anlegen eines Dokuments füllt der jeweilige Standard-Baustein die Texte vor; weitere Bausteine lassen sich im Editor per Klick einfügen.")), 1),
 			l.value ? (Z(), N(H($), {
 				key: 0,
 				type: "error",
@@ -7739,18 +7761,18 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 			}, {
 				icon: C(() => [J(go, { size: 20 })]),
 				_: 1
-			}, 8, ["name", "description"])) : H(t).snippets.length > 0 ? (Z(), V("div", D0, [(Z(!0), V(E, null, X(a.value, (e) => (Z(), V("section", {
+			}, 8, ["name", "description"])) : H(t).snippets.length > 0 ? (Z(), V("div", j0, [(Z(!0), V(E, null, X(a.value, (e) => (Z(), V("section", {
 				key: e.key,
 				class: "rw-snippet-group"
-			}, [R("h3", O0, [
+			}, [R("h3", M0, [
 				K(G(H(w)("rechnungswerk", H(yu)[e.docType])) + " ", 1),
 				r[2] ||= R("span", { class: "rw-snippet-group__sep" }, "–", -1),
 				K(" " + G(H(w)("rechnungswerk", H(bu)[e.slot])), 1)
-			]), R("div", k0, [R("table", A0, [R("tbody", null, [(Z(!0), V(E, null, X(e.items, (e) => (Z(), V("tr", {
+			]), R("div", N0, [R("table", P0, [R("tbody", null, [(Z(!0), V(E, null, X(e.items, (e) => (Z(), V("tr", {
 				key: e.id,
 				class: "rw-row-clickable rw-snippet-row",
 				onClick: (t) => f(e)
-			}, [R("td", null, [R("strong", null, G(e.label), 1), e.content ? (Z(), V("div", M0, G(e.content), 1)) : n("", !0)]), R("td", N0, [R("div", P0, [J(H(B), {
+			}, [R("td", null, [R("strong", null, G(e.label), 1), e.content ? (Z(), V("div", I0, G(e.content), 1)) : n("", !0)]), R("td", L0, [R("div", R0, [J(H(B), {
 				variant: "tertiary",
 				"aria-label": e.isDefault ? H(w)("rechnungswerk", "Standard-Vorlage") : H(w)("rechnungswerk", "Als Standard festlegen"),
 				title: e.isDefault ? H(w)("rechnungswerk", "Standard-Vorlage") : H(w)("rechnungswerk", "Als Standard festlegen"),
@@ -7760,7 +7782,7 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 					key: 0,
 					size: 20,
 					class: "rw-star rw-star--active"
-				})) : (Z(), N(d0, {
+				})) : (Z(), N(h0, {
 					key: 1,
 					size: 20,
 					class: "rw-star"
@@ -7782,8 +7804,8 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 				"aria-label",
 				"title",
 				"onClick"
-			])])])], 8, j0))), 128))])])])]))), 128))])) : n("", !0),
-			J(C0, {
+			])])])], 8, F0))), 128))])])])]))), 128))])) : n("", !0),
+			J(D0, {
 				open: o.value,
 				snippet: s.value,
 				saving: H(t).loading,
@@ -7810,7 +7832,7 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-c438c8e2"]]), I0 = {
+}), [["__scopeId", "data-v-c438c8e2"]]), B0 = {
 	name: "AccountArrowRightIcon",
 	emits: ["click"],
 	props: {
@@ -7824,12 +7846,12 @@ var d0 = /*#__PURE__*/ Q(o0, [["render", u0]]), f0 = { class: "snippet-modal" },
 			default: 24
 		}
 	}
-}, L0 = ["aria-hidden", "aria-label"], R0 = [
+}, V0 = ["aria-hidden", "aria-label"], H0 = [
 	"fill",
 	"width",
 	"height"
-], z0 = { key: 0 };
-function B0(e, t, r, i, a, o) {
+], U0 = { key: 0 };
+function W0(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -7842,9 +7864,9 @@ function B0(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", z0, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M18 16H14V18H18V20L21 17L18 14V16M11 4C8.8 4 7 5.8 7 8S8.8 12 11 12 15 10.2 15 8 13.2 4 11 4M11 14C6.6 14 3 15.8 3 18V20H12.5C12.2 19.2 12 18.4 12 17.5C12 16.3 12.3 15.2 12.9 14.1C12.3 14.1 11.7 14 11 14" }, null, -1)], 8, R0))], 16, L0);
+	}, [r.title ? (Z(), V("title", U0, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M18 16H14V18H18V20L21 17L18 14V16M11 4C8.8 4 7 5.8 7 8S8.8 12 11 12 15 10.2 15 8 13.2 4 11 4M11 14C6.6 14 3 15.8 3 18V20H12.5C12.2 19.2 12 18.4 12 17.5C12 16.3 12.3 15.2 12.9 14.1C12.3 14.1 11.7 14 11 14" }, null, -1)], 8, H0))], 16, V0);
 }
-var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }, U0 = { class: "form-section" }, W0 = { class: "row" }, G0 = { class: "field" }, K0 = { class: "field" }, q0 = { class: "row" }, J0 = { class: "field" }, Y0 = { class: "field" }, X0 = { class: "hint" }, Z0 = { class: "form-section" }, Q0 = { class: "field" }, $0 = ["placeholder"], ev = { class: "hint" }, tv = { class: "field" }, nv = { class: "row" }, rv = { class: "field" }, iv = { class: "field" }, av = { class: "row" }, ov = { class: "field" }, sv = { class: "form-section" }, cv = { class: "row" }, lv = { class: "field" }, uv = { class: "field" }, dv = { class: "field" }, fv = { class: "form-section" }, pv = { class: "field" }, mv = { class: "row" }, hv = { class: "field" }, gv = { class: "field" }, _v = { class: "field" }, vv = { class: "form-section" }, yv = { class: "row" }, bv = { class: "field" }, xv = { class: "field" }, Sv = { value: "" }, Cv = ["value"], wv = { class: "field" }, Tv = { class: "actions" }, Ev = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+var G0 = /*#__PURE__*/ Q(B0, [["render", W0]]), K0 = { class: "customer-modal" }, q0 = { class: "form-section" }, J0 = { class: "row" }, Y0 = { class: "field" }, X0 = { class: "field" }, Z0 = { class: "row" }, Q0 = { class: "field" }, $0 = { class: "field" }, ev = { class: "hint" }, tv = { class: "form-section" }, nv = { class: "field" }, rv = ["placeholder"], iv = { class: "hint" }, av = { class: "field" }, ov = { class: "row" }, sv = { class: "field" }, cv = { class: "field" }, lv = { class: "row" }, uv = { class: "field" }, dv = { class: "form-section" }, fv = { class: "row" }, pv = { class: "field" }, mv = { class: "field" }, hv = { class: "field" }, gv = { class: "form-section" }, _v = { class: "field" }, vv = { class: "row" }, yv = { class: "field" }, bv = { class: "field" }, xv = { class: "field" }, Sv = { class: "form-section" }, Cv = { class: "row" }, wv = { class: "field" }, Tv = { class: "field" }, Ev = { value: "" }, Dv = ["value"], Ov = { class: "field" }, kv = { class: "actions" }, Av = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "CustomerEditModal",
 	props: {
 		open: { type: Boolean },
@@ -7923,17 +7945,17 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 			onKeydown: r[20] ||= O((e) => H(Gs)(e, () => t.$emit("close")), ["esc"]),
 			onClose: r[21] ||= (e) => t.$emit("close")
 		}, {
-			default: C(() => [R("div", H0, [
+			default: C(() => [R("div", K0, [
 				R("h2", null, G(u.value), 1),
-				R("div", U0, [
+				R("div", q0, [
 					R("h3", null, G(H(w)("rechnungswerk", "Stammdaten")), 1),
-					R("div", W0, [R("label", G0, [R("span", null, G(H(w)("rechnungswerk", "Kundennr.")) + " *", 1), k(R("input", {
+					R("div", J0, [R("label", Y0, [R("span", null, G(H(w)("rechnungswerk", "Kundennr.")) + " *", 1), k(R("input", {
 						ref_key: "numberInput",
 						ref: a,
 						"onUpdate:modelValue": r[0] ||= (e) => s.customerNumber = e,
 						class: "input",
 						type: "text"
-					}, null, 512), [[I, s.customerNumber]])]), R("label", K0, [R("span", null, G(H(w)("rechnungswerk", "Name / Firma")) + " *", 1), k(R("input", {
+					}, null, 512), [[I, s.customerNumber]])]), R("label", X0, [R("span", null, G(H(w)("rechnungswerk", "Name / Firma")) + " *", 1), k(R("input", {
 						"onUpdate:modelValue": r[1] ||= (e) => s.name = e,
 						class: "input",
 						type: "text"
@@ -7943,113 +7965,113 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 						type: "error",
 						text: H(w)("rechnungswerk", "Die Kundennummer {number} ist bereits vergeben. Bitte eine andere wählen.", { number: s.customerNumber.trim() })
 					}, null, 8, ["text"])) : n("", !0),
-					R("div", q0, [R("label", J0, [R("span", null, G(H(w)("rechnungswerk", "USt-IdNr.")), 1), k(R("input", {
+					R("div", Z0, [R("label", Q0, [R("span", null, G(H(w)("rechnungswerk", "USt-IdNr.")), 1), k(R("input", {
 						"onUpdate:modelValue": r[2] ||= (e) => s.vatId = e,
 						class: "input",
 						type: "text"
-					}, null, 512), [[I, s.vatId]])]), R("label", Y0, [
+					}, null, 512), [[I, s.vatId]])]), R("label", $0, [
 						R("span", null, G(H(w)("rechnungswerk", "Lieferantennummer")), 1),
 						k(R("input", {
 							"onUpdate:modelValue": r[3] ||= (e) => s.supplierNumber = e,
 							class: "input",
 							type: "text"
 						}, null, 512), [[I, s.supplierNumber]]),
-						R("span", X0, G(H(w)("rechnungswerk", "Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung.")), 1)
+						R("span", ev, G(H(w)("rechnungswerk", "Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung.")), 1)
 					])])
 				]),
-				R("div", Z0, [
+				R("div", tv, [
 					R("h3", null, G(H(w)("rechnungswerk", "Anschrift")), 1),
-					R("label", Q0, [
+					R("label", nv, [
 						R("span", null, G(H(w)("rechnungswerk", "Adresszusatz")), 1),
 						k(R("input", {
 							"onUpdate:modelValue": r[4] ||= (e) => s.addressAddition = e,
 							class: "input",
 							type: "text",
 							placeholder: H(w)("rechnungswerk", "z. Hd. Frau Meyer, Gebäude B, c/o\xA0…")
-						}, null, 8, $0), [[I, s.addressAddition]]),
-						R("span", ev, G(H(w)("rechnungswerk", "Erscheint im Beleg direkt unter dem Firmennamen. Hier kann auch „z. Hd. Frau Meyer“ stehen — der Ansprechpartner erscheint nur in der E-Rechnung, nicht in der Anschrift.")), 1)
+						}, null, 8, rv), [[I, s.addressAddition]]),
+						R("span", iv, G(H(w)("rechnungswerk", "Erscheint im Beleg direkt unter dem Firmennamen. Hier kann auch „z. Hd. Frau Meyer“ stehen — der Ansprechpartner erscheint nur in der E-Rechnung, nicht in der Anschrift.")), 1)
 					]),
-					R("label", tv, [R("span", null, G(H(w)("rechnungswerk", "Straße & Hausnummer")), 1), k(R("input", {
+					R("label", av, [R("span", null, G(H(w)("rechnungswerk", "Straße & Hausnummer")), 1), k(R("input", {
 						"onUpdate:modelValue": r[5] ||= (e) => s.address = e,
 						class: "input",
 						type: "text"
 					}, null, 512), [[I, s.address]])]),
-					R("div", nv, [R("label", rv, [R("span", null, G(H(w)("rechnungswerk", "PLZ")), 1), k(R("input", {
+					R("div", ov, [R("label", sv, [R("span", null, G(H(w)("rechnungswerk", "PLZ")), 1), k(R("input", {
 						"onUpdate:modelValue": r[6] ||= (e) => s.postalCode = e,
 						class: "input",
 						type: "text"
-					}, null, 512), [[I, s.postalCode]])]), R("label", iv, [R("span", null, G(H(w)("rechnungswerk", "Ort")), 1), k(R("input", {
+					}, null, 512), [[I, s.postalCode]])]), R("label", cv, [R("span", null, G(H(w)("rechnungswerk", "Ort")), 1), k(R("input", {
 						"onUpdate:modelValue": r[7] ||= (e) => s.city = e,
 						class: "input",
 						type: "text"
 					}, null, 512), [[I, s.city]])])]),
-					R("div", av, [R("label", ov, [R("span", null, G(H(w)("rechnungswerk", "Land")), 1), J(cf, {
+					R("div", lv, [R("label", uv, [R("span", null, G(H(w)("rechnungswerk", "Land")), 1), J(cf, {
 						modelValue: s.country,
 						"onUpdate:modelValue": r[8] ||= (e) => s.country = e,
 						selectClass: "input"
 					}, null, 8, ["modelValue"])])])
 				]),
-				R("div", sv, [
+				R("div", dv, [
 					R("h3", null, G(H(w)("rechnungswerk", "Ansprechpartner & Kontakt")), 1),
-					R("div", cv, [R("label", lv, [R("span", null, G(H(w)("rechnungswerk", "Ansprechpartner")), 1), k(R("input", {
+					R("div", fv, [R("label", pv, [R("span", null, G(H(w)("rechnungswerk", "Ansprechpartner")), 1), k(R("input", {
 						"onUpdate:modelValue": r[9] ||= (e) => s.contactPerson = e,
 						class: "input",
 						type: "text"
-					}, null, 512), [[I, s.contactPerson]])]), R("label", uv, [R("span", null, G(H(w)("rechnungswerk", "Telefon")), 1), k(R("input", {
+					}, null, 512), [[I, s.contactPerson]])]), R("label", mv, [R("span", null, G(H(w)("rechnungswerk", "Telefon")), 1), k(R("input", {
 						"onUpdate:modelValue": r[10] ||= (e) => s.phone = e,
 						class: "input",
 						type: "text"
 					}, null, 512), [[I, s.phone]])])]),
-					R("label", dv, [R("span", null, G(H(w)("rechnungswerk", "E-Mail (für Rechnungsversand)")), 1), k(R("input", {
+					R("label", hv, [R("span", null, G(H(w)("rechnungswerk", "E-Mail (für Rechnungsversand)")), 1), k(R("input", {
 						"onUpdate:modelValue": r[11] ||= (e) => s.email = e,
 						class: "input",
 						type: "email"
 					}, null, 512), [[I, s.email]])])
 				]),
-				R("div", fv, [
+				R("div", gv, [
 					R("h3", null, G(H(w)("rechnungswerk", "Bankverbindung")), 1),
-					R("label", pv, [R("span", null, G(H(w)("rechnungswerk", "Kontoinhaber")), 1), k(R("input", {
+					R("label", _v, [R("span", null, G(H(w)("rechnungswerk", "Kontoinhaber")), 1), k(R("input", {
 						"onUpdate:modelValue": r[12] ||= (e) => s.bankAccountHolder = e,
 						class: "input",
 						type: "text"
 					}, null, 512), [[I, s.bankAccountHolder]])]),
-					R("div", mv, [R("label", hv, [R("span", null, G(H(w)("rechnungswerk", "IBAN")), 1), k(R("input", {
+					R("div", vv, [R("label", yv, [R("span", null, G(H(w)("rechnungswerk", "IBAN")), 1), k(R("input", {
 						"onUpdate:modelValue": r[13] ||= (e) => s.iban = e,
 						class: "input",
 						type: "text"
-					}, null, 512), [[I, s.iban]])]), R("label", gv, [R("span", null, G(H(w)("rechnungswerk", "BIC")), 1), k(R("input", {
+					}, null, 512), [[I, s.iban]])]), R("label", bv, [R("span", null, G(H(w)("rechnungswerk", "BIC")), 1), k(R("input", {
 						"onUpdate:modelValue": r[14] ||= (e) => s.bic = e,
 						class: "input",
 						type: "text"
 					}, null, 512), [[I, s.bic]])])]),
-					R("label", _v, [R("span", null, G(H(w)("rechnungswerk", "Bank")), 1), k(R("input", {
+					R("label", xv, [R("span", null, G(H(w)("rechnungswerk", "Bank")), 1), k(R("input", {
 						"onUpdate:modelValue": r[15] ||= (e) => s.bankName = e,
 						class: "input",
 						type: "text"
 					}, null, 512), [[I, s.bankName]])])
 				]),
-				R("div", vv, [
+				R("div", Sv, [
 					R("h3", null, G(H(w)("rechnungswerk", "Vorgaben für neue Rechnungen")), 1),
-					R("div", yv, [R("label", bv, [R("span", null, G(H(w)("rechnungswerk", "Zahlungsziel (Tage)")), 1), k(R("input", {
+					R("div", Cv, [R("label", wv, [R("span", null, G(H(w)("rechnungswerk", "Zahlungsziel (Tage)")), 1), k(R("input", {
 						"onUpdate:modelValue": r[16] ||= (e) => c.value = e,
 						class: "input",
 						type: "number",
 						min: "0",
 						inputmode: "numeric"
-					}, null, 512), [[I, c.value]])]), R("label", xv, [R("span", null, G(H(w)("rechnungswerk", "Standard-Steuersatz")), 1), k(R("select", {
+					}, null, 512), [[I, c.value]])]), R("label", Tv, [R("span", null, G(H(w)("rechnungswerk", "Standard-Steuersatz")), 1), k(R("select", {
 						"onUpdate:modelValue": r[17] ||= (e) => l.value = e,
 						class: "input"
-					}, [R("option", Sv, G(H(w)("rechnungswerk", "— keine Vorgabe —")), 1), (Z(!0), V(E, null, X(H(_u), (e) => (Z(), V("option", {
+					}, [R("option", Ev, G(H(w)("rechnungswerk", "— keine Vorgabe —")), 1), (Z(!0), V(E, null, X(H(_u), (e) => (Z(), V("option", {
 						key: e,
 						value: String(e)
-					}, G(H(Pu)(e)), 9, Cv))), 128))], 512), [[Ce, l.value]])])]),
-					R("label", wv, [R("span", null, G(H(w)("rechnungswerk", "Notiz (intern, nicht auf der Rechnung)")), 1), k(R("textarea", {
+					}, G(H(Pu)(e)), 9, Dv))), 128))], 512), [[Ce, l.value]])])]),
+					R("label", Ov, [R("span", null, G(H(w)("rechnungswerk", "Notiz (intern, nicht auf der Rechnung)")), 1), k(R("textarea", {
 						"onUpdate:modelValue": r[18] ||= (e) => s.note = e,
 						class: "input",
 						rows: "2"
 					}, null, 512), [[I, s.note]])])
 				]),
-				R("div", Tv, [J(H(B), { onClick: r[19] ||= (e) => t.$emit("close") }, {
+				R("div", kv, [J(H(B), { onClick: r[19] ||= (e) => t.$emit("close") }, {
 					default: C(() => [K(G(H(w)("rechnungswerk", "Abbrechen")), 1)]),
 					_: 1
 				}), J(H(B), {
@@ -8064,13 +8086,13 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 			_: 1
 		}, 8, ["name"])) : n("", !0);
 	}
-}), [["__scopeId", "data-v-08ba9aae"]]), Dv = { class: "rw-view" }, Ov = { class: "rw-view__head" }, kv = { class: "rw-view__actions" }, Av = {
+}), [["__scopeId", "data-v-08ba9aae"]]), jv = { class: "rw-view" }, Mv = { class: "rw-view__head" }, Nv = { class: "rw-view__actions" }, Pv = {
 	key: 2,
 	class: "rw-table-wrap"
-}, jv = { class: "rw-table" }, Mv = ["onClick"], Nv = { class: "rw-muted" }, Pv = {
+}, Fv = { class: "rw-table" }, Iv = ["onClick"], Lv = { class: "rw-muted" }, Rv = {
 	key: 0,
 	class: "rw-muted"
-}, Fv = { class: "rw-col-actions" }, Iv = { class: "rw-actions" }, Lv = { class: "rw-import" }, Rv = { class: "rw-muted" }, zv = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, zv = { class: "rw-col-actions" }, Bv = { class: "rw-actions" }, Vv = { class: "rw-import" }, Hv = { class: "rw-muted" }, Uv = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "CustomersView",
 	setup(e) {
 		let t = pf(), r = D(!1), i = D(null), a = D(null), o = D(null), s = D(!1), c = D(""), l = D(""), u = D(!1), d = L(() => t.customers.filter((e) => e.id !== i.value?.id).map((e) => e.customerNumber.trim().toLowerCase()));
@@ -8124,9 +8146,9 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 				}
 			}
 		}
-		return (e, f) => (Z(), V("div", Dv, [
-			R("div", Ov, [R("h2", null, G(H(w)("rechnungswerk", "Kunden")), 1), R("div", kv, [J(H(B), { onClick: h }, {
-				icon: C(() => [J(V0, { size: 20 })]),
+		return (e, f) => (Z(), V("div", jv, [
+			R("div", Mv, [R("h2", null, G(H(w)("rechnungswerk", "Kunden")), 1), R("div", Nv, [J(H(B), { onClick: h }, {
+				icon: C(() => [J(G0, { size: 20 })]),
 				default: C(() => [K(" " + G(H(w)("rechnungswerk", "Aus Kontakten importieren")), 1)]),
 				_: 1
 			}), J(H(B), {
@@ -8149,7 +8171,7 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 			}, {
 				icon: C(() => [J(ro, { size: 20 })]),
 				_: 1
-			}, 8, ["name", "description"])) : H(t).customers.length > 0 ? (Z(), V("div", Av, [R("table", jv, [R("thead", null, [R("tr", null, [
+			}, 8, ["name", "description"])) : H(t).customers.length > 0 ? (Z(), V("div", Pv, [R("table", Fv, [R("thead", null, [R("tr", null, [
 				R("th", null, G(H(w)("rechnungswerk", "Kundennr.")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Kunde")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Ort")), 1),
@@ -8159,10 +8181,10 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 				class: "rw-row-clickable",
 				onClick: (t) => m(e)
 			}, [
-				R("td", Nv, G(e.customerNumber), 1),
-				R("td", null, [K(G(e.name) + " ", 1), e.contactPerson || e.vatId ? (Z(), V("div", Pv, G([e.contactPerson, e.vatId].filter(Boolean).join(" · ")), 1)) : n("", !0)]),
+				R("td", Lv, G(e.customerNumber), 1),
+				R("td", null, [K(G(e.name) + " ", 1), e.contactPerson || e.vatId ? (Z(), V("div", Rv, G([e.contactPerson, e.vatId].filter(Boolean).join(" · ")), 1)) : n("", !0)]),
 				R("td", null, G([e.postalCode, e.city].filter(Boolean).join(" ")), 1),
-				R("td", Fv, [R("div", Iv, [J(H(B), {
+				R("td", zv, [R("div", Bv, [J(H(B), {
 					variant: "tertiary",
 					"aria-label": H(w)("rechnungswerk", "Löschen"),
 					title: H(w)("rechnungswerk", "Löschen"),
@@ -8175,8 +8197,8 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 					"title",
 					"onClick"
 				])])])
-			], 8, Mv))), 128))])])])) : n("", !0),
-			J(Ev, {
+			], 8, Iv))), 128))])])])) : n("", !0),
+			J(Av, {
 				open: r.value,
 				customer: i.value,
 				saving: u.value,
@@ -8197,7 +8219,7 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 				onKeydown: f[2] ||= O((e) => H(Gs)(e, () => s.value = !1), ["esc"]),
 				onClose: f[3] ||= (e) => s.value = !1
 			}, {
-				default: C(() => [R("div", Lv, [R("p", Rv, G(H(w)("rechnungswerk", "Einmaliger Import als Kopie – danach ist der Kunde unabhängig in RechnungsWerk. Kein automatischer Abgleich.")), 1), J(tf, {
+				default: C(() => [R("div", Vv, [R("p", Hv, G(H(w)("rechnungswerk", "Einmaliger Import als Kopie – danach ist der Kunde unabhängig in RechnungsWerk. Kein automatischer Abgleich.")), 1), J(tf, {
 					modelValue: c.value,
 					"onUpdate:modelValue": f[1] ||= (e) => c.value = e,
 					onSelect: g
@@ -8220,7 +8242,7 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-1eff74a5"]]), Bv = {
+}), [["__scopeId", "data-v-1eff74a5"]]), Wv = {
 	name: "ContentSaveIcon",
 	emits: ["click"],
 	props: {
@@ -8234,12 +8256,12 @@ var V0 = /*#__PURE__*/ Q(I0, [["render", B0]]), H0 = { class: "customer-modal" }
 			default: 24
 		}
 	}
-}, Vv = ["aria-hidden", "aria-label"], Hv = [
+}, Gv = ["aria-hidden", "aria-label"], Kv = [
 	"fill",
 	"width",
 	"height"
-], Uv = { key: 0 };
-function Wv(e, t, r, i, a, o) {
+], qv = { key: 0 };
+function Jv(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -8252,9 +8274,9 @@ function Wv(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", Uv, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z" }, null, -1)], 8, Hv))], 16, Vv);
+	}, [r.title ? (Z(), V("title", qv, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z" }, null, -1)], 8, Kv))], 16, Gv);
 }
-var Gv = /*#__PURE__*/ Q(Bv, [["render", Wv]]), Kv = {
+var Yv = /*#__PURE__*/ Q(Wv, [["render", Jv]]), Xv = {
 	name: "AccountIcon",
 	emits: ["click"],
 	props: {
@@ -8268,12 +8290,12 @@ var Gv = /*#__PURE__*/ Q(Bv, [["render", Wv]]), Kv = {
 			default: 24
 		}
 	}
-}, qv = ["aria-hidden", "aria-label"], Jv = [
+}, Zv = ["aria-hidden", "aria-label"], Qv = [
 	"fill",
 	"width",
 	"height"
-], Yv = { key: 0 };
-function Xv(e, t, r, i, a, o) {
+], $v = { key: 0 };
+function ey(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -8286,9 +8308,9 @@ function Xv(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", Yv, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" }, null, -1)], 8, Jv))], 16, qv);
+	}, [r.title ? (Z(), V("title", $v, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" }, null, -1)], 8, Qv))], 16, Zv);
 }
-var Zv = /*#__PURE__*/ Q(Kv, [["render", Xv]]), Qv = {
+var ty = /*#__PURE__*/ Q(Xv, [["render", ey]]), ny = {
 	name: "CardAccountDetailsIcon",
 	emits: ["click"],
 	props: {
@@ -8302,12 +8324,12 @@ var Zv = /*#__PURE__*/ Q(Kv, [["render", Xv]]), Qv = {
 			default: 24
 		}
 	}
-}, $v = ["aria-hidden", "aria-label"], ey = [
+}, ry = ["aria-hidden", "aria-label"], iy = [
 	"fill",
 	"width",
 	"height"
-], ty = { key: 0 };
-function ny(e, t, r, i, a, o) {
+], ay = { key: 0 };
+function oy(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -8320,9 +8342,9 @@ function ny(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", ty, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M2,3H22C23.05,3 24,3.95 24,5V19C24,20.05 23.05,21 22,21H2C0.95,21 0,20.05 0,19V5C0,3.95 0.95,3 2,3M14,6V7H22V6H14M14,8V9H21.5L22,9V8H14M14,10V11H21V10H14M8,13.91C6,13.91 2,15 2,17V18H14V17C14,15 10,13.91 8,13.91M8,6A3,3 0 0,0 5,9A3,3 0 0,0 8,12A3,3 0 0,0 11,9A3,3 0 0,0 8,6Z" }, null, -1)], 8, ey))], 16, $v);
+	}, [r.title ? (Z(), V("title", ay, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M2,3H22C23.05,3 24,3.95 24,5V19C24,20.05 23.05,21 22,21H2C0.95,21 0,20.05 0,19V5C0,3.95 0.95,3 2,3M14,6V7H22V6H14M14,8V9H21.5L22,9V8H14M14,10V11H21V10H14M8,13.91C6,13.91 2,15 2,17V18H14V17C14,15 10,13.91 8,13.91M8,6A3,3 0 0,0 5,9A3,3 0 0,0 8,12A3,3 0 0,0 11,9A3,3 0 0,0 8,6Z" }, null, -1)], 8, iy))], 16, ry);
 }
-var ry = /*#__PURE__*/ Q(Qv, [["render", ny]]), iy = {
+var sy = /*#__PURE__*/ Q(ny, [["render", oy]]), cy = {
 	name: "RobotOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -8336,12 +8358,12 @@ var ry = /*#__PURE__*/ Q(Qv, [["render", ny]]), iy = {
 			default: 24
 		}
 	}
-}, ay = ["aria-hidden", "aria-label"], oy = [
+}, ly = ["aria-hidden", "aria-label"], uy = [
 	"fill",
 	"width",
 	"height"
-], sy = { key: 0 };
-function cy(e, t, r, i, a, o) {
+], dy = { key: 0 };
+function fy(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -8354,9 +8376,9 @@ function cy(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", sy, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M17.5 15.5C17.5 16.61 16.61 17.5 15.5 17.5S13.5 16.61 13.5 15.5 14.4 13.5 15.5 13.5 17.5 14.4 17.5 15.5M8.5 13.5C7.4 13.5 6.5 14.4 6.5 15.5S7.4 17.5 8.5 17.5 10.5 16.61 10.5 15.5 9.61 13.5 8.5 13.5M23 15V18C23 18.55 22.55 19 22 19H21V20C21 21.11 20.11 22 19 22H5C3.9 22 3 21.11 3 20V19H2C1.45 19 1 18.55 1 18V15C1 14.45 1.45 14 2 14H3C3 10.13 6.13 7 10 7H11V5.73C10.4 5.39 10 4.74 10 4C10 2.9 10.9 2 12 2S14 2.9 14 4C14 4.74 13.6 5.39 13 5.73V7H14C17.87 7 21 10.13 21 14H22C22.55 14 23 14.45 23 15M21 16H19V14C19 11.24 16.76 9 14 9H10C7.24 9 5 11.24 5 14V16H3V17H5V20H19V17H21V16Z" }, null, -1)], 8, oy))], 16, ay);
+	}, [r.title ? (Z(), V("title", dy, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M17.5 15.5C17.5 16.61 16.61 17.5 15.5 17.5S13.5 16.61 13.5 15.5 14.4 13.5 15.5 13.5 17.5 14.4 17.5 15.5M8.5 13.5C7.4 13.5 6.5 14.4 6.5 15.5S7.4 17.5 8.5 17.5 10.5 16.61 10.5 15.5 9.61 13.5 8.5 13.5M23 15V18C23 18.55 22.55 19 22 19H21V20C21 21.11 20.11 22 19 22H5C3.9 22 3 21.11 3 20V19H2C1.45 19 1 18.55 1 18V15C1 14.45 1.45 14 2 14H3C3 10.13 6.13 7 10 7H11V5.73C10.4 5.39 10 4.74 10 4C10 2.9 10.9 2 12 2S14 2.9 14 4C14 4.74 13.6 5.39 13 5.73V7H14C17.87 7 21 10.13 21 14H22C22.55 14 23 14.45 23 15M21 16H19V14C19 11.24 16.76 9 14 9H10C7.24 9 5 11.24 5 14V16H3V17H5V20H19V17H21V16Z" }, null, -1)], 8, uy))], 16, ly);
 }
-var ly = /*#__PURE__*/ Q(iy, [["render", cy]]), uy = ["aria-label"], dy = { class: "rw-subnav__group" }, fy = ["aria-current", "onClick"], py = /* @__PURE__ */ W({
+var py = /*#__PURE__*/ Q(cy, [["render", fy]]), my = ["aria-label"], hy = { class: "rw-subnav__group" }, gy = ["aria-current", "onClick"], _y = /* @__PURE__ */ W({
 	__name: "RwSettingsNav",
 	props: {
 		groups: {},
@@ -8369,17 +8391,17 @@ var ly = /*#__PURE__*/ Q(iy, [["render", cy]]), uy = ["aria-label"], dy = { clas
 		return (t, r) => (Z(), V("nav", {
 			class: "rw-subnav",
 			"aria-label": e.ariaLabel || H(w)("rechnungswerk", "Bereiche")
-		}, [(Z(!0), V(E, null, X(e.groups, (t) => (Z(), V(E, { key: t.label }, [R("div", dy, G(t.label), 1), (Z(!0), V(E, null, X(t.items, (t) => (Z(), V("button", {
+		}, [(Z(!0), V(E, null, X(e.groups, (t) => (Z(), V(E, { key: t.label }, [R("div", hy, G(t.label), 1), (Z(!0), V(E, null, X(t.items, (t) => (Z(), V("button", {
 			key: t.key,
 			type: "button",
 			class: Y(["rw-subnav__item", { "rw-subnav__item--active": e.modelValue === t.key }]),
 			"aria-current": e.modelValue === t.key ? "page" : void 0,
 			onClick: (e) => n("update:modelValue", t.key)
-		}, [(Z(), N(ye(t.icon), { size: 18 })), K(" " + G(t.label), 1)], 10, fy))), 128))], 64))), 128))], 8, uy));
+		}, [(Z(), N(ye(t.icon), { size: 18 })), K(" " + G(t.label), 1)], 10, gy))), 128))], 64))), 128))], 8, my));
 	}
 });
 // node_modules/@nextcloud/vue/dist/functions/dialog/index.mjs
-function my(e, t = {}, n = {}) {
+function vy(e, t = {}, n = {}) {
 	let { container: r } = n;
 	"container" in t && typeof t.container == "string" && (r ??= t.container);
 	let i = (typeof r == "string" && document.querySelector(r) || document.body).appendChild(document.createElement("div"));
@@ -8399,7 +8421,7 @@ function my(e, t = {}, n = {}) {
 	});
 }
 // node_modules/@nextcloud/dialogs/dist/index.mjs
-var hy = "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-folder-move\" viewBox=\"0 0 24 24\"><path d=\"M14,18V15H10V11H14V8L19,13M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6Z\" /></svg>", gy = "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-folder-multiple\" viewBox=\"0 0 24 24\"><path d=\"M22,4H14L12,2H6A2,2 0 0,0 4,4V16A2,2 0 0,0 6,18H22A2,2 0 0,0 24,16V6A2,2 0 0,0 22,4M2,6H0V11H0V20A2,2 0 0,0 2,22H20V20H2V6Z\" /></svg>", _y = class extends Error {}, vy = class {
+var yy = "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-folder-move\" viewBox=\"0 0 24 24\"><path d=\"M14,18V15H10V11H14V8L19,13M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6Z\" /></svg>", by = "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-folder-multiple\" viewBox=\"0 0 24 24\"><path d=\"M22,4H14L12,2H6A2,2 0 0,0 4,4V16A2,2 0 0,0 6,18H22A2,2 0 0,0 24,16V6A2,2 0 0,0 22,4M2,6H0V11H0V20A2,2 0 0,0 2,22H20V20H2V6Z\" /></svg>", xy = class extends Error {}, Sy = class {
 	title;
 	multiSelect;
 	mimeTypeFilter;
@@ -8415,7 +8437,7 @@ var hy = "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-folder-move\" viewB
 		this.title = e, this.multiSelect = t, this.mimeTypeFilter = n, this.directoriesAllowed = r, this.noMenu = i, this.path = o, this.filter = s, this.canPick = c, this.buttons = a, this.container = l, this.disabledNavigation = u;
 	}
 	async pickNodes() {
-		let { default: e } = await import("./FilePicker-qWi4RBGN-DK9t495S.chunk.mjs"), t = await my(e, {
+		let { default: e } = await import("./FilePicker-qWi4RBGN-DK9t495S.chunk.mjs"), t = await vy(e, {
 			allowPickDirectory: this.directoriesAllowed,
 			noMenu: this.noMenu,
 			buttons: this.buttons,
@@ -8427,14 +8449,14 @@ var hy = "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-folder-move\" viewB
 			canPickFn: this.canPick,
 			disabledNavigation: this.disabledNavigation
 		}, { container: this.container });
-		if (!Array.isArray(t) || t.length === 0) throw new _y("FilePicker: No nodes selected");
+		if (!Array.isArray(t) || t.length === 0) throw new xy("FilePicker: No nodes selected");
 		return t;
 	}
 	async pick() {
 		let e = await this.pickNodes();
 		return this.multiSelect ? e.map((e) => e.path) : e[0]?.path ?? "/";
 	}
-}, yy = class {
+}, Cy = class {
 	title;
 	multiSelect = !1;
 	mimeTypeFilter = [];
@@ -8481,12 +8503,12 @@ var hy = "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-folder-move\" viewB
 			return (e === 4 || e === 3) && r.push({
 				callback: () => {},
 				label: i ? qe("Copy to {target}", { target: i }) : qe("Copy"),
-				icon: gy,
+				icon: by,
 				variant: e === 3 ? "primary" : "secondary"
 			}), (e === 4 || e === 2) && r.push({
 				callback: () => {},
 				label: i ? qe("Move to {target}", { target: i }) : qe("Move"),
-				icon: hy,
+				icon: yy,
 				variant: "primary"
 			}), r;
 		}, this;
@@ -8510,48 +8532,48 @@ var hy = "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-folder-move\" viewB
 		return this.disabledNavigation = !0, this;
 	}
 	build() {
-		return new vy(this.title, this.multiSelect, this.mimeTypeFilter, this.directoriesAllowed, this.noMenu, this.buttons, this.path, this.filter, this.canPick, this.container, this.disabledNavigation);
+		return new Sy(this.title, this.multiSelect, this.mimeTypeFilter, this.directoriesAllowed, this.noMenu, this.buttons, this.path, this.filter, this.canPick, this.container, this.disabledNavigation);
 	}
 };
-function by(e) {
-	return new yy(e);
+function wy(e) {
+	return new Cy(e);
 }
 // src/utils/passwordConfirmation.ts
-var xy = class extends Error {
+var Ty = class extends Error {
 	constructor() {
 		super(w("rechnungswerk", "Die Passwortbestätigung wurde abgebrochen.")), this.name = "PasswordConfirmationCancelled";
 	}
 };
-async function Sy() {
+async function Ey() {
 	let e = globalThis.OC?.PasswordConfirmation;
 	e?.requirePasswordConfirmation !== void 0 && await new Promise((t, n) => {
-		e.requirePasswordConfirmation(t, {}, () => n(new xy()));
+		e.requirePasswordConfirmation(t, {}, () => n(new Ty()));
 	});
 }
 // src/api/mcpKeys.ts
-var Cy = he("/apps/rechnungswerk/api/v1/mcp/keys"), wy = {
+var Dy = he("/apps/rechnungswerk/api/v1/mcp/keys"), Oy = {
 	async list() {
-		return (await Fe.get(Cy)).data;
+		return (await Fe.get(Dy)).data;
 	},
 	async create(e, t) {
-		return await Sy(), (await Fe.post(Cy, {
+		return await Ey(), (await Fe.post(Dy, {
 			name: e,
 			readOnly: t
 		})).data;
 	},
 	async revoke(e) {
-		await Fe.delete(`${Cy}/${e}`);
+		await Fe.delete(`${Dy}/${e}`);
 	}
 };
 // src/utils/mcpUi.ts
-async function Ty(e) {
+async function ky(e) {
 	try {
 		await navigator.clipboard.writeText(e), Ge(w("rechnungswerk", "In die Zwischenablage kopiert"));
 	} catch {
 		kt(w("rechnungswerk", "Kopieren nicht möglich, bitte manuell markieren"));
 	}
 }
-function Ey(e) {
+function Ay(e) {
 	return e == null ? "" : (/* @__PURE__ */ new Date(e * 1e3)).toLocaleDateString(fe(), {
 		day: "2-digit",
 		month: "2-digit",
@@ -8559,7 +8581,7 @@ function Ey(e) {
 	});
 }
 // src/components/WerkPlusUnlockLink.vue?vue&type=script&setup=true&lang.ts
-var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+var jy = ["href"], My = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "WerkPlusUnlockLink",
 	setup(e) {
 		let t = Ks().buy;
@@ -8569,24 +8591,24 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 			href: H(t),
 			target: "_blank",
 			rel: "noopener noreferrer"
-		}, G(H(w)("rechnungswerk", "Mit WerkPlus freischalten")), 9, Dy)) : n("", !0);
+		}, G(H(w)("rechnungswerk", "Mit WerkPlus freischalten")), 9, jy)) : n("", !0);
 	}
-}), [["__scopeId", "data-v-08e4816d"]]), ky = { class: "mcp-keys" }, Ay = { class: "mcp-keys__hint" }, jy = { class: "mcp-keys__block" }, My = {
+}), [["__scopeId", "data-v-08e4816d"]]), Ny = { class: "mcp-keys" }, Py = { class: "mcp-keys__hint" }, Fy = { class: "mcp-keys__block" }, Iy = {
 	class: "mcp-keys__label",
 	for: "mcp-keys-url"
-}, Ny = { class: "mcp-keys__row" }, Py = { class: "mcp-keys__subheading" }, Fy = { class: "mcp-keys__row" }, Iy = { class: "mcp-keys__block" }, Ly = {
+}, Ly = { class: "mcp-keys__row" }, Ry = { class: "mcp-keys__subheading" }, zy = { class: "mcp-keys__row" }, By = { class: "mcp-keys__block" }, Vy = {
 	class: "mcp-keys__label",
 	for: "mcp-keys-name"
-}, Ry = { class: "mcp-keys__hint" }, zy = { class: "mcp-keys__subheading" }, By = {
+}, Hy = { class: "mcp-keys__hint" }, Uy = { class: "mcp-keys__subheading" }, Wy = {
 	key: 4,
 	class: "mcp-keys__hint"
-}, Vy = {
+}, Gy = {
 	key: 5,
 	class: "mcp-keys__scroll"
-}, Hy = { class: "mcp-keys__table" }, Uy = { scope: "col" }, Wy = { scope: "col" }, Gy = { scope: "col" }, Ky = { scope: "col" }, qy = { class: "hidden-visually" }, Jy = { scope: "row" }, Yy = { class: "mcp-keys__sub" }, Xy = { class: "mcp-keys__sub" }, Zy = {
+}, Ky = { class: "mcp-keys__table" }, qy = { scope: "col" }, Jy = { scope: "col" }, Yy = { scope: "col" }, Xy = { scope: "col" }, Zy = { class: "hidden-visually" }, Qy = { scope: "row" }, $y = { class: "mcp-keys__sub" }, e2 = { class: "mcp-keys__sub" }, t2 = {
 	key: 0,
 	class: "mcp-keys__expired"
-}, Qy = { class: "mcp-keys__hint" }, $y = { class: "mcp-keys__subheading" }, e2 = { class: "mcp-keys__hint" }, t2 = { class: "mcp-keys__code" }, n2 = { class: "mcp-keys__code" }, r2 = { class: "mcp-keys__hint" }, i2 = { key: 0 }, a2 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, n2 = { class: "mcp-keys__hint" }, r2 = { class: "mcp-keys__subheading" }, i2 = { class: "mcp-keys__hint" }, a2 = { class: "mcp-keys__code" }, o2 = { class: "mcp-keys__code" }, s2 = { class: "mcp-keys__hint" }, c2 = { key: 0 }, l2 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "McpKeysSettings",
 	setup(e) {
 		let t = D(null), r = D(!1), i = D(""), a = D(""), o = D(""), s = D(!1), c = D(""), l = D(null), u = L(() => w("rechnungswerk", "DEIN_SCHLÜSSEL")), d = L(() => `claude mcp add --transport http rechnungswerk ${t.value?.url ?? ""} --header "Authorization: Bearer ${u.value}"`), f = L(() => JSON.stringify({ mcpServers: { rechnungswerk: {
@@ -8602,7 +8624,7 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 		}
 		async function m() {
 			try {
-				t.value = await wy.list();
+				t.value = await Oy.list();
 			} catch (e) {
 				let { status: t, message: n } = p(e);
 				i.value = t === 403 && n ? n : w("rechnungswerk", "Der Stand des KI-Zugriffs konnte nicht geladen werden.");
@@ -8610,7 +8632,7 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 		}
 		async function h() {
 			try {
-				t.value = await wy.list();
+				t.value = await Oy.list();
 			} catch {
 				kt(w("rechnungswerk", "Die Liste konnte nicht aktualisiert werden."));
 			}
@@ -8619,11 +8641,11 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 			if (!(r.value || o.value.trim() === "")) {
 				r.value = !0, a.value = "";
 				try {
-					let e = await wy.create(o.value.trim(), s.value);
+					let e = await Oy.create(o.value.trim(), s.value);
 					c.value = e.token, o.value = "", s.value = !1, await h();
 				} catch (e) {
 					let { status: t, message: n } = p(e);
-					e instanceof xy ? a.value = e.message : t !== void 0 && [
+					e instanceof Ty ? a.value = e.message : t !== void 0 && [
 						400,
 						402,
 						403,
@@ -8639,7 +8661,7 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 			if (!(r.value || e === null)) {
 				r.value = !0;
 				try {
-					await wy.revoke(e.id), l.value = null, await h();
+					await Oy.revoke(e.id), l.value = null, await h();
 				} catch {
 					kt(w("rechnungswerk", "Schlüssel konnte nicht widerrufen werden"));
 				} finally {
@@ -8649,8 +8671,8 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 		}
 		return Ie(m), $e(() => {
 			c.value = "";
-		}), (e, p) => (Z(), V("div", ky, [
-			R("p", Ay, G(H(w)("rechnungswerk", "Ein KI-Werkzeug wie Claude Code oder Cursor arbeitet mit deinem Schlüssel in deinem Namen. Es sieht und darf genau das, was du in RechnungsWerk siehst und darfst. Löschen, Angebote und Einstellungen bleiben der Oberfläche vorbehalten.")), 1),
+		}), (e, p) => (Z(), V("div", Ny, [
+			R("p", Py, G(H(w)("rechnungswerk", "Ein KI-Werkzeug wie Claude Code oder Cursor arbeitet mit deinem Schlüssel in deinem Namen. Es sieht und darf genau das, was du in RechnungsWerk siehst und darfst. Löschen, Angebote und Einstellungen bleiben der Oberfläche vorbehalten.")), 1),
 			i.value ? (Z(), N(H($), {
 				key: 0,
 				type: "error",
@@ -8665,10 +8687,10 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 					key: 0,
 					type: "info"
 				}, {
-					default: C(() => [R("p", null, G(H(w)("rechnungswerk", "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist RechnungsWerk jede Anfrage von KI-Werkzeugen ab.")), 1), J(Oy)]),
+					default: C(() => [R("p", null, G(H(w)("rechnungswerk", "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist RechnungsWerk jede Anfrage von KI-Werkzeugen ab.")), 1), J(My)]),
 					_: 1
 				})),
-				R("div", jy, [R("label", My, G(H(w)("rechnungswerk", "Server-Adresse")), 1), R("div", Ny, [J(H(ft), {
+				R("div", Fy, [R("label", Iy, G(H(w)("rechnungswerk", "Server-Adresse")), 1), R("div", Ly, [J(H(ft), {
 					id: "mcp-keys-url",
 					modelValue: t.value.url,
 					labelOutside: !0,
@@ -8676,24 +8698,24 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 					readonly: ""
 				}, null, 8, ["modelValue", "label"]), J(H(B), {
 					disabled: t.value.url === "",
-					onClick: p[0] ||= (e) => H(Ty)(t.value.url)
+					onClick: p[0] ||= (e) => H(ky)(t.value.url)
 				}, {
 					default: C(() => [K(G(H(w)("rechnungswerk", "Kopieren")), 1)]),
 					_: 1
 				}, 8, ["disabled"])])]),
-				R("h4", Py, G(H(w)("rechnungswerk", "Neuen Schlüssel erzeugen")), 1),
+				R("h4", Ry, G(H(w)("rechnungswerk", "Neuen Schlüssel erzeugen")), 1),
 				c.value === "" ? n("", !0) : (Z(), N(H($), {
 					key: 2,
 					type: "success"
 				}, {
-					default: C(() => [R("p", null, G(H(w)("rechnungswerk", "Kopiere den Schlüssel jetzt. Er wird nur dieses eine Mal angezeigt.")), 1), R("div", Fy, [
+					default: C(() => [R("p", null, G(H(w)("rechnungswerk", "Kopiere den Schlüssel jetzt. Er wird nur dieses eine Mal angezeigt.")), 1), R("div", zy, [
 						J(H(ft), {
 							modelValue: c.value,
 							labelOutside: !0,
 							label: H(w)("rechnungswerk", "Neuer Schlüssel"),
 							readonly: ""
 						}, null, 8, ["modelValue", "label"]),
-						J(H(B), { onClick: p[1] ||= (e) => H(Ty)(c.value) }, {
+						J(H(B), { onClick: p[1] ||= (e) => H(ky)(c.value) }, {
 							default: C(() => [K(G(H(w)("rechnungswerk", "Kopieren")), 1)]),
 							_: 1
 						}),
@@ -8709,7 +8731,7 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 					type: "error",
 					text: a.value
 				}, null, 8, ["text"])) : n("", !0),
-				R("div", Iy, [R("label", Ly, G(H(w)("rechnungswerk", "Name des Schlüssels")), 1), J(H(ft), {
+				R("div", By, [R("label", Vy, G(H(w)("rechnungswerk", "Name des Schlüssels")), 1), J(H(ft), {
 					id: "mcp-keys-name",
 					modelValue: o.value,
 					"onUpdate:modelValue": p[3] ||= (e) => o.value = e,
@@ -8735,7 +8757,7 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 					default: C(() => [K(G(H(w)("rechnungswerk", "Nur lesen")), 1)]),
 					_: 1
 				}, 8, ["modelValue", "disabled"]),
-				R("p", Ry, G(H(w)("rechnungswerk", "Das Werkzeug kann dann nichts ändern.")), 1),
+				R("p", Hy, G(H(w)("rechnungswerk", "Das Werkzeug kann dann nichts ändern.")), 1),
 				J(H(B), {
 					variant: "primary",
 					disabled: r.value || o.value.trim() === "",
@@ -8744,20 +8766,20 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 					default: C(() => [K(G(H(w)("rechnungswerk", "Schlüssel erzeugen")), 1)]),
 					_: 1
 				}, 8, ["disabled"]),
-				R("h4", zy, G(H(w)("rechnungswerk", "Deine Schlüssel")), 1),
-				t.value.keys.length === 0 ? (Z(), V("p", By, G(H(w)("rechnungswerk", "Du hast noch keinen Schlüssel.")), 1)) : (Z(), V("div", Vy, [R("table", Hy, [R("thead", null, [R("tr", null, [
-					R("th", Uy, G(H(w)("rechnungswerk", "Name")), 1),
-					R("th", Wy, G(H(w)("rechnungswerk", "Läuft ab")), 1),
-					R("th", Gy, G(H(w)("rechnungswerk", "Zuletzt benutzt")), 1),
-					R("th", Ky, [R("span", qy, G(H(w)("rechnungswerk", "Aktionen")), 1)])
+				R("h4", Uy, G(H(w)("rechnungswerk", "Deine Schlüssel")), 1),
+				t.value.keys.length === 0 ? (Z(), V("p", Wy, G(H(w)("rechnungswerk", "Du hast noch keinen Schlüssel.")), 1)) : (Z(), V("div", Gy, [R("table", Ky, [R("thead", null, [R("tr", null, [
+					R("th", qy, G(H(w)("rechnungswerk", "Name")), 1),
+					R("th", Jy, G(H(w)("rechnungswerk", "Läuft ab")), 1),
+					R("th", Yy, G(H(w)("rechnungswerk", "Zuletzt benutzt")), 1),
+					R("th", Xy, [R("span", Zy, G(H(w)("rechnungswerk", "Aktionen")), 1)])
 				])]), R("tbody", null, [(Z(!0), V(E, null, X(t.value.keys, (e) => (Z(), V("tr", { key: e.id }, [
-					R("th", Jy, [
+					R("th", Qy, [
 						K(G(e.name) + " ", 1),
-						R("span", Yy, G(e.readOnly ? H(w)("rechnungswerk", "Nur lesen") : H(w)("rechnungswerk", "Lesen und schreiben")), 1),
-						R("span", Xy, G(H(w)("rechnungswerk", "Erstellt")) + " " + G(H(Ey)(e.createdAt)), 1)
+						R("span", $y, G(e.readOnly ? H(w)("rechnungswerk", "Nur lesen") : H(w)("rechnungswerk", "Lesen und schreiben")), 1),
+						R("span", e2, G(H(w)("rechnungswerk", "Erstellt")) + " " + G(H(Ay)(e.createdAt)), 1)
 					]),
-					R("td", null, [e.expired ? (Z(), V("span", Zy, G(H(w)("rechnungswerk", "Abgelaufen")), 1)) : (Z(), V(E, { key: 1 }, [K(G(H(Ey)(e.expiresAt)), 1)], 64))]),
-					R("td", null, G(e.lastUsedAt === null ? H(w)("rechnungswerk", "Noch nie") : H(Ey)(e.lastUsedAt)), 1),
+					R("td", null, [e.expired ? (Z(), V("span", t2, G(H(w)("rechnungswerk", "Abgelaufen")), 1)) : (Z(), V(E, { key: 1 }, [K(G(H(Ay)(e.expiresAt)), 1)], 64))]),
+					R("td", null, G(e.lastUsedAt === null ? H(w)("rechnungswerk", "Noch nie") : H(Ay)(e.lastUsedAt)), 1),
 					R("td", null, [J(H(B), {
 						disabled: r.value,
 						onClick: (t) => l.value = e
@@ -8766,15 +8788,15 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 						_: 1
 					}, 8, ["disabled", "onClick"])])
 				]))), 128))])])])),
-				R("p", Qy, G(H(w)("rechnungswerk", "Höchstens {count} gültige Schlüssel gleichzeitig.", { count: String(t.value.maxKeys) })) + " " + G(H(w)("rechnungswerk", "Gültigkeit eines neuen Schlüssels in Tagen: {days}", { days: String(t.value.keyDays) })), 1),
-				R("h4", $y, G(H(w)("rechnungswerk", "Werkzeug einrichten")), 1),
-				R("p", e2, G(H(w)("rechnungswerk", "Ersetze {placeholder} durch den Schlüssel, den du oben erzeugt hast.", { placeholder: u.value })), 1),
+				R("p", n2, G(H(w)("rechnungswerk", "Höchstens {count} gültige Schlüssel gleichzeitig.", { count: String(t.value.maxKeys) })) + " " + G(H(w)("rechnungswerk", "Gültigkeit eines neuen Schlüssels in Tagen: {days}", { days: String(t.value.keyDays) })), 1),
+				R("h4", r2, G(H(w)("rechnungswerk", "Werkzeug einrichten")), 1),
+				R("p", i2, G(H(w)("rechnungswerk", "Ersetze {placeholder} durch den Schlüssel, den du oben erzeugt hast.", { placeholder: u.value })), 1),
 				p[7] ||= R("h5", { class: "mcp-keys__tool" }, " Claude Code ", -1),
-				R("pre", t2, G(d.value), 1),
+				R("pre", a2, G(d.value), 1),
 				p[8] ||= R("h5", { class: "mcp-keys__tool" }, " Cursor (~/.cursor/mcp.json) ", -1),
-				R("pre", n2, G(f.value), 1),
+				R("pre", o2, G(f.value), 1),
 				p[9] ||= R("h5", { class: "mcp-keys__tool" }, " claude.ai ", -1),
-				R("p", r2, G(H(w)("rechnungswerk", "claude.ai verbindet sich ohne Schlüssel über die Anmeldung mit deinem Nextcloud-Konto, wenn deine Administration das eingerichtet hat.")), 1)
+				R("p", s2, G(H(w)("rechnungswerk", "claude.ai verbindet sich ohne Schlüssel über die Anmeldung mit deinem Nextcloud-Konto, wenn deine Administration das eingerichtet hat.")), 1)
 			], 64)) : n("", !0),
 			J(H(Xe), {
 				open: l.value !== null,
@@ -8796,15 +8818,15 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 					default: C(() => [K(G(H(w)("rechnungswerk", "Widerrufen")), 1)]),
 					_: 1
 				}, 8, ["disabled"])]),
-				default: C(() => [l.value === null ? n("", !0) : (Z(), V("p", i2, G(H(w)("rechnungswerk", "Schlüssel „{name}“ widerrufen? Werkzeuge mit diesem Schlüssel verlieren sofort den Zugriff.", { name: l.value.name })), 1))]),
+				default: C(() => [l.value === null ? n("", !0) : (Z(), V("p", c2, G(H(w)("rechnungswerk", "Schlüssel „{name}“ widerrufen? Werkzeuge mit diesem Schlüssel verlieren sofort den Zugriff.", { name: l.value.name })), 1))]),
 				_: 1
 			}, 8, ["open", "name"])
 		]));
 	}
-}), [["__scopeId", "data-v-697b0cdb"]]), o2 = { class: "rw-view rw-view--narrow" }, s2 = { class: "rw-mysettings-title" }, c2 = {
+}), [["__scopeId", "data-v-697b0cdb"]]), u2 = { class: "rw-view rw-view--narrow" }, d2 = { class: "rw-mysettings-title" }, f2 = {
 	key: 1,
 	class: "rw-settingspage"
-}, l2 = { class: "rw-settingspage__content" }, u2 = { class: "rw-section" }, d2 = { class: "rw-hint" }, f2 = { class: "rw-form-row" }, p2 = { class: "rw-field" }, m2 = { class: "rw-field" }, h2 = { class: "rw-field" }, g2 = { class: "rw-mysettings-actions" }, _2 = { class: "rw-section" }, v2 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, p2 = { class: "rw-settingspage__content" }, m2 = { class: "rw-section" }, h2 = { class: "rw-hint" }, g2 = { class: "rw-form-row" }, _2 = { class: "rw-field" }, v2 = { class: "rw-field" }, y2 = { class: "rw-field" }, b2 = { class: "rw-mysettings-actions" }, x2 = { class: "rw-section" }, S2 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "MyContactView",
 	setup(e) {
 		let t = D(null), r = D(""), i = D(""), a = D(!1), o = D("ansprechpartner"), s = [{
@@ -8812,11 +8834,11 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 			items: [{
 				key: "ansprechpartner",
 				label: w("rechnungswerk", "Ansprechpartner"),
-				icon: ry
+				icon: sy
 			}, {
 				key: "ki",
 				label: w("rechnungswerk", "KI-Zugriff"),
-				icon: ly
+				icon: py
 			}]
 		}];
 		Ie(async () => {
@@ -8851,65 +8873,65 @@ var Dy = ["href"], Oy = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 				}
 			}
 		}
-		return (e, u) => (Z(), V("div", o2, [
-			R("h2", s2, G(H(w)("rechnungswerk", "Einstellungen")), 1),
+		return (e, u) => (Z(), V("div", u2, [
+			R("h2", d2, G(H(w)("rechnungswerk", "Einstellungen")), 1),
 			r.value ? (Z(), N(H($), {
 				key: 0,
 				type: "error",
 				text: r.value
 			}, null, 8, ["text"])) : n("", !0),
-			t.value ? (Z(), V("div", c2, [J(py, {
+			t.value ? (Z(), V("div", f2, [J(_y, {
 				groups: s,
 				modelValue: o.value,
 				ariaLabel: H(w)("rechnungswerk", "Einstellungs-Navigation"),
 				"onUpdate:modelValue": u[0] ||= (e) => o.value = e
-			}, null, 8, ["modelValue", "ariaLabel"]), R("div", l2, [k(R("section", u2, [
+			}, null, 8, ["modelValue", "ariaLabel"]), R("div", p2, [k(R("section", m2, [
 				R("h3", null, G(H(w)("rechnungswerk", "Ansprechpartner")), 1),
-				R("p", d2, G(H(w)("rechnungswerk", "Diese Kontaktdaten füllen deine neuen Rechnungen automatisch vor (nur für dich). Ohne Angabe greift der zentrale Firmenkontakt. Pro Rechnung bleibt eine Änderung möglich.")), 1),
+				R("p", h2, G(H(w)("rechnungswerk", "Diese Kontaktdaten füllen deine neuen Rechnungen automatisch vor (nur für dich). Ohne Angabe greift der zentrale Firmenkontakt. Pro Rechnung bleibt eine Änderung möglich.")), 1),
 				i.value ? (Z(), N(H($), {
 					key: 0,
 					type: "success",
 					text: i.value
 				}, null, 8, ["text"])) : n("", !0),
-				R("div", f2, [
-					R("label", p2, [R("span", null, G(H(w)("rechnungswerk", "Name")), 1), k(R("input", {
+				R("div", g2, [
+					R("label", _2, [R("span", null, G(H(w)("rechnungswerk", "Name")), 1), k(R("input", {
 						"onUpdate:modelValue": u[1] ||= (e) => t.value.person = e,
 						class: "rw-input",
 						type: "text"
 					}, null, 512), [[I, t.value.person]])]),
-					R("label", m2, [R("span", null, G(H(w)("rechnungswerk", "Telefon")), 1), k(R("input", {
+					R("label", v2, [R("span", null, G(H(w)("rechnungswerk", "Telefon")), 1), k(R("input", {
 						"onUpdate:modelValue": u[2] ||= (e) => t.value.phone = e,
 						class: "rw-input",
 						type: "text"
 					}, null, 512), [[I, t.value.phone]])]),
-					R("label", h2, [R("span", null, G(H(w)("rechnungswerk", "E-Mail")), 1), k(R("input", {
+					R("label", y2, [R("span", null, G(H(w)("rechnungswerk", "E-Mail")), 1), k(R("input", {
 						"onUpdate:modelValue": u[3] ||= (e) => t.value.email = e,
 						class: "rw-input",
 						type: "email"
 					}, null, 512), [[I, t.value.email]])])
 				]),
-				R("div", g2, [J(H(B), {
+				R("div", b2, [J(H(B), {
 					variant: "primary",
 					disabled: a.value,
 					onClick: l
 				}, {
-					icon: C(() => [J(Gv, { size: 20 })]),
+					icon: C(() => [J(Yv, { size: 20 })]),
 					default: C(() => [K(" " + G(H(w)("rechnungswerk", "Speichern")), 1)]),
 					_: 1
 				}, 8, ["disabled"]), J(H(B), {
 					variant: "tertiary",
 					onClick: c
 				}, {
-					icon: C(() => [J(Zv, { size: 20 })]),
+					icon: C(() => [J(ty, { size: 20 })]),
 					default: C(() => [K(" " + G(H(w)("rechnungswerk", "Aus meinem Nextcloud-Konto übernehmen")), 1)]),
 					_: 1
 				})])
-			], 512), [[y, o.value === "ansprechpartner"]]), k(R("section", _2, [R("h3", null, G(H(w)("rechnungswerk", "KI-Zugriff")), 1), J(a2)], 512), [[y, o.value === "ki"]])])])) : n("", !0)
+			], 512), [[y, o.value === "ansprechpartner"]]), k(R("section", x2, [R("h3", null, G(H(w)("rechnungswerk", "KI-Zugriff")), 1), J(l2)], 512), [[y, o.value === "ki"]])])])) : n("", !0)
 		]));
 	}
 }), [["__scopeId", "data-v-214b5472"]]);
 // node_modules/@ckpack/vue-color/libs/style-inject.es-746bb8ed.js
-function y2(e, t) {
+function C2(e, t) {
 	t === void 0 && (t = {});
 	var n = t.insertAt;
 	if (e && typeof document < "u") {
@@ -8918,10 +8940,10 @@ function y2(e, t) {
 	}
 }
 // node_modules/@ckpack/vue-color/libs/utils/compoent.js
-var b2 = function(e, t) {
+var w2 = function(e, t) {
 	let { componentPrefix: n = "" } = t || {};
 	e.component(`${n}${this.name}`, this);
-}, x2 = {}, S2 = {
+}, T2 = {}, E2 = {
 	name: "Checkboard",
 	props: {
 		size: {
@@ -8938,32 +8960,32 @@ var b2 = function(e, t) {
 		}
 	},
 	computed: { bgStyle() {
-		return { "background-image": `url(${w2(this.white, this.grey, this.size)})` };
+		return { "background-image": `url(${O2(this.white, this.grey, this.size)})` };
 	} }
 };
-function C2(e, t, n) {
+function D2(e, t, n) {
 	if (typeof document > "u") return null;
 	let r = document.createElement("canvas");
 	r.width = r.height = n * 2;
 	let i = r.getContext("2d");
 	return i ? (i.fillStyle = e, i.fillRect(0, 0, r.width, r.height), i.fillStyle = t, i.fillRect(0, 0, n, n), i.translate(n, n), i.fillRect(0, 0, n, n), r.toDataURL()) : null;
 }
-function w2(e, t, n) {
+function O2(e, t, n) {
 	let r = `${e},${t},${n}`;
-	if (x2[r]) return x2[r];
-	let i = C2(e, t, n);
-	return x2[r] = i, i;
+	if (T2[r]) return T2[r];
+	let i = D2(e, t, n);
+	return T2[r] = i, i;
 }
-y2(".vc-checkerboard{background-size:contain;bottom:0;left:0;position:absolute;right:0;top:0}"), S2.render = function(e, t, n, r, i, a) {
+C2(".vc-checkerboard{background-size:contain;bottom:0;left:0;position:absolute;right:0;top:0}"), E2.render = function(e, t, n, r, i, a) {
 	return Z(), V("div", {
 		class: "vc-checkerboard",
 		style: Ct(a.bgStyle)
 	}, null, 4);
-}, S2.__file = "src/components/checkboard/checkboard.vue", S2.install = b2;
+}, E2.__file = "src/components/checkboard/checkboard.vue", E2.install = w2;
 // node_modules/@ckpack/vue-color/libs/components/alpha/index.js
-var T2 = {
+var k2 = {
 	name: "Alpha",
-	components: { Checkboard: S2 },
+	components: { Checkboard: E2 },
 	props: {
 		value: Object,
 		onChange: Function
@@ -9005,11 +9027,11 @@ var T2 = {
 			window.removeEventListener("mousemove", this.handleChange), window.removeEventListener("mouseup", this.handleMouseUp);
 		}
 	}
-}, E2 = { class: "vc-alpha" }, D2 = { class: "vc-alpha-checkboard-wrap" }, O2 = [/* @__PURE__ */ R("div", { class: "vc-alpha-picker" }, null, -1)];
-y2(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:0;top:0}.vc-alpha-checkboard-wrap{overflow:hidden}.vc-alpha-gradient{bottom:0;left:0;position:absolute;right:0;top:0}.vc-alpha-container{cursor:pointer;height:100%;margin:0 3px;position:relative;z-index:2}.vc-alpha-pointer{position:absolute;z-index:2}.vc-alpha-picker{background:#fff;border-radius:1px;box-shadow:0 0 2px rgba(0,0,0,.6);cursor:pointer;height:8px;margin-top:1px;transform:translateX(-2px);width:4px}"), T2.render = function(e, t, n, r, i, a) {
+}, A2 = { class: "vc-alpha" }, j2 = { class: "vc-alpha-checkboard-wrap" }, M2 = [/* @__PURE__ */ R("div", { class: "vc-alpha-picker" }, null, -1)];
+C2(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:0;top:0}.vc-alpha-checkboard-wrap{overflow:hidden}.vc-alpha-gradient{bottom:0;left:0;position:absolute;right:0;top:0}.vc-alpha-container{cursor:pointer;height:100%;margin:0 3px;position:relative;z-index:2}.vc-alpha-pointer{position:absolute;z-index:2}.vc-alpha-picker{background:#fff;border-radius:1px;box-shadow:0 0 2px rgba(0,0,0,.6);cursor:pointer;height:8px;margin-top:1px;transform:translateX(-2px);width:4px}"), k2.render = function(e, t, n, r, i, a) {
 	let o = u("Checkboard");
-	return Z(), V("div", E2, [
-		R("div", D2, [J(o)]),
+	return Z(), V("div", A2, [
+		R("div", j2, [J(o)]),
 		R("div", {
 			class: "vc-alpha-gradient",
 			style: Ct({ background: a.gradientColor })
@@ -9023,43 +9045,43 @@ y2(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:
 		}, [R("div", {
 			class: "vc-alpha-pointer",
 			style: Ct({ left: `${a.colors.a * 100}%` })
-		}, O2, 4)], 544)
+		}, M2, 4)], 544)
 	]);
-}, T2.__file = "src/components/alpha/alpha.vue", T2.install = b2;
+}, k2.__file = "src/components/alpha/alpha.vue", k2.install = w2;
 // node_modules/@ctrl/tinycolor/dist/module/util.js
-function k2(e, t) {
-	j2(e) && (e = "100%");
-	var n = M2(e);
+function N2(e, t) {
+	F2(e) && (e = "100%");
+	var n = I2(e);
 	return e = t === 360 ? e : Math.min(t, Math.max(0, parseFloat(e))), n && (e = parseInt(String(e * t), 10) / 100), Math.abs(e - t) < 1e-6 ? 1 : (e = t === 360 ? (e < 0 ? e % t + t : e % t) / parseFloat(String(t)) : e % t / parseFloat(String(t)), e);
 }
-function A2(e) {
+function P2(e) {
 	return Math.min(1, Math.max(0, e));
 }
-function j2(e) {
+function F2(e) {
 	return typeof e == "string" && e.indexOf(".") !== -1 && parseFloat(e) === 1;
 }
-function M2(e) {
+function I2(e) {
 	return typeof e == "string" && e.indexOf("%") !== -1;
 }
-function N2(e) {
+function L2(e) {
 	return e = parseFloat(e), (isNaN(e) || e < 0 || e > 1) && (e = 1), e;
 }
-function P2(e) {
+function R2(e) {
 	return e <= 1 ? `${Number(e) * 100}%` : e;
 }
-function F2(e) {
+function z2(e) {
 	return e.length === 1 ? "0" + e : String(e);
 }
 // node_modules/@ctrl/tinycolor/dist/module/conversion.js
-function I2(e, t, n) {
+function B2(e, t, n) {
 	return {
-		r: k2(e, 255) * 255,
-		g: k2(t, 255) * 255,
-		b: k2(n, 255) * 255
+		r: N2(e, 255) * 255,
+		g: N2(t, 255) * 255,
+		b: N2(n, 255) * 255
 	};
 }
-function L2(e, t, n) {
-	e = k2(e, 255), t = k2(t, 255), n = k2(n, 255);
+function V2(e, t, n) {
+	e = N2(e, 255), t = N2(t, 255), n = N2(n, 255);
 	var r = Math.max(e, t, n), i = Math.min(e, t, n), a = 0, o = 0, s = (r + i) / 2;
 	if (r === i) o = 0, a = 0;
 	else {
@@ -9081,15 +9103,15 @@ function L2(e, t, n) {
 		l: s
 	};
 }
-function R2(e, t, n) {
+function H2(e, t, n) {
 	return n < 0 && (n += 1), n > 1 && --n, n < 1 / 6 ? e + (t - e) * (6 * n) : n < .5 ? t : n < 2 / 3 ? e + (t - e) * (2 / 3 - n) * 6 : e;
 }
-function z2(e, t, n) {
+function U2(e, t, n) {
 	var r, i, a;
-	if (e = k2(e, 360), t = k2(t, 100), n = k2(n, 100), t === 0) i = n, a = n, r = n;
+	if (e = N2(e, 360), t = N2(t, 100), n = N2(n, 100), t === 0) i = n, a = n, r = n;
 	else {
 		var o = n < .5 ? n * (1 + t) : n + t - n * t, s = 2 * n - o;
-		r = R2(s, o, e + 1 / 3), i = R2(s, o, e), a = R2(s, o, e - 1 / 3);
+		r = H2(s, o, e + 1 / 3), i = H2(s, o, e), a = H2(s, o, e - 1 / 3);
 	}
 	return {
 		r: r * 255,
@@ -9097,8 +9119,8 @@ function z2(e, t, n) {
 		b: a * 255
 	};
 }
-function B2(e, t, n) {
-	e = k2(e, 255), t = k2(t, 255), n = k2(n, 255);
+function W2(e, t, n) {
+	e = N2(e, 255), t = N2(t, 255), n = N2(n, 255);
 	var r = Math.max(e, t, n), i = Math.min(e, t, n), a = 0, o = r, s = r - i, c = r === 0 ? 0 : s / r;
 	if (r === i) a = 0;
 	else {
@@ -9119,8 +9141,8 @@ function B2(e, t, n) {
 		v: o
 	};
 }
-function V2(e, t, n) {
-	e = k2(e, 360) * 6, t = k2(t, 100), n = k2(n, 100);
+function G2(e, t, n) {
+	e = N2(e, 360) * 6, t = N2(t, 100), n = N2(n, 100);
 	var r = Math.floor(e), i = e - r, a = n * (1 - t), o = n * (1 - i * t), s = n * (1 - (1 - i) * t), c = r % 6, l = [
 		n,
 		o,
@@ -9149,33 +9171,33 @@ function V2(e, t, n) {
 		b: d * 255
 	};
 }
-function H2(e, t, n, r) {
+function K2(e, t, n, r) {
 	var i = [
-		F2(Math.round(e).toString(16)),
-		F2(Math.round(t).toString(16)),
-		F2(Math.round(n).toString(16))
+		z2(Math.round(e).toString(16)),
+		z2(Math.round(t).toString(16)),
+		z2(Math.round(n).toString(16))
 	];
 	return r && i[0].startsWith(i[0].charAt(1)) && i[1].startsWith(i[1].charAt(1)) && i[2].startsWith(i[2].charAt(1)) ? i[0].charAt(0) + i[1].charAt(0) + i[2].charAt(0) : i.join("");
 }
-function U2(e, t, n, r, i) {
+function q2(e, t, n, r, i) {
 	var a = [
-		F2(Math.round(e).toString(16)),
-		F2(Math.round(t).toString(16)),
-		F2(Math.round(n).toString(16)),
-		F2(W2(r))
+		z2(Math.round(e).toString(16)),
+		z2(Math.round(t).toString(16)),
+		z2(Math.round(n).toString(16)),
+		z2(J2(r))
 	];
 	return i && a[0].startsWith(a[0].charAt(1)) && a[1].startsWith(a[1].charAt(1)) && a[2].startsWith(a[2].charAt(1)) && a[3].startsWith(a[3].charAt(1)) ? a[0].charAt(0) + a[1].charAt(0) + a[2].charAt(0) + a[3].charAt(0) : a.join("");
 }
-function W2(e) {
+function J2(e) {
 	return Math.round(parseFloat(e) * 255).toString(16);
 }
-function G2(e) {
-	return K2(e) / 255;
+function Y2(e) {
+	return X2(e) / 255;
 }
-function K2(e) {
+function X2(e) {
 	return parseInt(e, 16);
 }
-function q2(e) {
+function Z2(e) {
 	return {
 		r: e >> 16,
 		g: (e & 65280) >> 8,
@@ -9183,7 +9205,7 @@ function q2(e) {
 	};
 }
 // node_modules/@ctrl/tinycolor/dist/module/css-color-names.js
-var J2 = {
+var Q2 = {
 	aliceblue: "#f0f8ff",
 	antiquewhite: "#faebd7",
 	aqua: "#00ffff",
@@ -9334,13 +9356,13 @@ var J2 = {
 	yellowgreen: "#9acd32"
 };
 // node_modules/@ctrl/tinycolor/dist/module/format-input.js
-function Y2(e) {
+function $2(e) {
 	var t = {
 		r: 0,
 		g: 0,
 		b: 0
 	}, n = 1, r = null, i = null, a = null, o = !1, s = !1;
-	return typeof e == "string" && (e = e4(e)), typeof e == "object" && (t4(e.r) && t4(e.g) && t4(e.b) ? (t = I2(e.r, e.g, e.b), o = !0, s = String(e.r).substr(-1) === "%" ? "prgb" : "rgb") : t4(e.h) && t4(e.s) && t4(e.v) ? (r = P2(e.s), i = P2(e.v), t = V2(e.h, r, i), o = !0, s = "hsv") : t4(e.h) && t4(e.s) && t4(e.l) && (r = P2(e.s), a = P2(e.l), t = z2(e.h, r, a), o = !0, s = "hsl"), Object.prototype.hasOwnProperty.call(e, "a") && (n = e.a)), n = N2(n), {
+	return typeof e == "string" && (e = i4(e)), typeof e == "object" && (a4(e.r) && a4(e.g) && a4(e.b) ? (t = B2(e.r, e.g, e.b), o = !0, s = String(e.r).substr(-1) === "%" ? "prgb" : "rgb") : a4(e.h) && a4(e.s) && a4(e.v) ? (r = R2(e.s), i = R2(e.v), t = G2(e.h, r, i), o = !0, s = "hsv") : a4(e.h) && a4(e.s) && a4(e.l) && (r = R2(e.s), a = R2(e.l), t = U2(e.h, r, a), o = !0, s = "hsl"), Object.prototype.hasOwnProperty.call(e, "a") && (n = e.a)), n = L2(n), {
 		ok: o,
 		format: e.format || s,
 		r: Math.min(255, Math.max(t.r, 0)),
@@ -9349,23 +9371,23 @@ function Y2(e) {
 		a: n
 	};
 }
-var X2 = "(?:[-\\+]?\\d*\\.\\d+%?)|(?:[-\\+]?\\d+%?)", Z2 = `[\\s|\\(]+(${X2})[,|\\s]+(${X2})[,|\\s]+(${X2})\\s*\\)?`, Q2 = `[\\s|\\(]+(${X2})[,|\\s]+(${X2})[,|\\s]+(${X2})[,|\\s]+(${X2})\\s*\\)?`, $2 = {
-	CSS_UNIT: new RegExp(X2),
-	rgb: RegExp("rgb" + Z2),
-	rgba: RegExp("rgba" + Q2),
-	hsl: RegExp("hsl" + Z2),
-	hsla: RegExp("hsla" + Q2),
-	hsv: RegExp("hsv" + Z2),
-	hsva: RegExp("hsva" + Q2),
+var e4 = "(?:[-\\+]?\\d*\\.\\d+%?)|(?:[-\\+]?\\d+%?)", t4 = `[\\s|\\(]+(${e4})[,|\\s]+(${e4})[,|\\s]+(${e4})\\s*\\)?`, n4 = `[\\s|\\(]+(${e4})[,|\\s]+(${e4})[,|\\s]+(${e4})[,|\\s]+(${e4})\\s*\\)?`, r4 = {
+	CSS_UNIT: new RegExp(e4),
+	rgb: RegExp("rgb" + t4),
+	rgba: RegExp("rgba" + n4),
+	hsl: RegExp("hsl" + t4),
+	hsla: RegExp("hsla" + n4),
+	hsv: RegExp("hsv" + t4),
+	hsva: RegExp("hsva" + n4),
 	hex3: /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/,
 	hex6: /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/,
 	hex4: /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/,
 	hex8: /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/
 };
-function e4(e) {
+function i4(e) {
 	if (e = e.trim().toLowerCase(), e.length === 0) return !1;
 	var t = !1;
-	if (J2[e]) e = J2[e], t = !0;
+	if (Q2[e]) e = Q2[e], t = !0;
 	else if (e === "transparent") return {
 		r: 0,
 		g: 0,
@@ -9373,67 +9395,67 @@ function e4(e) {
 		a: 0,
 		format: "name"
 	};
-	var n = $2.rgb.exec(e);
+	var n = r4.rgb.exec(e);
 	return n ? {
 		r: n[1],
 		g: n[2],
 		b: n[3]
-	} : (n = $2.rgba.exec(e), n ? {
+	} : (n = r4.rgba.exec(e), n ? {
 		r: n[1],
 		g: n[2],
 		b: n[3],
 		a: n[4]
-	} : (n = $2.hsl.exec(e), n ? {
+	} : (n = r4.hsl.exec(e), n ? {
 		h: n[1],
 		s: n[2],
 		l: n[3]
-	} : (n = $2.hsla.exec(e), n ? {
+	} : (n = r4.hsla.exec(e), n ? {
 		h: n[1],
 		s: n[2],
 		l: n[3],
 		a: n[4]
-	} : (n = $2.hsv.exec(e), n ? {
+	} : (n = r4.hsv.exec(e), n ? {
 		h: n[1],
 		s: n[2],
 		v: n[3]
-	} : (n = $2.hsva.exec(e), n ? {
+	} : (n = r4.hsva.exec(e), n ? {
 		h: n[1],
 		s: n[2],
 		v: n[3],
 		a: n[4]
-	} : (n = $2.hex8.exec(e), n ? {
-		r: K2(n[1]),
-		g: K2(n[2]),
-		b: K2(n[3]),
-		a: G2(n[4]),
+	} : (n = r4.hex8.exec(e), n ? {
+		r: X2(n[1]),
+		g: X2(n[2]),
+		b: X2(n[3]),
+		a: Y2(n[4]),
 		format: t ? "name" : "hex8"
-	} : (n = $2.hex6.exec(e), n ? {
-		r: K2(n[1]),
-		g: K2(n[2]),
-		b: K2(n[3]),
+	} : (n = r4.hex6.exec(e), n ? {
+		r: X2(n[1]),
+		g: X2(n[2]),
+		b: X2(n[3]),
 		format: t ? "name" : "hex"
-	} : (n = $2.hex4.exec(e), n ? {
-		r: K2(n[1] + n[1]),
-		g: K2(n[2] + n[2]),
-		b: K2(n[3] + n[3]),
-		a: G2(n[4] + n[4]),
+	} : (n = r4.hex4.exec(e), n ? {
+		r: X2(n[1] + n[1]),
+		g: X2(n[2] + n[2]),
+		b: X2(n[3] + n[3]),
+		a: Y2(n[4] + n[4]),
 		format: t ? "name" : "hex8"
-	} : (n = $2.hex3.exec(e), n ? {
-		r: K2(n[1] + n[1]),
-		g: K2(n[2] + n[2]),
-		b: K2(n[3] + n[3]),
+	} : (n = r4.hex3.exec(e), n ? {
+		r: X2(n[1] + n[1]),
+		g: X2(n[2] + n[2]),
+		b: X2(n[3] + n[3]),
 		format: t ? "name" : "hex"
 	} : !1)))))))));
 }
-function t4(e) {
-	return !!$2.CSS_UNIT.exec(String(e));
+function a4(e) {
+	return !!r4.CSS_UNIT.exec(String(e));
 }
 // node_modules/@ctrl/tinycolor/dist/module/index.js
-var n4 = function() {
+var o4 = function() {
 	function e(t, n) {
 		if (t === void 0 && (t = ""), n === void 0 && (n = {}), t instanceof e) return t;
-		typeof t == "number" && (t = q2(t)), this.originalInput = t;
-		var r = Y2(t);
+		typeof t == "number" && (t = Z2(t)), this.originalInput = t;
+		var r = $2(t);
 		this.originalInput = t, this.r = r.r, this.g = r.g, this.b = r.b, this.a = r.a, this.roundA = Math.round(100 * this.a) / 100, this.format = n.format ?? r.format, this.gradientType = n.gradientType, this.r < 1 && (this.r = Math.round(this.r)), this.g < 1 && (this.g = Math.round(this.g)), this.b < 1 && (this.b = Math.round(this.b)), this.isValid = r.ok;
 	}
 	return e.prototype.isDark = function() {
@@ -9449,11 +9471,11 @@ var n4 = function() {
 	}, e.prototype.getAlpha = function() {
 		return this.a;
 	}, e.prototype.setAlpha = function(e) {
-		return this.a = N2(e), this.roundA = Math.round(100 * this.a) / 100, this;
+		return this.a = L2(e), this.roundA = Math.round(100 * this.a) / 100, this;
 	}, e.prototype.isMonochrome = function() {
 		return this.toHsl().s === 0;
 	}, e.prototype.toHsv = function() {
-		var e = B2(this.r, this.g, this.b);
+		var e = W2(this.r, this.g, this.b);
 		return {
 			h: e.h * 360,
 			s: e.s,
@@ -9461,10 +9483,10 @@ var n4 = function() {
 			a: this.a
 		};
 	}, e.prototype.toHsvString = function() {
-		var e = B2(this.r, this.g, this.b), t = Math.round(e.h * 360), n = Math.round(e.s * 100), r = Math.round(e.v * 100);
+		var e = W2(this.r, this.g, this.b), t = Math.round(e.h * 360), n = Math.round(e.s * 100), r = Math.round(e.v * 100);
 		return this.a === 1 ? `hsv(${t}, ${n}%, ${r}%)` : `hsva(${t}, ${n}%, ${r}%, ${this.roundA})`;
 	}, e.prototype.toHsl = function() {
-		var e = L2(this.r, this.g, this.b);
+		var e = V2(this.r, this.g, this.b);
 		return {
 			h: e.h * 360,
 			s: e.s,
@@ -9472,14 +9494,14 @@ var n4 = function() {
 			a: this.a
 		};
 	}, e.prototype.toHslString = function() {
-		var e = L2(this.r, this.g, this.b), t = Math.round(e.h * 360), n = Math.round(e.s * 100), r = Math.round(e.l * 100);
+		var e = V2(this.r, this.g, this.b), t = Math.round(e.h * 360), n = Math.round(e.s * 100), r = Math.round(e.l * 100);
 		return this.a === 1 ? `hsl(${t}, ${n}%, ${r}%)` : `hsla(${t}, ${n}%, ${r}%, ${this.roundA})`;
 	}, e.prototype.toHex = function(e) {
-		return e === void 0 && (e = !1), H2(this.r, this.g, this.b, e);
+		return e === void 0 && (e = !1), K2(this.r, this.g, this.b, e);
 	}, e.prototype.toHexString = function(e) {
 		return e === void 0 && (e = !1), "#" + this.toHex(e);
 	}, e.prototype.toHex8 = function(e) {
-		return e === void 0 && (e = !1), U2(this.r, this.g, this.b, this.a, e);
+		return e === void 0 && (e = !1), q2(this.r, this.g, this.b, this.a, e);
 	}, e.prototype.toHex8String = function(e) {
 		return e === void 0 && (e = !1), "#" + this.toHex8(e);
 	}, e.prototype.toHexShortString = function(e) {
@@ -9496,7 +9518,7 @@ var n4 = function() {
 		return this.a === 1 ? `rgb(${e}, ${t}, ${n})` : `rgba(${e}, ${t}, ${n}, ${this.roundA})`;
 	}, e.prototype.toPercentageRgb = function() {
 		var e = function(e) {
-			return `${Math.round(k2(e, 255) * 100)}%`;
+			return `${Math.round(N2(e, 255) * 100)}%`;
 		};
 		return {
 			r: e(this.r),
@@ -9506,13 +9528,13 @@ var n4 = function() {
 		};
 	}, e.prototype.toPercentageRgbString = function() {
 		var e = function(e) {
-			return Math.round(k2(e, 255) * 100);
+			return Math.round(N2(e, 255) * 100);
 		};
 		return this.a === 1 ? `rgb(${e(this.r)}%, ${e(this.g)}%, ${e(this.b)}%)` : `rgba(${e(this.r)}%, ${e(this.g)}%, ${e(this.b)}%, ${this.roundA})`;
 	}, e.prototype.toName = function() {
 		if (this.a === 0) return "transparent";
 		if (this.a < 1) return !1;
-		for (var e = "#" + H2(this.r, this.g, this.b, !1), t = 0, n = Object.entries(J2); t < n.length; t++) {
+		for (var e = "#" + K2(this.r, this.g, this.b, !1), t = 0, n = Object.entries(Q2); t < n.length; t++) {
 			var r = n[t], i = r[0];
 			if (e === r[1]) return i;
 		}
@@ -9529,7 +9551,7 @@ var n4 = function() {
 	}, e.prototype.lighten = function(t) {
 		t === void 0 && (t = 10);
 		var n = this.toHsl();
-		return n.l += t / 100, n.l = A2(n.l), new e(n);
+		return n.l += t / 100, n.l = P2(n.l), new e(n);
 	}, e.prototype.brighten = function(t) {
 		t === void 0 && (t = 10);
 		var n = this.toRgb();
@@ -9537,7 +9559,7 @@ var n4 = function() {
 	}, e.prototype.darken = function(t) {
 		t === void 0 && (t = 10);
 		var n = this.toHsl();
-		return n.l -= t / 100, n.l = A2(n.l), new e(n);
+		return n.l -= t / 100, n.l = P2(n.l), new e(n);
 	}, e.prototype.tint = function(e) {
 		return e === void 0 && (e = 10), this.mix("white", e);
 	}, e.prototype.shade = function(e) {
@@ -9545,11 +9567,11 @@ var n4 = function() {
 	}, e.prototype.desaturate = function(t) {
 		t === void 0 && (t = 10);
 		var n = this.toHsl();
-		return n.s -= t / 100, n.s = A2(n.s), new e(n);
+		return n.s -= t / 100, n.s = P2(n.s), new e(n);
 	}, e.prototype.saturate = function(t) {
 		t === void 0 && (t = 10);
 		var n = this.toHsl();
-		return n.s += t / 100, n.s = A2(n.s), new e(n);
+		return n.s += t / 100, n.s = P2(n.s), new e(n);
 	}, e.prototype.greyscale = function() {
 		return this.desaturate(100);
 	}, e.prototype.spin = function(t) {
@@ -9619,12 +9641,12 @@ var n4 = function() {
 	}, e;
 }();
 // node_modules/@ckpack/vue-color/libs/mixin/color.js
-function r4(...e) {
-	return new n4(...e);
+function s4(...e) {
+	return new o4(...e);
 }
-function i4(e, t) {
+function c4(e, t) {
 	let n = e && e.a, r;
-	r = e && e.hsl ? r4(e.hsl) : e && e.hex && e.hex.length > 0 ? r4(e.hex) : e && e.hsv ? r4(e.hsv) : e && e.rgba ? r4(e.rgba) : e && e.rgb ? r4(e.rgb) : r4(e), r && (r._a === void 0 || r._a === null) && r.setAlpha(n || r.getAlpha());
+	r = e && e.hsl ? s4(e.hsl) : e && e.hex && e.hex.length > 0 ? s4(e.hex) : e && e.hsv ? s4(e.hsv) : e && e.rgba ? s4(e.rgba) : e && e.rgb ? s4(e.rgb) : s4(e), r && (r._a === void 0 || r._a === null) && r.setAlpha(n || r.getAlpha());
 	let i = r.toHsl(), a = r.toHsv();
 	return i.s === 0 && (a.h = i.h = e.h || e.hsl && e.hsl.h || t || 0), a.v < .0164 && (a.h = e.h || e.hsv && e.hsv.h || 0, a.s = e.s || e.hsv && e.hsv.s || 0), i.l < .01 && (i.h = e.h || e.hsl && e.hsl.h || 0, i.s = e.s || e.hsl && e.hsl.s || 0), {
 		hsl: i,
@@ -9637,14 +9659,14 @@ function i4(e, t) {
 		a: r.getAlpha()
 	};
 }
-var a4 = {
+var l4 = {
 	model: {
 		prop: "modelValue",
 		event: "update:modelValue"
 	},
 	props: ["modelValue"],
 	data() {
-		return { val: i4(this.modelValue) };
+		return { val: c4(this.modelValue) };
 	},
 	computed: { colors: {
 		get() {
@@ -9655,14 +9677,14 @@ var a4 = {
 		}
 	} },
 	watch: { modelValue(e) {
-		this.val = i4(e);
+		this.val = c4(e);
 	} },
 	methods: {
 		colorChange(e, t) {
-			this.oldHue = this.colors.hsl.h, this.colors = i4(e, t || this.oldHue);
+			this.oldHue = this.colors.hsl.h, this.colors = c4(e, t || this.oldHue);
 		},
 		isValidHex(e) {
-			return r4(e).isValid;
+			return s4(e).isValid;
 		},
 		simpleCheckForValidColor(e) {
 			let t = [
@@ -9685,10 +9707,10 @@ var a4 = {
 			return e.map((e) => e.toUpperCase());
 		},
 		isTransparent(e) {
-			return r4(e).getAlpha() === 0;
+			return s4(e).getAlpha() === 0;
 		}
 	}
-}, o4 = {
+}, u4 = {
 	name: "EditableInput",
 	props: {
 		label: String,
@@ -9735,9 +9757,9 @@ var a4 = {
 			}
 		}
 	}
-}, s4 = { class: "vc-editable-input" }, c4 = ["aria-labelledby"], l4 = ["id", "for"], u4 = { class: "vc-input__desc" };
-y2(".vc-editable-input{position:relative}.vc-input__input{border:0;outline:none;padding:0}.vc-input__label{text-transform:capitalize}"), o4.render = function(e, t, n, r, i, a) {
-	return Z(), V("div", s4, [
+}, d4 = { class: "vc-editable-input" }, f4 = ["aria-labelledby"], p4 = ["id", "for"], m4 = { class: "vc-input__desc" };
+C2(".vc-editable-input{position:relative}.vc-input__input{border:0;outline:none;padding:0}.vc-input__label{text-transform:capitalize}"), u4.render = function(e, t, n, r, i, a) {
+	return Z(), V("div", d4, [
 		k(R("input", {
 			ref: "input",
 			"onUpdate:modelValue": t[0] ||= (e) => a.val = e,
@@ -9745,21 +9767,21 @@ y2(".vc-editable-input{position:relative}.vc-input__input{border:0;outline:none;
 			class: "vc-input__input",
 			onKeydown: t[1] ||= (...e) => a.handleKeyDown && a.handleKeyDown(...e),
 			onInput: t[2] ||= (...e) => a.update && a.update(...e)
-		}, null, 40, c4), [[I, a.val]]),
+		}, null, 40, f4), [[I, a.val]]),
 		R("span", {
 			id: a.labelId,
 			for: n.label,
 			class: "vc-input__label"
-		}, G(a.labelSpanText), 9, l4),
-		R("span", u4, G(n.desc), 1)
+		}, G(a.labelSpanText), 9, p4),
+		R("span", m4, G(n.desc), 1)
 	]);
-}, o4.__file = "src/components/editable-input/editable-input.vue", o4.install = b2;
+}, u4.__file = "src/components/editable-input/editable-input.vue", u4.install = w2;
 // node_modules/@ckpack/vue-color/libs/utils/utils.js
-function d4(e, t, n) {
+function h4(e, t, n) {
 	return t < n ? e < t ? t : e > n ? n : e : e < n ? n : e > t ? t : e;
 }
 // node_modules/@ckpack/vue-color/libs/components/saturation/index.js
-var f4 = {
+var g4 = {
 	name: "Saturation",
 	props: { value: Object },
 	computed: {
@@ -9781,7 +9803,7 @@ var f4 = {
 			!t && e.preventDefault();
 			let { container: n } = this.$refs;
 			if (!n) return;
-			let r = n.clientWidth, i = n.clientHeight, a = n.getBoundingClientRect().left + window.pageXOffset, o = n.getBoundingClientRect().top + window.pageYOffset, s = e.pageX || (e.touches ? e.touches[0].pageX : 0), c = e.pageY || (e.touches ? e.touches[0].pageY : 0), l = d4(s - a, 0, r), u = d4(c - o, 0, i), d = l / r, f = d4(-(u / i) + 1, 0, 1);
+			let r = n.clientWidth, i = n.clientHeight, a = n.getBoundingClientRect().left + window.pageXOffset, o = n.getBoundingClientRect().top + window.pageYOffset, s = e.pageX || (e.touches ? e.touches[0].pageX : 0), c = e.pageY || (e.touches ? e.touches[0].pageY : 0), l = h4(s - a, 0, r), u = h4(c - o, 0, i), d = l / r, f = h4(-(u / i) + 1, 0, 1);
 			this.onChange({
 				h: this.colors.hsv.h,
 				s: d,
@@ -9803,8 +9825,8 @@ var f4 = {
 			window.removeEventListener("mousemove", this.handleChange), window.removeEventListener("mouseup", this.handleChange), window.removeEventListener("mouseup", this.handleMouseUp);
 		}
 	}
-}, p4 = /*#__PURE__*/ R("div", { class: "vc-saturation--white" }, null, -1), m4 = /*#__PURE__*/ R("div", { class: "vc-saturation--black" }, null, -1), h4 = [/* @__PURE__ */ R("div", { class: "vc-saturation-circle" }, null, -1)];
-y2(".vc-saturation,.vc-saturation--black,.vc-saturation--white{bottom:0;cursor:pointer;left:0;position:absolute;right:0;top:0}.vc-saturation--white{background:linear-gradient(90deg,#fff,hsla(0,0%,100%,0))}.vc-saturation--black{background:linear-gradient(0deg,#000,transparent)}.vc-saturation-pointer{cursor:pointer;position:absolute}.vc-saturation-circle{border-radius:50%;box-shadow:0 0 0 1.5px #fff,inset 0 0 1px 1px rgba(0,0,0,.3),0 0 1px 2px rgba(0,0,0,.4);cursor:head;height:4px;transform:translate(-2px,-2px);width:4px}"), f4.render = function(e, t, n, r, i, a) {
+}, _4 = /*#__PURE__*/ R("div", { class: "vc-saturation--white" }, null, -1), v4 = /*#__PURE__*/ R("div", { class: "vc-saturation--black" }, null, -1), y4 = [/* @__PURE__ */ R("div", { class: "vc-saturation-circle" }, null, -1)];
+C2(".vc-saturation,.vc-saturation--black,.vc-saturation--white{bottom:0;cursor:pointer;left:0;position:absolute;right:0;top:0}.vc-saturation--white{background:linear-gradient(90deg,#fff,hsla(0,0%,100%,0))}.vc-saturation--black{background:linear-gradient(0deg,#000,transparent)}.vc-saturation-pointer{cursor:pointer;position:absolute}.vc-saturation-circle{border-radius:50%;box-shadow:0 0 0 1.5px #fff,inset 0 0 1px 1px rgba(0,0,0,.3),0 0 1px 2px rgba(0,0,0,.4);cursor:head;height:4px;transform:translate(-2px,-2px);width:4px}"), g4.render = function(e, t, n, r, i, a) {
 	return Z(), V("div", {
 		ref: "container",
 		class: "vc-saturation",
@@ -9813,19 +9835,19 @@ y2(".vc-saturation,.vc-saturation--black,.vc-saturation--white{bottom:0;cursor:p
 		onTouchmove: t[1] ||= (...e) => a.handleChange && a.handleChange(...e),
 		onTouchstart: t[2] ||= (...e) => a.handleChange && a.handleChange(...e)
 	}, [
-		p4,
-		m4,
+		_4,
+		v4,
 		R("div", {
 			class: "vc-saturation-pointer",
 			style: Ct({
 				top: a.pointerTop,
 				left: a.pointerLeft
 			})
-		}, h4, 4)
+		}, y4, 4)
 	], 36);
-}, f4.__file = "src/components/saturation/saturation.vue", f4.install = b2;
+}, g4.__file = "src/components/saturation/saturation.vue", g4.install = w2;
 // node_modules/@ckpack/vue-color/libs/components/hue/index.js
-var g4 = {
+var b4 = {
 	name: "Hue",
 	props: {
 		value: Object,
@@ -9895,8 +9917,8 @@ var g4 = {
 			window.removeEventListener("mousemove", this.handleChange), window.removeEventListener("mouseup", this.handleChange), window.removeEventListener("mouseup", this.handleMouseUp);
 		}
 	}
-}, _4 = ["aria-valuenow"], v4 = [/* @__PURE__ */ R("div", { class: "vc-hue-picker" }, null, -1)];
-y2(".vc-hue{border-radius:2px;bottom:0;left:0;position:absolute;right:0;top:0}.vc-hue--horizontal{background:linear-gradient(90deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.vc-hue--vertical{background:linear-gradient(0deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.vc-hue-container{cursor:pointer;height:100%;margin:0 2px;position:relative}.vc-hue-pointer{position:absolute;z-index:2}.vc-hue-picker{background:#fff;border-radius:1px;box-shadow:0 0 2px rgba(0,0,0,.6);cursor:pointer;height:8px;margin-top:1px;transform:translateX(-2px);width:4px}"), g4.render = function(e, t, n, r, i, a) {
+}, x4 = ["aria-valuenow"], S4 = [/* @__PURE__ */ R("div", { class: "vc-hue-picker" }, null, -1)];
+C2(".vc-hue{border-radius:2px;bottom:0;left:0;position:absolute;right:0;top:0}.vc-hue--horizontal{background:linear-gradient(90deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.vc-hue--vertical{background:linear-gradient(0deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.vc-hue-container{cursor:pointer;height:100%;margin:0 2px;position:relative}.vc-hue-pointer{position:absolute;z-index:2}.vc-hue-picker{background:#fff;border-radius:1px;box-shadow:0 0 2px rgba(0,0,0,.6);cursor:pointer;height:8px;margin-top:1px;transform:translateX(-2px);width:4px}"), b4.render = function(e, t, n, r, i, a) {
 	return Z(), V("div", { class: Y(["vc-hue", [a.directionClass]]) }, [R("div", {
 		ref: "container",
 		class: "vc-hue-container",
@@ -9914,19 +9936,19 @@ y2(".vc-hue{border-radius:2px;bottom:0;left:0;position:absolute;right:0;top:0}.v
 			left: a.pointerLeft
 		}),
 		role: "presentation"
-	}, v4, 4)], 40, _4)], 2);
-}, g4.__file = "src/components/hue/hue.vue", g4.install = b2;
+	}, S4, 4)], 40, x4)], 2);
+}, b4.__file = "src/components/hue/hue.vue", b4.install = w2;
 // node_modules/@ckpack/vue-color/libs/components/chrome/index.js
-var y4 = {
+var C4 = {
 	name: "Chrome",
 	components: {
-		Saturation: f4,
-		Hue: g4,
-		Alpha: T2,
-		EdIn: o4,
-		Checkboard: S2
+		Saturation: g4,
+		Hue: b4,
+		Alpha: k2,
+		EdIn: u4,
+		Checkboard: E2
 	},
-	mixins: [a4],
+	mixins: [l4],
 	props: {
 		disableAlpha: {
 			type: Boolean,
@@ -10023,44 +10045,44 @@ var y4 = {
 			this.highlight = !1;
 		}
 	}
-}, b4 = { class: "vc-chrome-saturation-wrap" }, x4 = { class: "vc-chrome-body" }, S4 = { class: "vc-chrome-controls" }, C4 = { class: "vc-chrome-color-wrap" }, w4 = ["aria-label"], T4 = { class: "vc-chrome-sliders" }, E4 = { class: "vc-chrome-hue-wrap" }, D4 = {
+}, w4 = { class: "vc-chrome-saturation-wrap" }, T4 = { class: "vc-chrome-body" }, E4 = { class: "vc-chrome-controls" }, D4 = { class: "vc-chrome-color-wrap" }, O4 = ["aria-label"], k4 = { class: "vc-chrome-sliders" }, A4 = { class: "vc-chrome-hue-wrap" }, j4 = {
 	key: 0,
 	class: "vc-chrome-alpha-wrap"
-}, O4 = {
+}, M4 = {
 	key: 0,
 	class: "vc-chrome-fields-wrap"
-}, k4 = { class: "vc-chrome-fields" }, A4 = { class: "vc-chrome-field" }, j4 = { class: "vc-chrome-fields" }, M4 = { class: "vc-chrome-field" }, N4 = { class: "vc-chrome-field" }, P4 = { class: "vc-chrome-field" }, F4 = {
+}, N4 = { class: "vc-chrome-fields" }, P4 = { class: "vc-chrome-field" }, F4 = { class: "vc-chrome-fields" }, I4 = { class: "vc-chrome-field" }, L4 = { class: "vc-chrome-field" }, R4 = { class: "vc-chrome-field" }, z4 = {
 	key: 0,
 	class: "vc-chrome-field"
-}, I4 = { class: "vc-chrome-fields" }, L4 = { class: "vc-chrome-field" }, R4 = { class: "vc-chrome-field" }, z4 = { class: "vc-chrome-field" }, B4 = {
+}, B4 = { class: "vc-chrome-fields" }, V4 = { class: "vc-chrome-field" }, H4 = { class: "vc-chrome-field" }, U4 = { class: "vc-chrome-field" }, W4 = {
 	key: 0,
 	class: "vc-chrome-field"
-}, V4 = { class: "vc-chrome-toggle-icon" }, H4 = [/* @__PURE__ */ R("path", {
+}, G4 = { class: "vc-chrome-toggle-icon" }, K4 = [/* @__PURE__ */ R("path", {
 	fill: "#333",
 	d: "M12,18.17L8.83,15L7.42,16.41L12,21L16.59,16.41L15.17,15M12,5.83L15.17,9L16.58,7.59L12,3L7.41,7.59L8.83,9L12,5.83Z"
-}, null, -1)], U4 = { class: "vc-chrome-toggle-icon-highlight" };
+}, null, -1)], q4 = { class: "vc-chrome-toggle-icon-highlight" };
 // node_modules/@nextcloud/vue/dist/chunks/colors.mjs
-y2(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shadow:0 0 2px rgba(0,0,0,.3),0 4px 8px rgba(0,0,0,.3);box-sizing:initial;font-family:Menlo;width:225px}.vc-chrome-controls{display:flex}.vc-chrome-color-wrap{position:relative;width:36px}.vc-chrome-active-color{border-radius:15px;height:30px;overflow:hidden;position:relative;width:30px;z-index:1}.vc-chrome-color-wrap .vc-checkerboard{background-size:auto;border-radius:15px;height:30px;width:30px}.vc-chrome-sliders{flex:1}.vc-chrome-fields-wrap{display:flex;padding-top:16px}.vc-chrome-fields{display:flex;flex:1;margin-left:-6px}.vc-chrome-field{padding-left:6px;width:100%}.vc-chrome-toggle-btn{position:relative;text-align:right;width:32px}.vc-chrome-toggle-icon{cursor:pointer;margin-right:-4px;margin-top:12px;position:relative;z-index:2}.vc-chrome-toggle-icon-highlight{background:#eee;border-radius:4px;height:28px;left:12px;position:absolute;top:10px;width:24px}.vc-chrome-hue-wrap{margin-bottom:8px}.vc-chrome-alpha-wrap,.vc-chrome-hue-wrap{height:10px;position:relative}.vc-chrome-alpha-wrap .vc-alpha-gradient,.vc-chrome-hue-wrap .vc-hue{border-radius:2px}.vc-chrome-alpha-wrap .vc-alpha-picker,.vc-chrome-hue-wrap .vc-hue-picker{background-color:#f8f8f8;border-radius:6px;box-shadow:0 1px 4px 0 rgba(0,0,0,.37);height:12px;transform:translate(-6px,-2px);width:12px}.vc-chrome-body{background-color:#fff;padding:16px 16px 12px}.vc-chrome-saturation-wrap{border-radius:2px 2px 0 0;overflow:hidden;padding-bottom:55%;position:relative;width:100%}.vc-chrome-saturation-wrap .vc-saturation-circle{height:12px;width:12px}.vc-chrome-fields .vc-input__input{border:none;border-radius:2px;box-shadow:inset 0 0 0 1px #dadada;color:#333;font-size:11px;height:21px;text-align:center;width:100%}.vc-chrome-fields .vc-input__label{color:#969696;display:block;font-size:11px;line-height:11px;margin-top:12px;text-align:center;text-transform:uppercase}.vc-chrome__disable-alpha .vc-chrome-active-color{height:18px;width:18px}.vc-chrome__disable-alpha .vc-chrome-color-wrap{width:30px}.vc-chrome__disable-alpha .vc-chrome-hue-wrap{margin-bottom:4px;margin-top:4px}"), y4.render = function(e, t, r, i, a, o) {
+C2(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shadow:0 0 2px rgba(0,0,0,.3),0 4px 8px rgba(0,0,0,.3);box-sizing:initial;font-family:Menlo;width:225px}.vc-chrome-controls{display:flex}.vc-chrome-color-wrap{position:relative;width:36px}.vc-chrome-active-color{border-radius:15px;height:30px;overflow:hidden;position:relative;width:30px;z-index:1}.vc-chrome-color-wrap .vc-checkerboard{background-size:auto;border-radius:15px;height:30px;width:30px}.vc-chrome-sliders{flex:1}.vc-chrome-fields-wrap{display:flex;padding-top:16px}.vc-chrome-fields{display:flex;flex:1;margin-left:-6px}.vc-chrome-field{padding-left:6px;width:100%}.vc-chrome-toggle-btn{position:relative;text-align:right;width:32px}.vc-chrome-toggle-icon{cursor:pointer;margin-right:-4px;margin-top:12px;position:relative;z-index:2}.vc-chrome-toggle-icon-highlight{background:#eee;border-radius:4px;height:28px;left:12px;position:absolute;top:10px;width:24px}.vc-chrome-hue-wrap{margin-bottom:8px}.vc-chrome-alpha-wrap,.vc-chrome-hue-wrap{height:10px;position:relative}.vc-chrome-alpha-wrap .vc-alpha-gradient,.vc-chrome-hue-wrap .vc-hue{border-radius:2px}.vc-chrome-alpha-wrap .vc-alpha-picker,.vc-chrome-hue-wrap .vc-hue-picker{background-color:#f8f8f8;border-radius:6px;box-shadow:0 1px 4px 0 rgba(0,0,0,.37);height:12px;transform:translate(-6px,-2px);width:12px}.vc-chrome-body{background-color:#fff;padding:16px 16px 12px}.vc-chrome-saturation-wrap{border-radius:2px 2px 0 0;overflow:hidden;padding-bottom:55%;position:relative;width:100%}.vc-chrome-saturation-wrap .vc-saturation-circle{height:12px;width:12px}.vc-chrome-fields .vc-input__input{border:none;border-radius:2px;box-shadow:inset 0 0 0 1px #dadada;color:#333;font-size:11px;height:21px;text-align:center;width:100%}.vc-chrome-fields .vc-input__label{color:#969696;display:block;font-size:11px;line-height:11px;margin-top:12px;text-align:center;text-transform:uppercase}.vc-chrome__disable-alpha .vc-chrome-active-color{height:18px;width:18px}.vc-chrome__disable-alpha .vc-chrome-color-wrap{width:30px}.vc-chrome__disable-alpha .vc-chrome-hue-wrap{margin-bottom:4px;margin-top:4px}"), C4.render = function(e, t, r, i, a, o) {
 	let s = u("Saturation"), c = u("Checkboard"), l = u("Hue"), d = u("Alpha"), f = u("EdIn");
 	return Z(), V("div", {
 		role: "application",
 		"aria-label": "Chrome color picker",
 		class: Y(["vc-chrome", [r.disableAlpha ? "vc-chrome__disable-alpha" : ""]])
-	}, [R("div", b4, [J(s, {
+	}, [R("div", w4, [J(s, {
 		value: e.colors,
 		onChange: o.childChange
-	}, null, 8, ["value", "onChange"])]), R("div", x4, [R("div", S4, [R("div", C4, [R("div", {
+	}, null, 8, ["value", "onChange"])]), R("div", T4, [R("div", E4, [R("div", D4, [R("div", {
 		"aria-label": `current color is ${e.colors.hex}`,
 		class: "vc-chrome-active-color",
 		style: Ct({ background: o.activeColor })
-	}, null, 12, w4), r.disableAlpha ? n("v-if", !0) : (Z(), N(c, { key: 0 }))]), R("div", T4, [R("div", E4, [J(l, {
+	}, null, 12, O4), r.disableAlpha ? n("v-if", !0) : (Z(), N(c, { key: 0 }))]), R("div", k4, [R("div", A4, [J(l, {
 		value: e.colors,
 		onChange: o.childChange
-	}, null, 8, ["value", "onChange"])]), r.disableAlpha ? n("v-if", !0) : (Z(), V("div", D4, [J(d, {
+	}, null, 8, ["value", "onChange"])]), r.disableAlpha ? n("v-if", !0) : (Z(), V("div", j4, [J(d, {
 		value: e.colors,
 		onChange: o.childChange
-	}, null, 8, ["value", "onChange"])]))])]), r.disableFields ? n("v-if", !0) : (Z(), V("div", O4, [
-		k(R("div", k4, [n(" hex "), R("div", A4, [o.hasAlpha ? n("v-if", !0) : (Z(), N(f, {
+	}, null, 8, ["value", "onChange"])]))])]), r.disableFields ? n("v-if", !0) : (Z(), V("div", M4, [
+		k(R("div", N4, [n(" hex "), R("div", P4, [o.hasAlpha ? n("v-if", !0) : (Z(), N(f, {
 			key: 0,
 			label: "hex",
 			value: e.colors.hex,
@@ -10071,24 +10093,24 @@ y2(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shado
 			value: e.colors.hex8,
 			onChange: o.inputChange
 		}, null, 8, ["value", "onChange"])) : n("v-if", !0)])], 512), [[y, a.fieldsIndex === "hex"]]),
-		k(R("div", j4, [
+		k(R("div", F4, [
 			n(" rgba "),
-			R("div", M4, [J(f, {
+			R("div", I4, [J(f, {
 				label: "r",
 				value: e.colors.rgba.r,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			R("div", N4, [J(f, {
+			R("div", L4, [J(f, {
 				label: "g",
 				value: e.colors.rgba.g,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			R("div", P4, [J(f, {
+			R("div", R4, [J(f, {
 				label: "b",
 				value: e.colors.rgba.b,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			r.disableAlpha ? n("v-if", !0) : (Z(), V("div", F4, [J(f, {
+			r.disableAlpha ? n("v-if", !0) : (Z(), V("div", z4, [J(f, {
 				label: "a",
 				value: e.colors.a,
 				"arrow-offset": .01,
@@ -10100,24 +10122,24 @@ y2(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shado
 				"onChange"
 			])]))
 		], 512), [[y, ["rgb", "rgba"].includes(a.fieldsIndex)]]),
-		k(R("div", I4, [
+		k(R("div", B4, [
 			n(" hsla "),
-			R("div", L4, [J(f, {
+			R("div", V4, [J(f, {
 				label: "h",
 				value: o.hsl.h,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			R("div", R4, [J(f, {
+			R("div", H4, [J(f, {
 				label: "s",
 				value: o.hsl.s,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			R("div", z4, [J(f, {
+			R("div", U4, [J(f, {
 				label: "l",
 				value: o.hsl.l,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			r.disableAlpha ? n("v-if", !0) : (Z(), V("div", B4, [J(f, {
+			r.disableAlpha ? n("v-if", !0) : (Z(), V("div", W4, [J(f, {
 				label: "a",
 				value: e.colors.a,
 				"arrow-offset": .01,
@@ -10135,7 +10157,7 @@ y2(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shado
 			role: "button",
 			"aria-label": "Change another color definition",
 			onClick: t[3] ||= (...e) => o.toggleViews && o.toggleViews(...e)
-		}, [R("div", V4, [(Z(), V("svg", {
+		}, [R("div", G4, [(Z(), V("svg", {
 			style: {
 				width: "24px",
 				height: "24px"
@@ -10144,11 +10166,11 @@ y2(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shado
 			onMouseover: t[0] ||= (...e) => o.showHighlight && o.showHighlight(...e),
 			onMouseenter: t[1] ||= (...e) => o.showHighlight && o.showHighlight(...e),
 			onMouseout: t[2] ||= (...e) => o.hideHighlight && o.hideHighlight(...e)
-		}, H4, 32))]), k(R("div", U4, null, 512), [[y, a.highlight]])]),
+		}, K4, 32))]), k(R("div", q4, null, 512), [[y, a.highlight]])]),
 		n(" btn ")
 	]))])], 2);
-}, y4.__file = "src/components/chrome/chrome.vue", y4.install = b2, pe(ze);
-var W4 = class {
+}, C4.__file = "src/components/chrome/chrome.vue", C4.install = w2, pe(ze);
+var J4 = class {
 	constructor(e, t, n, r) {
 		this.r = e, this.g = t, this.b = n, this.name = r, this.r = Math.min(e, 255), this.g = Math.min(t, 255), this.b = Math.min(n, 255), this.name = r;
 	}
@@ -10160,38 +10182,38 @@ var W4 = class {
 		let e = (e) => `00${e.toString(16)}`.slice(-2);
 		return `#${e(this.r)}${e(this.g)}${e(this.b)}`;
 	}
-}, G4 = new W4(182, 70, 157, e("Purple")), K4 = new W4(221, 203, 85, e("Gold")), q4 = new W4(0, 130, 201, e("Nextcloud blue")), J4 = new W4(0, 0, 0, e("Black")), Y4 = new W4(255, 255, 255, e("White")), X4 = [
-	G4,
-	new W4(191, 103, 139, e("Rosy brown")),
-	new W4(201, 136, 121, e("Feldspar")),
-	new W4(211, 169, 103, e("Whiskey")),
-	K4,
-	new W4(165, 184, 114, e("Olivine")),
-	new W4(110, 166, 143, e("Acapulco")),
-	new W4(55, 148, 172, e("Boston Blue")),
-	q4,
-	new W4(45, 115, 190, e("Mariner")),
-	new W4(91, 100, 179, e("Blue Violet")),
-	new W4(136, 85, 168, e("Deluge"))
+}, Y4 = new J4(182, 70, 157, e("Purple")), X4 = new J4(221, 203, 85, e("Gold")), Z4 = new J4(0, 130, 201, e("Nextcloud blue")), Q4 = new J4(0, 0, 0, e("Black")), $4 = new J4(255, 255, 255, e("White")), e3 = [
+	Y4,
+	new J4(191, 103, 139, e("Rosy brown")),
+	new J4(201, 136, 121, e("Feldspar")),
+	new J4(211, 169, 103, e("Whiskey")),
+	X4,
+	new J4(165, 184, 114, e("Olivine")),
+	new J4(110, 166, 143, e("Acapulco")),
+	new J4(55, 148, 172, e("Boston Blue")),
+	Z4,
+	new J4(45, 115, 190, e("Mariner")),
+	new J4(91, 100, 179, e("Blue Violet")),
+	new J4(136, 85, 168, e("Deluge"))
 ];
 // node_modules/@nextcloud/vue/dist/chunks/NcColorPicker.mjs
 pe(Ke);
-var Z4 = ["aria-label"], Q4 = {
+var t3 = ["aria-label"], n3 = {
 	key: 0,
 	class: "color-picker__simple"
-}, $4 = [
+}, r3 = [
 	"aria-label",
 	"name",
 	"checked",
 	"onClick"
-], e3 = ["title"], t3 = [
+], i3 = ["title"], a3 = [
 	"aria-label",
 	"name",
 	"checked"
-], n3 = {
+], o3 = {
 	key: 0,
 	class: "color-picker__navigation"
-}, r3 = /* @__PURE__ */ Ye(/* @__PURE__ */ W({
+}, s3 = /* @__PURE__ */ Ye(/* @__PURE__ */ W({
 	__name: "NcColorPicker",
 	props: /* @__PURE__ */ At({
 		advancedFields: { type: Boolean },
@@ -10214,10 +10236,10 @@ var Z4 = ["aria-label"], Q4 = {
 				break;
 			}
 			return t.length === 0 && (t = l.clearable ? [
-				...X4,
-				J4,
-				Y4
-			] : [...X4]), t.map((t) => ({
+				...e3,
+				Q4,
+				$4
+			] : [...e3]), t.map((t) => ({
 				color: typeof t == "object" ? t.color : t,
 				name: typeof t == "object" && t.name ? t.name : e("A color with a HEX value {hex}", { hex: typeof t == "string" ? t : t.color })
 			}));
@@ -10232,7 +10254,7 @@ var Z4 = ["aria-label"], Q4 = {
 			o.value = e.hex;
 		}
 		function v(e) {
-			return ee(e) > .5 ? J4.color : Y4.color;
+			return ee(e) > .5 ? Q4.color : $4.color;
 		}
 		function ee(e) {
 			let [t, n, r] = te(e);
@@ -10270,14 +10292,14 @@ var Z4 = ["aria-label"], Q4 = {
 				name: "slide",
 				mode: "out-in"
 			}, {
-				default: C(() => [p.value ? (Z(), N(H(y4), {
+				default: C(() => [p.value ? (Z(), N(H(C4), {
 					key: 1,
 					class: "color-picker__advanced",
 					disableAlpha: "",
 					disableFields: !t.advancedFields,
 					modelValue: o.value ?? "#000000",
 					"onUpdate:modelValue": _
-				}, null, 8, ["disableFields", "modelValue"])) : (Z(), V("div", Q4, [(Z(!0), V(E, null, X(m.value, ({ color: e, name: t }, r) => (Z(), V("label", {
+				}, null, 8, ["disableFields", "modelValue"])) : (Z(), V("div", n3, [(Z(!0), V(E, null, X(m.value, ({ color: e, name: t }, r) => (Z(), V("label", {
 					key: r,
 					class: Y(["color-picker__simple-color-circle", { "color-picker__simple-color-circle--active": e === o.value }]),
 					style: Ct({
@@ -10294,7 +10316,7 @@ var Z4 = ["aria-label"], Q4 = {
 					name: `color-picker-${H(f)}`,
 					checked: e === o.value,
 					onClick: (t) => g(e)
-				}, null, 8, $4)], 6))), 128)), t.clearable ? (Z(), V("label", {
+				}, null, 8, r3)], 6))), 128)), t.clearable ? (Z(), V("label", {
 					key: 0,
 					class: "color-picker__clear",
 					title: H(e)("No color")
@@ -10308,9 +10330,9 @@ var Z4 = ["aria-label"], Q4 = {
 					name: `color-picker-${H(f)}`,
 					checked: !o.value,
 					onClick: i[0] ||= (e) => o.value = void 0
-				}, null, 8, t3)], 8, e3)) : n("", !0)]))]),
+				}, null, 8, a3)], 8, i3)) : n("", !0)]))]),
 				_: 1
-			}), t.paletteOnly ? n("", !0) : (Z(), V("div", n3, [p.value ? (Z(), N(H(B), {
+			}), t.paletteOnly ? n("", !0) : (Z(), V("div", o3, [p.value ? (Z(), N(H(B), {
 				key: 0,
 				"aria-label": H(e)("Back"),
 				title: H(e)("Back"),
@@ -10337,11 +10359,11 @@ var Z4 = ["aria-label"], Q4 = {
 			}, {
 				default: C(() => [K(G(H(e)("Choose")), 1)]),
 				_: 1
-			}, 8, ["onClick"])]))], 10, Z4)]),
+			}, 8, ["onClick"])]))], 10, t3)]),
 			_: 3
 		}, 8, ["shown", "container"]));
 	}
-}), [["__scopeId", "data-v-fab7cffe"]]), i3 = {
+}), [["__scopeId", "data-v-fab7cffe"]]), c3 = {
 	name: "OfficeBuildingIcon",
 	emits: ["click"],
 	props: {
@@ -10355,12 +10377,12 @@ var Z4 = ["aria-label"], Q4 = {
 			default: 24
 		}
 	}
-}, a3 = ["aria-hidden", "aria-label"], o3 = [
+}, l3 = ["aria-hidden", "aria-label"], u3 = [
 	"fill",
 	"width",
 	"height"
-], s3 = { key: 0 };
-function c3(e, t, r, i, a, o) {
+], d3 = { key: 0 };
+function f3(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10373,9 +10395,9 @@ function c3(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", s3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M5,3V21H11V17.5H13V21H19V3H5M7,5H9V7H7V5M11,5H13V7H11V5M15,5H17V7H15V5M7,9H9V11H7V9M11,9H13V11H11V9M15,9H17V11H15V9M7,13H9V15H7V13M11,13H13V15H11V13M15,13H17V15H15V13M7,17H9V19H7V17M15,17H17V19H15V17Z" }, null, -1)], 8, o3))], 16, a3);
+	}, [r.title ? (Z(), V("title", d3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M5,3V21H11V17.5H13V21H19V3H5M7,5H9V7H7V5M11,5H13V7H11V5M15,5H17V7H15V5M7,9H9V11H7V9M11,9H13V11H11V9M15,9H17V11H15V9M7,13H9V15H7V13M11,13H13V15H11V13M15,13H17V15H15V13M7,17H9V19H7V17M15,17H17V19H15V17Z" }, null, -1)], 8, u3))], 16, l3);
 }
-var l3 = /*#__PURE__*/ Q(i3, [["render", c3]]), u3 = {
+var p3 = /*#__PURE__*/ Q(c3, [["render", f3]]), m3 = {
 	name: "BankIcon",
 	emits: ["click"],
 	props: {
@@ -10389,12 +10411,12 @@ var l3 = /*#__PURE__*/ Q(i3, [["render", c3]]), u3 = {
 			default: 24
 		}
 	}
-}, d3 = ["aria-hidden", "aria-label"], f3 = [
+}, h3 = ["aria-hidden", "aria-label"], g3 = [
 	"fill",
 	"width",
 	"height"
-], p3 = { key: 0 };
-function m3(e, t, r, i, a, o) {
+], _3 = { key: 0 };
+function v3(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10407,9 +10429,9 @@ function m3(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", p3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M11.5,1L2,6V8H21V6M16,10V17H19V10M2,22H21V19H2M10,10V17H13V10M4,10V17H7V10H4Z" }, null, -1)], 8, f3))], 16, d3);
+	}, [r.title ? (Z(), V("title", _3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M11.5,1L2,6V8H21V6M16,10V17H19V10M2,22H21V19H2M10,10V17H13V10M4,10V17H7V10H4Z" }, null, -1)], 8, g3))], 16, h3);
 }
-var h3 = /*#__PURE__*/ Q(u3, [["render", m3]]), g3 = {
+var y3 = /*#__PURE__*/ Q(m3, [["render", v3]]), b3 = {
 	name: "PaletteIcon",
 	emits: ["click"],
 	props: {
@@ -10423,12 +10445,12 @@ var h3 = /*#__PURE__*/ Q(u3, [["render", m3]]), g3 = {
 			default: 24
 		}
 	}
-}, _3 = ["aria-hidden", "aria-label"], v3 = [
+}, x3 = ["aria-hidden", "aria-label"], S3 = [
 	"fill",
 	"width",
 	"height"
-], y3 = { key: 0 };
-function b3(e, t, r, i, a, o) {
+], C3 = { key: 0 };
+function w3(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10441,9 +10463,9 @@ function b3(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", y3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z" }, null, -1)], 8, v3))], 16, _3);
+	}, [r.title ? (Z(), V("title", C3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z" }, null, -1)], 8, S3))], 16, x3);
 }
-var x3 = /*#__PURE__*/ Q(g3, [["render", b3]]), S3 = {
+var T3 = /*#__PURE__*/ Q(b3, [["render", w3]]), E3 = {
 	name: "FileSignIcon",
 	emits: ["click"],
 	props: {
@@ -10457,12 +10479,12 @@ var x3 = /*#__PURE__*/ Q(g3, [["render", b3]]), S3 = {
 			default: 24
 		}
 	}
-}, C3 = ["aria-hidden", "aria-label"], w3 = [
+}, D3 = ["aria-hidden", "aria-label"], O3 = [
 	"fill",
 	"width",
 	"height"
-], T3 = { key: 0 };
-function E3(e, t, r, i, a, o) {
+], k3 = { key: 0 };
+function A3(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10475,9 +10497,9 @@ function E3(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", T3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M19.7 12.9L14 18.6H11.7V16.3L17.4 10.6L19.7 12.9M23.1 12.1C23.1 12.4 22.8 12.7 22.5 13L20 15.5L19.1 14.6L21.7 12L21.1 11.4L20.4 12.1L18.1 9.8L20.3 7.7C20.5 7.5 20.9 7.5 21.2 7.7L22.6 9.1C22.8 9.3 22.8 9.7 22.6 10C22.4 10.2 22.2 10.4 22.2 10.6C22.2 10.8 22.4 11 22.6 11.2C22.9 11.5 23.2 11.8 23.1 12.1M3 20V4H10V9H15V10.5L17 8.5V8L11 2H3C1.9 2 1 2.9 1 4V20C1 21.1 1.9 22 3 22H15C16.1 22 17 21.1 17 20H3M11 17.1C10.8 17.1 10.6 17.2 10.5 17.2L10 15H8.5L6.4 16.7L7 14H5.5L4.5 19H6L8.9 16.4L9.5 18.7H10.5L11 18.6V17.1Z" }, null, -1)], 8, w3))], 16, C3);
+	}, [r.title ? (Z(), V("title", k3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M19.7 12.9L14 18.6H11.7V16.3L17.4 10.6L19.7 12.9M23.1 12.1C23.1 12.4 22.8 12.7 22.5 13L20 15.5L19.1 14.6L21.7 12L21.1 11.4L20.4 12.1L18.1 9.8L20.3 7.7C20.5 7.5 20.9 7.5 21.2 7.7L22.6 9.1C22.8 9.3 22.8 9.7 22.6 10C22.4 10.2 22.2 10.4 22.2 10.6C22.2 10.8 22.4 11 22.6 11.2C22.9 11.5 23.2 11.8 23.1 12.1M3 20V4H10V9H15V10.5L17 8.5V8L11 2H3C1.9 2 1 2.9 1 4V20C1 21.1 1.9 22 3 22H15C16.1 22 17 21.1 17 20H3M11 17.1C10.8 17.1 10.6 17.2 10.5 17.2L10 15H8.5L6.4 16.7L7 14H5.5L4.5 19H6L8.9 16.4L9.5 18.7H10.5L11 18.6V17.1Z" }, null, -1)], 8, O3))], 16, D3);
 }
-var D3 = /*#__PURE__*/ Q(S3, [["render", E3]]), O3 = {
+var j3 = /*#__PURE__*/ Q(E3, [["render", A3]]), M3 = {
 	name: "TextBoxOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -10491,12 +10513,12 @@ var D3 = /*#__PURE__*/ Q(S3, [["render", E3]]), O3 = {
 			default: 24
 		}
 	}
-}, k3 = ["aria-hidden", "aria-label"], A3 = [
+}, N3 = ["aria-hidden", "aria-label"], P3 = [
 	"fill",
 	"width",
 	"height"
-], j3 = { key: 0 };
-function M3(e, t, r, i, a, o) {
+], F3 = { key: 0 };
+function I3(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10509,9 +10531,9 @@ function M3(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", j3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M5,3C3.89,3 3,3.89 3,5V19C3,20.11 3.89,21 5,21H19C20.11,21 21,20.11 21,19V5C21,3.89 20.11,3 19,3H5M5,5H19V19H5V5M7,7V9H17V7H7M7,11V13H17V11H7M7,15V17H14V15H7Z" }, null, -1)], 8, A3))], 16, k3);
+	}, [r.title ? (Z(), V("title", F3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M5,3C3.89,3 3,3.89 3,5V19C3,20.11 3.89,21 5,21H19C20.11,21 21,20.11 21,19V5C21,3.89 20.11,3 19,3H5M5,5H19V19H5V5M7,7V9H17V7H7M7,11V13H17V11H7M7,15V17H14V15H7Z" }, null, -1)], 8, P3))], 16, N3);
 }
-var N3 = /*#__PURE__*/ Q(O3, [["render", M3]]), P3 = {
+var L3 = /*#__PURE__*/ Q(M3, [["render", I3]]), R3 = {
 	name: "PercentIcon",
 	emits: ["click"],
 	props: {
@@ -10525,12 +10547,12 @@ var N3 = /*#__PURE__*/ Q(O3, [["render", M3]]), P3 = {
 			default: 24
 		}
 	}
-}, F3 = ["aria-hidden", "aria-label"], I3 = [
+}, z3 = ["aria-hidden", "aria-label"], B3 = [
 	"fill",
 	"width",
 	"height"
-], L3 = { key: 0 };
-function R3(e, t, r, i, a, o) {
+], V3 = { key: 0 };
+function H3(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10543,9 +10565,9 @@ function R3(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", L3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M18.5,3.5L3.5,18.5L5.5,20.5L20.5,5.5M7,4A3,3 0 0,0 4,7A3,3 0 0,0 7,10A3,3 0 0,0 10,7A3,3 0 0,0 7,4M17,14A3,3 0 0,0 14,17A3,3 0 0,0 17,20A3,3 0 0,0 20,17A3,3 0 0,0 17,14Z" }, null, -1)], 8, I3))], 16, F3);
+	}, [r.title ? (Z(), V("title", V3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M18.5,3.5L3.5,18.5L5.5,20.5L20.5,5.5M7,4A3,3 0 0,0 4,7A3,3 0 0,0 7,10A3,3 0 0,0 10,7A3,3 0 0,0 7,4M17,14A3,3 0 0,0 14,17A3,3 0 0,0 17,20A3,3 0 0,0 20,17A3,3 0 0,0 17,14Z" }, null, -1)], 8, B3))], 16, z3);
 }
-var z3 = /*#__PURE__*/ Q(P3, [["render", R3]]), B3 = {
+var U3 = /*#__PURE__*/ Q(R3, [["render", H3]]), W3 = {
 	name: "CreditCardOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -10559,12 +10581,12 @@ var z3 = /*#__PURE__*/ Q(P3, [["render", R3]]), B3 = {
 			default: 24
 		}
 	}
-}, V3 = ["aria-hidden", "aria-label"], H3 = [
+}, G3 = ["aria-hidden", "aria-label"], K3 = [
 	"fill",
 	"width",
 	"height"
-], U3 = { key: 0 };
-function W3(e, t, r, i, a, o) {
+], q3 = { key: 0 };
+function J3(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10577,9 +10599,9 @@ function W3(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", U3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z" }, null, -1)], 8, H3))], 16, V3);
+	}, [r.title ? (Z(), V("title", q3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z" }, null, -1)], 8, K3))], 16, G3);
 }
-var G3 = /*#__PURE__*/ Q(B3, [["render", W3]]), K3 = {
+var Y3 = /*#__PURE__*/ Q(W3, [["render", J3]]), X3 = {
 	name: "EmailOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -10593,12 +10615,12 @@ var G3 = /*#__PURE__*/ Q(B3, [["render", W3]]), K3 = {
 			default: 24
 		}
 	}
-}, q3 = ["aria-hidden", "aria-label"], J3 = [
+}, Z3 = ["aria-hidden", "aria-label"], Q3 = [
 	"fill",
 	"width",
 	"height"
-], Y3 = { key: 0 };
-function X3(e, t, r, i, a, o) {
+], $3 = { key: 0 };
+function e6(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10611,9 +10633,9 @@ function X3(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", Y3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M22 6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6M20 6L12 11L4 6H20M20 18H4V8L12 13L20 8V18Z" }, null, -1)], 8, J3))], 16, q3);
+	}, [r.title ? (Z(), V("title", $3, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M22 6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6M20 6L12 11L4 6H20M20 18H4V8L12 13L20 8V18Z" }, null, -1)], 8, Q3))], 16, Z3);
 }
-var Z3 = /*#__PURE__*/ Q(K3, [["render", X3]]), Q3 = {
+var t6 = /*#__PURE__*/ Q(X3, [["render", e6]]), n6 = {
 	name: "ServerNetworkIcon",
 	emits: ["click"],
 	props: {
@@ -10627,12 +10649,12 @@ var Z3 = /*#__PURE__*/ Q(K3, [["render", X3]]), Q3 = {
 			default: 24
 		}
 	}
-}, $3 = ["aria-hidden", "aria-label"], e6 = [
+}, r6 = ["aria-hidden", "aria-label"], i6 = [
 	"fill",
 	"width",
 	"height"
-], t6 = { key: 0 };
-function n6(e, t, r, i, a, o) {
+], a6 = { key: 0 };
+function o6(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10645,9 +10667,9 @@ function n6(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", t6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M13,19H14A1,1 0 0,1 15,20H22V22H15A1,1 0 0,1 14,23H10A1,1 0 0,1 9,22H2V20H9A1,1 0 0,1 10,19H11V17H4A1,1 0 0,1 3,16V12A1,1 0 0,1 4,11H20A1,1 0 0,1 21,12V16A1,1 0 0,1 20,17H13V19M4,3H20A1,1 0 0,1 21,4V8A1,1 0 0,1 20,9H4A1,1 0 0,1 3,8V4A1,1 0 0,1 4,3M9,7H10V5H9V7M9,15H10V13H9V15M5,5V7H7V5H5M5,13V15H7V13H5Z" }, null, -1)], 8, e6))], 16, $3);
+	}, [r.title ? (Z(), V("title", a6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M13,19H14A1,1 0 0,1 15,20H22V22H15A1,1 0 0,1 14,23H10A1,1 0 0,1 9,22H2V20H9A1,1 0 0,1 10,19H11V17H4A1,1 0 0,1 3,16V12A1,1 0 0,1 4,11H20A1,1 0 0,1 21,12V16A1,1 0 0,1 20,17H13V19M4,3H20A1,1 0 0,1 21,4V8A1,1 0 0,1 20,9H4A1,1 0 0,1 3,8V4A1,1 0 0,1 4,3M9,7H10V5H9V7M9,15H10V13H9V15M5,5V7H7V5H5M5,13V15H7V13H5Z" }, null, -1)], 8, i6))], 16, r6);
 }
-var r6 = /*#__PURE__*/ Q(Q3, [["render", n6]]), i6 = {
+var s6 = /*#__PURE__*/ Q(n6, [["render", o6]]), c6 = {
 	name: "EmailSyncOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -10661,12 +10683,12 @@ var r6 = /*#__PURE__*/ Q(Q3, [["render", n6]]), i6 = {
 			default: 24
 		}
 	}
-}, a6 = ["aria-hidden", "aria-label"], o6 = [
+}, l6 = ["aria-hidden", "aria-label"], u6 = [
 	"fill",
 	"width",
 	"height"
-], s6 = { key: 0 };
-function c6(e, t, r, i, a, o) {
+], d6 = { key: 0 };
+function f6(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10679,9 +10701,9 @@ function c6(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", s6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M3 4C1.9 4 1 4.9 1 6V18C1 19.1 1.9 20 3 20H13.5A6.5 6.5 0 0 1 13 18H3V8L11 13L19 8V11A6.5 6.5 0 0 1 19.5 11A6.5 6.5 0 0 1 21 11.18V6C21 4.9 20.1 4 19 4H3M3 6H19L11 11L3 6M19 12L16.75 14.25L19 16.5V15C20.38 15 21.5 16.12 21.5 17.5C21.5 17.9 21.41 18.28 21.24 18.62L22.33 19.71C22.75 19.08 23 18.32 23 17.5C23 15.29 21.21 13.5 19 13.5V12M15.67 15.29C15.25 15.92 15 16.68 15 17.5C15 19.71 16.79 21.5 19 21.5V23L21.25 20.75L19 18.5V20C17.62 20 16.5 18.88 16.5 17.5C16.5 17.1 16.59 16.72 16.76 16.38L15.67 15.29Z" }, null, -1)], 8, o6))], 16, a6);
+	}, [r.title ? (Z(), V("title", d6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M3 4C1.9 4 1 4.9 1 6V18C1 19.1 1.9 20 3 20H13.5A6.5 6.5 0 0 1 13 18H3V8L11 13L19 8V11A6.5 6.5 0 0 1 19.5 11A6.5 6.5 0 0 1 21 11.18V6C21 4.9 20.1 4 19 4H3M3 6H19L11 11L3 6M19 12L16.75 14.25L19 16.5V15C20.38 15 21.5 16.12 21.5 17.5C21.5 17.9 21.41 18.28 21.24 18.62L22.33 19.71C22.75 19.08 23 18.32 23 17.5C23 15.29 21.21 13.5 19 13.5V12M15.67 15.29C15.25 15.92 15 16.68 15 17.5C15 19.71 16.79 21.5 19 21.5V23L21.25 20.75L19 18.5V20C17.62 20 16.5 18.88 16.5 17.5C16.5 17.1 16.59 16.72 16.76 16.38L15.67 15.29Z" }, null, -1)], 8, u6))], 16, l6);
 }
-var l6 = /*#__PURE__*/ Q(i6, [["render", c6]]), u6 = {
+var p6 = /*#__PURE__*/ Q(c6, [["render", f6]]), m6 = {
 	name: "FolderOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -10695,12 +10717,12 @@ var l6 = /*#__PURE__*/ Q(i6, [["render", c6]]), u6 = {
 			default: 24
 		}
 	}
-}, d6 = ["aria-hidden", "aria-label"], f6 = [
+}, h6 = ["aria-hidden", "aria-label"], g6 = [
 	"fill",
 	"width",
 	"height"
-], p6 = { key: 0 };
-function m6(e, t, r, i, a, o) {
+], _6 = { key: 0 };
+function v6(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10713,9 +10735,9 @@ function m6(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", p6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M20,18H4V8H20M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6Z" }, null, -1)], 8, f6))], 16, d6);
+	}, [r.title ? (Z(), V("title", _6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M20,18H4V8H20M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6Z" }, null, -1)], 8, g6))], 16, h6);
 }
-var h6 = /*#__PURE__*/ Q(u6, [["render", m6]]), g6 = {
+var y6 = /*#__PURE__*/ Q(m6, [["render", v6]]), b6 = {
 	name: "ShieldAccountOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -10729,12 +10751,12 @@ var h6 = /*#__PURE__*/ Q(u6, [["render", m6]]), g6 = {
 			default: 24
 		}
 	}
-}, _6 = ["aria-hidden", "aria-label"], v6 = [
+}, x6 = ["aria-hidden", "aria-label"], S6 = [
 	"fill",
 	"width",
 	"height"
-], y6 = { key: 0 };
-function b6(e, t, r, i, a, o) {
+], C6 = { key: 0 };
+function w6(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10747,9 +10769,9 @@ function b6(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", y6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,3.18L19,6.3V11.22C19,12.92 18.5,14.65 17.65,16.17C16,14.94 13.26,14.5 12,14.5C10.74,14.5 8,14.94 6.35,16.17C5.5,14.65 5,12.92 5,11.22V6.3L12,3.18M12,6A3.5,3.5 0 0,0 8.5,9.5A3.5,3.5 0 0,0 12,13A3.5,3.5 0 0,0 15.5,9.5A3.5,3.5 0 0,0 12,6M12,8A1.5,1.5 0 0,1 13.5,9.5A1.5,1.5 0 0,1 12,11A1.5,1.5 0 0,1 10.5,9.5A1.5,1.5 0 0,1 12,8M12,16.5C13.57,16.5 15.64,17.11 16.53,17.84C15.29,19.38 13.7,20.55 12,21C10.3,20.55 8.71,19.38 7.47,17.84C8.37,17.11 10.43,16.5 12,16.5Z" }, null, -1)], 8, v6))], 16, _6);
+	}, [r.title ? (Z(), V("title", C6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,3.18L19,6.3V11.22C19,12.92 18.5,14.65 17.65,16.17C16,14.94 13.26,14.5 12,14.5C10.74,14.5 8,14.94 6.35,16.17C5.5,14.65 5,12.92 5,11.22V6.3L12,3.18M12,6A3.5,3.5 0 0,0 8.5,9.5A3.5,3.5 0 0,0 12,13A3.5,3.5 0 0,0 15.5,9.5A3.5,3.5 0 0,0 12,6M12,8A1.5,1.5 0 0,1 13.5,9.5A1.5,1.5 0 0,1 12,11A1.5,1.5 0 0,1 10.5,9.5A1.5,1.5 0 0,1 12,8M12,16.5C13.57,16.5 15.64,17.11 16.53,17.84C15.29,19.38 13.7,20.55 12,21C10.3,20.55 8.71,19.38 7.47,17.84C8.37,17.11 10.43,16.5 12,16.5Z" }, null, -1)], 8, S6))], 16, x6);
 }
-var x6 = /*#__PURE__*/ Q(g6, [["render", b6]]), S6 = {
+var T6 = /*#__PURE__*/ Q(b6, [["render", w6]]), E6 = {
 	name: "KeyOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -10763,12 +10785,12 @@ var x6 = /*#__PURE__*/ Q(g6, [["render", b6]]), S6 = {
 			default: 24
 		}
 	}
-}, C6 = ["aria-hidden", "aria-label"], w6 = [
+}, D6 = ["aria-hidden", "aria-label"], O6 = [
 	"fill",
 	"width",
 	"height"
-], T6 = { key: 0 };
-function E6(e, t, r, i, a, o) {
+], k6 = { key: 0 };
+function A6(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10781,9 +10803,9 @@ function E6(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", T6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M21 18H15V15H13.3C12.2 17.4 9.7 19 7 19C3.1 19 0 15.9 0 12S3.1 5 7 5C9.7 5 12.2 6.6 13.3 9H24V15H21V18M17 16H19V13H22V11H11.9L11.7 10.3C11 8.3 9.1 7 7 7C4.2 7 2 9.2 2 12S4.2 17 7 17C9.1 17 11 15.7 11.7 13.7L11.9 13H17V16M7 15C5.3 15 4 13.7 4 12S5.3 9 7 9 10 10.3 10 12 8.7 15 7 15M7 11C6.4 11 6 11.4 6 12S6.4 13 7 13 8 12.6 8 12 7.6 11 7 11Z" }, null, -1)], 8, w6))], 16, C6);
+	}, [r.title ? (Z(), V("title", k6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M21 18H15V15H13.3C12.2 17.4 9.7 19 7 19C3.1 19 0 15.9 0 12S3.1 5 7 5C9.7 5 12.2 6.6 13.3 9H24V15H21V18M17 16H19V13H22V11H11.9L11.7 10.3C11 8.3 9.1 7 7 7C4.2 7 2 9.2 2 12S4.2 17 7 17C9.1 17 11 15.7 11.7 13.7L11.9 13H17V16M7 15C5.3 15 4 13.7 4 12S5.3 9 7 9 10 10.3 10 12 8.7 15 7 15M7 11C6.4 11 6 11.4 6 12S6.4 13 7 13 8 12.6 8 12 7.6 11 7 11Z" }, null, -1)], 8, O6))], 16, D6);
 }
-var D6 = /*#__PURE__*/ Q(S6, [["render", E6]]), O6 = {
+var j6 = /*#__PURE__*/ Q(E6, [["render", A6]]), M6 = {
 	name: "RobotIcon",
 	emits: ["click"],
 	props: {
@@ -10797,12 +10819,12 @@ var D6 = /*#__PURE__*/ Q(S6, [["render", E6]]), O6 = {
 			default: 24
 		}
 	}
-}, k6 = ["aria-hidden", "aria-label"], A6 = [
+}, N6 = ["aria-hidden", "aria-label"], P6 = [
 	"fill",
 	"width",
 	"height"
-], j6 = { key: 0 };
-function M6(e, t, r, i, a, o) {
+], F6 = { key: 0 };
+function I6(e, t, r, i, a, o) {
 	return Z(), V("span", z(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -10815,19 +10837,19 @@ function M6(e, t, r, i, a, o) {
 		width: r.size,
 		height: r.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), V("title", j6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M12,2A2,2 0 0,1 14,4C14,4.74 13.6,5.39 13,5.73V7H14A7,7 0 0,1 21,14H22A1,1 0 0,1 23,15V18A1,1 0 0,1 22,19H21V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V19H2A1,1 0 0,1 1,18V15A1,1 0 0,1 2,14H3A7,7 0 0,1 10,7H11V5.73C10.4,5.39 10,4.74 10,4A2,2 0 0,1 12,2M7.5,13A2.5,2.5 0 0,0 5,15.5A2.5,2.5 0 0,0 7.5,18A2.5,2.5 0 0,0 10,15.5A2.5,2.5 0 0,0 7.5,13M16.5,13A2.5,2.5 0 0,0 14,15.5A2.5,2.5 0 0,0 16.5,18A2.5,2.5 0 0,0 19,15.5A2.5,2.5 0 0,0 16.5,13Z" }, null, -1)], 8, A6))], 16, k6);
+	}, [r.title ? (Z(), V("title", F6, G(r.title), 1)) : n("", !0), t[1] ||= R("path", { d: "M12,2A2,2 0 0,1 14,4C14,4.74 13.6,5.39 13,5.73V7H14A7,7 0 0,1 21,14H22A1,1 0 0,1 23,15V18A1,1 0 0,1 22,19H21V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V19H2A1,1 0 0,1 1,18V15A1,1 0 0,1 2,14H3A7,7 0 0,1 10,7H11V5.73C10.4,5.39 10,4.74 10,4A2,2 0 0,1 12,2M7.5,13A2.5,2.5 0 0,0 5,15.5A2.5,2.5 0 0,0 7.5,18A2.5,2.5 0 0,0 10,15.5A2.5,2.5 0 0,0 7.5,13M16.5,13A2.5,2.5 0 0,0 14,15.5A2.5,2.5 0 0,0 16.5,18A2.5,2.5 0 0,0 19,15.5A2.5,2.5 0 0,0 16.5,13Z" }, null, -1)], 8, P6))], 16, N6);
 }
-var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 = (e, t, n = null) => Rs("/api-keys", { data: {
+var L6 = /*#__PURE__*/ Q(M6, [["render", I6]]), R6 = () => Ls("/api-keys"), z6 = (e, t, n = null) => Rs("/api-keys", { data: {
 	name: e,
 	scopes: t,
 	rateLimit: n
-} }), I6 = (e) => Vs(`/api-keys/${e}`), L6 = { class: "rw-api-keys" }, R6 = { class: "rw-hint" }, z6 = { class: "rw-api-keys__plaintext" }, B6 = {
+} }), B6 = (e) => Vs(`/api-keys/${e}`), V6 = { class: "rw-api-keys" }, H6 = { class: "rw-hint" }, U6 = { class: "rw-api-keys__plaintext" }, W6 = {
 	key: 2,
 	class: "rw-api-keys__table"
-}, V6 = { class: "rw-api-keys__actions-head" }, H6 = { class: "rw-api-keys__scopes" }, U6 = {
+}, G6 = { class: "rw-api-keys__actions-head" }, K6 = { class: "rw-api-keys__scopes" }, q6 = {
 	key: 3,
 	class: "rw-hint"
-}, W6 = { class: "rw-api-keys__modal" }, G6 = { class: "field" }, K6 = ["placeholder"], q6 = { class: "rw-hint" }, J6 = { class: "field" }, Y6 = ["value"], X6 = { class: "field" }, Z6 = ["placeholder"], Q6 = { class: "rw-api-keys__actions" }, $6 = 1e4, eb = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, J6 = { class: "rw-api-keys__modal" }, Y6 = { class: "field" }, X6 = ["placeholder"], Z6 = { class: "rw-hint" }, Q6 = { class: "field" }, $6 = ["value"], eb = { class: "field" }, tb = ["placeholder"], nb = { class: "rw-api-keys__actions" }, rb = 1e4, ib = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "ApiKeysSection",
 	setup(e) {
 		let t = [
@@ -10860,7 +10882,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 		}
 		async function y() {
 			try {
-				i.value = await P6(), u.value = "";
+				i.value = await R6(), u.value = "";
 			} catch (e) {
 				u.value = e.message ?? w("rechnungswerk", "API-Schlüssel konnten nicht geladen werden.");
 			}
@@ -10868,7 +10890,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 		async function b() {
 			l.value = !0, d.value = "", f.value = !1;
 			try {
-				let e = c.value === "" ? null : Number(c.value), t = await F6(o.value.trim(), [...s.value], e);
+				let e = c.value === "" ? null : Number(c.value), t = await z6(o.value.trim(), [...s.value], e);
 				p.value = t.plaintext, m.value = !1, a.value = !1, o.value = "", s.value = [], c.value = "", await y();
 			} catch (e) {
 				let { message: t, werkplusLimit: n } = e;
@@ -10882,7 +10904,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 			if (h.value = null, e !== null) {
 				l.value = !0;
 				try {
-					await I6(e), await y();
+					await B6(e), await y();
 				} catch (e) {
 					u.value = e.message ?? w("rechnungswerk", "Widerrufen fehlgeschlagen.");
 				} finally {
@@ -10896,8 +10918,8 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 			} catch {}
 			m.value = !0;
 		}
-		return Ie(y), (e, r) => (Z(), V("div", L6, [
-			R("p", R6, G(H(w)("rechnungswerk", "Ein API-Schlüssel erlaubt anderen Programmen Zugriff auf diese RechnungsWerk-Instanz, ohne eine Anmeldung. Der Schlüssel wird nur einmalig angezeigt.")), 1),
+		return Ie(y), (e, r) => (Z(), V("div", V6, [
+			R("p", H6, G(H(w)("rechnungswerk", "Ein API-Schlüssel erlaubt anderen Programmen Zugriff auf diese RechnungsWerk-Instanz, ohne eine Anmeldung. Der Schlüssel wird nur einmalig angezeigt.")), 1),
 			u.value ? (Z(), N(H($), {
 				key: 0,
 				type: "error",
@@ -10909,7 +10931,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 			}, {
 				default: C(() => [
 					R("p", null, G(H(w)("rechnungswerk", "Das ist dein neuer API-Schlüssel:")), 1),
-					R("p", null, [R("code", z6, G(p.value), 1)]),
+					R("p", null, [R("code", U6, G(p.value), 1)]),
 					R("p", null, G(H(w)("rechnungswerk", "Bitte bewahre ihn sicher auf. Er wird nie wieder angezeigt.")), 1),
 					J(H(B), { onClick: ne }, {
 						default: C(() => [K(G(m.value ? H(w)("rechnungswerk", "Kopiert") : H(w)("rechnungswerk", "Kopieren")), 1)]),
@@ -10918,20 +10940,20 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 				]),
 				_: 1
 			})) : n("", !0),
-			i.value.length > 0 ? (Z(), V("table", B6, [R("thead", null, [R("tr", null, [
+			i.value.length > 0 ? (Z(), V("table", W6, [R("thead", null, [R("tr", null, [
 				R("th", null, G(H(w)("rechnungswerk", "Name")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Schlüssel")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Rechte")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Anfragen pro Minute")), 1),
 				R("th", null, G(H(w)("rechnungswerk", "Zuletzt verwendet")), 1),
-				R("th", null, [R("span", V6, G(H(w)("rechnungswerk", "Aktionen")), 1)])
+				R("th", null, [R("span", G6, G(H(w)("rechnungswerk", "Aktionen")), 1)])
 			])]), R("tbody", null, [(Z(!0), V(E, null, X(i.value, (e) => (Z(), V("tr", {
 				key: e.id,
 				class: Y({ "rw-api-keys__row--revoked": e.revokedAt !== null })
 			}, [
 				R("td", null, G(e.name), 1),
 				R("td", null, [R("code", null, G(e.keyPrefix) + "…", 1)]),
-				R("td", null, [R("span", H6, G(ee(e.scopes).join(", ")), 1)]),
+				R("td", null, [R("span", K6, G(ee(e.scopes).join(", ")), 1)]),
 				R("td", null, G(e.rateLimit ?? H(w)("rechnungswerk", "Standard (60)")), 1),
 				R("td", null, [e.revokedAt === null ? e.lastUsedAt ? (Z(), V(E, { key: 1 }, [K(G(te(e.lastUsedAt)), 1)], 64)) : (Z(), V(E, { key: 2 }, [K(G(H(w)("rechnungswerk", "nie")), 1)], 64)) : (Z(), V(E, { key: 0 }, [K(G(H(w)("rechnungswerk", "Widerrufen")), 1)], 64))]),
 				R("td", null, [e.revokedAt === null ? (Z(), N(H(B), {
@@ -10943,7 +10965,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 					default: C(() => [K(G(H(w)("rechnungswerk", "Widerrufen")), 1)]),
 					_: 1
 				}, 8, ["disabled", "onClick"])) : n("", !0)])
-			], 2))), 128))])])) : (Z(), V("p", U6, G(H(w)("rechnungswerk", "Noch kein API-Schlüssel angelegt.")), 1)),
+			], 2))), 128))])])) : (Z(), V("p", q6, G(H(w)("rechnungswerk", "Noch kein API-Schlüssel angelegt.")), 1)),
 			J(H(B), {
 				variant: "primary",
 				disabled: l.value,
@@ -10957,9 +10979,9 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 				name: H(w)("rechnungswerk", "API-Schlüssel anlegen"),
 				onClose: r[5] ||= (e) => a.value = !1
 			}, {
-				default: C(() => [R("div", W6, [
+				default: C(() => [R("div", J6, [
 					R("h3", null, G(H(w)("rechnungswerk", "API-Schlüssel anlegen")), 1),
-					R("label", G6, [
+					R("label", Y6, [
 						R("span", null, G(H(w)("rechnungswerk", "Name")), 1),
 						k(R("input", {
 							ref_key: "nameInput",
@@ -10969,33 +10991,33 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 							type: "text",
 							maxlength: "64",
 							placeholder: H(w)("rechnungswerk", "z. B. WerkPlus")
-						}, null, 8, K6), [[I, o.value]]),
-						R("span", q6, G(H(w)("rechnungswerk", "Der Name ist im Protokoll für alle App-Nutzer sichtbar.")), 1)
+						}, null, 8, X6), [[I, o.value]]),
+						R("span", Z6, G(H(w)("rechnungswerk", "Der Name ist im Protokoll für alle App-Nutzer sichtbar.")), 1)
 					]),
-					R("div", J6, [R("span", null, G(H(w)("rechnungswerk", "Rechte")), 1), (Z(), V(E, null, X(t, (e) => R("label", {
+					R("div", Q6, [R("span", null, G(H(w)("rechnungswerk", "Rechte")), 1), (Z(), V(E, null, X(t, (e) => R("label", {
 						key: e,
 						class: "rw-api-keys__scope"
 					}, [k(R("input", {
 						"onUpdate:modelValue": r[2] ||= (e) => s.value = e,
 						type: "checkbox",
 						value: e
-					}, null, 8, Y6), [[S, s.value]]), K(" " + G(v(e)), 1)])), 64))]),
-					R("label", X6, [R("span", null, G(H(w)("rechnungswerk", "Anfragen pro Minute")), 1), k(R("input", {
+					}, null, 8, $6), [[S, s.value]]), K(" " + G(v(e)), 1)])), 64))]),
+					R("label", eb, [R("span", null, G(H(w)("rechnungswerk", "Anfragen pro Minute")), 1), k(R("input", {
 						"onUpdate:modelValue": r[3] ||= (e) => c.value = e,
 						class: "input",
 						type: "number",
 						min: "1",
-						max: $6,
+						max: rb,
 						placeholder: H(w)("rechnungswerk", "Standard: 60")
-					}, null, 8, Z6), [[I, c.value]])]),
+					}, null, 8, tb), [[I, c.value]])]),
 					d.value ? (Z(), N(H($), {
 						key: 0,
 						type: "error"
 					}, {
-						default: C(() => [R("p", null, G(d.value), 1), f.value ? (Z(), N(Oy, { key: 0 })) : n("", !0)]),
+						default: C(() => [R("p", null, G(d.value), 1), f.value ? (Z(), N(My, { key: 0 })) : n("", !0)]),
 						_: 1
 					})) : n("", !0),
-					R("div", Q6, [J(H(B), { onClick: r[4] ||= (e) => a.value = !1 }, {
+					R("div", nb, [J(H(B), { onClick: r[4] ||= (e) => a.value = !1 }, {
 						default: C(() => [K(G(H(w)("rechnungswerk", "Abbrechen")), 1)]),
 						_: 1
 					}), J(H(B), {
@@ -11024,43 +11046,43 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-e6f14bea"]]), tb = he("/apps/rechnungswerk/api/v1/settings/mcp"), nb = {
+}), [["__scopeId", "data-v-e6f14bea"]]), ab = he("/apps/rechnungswerk/api/v1/settings/mcp"), ob = {
 	async get() {
-		return (await Fe.get(tb)).data;
+		return (await Fe.get(ab)).data;
 	},
 	async setSwitchedOn(e) {
-		return (await Fe.put(tb, { switchedOn: e })).data;
+		return (await Fe.put(ab, { switchedOn: e })).data;
 	},
 	async setKeyDays(e) {
-		return (await Fe.put(tb, { keyDays: e })).data;
+		return (await Fe.put(ab, { keyDays: e })).data;
 	},
 	async blockAccess(e) {
-		return (await Fe.post(`${tb}/accesses/${e}/block`)).data;
+		return (await Fe.post(`${ab}/accesses/${e}/block`)).data;
 	},
 	async unblockAccess(e) {
-		return (await Fe.post(`${tb}/accesses/${e}/unblock`)).data;
+		return (await Fe.post(`${ab}/accesses/${e}/unblock`)).data;
 	}
-}, rb = { class: "mcp" }, ib = { class: "mcp__hint" }, ab = { class: "mcp__hint mcp__hint--small" }, ob = {
+}, sb = { class: "mcp" }, cb = { class: "mcp__hint" }, lb = { class: "mcp__hint mcp__hint--small" }, ub = {
 	class: "mcp__link",
 	href: "https://github.com/cpcMomentum/rechnungswerk/blob/main/docs/mcp.md",
 	target: "_blank",
 	rel: "noopener noreferrer"
-}, sb = { class: "mcp__subheading" }, cb = { class: "mcp__row" }, lb = { class: "mcp__hint mcp__hint--small" }, ub = { class: "mcp__subheading" }, db = {
+}, db = { class: "mcp__subheading" }, fb = { class: "mcp__row" }, pb = { class: "mcp__hint mcp__hint--small" }, mb = { class: "mcp__subheading" }, hb = {
 	key: 5,
 	class: "mcp__hint"
-}, fb = {
+}, gb = {
 	key: 6,
 	class: "mcp__scroll"
-}, pb = { class: "mcp__table" }, mb = { scope: "col" }, hb = { scope: "col" }, gb = { scope: "col" }, _b = { scope: "col" }, vb = { scope: "col" }, yb = { class: "hidden-visually" }, bb = { scope: "row" }, xb = { class: "mcp__sub" }, Sb = {
+}, _b = { class: "mcp__table" }, vb = { scope: "col" }, yb = { scope: "col" }, bb = { scope: "col" }, xb = { scope: "col" }, Sb = { scope: "col" }, Cb = { class: "hidden-visually" }, wb = { scope: "row" }, Tb = { class: "mcp__sub" }, Eb = {
 	key: 0,
 	class: "mcp__blocked"
-}, Cb = { class: "mcp__hint mcp__hint--small" }, wb = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, Db = { class: "mcp__hint mcp__hint--small" }, Ob = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "McpSettings",
 	setup(e) {
 		let t = D(null), r = D(!1), i = D(""), a = D(""), o = D(""), s = D("");
 		async function c() {
 			try {
-				t.value = await nb.get(), o.value = String(t.value.keyDays);
+				t.value = await ob.get(), o.value = String(t.value.keyDays);
 			} catch (e) {
 				i.value = e.response?.status === 403 ? w("rechnungswerk", "Den KI-Zugriff schalten nur Nextcloud-Administratoren ein.") : w("rechnungswerk", "Der Stand des KI-Zugriffs konnte nicht geladen werden.");
 			}
@@ -11068,7 +11090,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 		async function l(e) {
 			r.value = !0, a.value = "";
 			try {
-				t.value = await nb.setSwitchedOn(e);
+				t.value = await ob.setSwitchedOn(e);
 			} catch (e) {
 				a.value = u(e);
 			} finally {
@@ -11085,7 +11107,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 			else {
 				r.value = !0;
 				try {
-					t.value = await nb.setKeyDays(e), o.value = String(t.value.keyDays);
+					t.value = await ob.setKeyDays(e), o.value = String(t.value.keyDays);
 				} catch (e) {
 					s.value = u(e);
 				} finally {
@@ -11101,15 +11123,15 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 		async function p(e, n) {
 			r.value = !0, a.value = "";
 			try {
-				t.value = n ? await nb.blockAccess(e.id) : await nb.unblockAccess(e.id);
+				t.value = n ? await ob.blockAccess(e.id) : await ob.unblockAccess(e.id);
 			} catch (e) {
 				a.value = u(e);
 			} finally {
 				r.value = !1;
 			}
 		}
-		return Ie(c), (e, c) => (Z(), V("div", rb, [
-			R("p", ib, G(H(w)("rechnungswerk", "Claude kann RechnungsWerk über MCP lesen, Rechnungsentwürfe anlegen, festschreiben, stornieren und versenden, immer mit den Rechten der angemeldeten Person. Löschen, Angebote und Einstellungen bleiben der Oberfläche vorbehalten.")), 1),
+		return Ie(c), (e, c) => (Z(), V("div", sb, [
+			R("p", cb, G(H(w)("rechnungswerk", "Claude kann RechnungsWerk über MCP lesen, Rechnungsentwürfe anlegen, festschreiben, stornieren und versenden, immer mit den Rechten der angemeldeten Person. Löschen, Angebote und Einstellungen bleiben der Oberfläche vorbehalten.")), 1),
 			i.value ? (Z(), N(H($), {
 				key: 0,
 				type: "error",
@@ -11120,7 +11142,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 					key: 0,
 					type: "info"
 				}, {
-					default: C(() => [R("p", null, G(H(w)("rechnungswerk", "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist RechnungsWerk jede Anfrage von Claude ab, die Einstellungen bleiben gespeichert.")), 1), J(Oy)]),
+					default: C(() => [R("p", null, G(H(w)("rechnungswerk", "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist RechnungsWerk jede Anfrage von Claude ab, die Einstellungen bleiben gespeichert.")), 1), J(My)]),
 					_: 1
 				})),
 				J(H(_t), {
@@ -11153,14 +11175,14 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 					}, G(e), 1))), 128))]),
 					_: 1
 				})) : n("", !0),
-				R("p", ab, [K(G(H(w)("rechnungswerk", "Für Schlüssel ist kein occ nötig: Die Endpunkt-URL wird beim Einschalten automatisch gesetzt, und die Nutzer erzeugen ihre Schlüssel selbst in RechnungsWerk unter Einstellungen › KI-Zugriff. Nur die zugelassenen oidc-Clients für claude.ai werden weiterhin per occ eingetragen. Die Schritte stehen in der Anleitung.")) + " ", 1), R("a", ob, G(H(w)("rechnungswerk", "Anleitung öffnen")), 1)]),
-				R("h4", sb, G(H(w)("rechnungswerk", "Gültigkeit neuer Schlüssel")), 1),
+				R("p", lb, [K(G(H(w)("rechnungswerk", "Für Schlüssel ist kein occ nötig: Die Endpunkt-URL wird beim Einschalten automatisch gesetzt, und die Nutzer erzeugen ihre Schlüssel selbst in RechnungsWerk unter Einstellungen › KI-Zugriff. Nur die zugelassenen oidc-Clients für claude.ai werden weiterhin per occ eingetragen. Die Schritte stehen in der Anleitung.")) + " ", 1), R("a", ub, G(H(w)("rechnungswerk", "Anleitung öffnen")), 1)]),
+				R("h4", db, G(H(w)("rechnungswerk", "Gültigkeit neuer Schlüssel")), 1),
 				s.value ? (Z(), N(H($), {
 					key: 4,
 					type: "error",
 					text: s.value
 				}, null, 8, ["text"])) : n("", !0),
-				R("div", cb, [J(H(ft), {
+				R("div", fb, [J(H(ft), {
 					id: "mcp-key-days",
 					modelValue: o.value,
 					"onUpdate:modelValue": c[0] ||= (e) => o.value = e,
@@ -11184,22 +11206,22 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 					default: C(() => [K(G(H(w)("rechnungswerk", "Speichern")), 1)]),
 					_: 1
 				}, 8, ["disabled"])]),
-				R("p", lb, G(H(w)("rechnungswerk", "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden.", {
+				R("p", pb, G(H(w)("rechnungswerk", "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden.", {
 					min: String(t.value.minKeyDays),
 					max: String(t.value.maxKeyDays)
 				})), 1),
-				R("h4", ub, G(H(w)("rechnungswerk", "Zugänge")), 1),
-				t.value.accesses.length === 0 ? (Z(), V("p", db, G(H(w)("rechnungswerk", "Noch keine Verbindungen.")), 1)) : (Z(), V("div", fb, [R("table", pb, [R("thead", null, [R("tr", null, [
-					R("th", mb, G(H(w)("rechnungswerk", "Person")), 1),
-					R("th", hb, G(H(w)("rechnungswerk", "Seit")), 1),
-					R("th", gb, G(H(w)("rechnungswerk", "Zuletzt benutzt")), 1),
-					R("th", _b, G(H(w)("rechnungswerk", "Status")), 1),
-					R("th", vb, [R("span", yb, G(H(w)("rechnungswerk", "Aktionen")), 1)])
+				R("h4", mb, G(H(w)("rechnungswerk", "Zugänge")), 1),
+				t.value.accesses.length === 0 ? (Z(), V("p", hb, G(H(w)("rechnungswerk", "Noch keine Verbindungen.")), 1)) : (Z(), V("div", gb, [R("table", _b, [R("thead", null, [R("tr", null, [
+					R("th", vb, G(H(w)("rechnungswerk", "Person")), 1),
+					R("th", yb, G(H(w)("rechnungswerk", "Seit")), 1),
+					R("th", bb, G(H(w)("rechnungswerk", "Zuletzt benutzt")), 1),
+					R("th", xb, G(H(w)("rechnungswerk", "Status")), 1),
+					R("th", Sb, [R("span", Cb, G(H(w)("rechnungswerk", "Aktionen")), 1)])
 				])]), R("tbody", null, [(Z(!0), V(E, null, X(t.value.accesses, (e) => (Z(), V("tr", { key: e.id }, [
-					R("th", bb, [K(G(e.displayName) + " ", 1), R("span", xb, G(f(e)), 1)]),
-					R("td", null, G(H(Ey)(e.firstSeen)), 1),
-					R("td", null, G(H(Ey)(e.lastUsed)), 1),
-					R("td", null, [e.blockedAt === null ? (Z(), V(E, { key: 1 }, [K(G(H(w)("rechnungswerk", "Aktiv")), 1)], 64)) : (Z(), V("span", Sb, G(H(w)("rechnungswerk", "Gesperrt")), 1))]),
+					R("th", wb, [K(G(e.displayName) + " ", 1), R("span", Tb, G(f(e)), 1)]),
+					R("td", null, G(H(Ay)(e.firstSeen)), 1),
+					R("td", null, G(H(Ay)(e.lastUsed)), 1),
+					R("td", null, [e.blockedAt === null ? (Z(), V(E, { key: 1 }, [K(G(H(w)("rechnungswerk", "Aktiv")), 1)], 64)) : (Z(), V("span", Eb, G(H(w)("rechnungswerk", "Gesperrt")), 1))]),
 					R("td", null, [e.blockedAt === null ? (Z(), N(H(B), {
 						key: 1,
 						disabled: r.value,
@@ -11216,23 +11238,23 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 						_: 1
 					}, 8, ["disabled", "onClick"]))])
 				]))), 128))])])])),
-				R("p", Cb, G(H(w)("rechnungswerk", "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.")), 1)
+				R("p", Db, G(H(w)("rechnungswerk", "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.")), 1)
 			], 64)) : n("", !0)
 		]));
 	}
-}), [["__scopeId", "data-v-811d8800"]]), Tb = () => Ls("/license"), Eb = (e) => Bs("/license", { key: e }), Db = () => Rs("/license/trial", {}), Ob = () => Rs("/license/refresh", {}), kb = () => Vs("/license"), Ab = { class: "rw-werkplus" }, jb = { class: "rw-hint" }, Mb = ["href"], Nb = { key: 0 }, Pb = { key: 1 }, Fb = ["href"], Ib = {
+}), [["__scopeId", "data-v-811d8800"]]), kb = () => Ls("/license"), Ab = (e) => Bs("/license", { key: e }), jb = () => Rs("/license/trial", {}), Mb = () => Rs("/license/refresh", {}), Nb = () => Vs("/license"), Pb = { class: "rw-werkplus" }, Fb = { class: "rw-hint" }, Ib = ["href"], Lb = { key: 0 }, Rb = { key: 1 }, zb = ["href"], Bb = {
 	key: 6,
 	class: "rw-werkplus__facts"
-}, Lb = {
+}, Vb = {
 	key: 7,
 	class: "rw-hint"
-}, Rb = {
+}, Hb = {
 	key: 8,
 	class: "rw-field"
-}, zb = ["placeholder"], Bb = {
+}, Ub = ["placeholder"], Wb = {
 	key: 9,
 	class: "rw-hint"
-}, Vb = { class: "rw-werkplus__actions" }, Hb = { class: "rw-werkplus__privacy" }, Ub = { class: "rw-werkplus__label" }, Wb = { class: "rw-hint" }, Gb = { class: "rw-hint" }, Kb = { class: "rw-hint" }, qb = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, Gb = { class: "rw-werkplus__actions" }, Kb = { class: "rw-werkplus__privacy" }, qb = { class: "rw-werkplus__label" }, Jb = { class: "rw-hint" }, Yb = { class: "rw-hint" }, Xb = { class: "rw-hint" }, Zb = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "WerkPlusSettings",
 	setup(e) {
 		let t = Ks(), r = D(null), i = D(""), a = D(!1), o = D(""), s = D(""), c = D(""), l = D(""), u = D(""), d = D(!1), f = D(!1), p = ["TRIAL_ALREADY_USED"], m = L(() => r.value?.canManage === !0 && !r.value.storeTooNew), h = L(() => r.value?.state === "valid" || r.value?.state === "grace"), g = L(() => r.value?.trial === !0 && h.value), _ = L(() => r.value?.trialEnded === !0 || r.value?.trial === !0 && r.value.state === "expired"), v = L(() => r.value?.tier === "werkplus" ? r.value.trial ? w("rechnungswerk", "WerkPlus – Testzeitraum") : "WerkPlus" : w("rechnungswerk", "Frei")), ee = L(() => {
@@ -11279,7 +11301,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 		}
 		async function re() {
 			try {
-				r.value = await Tb(), o.value = "";
+				r.value = await kb(), o.value = "";
 			} catch (e) {
 				o.value = e.message ?? w("rechnungswerk", "Lizenzstatus konnte nicht geladen werden.");
 			}
@@ -11296,28 +11318,28 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 			}
 		}
 		function ie() {
-			return u.value = "", T(() => Eb(i.value.trim()));
+			return u.value = "", T(() => Ab(i.value.trim()));
 		}
 		function O() {
 			return f.value = !1, u.value = "", T(async () => {
-				let e = await Db();
+				let e = await jb();
 				return u.value = e.key, e.status;
 			});
 		}
 		function ae() {
-			return T(Ob);
+			return T(Mb);
 		}
 		function oe() {
-			return d.value = !1, u.value = "", T(kb);
+			return d.value = !1, u.value = "", T(Nb);
 		}
-		return Ie(re), (e, p) => (Z(), V("div", Ab, [
-			R("p", jb, [K(G(H(w)("rechnungswerk", "Mit einem WerkPlus-Schlüssel schaltet RechnungsWerk zusätzliche Funktionen frei. Ohne Schlüssel bleibt alles, wie es ist.")) + " " + G(H(w)("rechnungswerk", "Der Schlüssel gilt für alle Werk-Apps dieser Nextcloud und muss nur in einer davon eingetragen werden.")) + " ", 1), H(t).features ? (Z(), V("a", {
+		return Ie(re), (e, p) => (Z(), V("div", Pb, [
+			R("p", Fb, [K(G(H(w)("rechnungswerk", "Mit einem WerkPlus-Schlüssel schaltet RechnungsWerk zusätzliche Funktionen frei. Ohne Schlüssel bleibt alles, wie es ist.")) + " " + G(H(w)("rechnungswerk", "Der Schlüssel gilt für alle Werk-Apps dieser Nextcloud und muss nur in einer davon eingetragen werden.")) + " ", 1), H(t).features ? (Z(), V("a", {
 				key: 0,
 				class: "rw-werkplus__link",
 				href: H(t).features,
 				target: "_blank",
 				rel: "noopener noreferrer"
-			}, G(H(w)("rechnungswerk", "Welche Funktionen WerkPlus bietet")), 9, Mb)) : n("", !0)]),
+			}, G(H(w)("rechnungswerk", "Welche Funktionen WerkPlus bietet")), 9, Ib)) : n("", !0)]),
 			o.value ? (Z(), N(H($), {
 				key: 0,
 				type: "error",
@@ -11340,7 +11362,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 					class: "rw-werkplus__trial-key"
 				}, {
 					default: C(() => [
-						h.value ? (Z(), V("p", Nb, G(H(w)("rechnungswerk", "Der Testzeitraum läuft. Das ist dein WerkPlus-Schlüssel:")), 1)) : (Z(), V("p", Pb, G(H(w)("rechnungswerk", "Der Testzeitraum ist gestartet, die Lizenz konnte aber noch nicht geprüft werden. Mit „Jetzt prüfen“ versuchst du es erneut. Das ist dein WerkPlus-Schlüssel:")), 1)),
+						h.value ? (Z(), V("p", Lb, G(H(w)("rechnungswerk", "Der Testzeitraum läuft. Das ist dein WerkPlus-Schlüssel:")), 1)) : (Z(), V("p", Rb, G(H(w)("rechnungswerk", "Der Testzeitraum ist gestartet, die Lizenz konnte aber noch nicht geprüft werden. Mit „Jetzt prüfen“ versuchst du es erneut. Das ist dein WerkPlus-Schlüssel:")), 1)),
 						R("p", null, [R("code", null, G(u.value), 1)]),
 						R("p", null, G(H(w)("rechnungswerk", "Bitte bewahre ihn sicher auf. Er ist hinterlegt, wird aber nur jetzt vollständig angezeigt.")), 1)
 					]),
@@ -11361,14 +11383,14 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 						href: H(t).trial,
 						target: "_blank",
 						rel: "noopener noreferrer"
-					}, G(H(w)("rechnungswerk", "Testzeitraum auf werkwolke.de")), 9, Fb)) : n("", !0)]),
+					}, G(H(w)("rechnungswerk", "Testzeitraum auf werkwolke.de")), 9, zb)) : n("", !0)]),
 					_: 1
 				})) : r.value.lastError && !_.value ? (Z(), N(H($), {
 					key: 5,
 					type: "warning",
 					text: r.value.lastError.message
 				}, null, 8, ["text"])) : n("", !0),
-				r.value.keySet ? (Z(), V("dl", Ib, [
+				r.value.keySet ? (Z(), V("dl", Bb, [
 					R("dt", null, G(H(w)("rechnungswerk", "Tarif")), 1),
 					R("dd", null, G(v.value), 1),
 					g.value && r.value.licenseValidUntil ? (Z(), V(E, { key: 0 }, [R("dt", null, G(H(w)("rechnungswerk", "Testzeitraum läuft bis")), 1), R("dd", null, G(x(r.value.licenseValidUntil)) + " (" + G(y.value) + ")", 1)], 64)) : !r.value.trial && r.value.licenseValidUntil && h.value ? (Z(), V(E, { key: 1 }, [S(r.value.licenseValidUntil) ? (Z(), V(E, { key: 0 }, [R("dt", null, G(H(w)("rechnungswerk", "Laufzeit")), 1), R("dd", null, G(H(w)("rechnungswerk", "abgelaufen, Karenz bis {date}", { date: r.value.graceUntil ? x(r.value.graceUntil) : "" })), 1)], 64)) : (Z(), V(E, { key: 1 }, [R("dt", null, G(H(w)("rechnungswerk", "Laufzeit bis")), 1), R("dd", null, G(x(r.value.licenseValidUntil)), 1)], 64))], 64)) : n("", !0),
@@ -11378,17 +11400,17 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 					R("dt", null, G(H(w)("rechnungswerk", "Schlüssel")), 1),
 					R("dd", null, G(r.value.keyHint), 1)
 				])) : n("", !0),
-				!r.value.canManage && !r.value.storeTooNew ? (Z(), V("p", Lb, G(H(w)("rechnungswerk", "Den Schlüssel können nur Nextcloud-Admins eintragen oder entfernen, weil er für alle Werk-Apps dieser Nextcloud gilt.")), 1)) : n("", !0),
-				m.value ? (Z(), V("label", Rb, [R("span", null, G(H(w)("rechnungswerk", "WerkPlus-Schlüssel")), 1), k(R("input", {
+				!r.value.canManage && !r.value.storeTooNew ? (Z(), V("p", Vb, G(H(w)("rechnungswerk", "Den Schlüssel können nur Nextcloud-Admins eintragen oder entfernen, weil er für alle Werk-Apps dieser Nextcloud gilt.")), 1)) : n("", !0),
+				m.value ? (Z(), V("label", Hb, [R("span", null, G(H(w)("rechnungswerk", "WerkPlus-Schlüssel")), 1), k(R("input", {
 					"onUpdate:modelValue": p[0] ||= (e) => i.value = e,
 					class: "rw-input",
 					type: "text",
 					autocomplete: "off",
 					spellcheck: "false",
 					placeholder: r.value.keySet ? H(w)("rechnungswerk", "gespeichert, leer lassen") : "wp_…"
-				}, null, 8, zb), [[I, i.value]])])) : n("", !0),
-				te.value ? (Z(), V("p", Bb, G(H(w)("rechnungswerk", "Mit dem Kauf bekommst du einen eigenen Schlüssel. Trage ihn hier ein, er ersetzt den Testschlüssel.")), 1)) : n("", !0),
-				R("div", Vb, [
+				}, null, 8, Ub), [[I, i.value]])])) : n("", !0),
+				te.value ? (Z(), V("p", Wb, G(H(w)("rechnungswerk", "Mit dem Kauf bekommst du einen eigenen Schlüssel. Trage ihn hier ein, er ersetzt den Testschlüssel.")), 1)) : n("", !0),
+				R("div", Gb, [
 					m.value ? (Z(), N(H(B), {
 						key: 0,
 						variant: "primary",
@@ -11432,11 +11454,11 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 						_: 1
 					}, 8, ["disabled"])) : n("", !0)
 				]),
-				R("div", Hb, [
-					R("span", Ub, G(H(w)("rechnungswerk", "Was an WerkPlus übertragen wird")), 1),
-					R("p", Wb, G(H(w)("rechnungswerk", "Eine aus dieser Nextcloud abgeleitete Kennung, die Versionen der aktivierten Werk-Apps und, sobald vorhanden, der Schlüssel. Nicht übertragen werden Rechnungen, Kunden oder andere Belegdaten, Personendaten, Nextcloud-Benutzer- oder Datei-IDs.")), 1),
-					R("p", Gb, G(H(w)("rechnungswerk", "Die Lizenz wird auf diesem Server geprüft. Ist WerkPlus nicht erreichbar, arbeitet RechnungsWerk normal weiter.")), 1),
-					R("p", Kb, [K(G(H(w)("rechnungswerk", "Kennung dieser Nextcloud:")) + " ", 1), R("code", null, G(r.value.instanceUuid), 1)])
+				R("div", Kb, [
+					R("span", qb, G(H(w)("rechnungswerk", "Was an WerkPlus übertragen wird")), 1),
+					R("p", Jb, G(H(w)("rechnungswerk", "Eine aus dieser Nextcloud abgeleitete Kennung, die Versionen der aktivierten Werk-Apps und, sobald vorhanden, der Schlüssel. Nicht übertragen werden Rechnungen, Kunden oder andere Belegdaten, Personendaten, Nextcloud-Benutzer- oder Datei-IDs.")), 1),
+					R("p", Yb, G(H(w)("rechnungswerk", "Die Lizenz wird auf diesem Server geprüft. Ist WerkPlus nicht erreichbar, arbeitet RechnungsWerk normal weiter.")), 1),
+					R("p", Xb, [K(G(H(w)("rechnungswerk", "Kennung dieser Nextcloud:")) + " ", 1), R("code", null, G(r.value.instanceUuid), 1)])
 				])
 			], 64)) : n("", !0),
 			J(dp, {
@@ -11468,7 +11490,7 @@ var N6 = /*#__PURE__*/ Q(O6, [["render", M6]]), P6 = () => Ls("/api-keys"), F6 =
 		]));
 	}
 }), [["__scopeId", "data-v-6a87e4b9"]]);
-function Jb(e) {
+function Qb(e) {
 	if (typeof e != "string") return null;
 	let t = e.trim().replace(/^#/, "");
 	if (t.length === 3 && (t = t.split("").map((e) => e + e).join("")), !/^[0-9a-fA-F]{6}$/.test(t)) return null;
@@ -11478,24 +11500,24 @@ function Jb(e) {
 	}, r = parseInt(t, 16);
 	return .2126 * n(r >> 16 & 255) + .7152 * n(r >> 8 & 255) + .0722 * n(r & 255);
 }
-function Yb(e, t) {
+function $b(e, t) {
 	let [n, r] = e > t ? [e, t] : [t, e];
 	return (n + .05) / (r + .05);
 }
-function Xb(e) {
-	let t = Jb(e);
-	return t === null ? "#000000" : Yb(t, 1) >= Yb(t, 0) ? "#ffffff" : "#000000";
+function e8(e) {
+	let t = Qb(e);
+	return t === null ? "#000000" : $b(t, 1) >= $b(t, 0) ? "#ffffff" : "#000000";
 }
-function Zb(e) {
-	let t = Jb(e);
-	return t !== null && Yb(t, 1) < 4.5;
+function t8(e) {
+	let t = Qb(e);
+	return t !== null && $b(t, 1) < 4.5;
 }
 // src/utils/invoiceNumber.ts
-function Qb(e, t, n, r, i) {
+function n8(e, t, n, r, i) {
 	return e.replace(/\{YYYY\}/g, String(n).padStart(4, "0")).replace(/\{YY\}/g, String(n % 100).padStart(2, "0")).replace(/\{MM\}/g, String(r).padStart(2, "0")).replace(/\{DD\}/g, String(i).padStart(2, "0")).replace(/\{(#+)\}/g, (e, n) => String(t).padStart(n.length, "0"));
 }
 // src/utils/fileName.ts
-var $b = {
+var r8 = {
 	ä: "ae",
 	ö: "oe",
 	ü: "ue",
@@ -11504,40 +11526,40 @@ var $b = {
 	Ö: "Oe",
 	Ü: "Ue"
 };
-function e8(e, t) {
+function i8(e, t) {
 	let n = (e) => String(e).padStart(2, "0"), r = {
 		"{nummer}": t.nummer,
 		"{YYYY}": String(t.date.getFullYear()),
 		"{MM}": n(t.date.getMonth() + 1),
 		"{DD}": n(t.date.getDate()),
-		"{kunde}": t.kunde.replace(/[äöüßÄÖÜ]/g, (e) => $b[e] ?? e),
+		"{kunde}": t.kunde.replace(/[äöüßÄÖÜ]/g, (e) => r8[e] ?? e),
 		"{typ}": t.typ
 	}, i = e.replace(/\{nummer\}|\{YYYY\}|\{MM\}|\{DD\}|\{kunde\}|\{typ\}/g, (e) => r[e]);
 	return i = i.replace(/[/\\:*?"<>|]/g, "-").replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 120), (i || "rechnung-1") + ".pdf";
 }
 // src/views/SettingsView.vue?vue&type=script&setup=true&lang.ts
-var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title" }, r8 = {
+var a8 = { class: "rw-view rw-view--narrow" }, o8 = { class: "rw-settings-title" }, s8 = {
 	key: 0,
 	class: "rw-settingspage"
-}, i8 = { class: "rw-settingspage__content" }, a8 = { class: "rw-section" }, o8 = { class: "rw-field" }, s8 = { class: "rw-field" }, c8 = { class: "rw-form-row" }, l8 = { class: "rw-field" }, u8 = { class: "rw-field" }, d8 = { class: "rw-field" }, f8 = ["placeholder"], p8 = { class: "rw-form-row" }, m8 = { class: "rw-field" }, h8 = { class: "rw-field" }, g8 = { class: "rw-field" }, _8 = { class: "rw-hint" }, v8 = { class: "rw-field" }, y8 = ["value"], b8 = { class: "rw-hint" }, x8 = { class: "rw-section" }, S8 = { class: "rw-form-row" }, C8 = { class: "rw-field" }, w8 = { class: "rw-field" }, T8 = { class: "rw-field" }, E8 = { class: "rw-hint" }, D8 = { class: "rw-section" }, O8 = { class: "rw-field rw-field--inline" }, k8 = { class: "rw-accent" }, A8 = ["aria-label"], j8 = { class: "rw-field" }, M8 = { class: "rw-accent-preview" }, N8 = { class: "rw-hint" }, P8 = {
+}, c8 = { class: "rw-settingspage__content" }, l8 = { class: "rw-section" }, u8 = { class: "rw-field" }, d8 = { class: "rw-field" }, f8 = { class: "rw-form-row" }, p8 = { class: "rw-field" }, m8 = { class: "rw-field" }, h8 = { class: "rw-field" }, g8 = ["placeholder"], _8 = { class: "rw-form-row" }, v8 = { class: "rw-field" }, y8 = { class: "rw-field" }, b8 = { class: "rw-field" }, x8 = { class: "rw-hint" }, S8 = { class: "rw-field" }, C8 = ["value"], w8 = { class: "rw-hint" }, T8 = { class: "rw-section" }, E8 = { class: "rw-form-row" }, D8 = { class: "rw-field" }, O8 = { class: "rw-field" }, k8 = { class: "rw-field" }, A8 = { class: "rw-hint" }, j8 = { class: "rw-section" }, M8 = { class: "rw-field rw-field--inline" }, N8 = { class: "rw-accent" }, P8 = ["aria-label"], F8 = { class: "rw-field" }, I8 = { class: "rw-accent-preview" }, L8 = { class: "rw-hint" }, R8 = {
 	key: 0,
 	class: "rw-hint"
-}, F8 = { class: "rw-field" }, I8 = { class: "rw-logo" }, L8 = ["src", "alt"], R8 = {
+}, z8 = { class: "rw-field" }, B8 = { class: "rw-logo" }, V8 = ["src", "alt"], H8 = {
 	key: 1,
 	class: "rw-logo__empty"
-}, z8 = { class: "rw-logo__actions" }, B8 = { class: "rw-hint" }, V8 = { class: "rw-section" }, H8 = { class: "rw-field" }, U8 = { class: "rw-hint" }, W8 = { class: "rw-field" }, G8 = { class: "rw-hint" }, K8 = { class: "rw-field rw-reset-mode" }, q8 = { class: "rw-hint" }, J8 = { class: "rw-section" }, Y8 = { class: "rw-field" }, X8 = { class: "rw-hint" }, Z8 = { class: "rw-field rw-reset-mode" }, Q8 = { class: "rw-hint" }, $8 = { class: "rw-section" }, ex = { class: "rw-field" }, tx = { class: "rw-hint" }, nx = { class: "rw-section" }, rx = {
+}, U8 = { class: "rw-logo__actions" }, W8 = { class: "rw-hint" }, G8 = { class: "rw-section" }, K8 = { class: "rw-field" }, q8 = { class: "rw-hint" }, J8 = { class: "rw-field" }, Y8 = { class: "rw-hint" }, X8 = { class: "rw-field rw-reset-mode" }, Z8 = { class: "rw-hint" }, Q8 = { class: "rw-section" }, $8 = { class: "rw-field" }, ex = { class: "rw-hint" }, tx = { class: "rw-field rw-reset-mode" }, nx = { class: "rw-hint" }, rx = { class: "rw-section" }, ix = { class: "rw-field" }, ax = { class: "rw-hint" }, ox = { class: "rw-section" }, sx = {
 	key: 0,
 	class: "rw-field"
-}, ix = ["placeholder"], ax = { class: "rw-hint" }, ox = {
+}, cx = ["placeholder"], lx = { class: "rw-hint" }, ux = {
 	key: 1,
 	class: "rw-field tax-rate-field"
-}, sx = ["value"], cx = { class: "rw-section" }, lx = { class: "rw-field rw-field--narrow" }, ux = { class: "rw-hint" }, dx = { class: "rw-section" }, fx = { class: "rw-field" }, px = { class: "rw-hint" }, mx = { class: "rw-form-row" }, hx = { class: "rw-field" }, gx = { class: "rw-field" }, _x = { class: "rw-section" }, vx = { class: "rw-field" }, yx = { class: "rw-archive-folder" }, bx = {
+}, dx = ["value"], fx = { class: "rw-section" }, px = { class: "rw-field rw-field--narrow" }, mx = { class: "rw-hint" }, hx = { class: "rw-section" }, gx = { class: "rw-field" }, _x = { class: "rw-hint" }, vx = { class: "rw-form-row" }, yx = { class: "rw-field" }, bx = { class: "rw-field" }, xx = { class: "rw-section" }, Sx = { class: "rw-field" }, Cx = { class: "rw-archive-folder" }, wx = {
 	key: 0,
 	class: "rw-archive-folder__path"
-}, xx = {
+}, Tx = {
 	key: 1,
 	class: "rw-archive-folder__empty"
-}, Sx = { class: "rw-field" }, Cx = ["placeholder"], wx = { class: "rw-hint" }, Tx = { class: "rw-section" }, Ex = { class: "rw-hint" }, Dx = { class: "rw-form-row" }, Ox = { class: "rw-field" }, kx = { class: "rw-field rw-field--narrow" }, Ax = { class: "rw-field rw-field--narrow" }, jx = { value: "none" }, Mx = { class: "rw-form-row" }, Nx = { class: "rw-field" }, Px = { class: "rw-field" }, Fx = ["placeholder"], Ix = { class: "smtp-test" }, Lx = { class: "rw-section" }, Rx = { class: "rw-hint" }, zx = { class: "rw-form-row" }, Bx = { class: "rw-field" }, Vx = { class: "rw-field rw-field--narrow" }, Hx = { class: "rw-field rw-field--narrow" }, Ux = { class: "rw-form-row" }, Wx = { class: "rw-field" }, Gx = { class: "rw-field" }, Kx = ["placeholder"], qx = { class: "rw-section" }, Jx = { class: "rw-hint" }, Yx = { class: "rw-section" }, Xx = { class: "rw-hint rw-access-intro" }, Zx = { class: "rw-access-group" }, Qx = { class: "rw-access-label" }, $x = { class: "rw-hint rw-access-desc" }, e5 = { class: "rw-access-group" }, t5 = { class: "rw-access-label" }, n5 = { class: "rw-hint rw-access-desc" }, r5 = { class: "rw-section" }, i5 = { class: "rw-section" }, a5 = { class: "rw-section" }, o5 = { class: "rw-action-bar" }, s5 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}, Ex = { class: "rw-field" }, Dx = ["placeholder"], Ox = { class: "rw-hint" }, kx = { class: "rw-section" }, Ax = { class: "rw-hint" }, jx = { class: "rw-form-row" }, Mx = { class: "rw-field" }, Nx = { class: "rw-field rw-field--narrow" }, Px = { class: "rw-field rw-field--narrow" }, Fx = { value: "none" }, Ix = { class: "rw-form-row" }, Lx = { class: "rw-field" }, Rx = { class: "rw-field" }, zx = ["placeholder"], Bx = { class: "smtp-test" }, Vx = { class: "rw-section" }, Hx = { class: "rw-hint" }, Ux = { class: "rw-form-row" }, Wx = { class: "rw-field" }, Gx = { class: "rw-field rw-field--narrow" }, Kx = { class: "rw-field rw-field--narrow" }, qx = { class: "rw-form-row" }, Jx = { class: "rw-field" }, Yx = { class: "rw-field" }, Xx = ["placeholder"], Zx = { class: "rw-section" }, Qx = { class: "rw-hint" }, $x = { class: "rw-section" }, e5 = { class: "rw-hint rw-access-intro" }, t5 = { class: "rw-access-group" }, n5 = { class: "rw-access-label" }, r5 = { class: "rw-hint rw-access-desc" }, i5 = { class: "rw-access-group" }, a5 = { class: "rw-access-label" }, o5 = { class: "rw-hint rw-access-desc" }, s5 = { class: "rw-section" }, c5 = { class: "rw-section" }, l5 = { class: "rw-section" }, u5 = { class: "rw-action-bar" }, d5 = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "SettingsView",
 	setup(e) {
 		let t = Wr(), r = mu(), i = D(null), a = D([]), o = L(() => {
@@ -11561,17 +11583,17 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 					{
 						key: "firma",
 						label: w("rechnungswerk", "Firma"),
-						icon: l3
+						icon: p3
 					},
 					{
 						key: "bank",
 						label: w("rechnungswerk", "Bankverbindung"),
-						icon: h3
+						icon: y3
 					},
 					{
 						key: "branding",
 						label: w("rechnungswerk", "Branding"),
-						icon: x3
+						icon: T3
 					}
 				]
 			},
@@ -11586,7 +11608,7 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 					{
 						key: "angebotsnummer",
 						label: w("rechnungswerk", "Angebotsnummer"),
-						icon: D3
+						icon: j3
 					},
 					{
 						key: "dateiname",
@@ -11596,7 +11618,7 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 					{
 						key: "texte",
 						label: w("rechnungswerk", "Standardtexte"),
-						icon: N3
+						icon: L3
 					}
 				]
 			},
@@ -11605,11 +11627,11 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 				items: [{
 					key: "steuer",
 					label: w("rechnungswerk", "Steuer"),
-					icon: z3
+					icon: U3
 				}, {
 					key: "zahlung",
 					label: w("rechnungswerk", "Zahlung"),
-					icon: G3
+					icon: Y3
 				}]
 			},
 			{
@@ -11618,17 +11640,17 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 					{
 						key: "versand",
 						label: w("rechnungswerk", "Versand"),
-						icon: Z3
+						icon: t6
 					},
 					{
 						key: "smtp",
 						label: w("rechnungswerk", "Eigenes SMTP-Konto"),
-						icon: r6
+						icon: s6
 					},
 					{
 						key: "datev",
 						label: w("rechnungswerk", "DATEV-Rückmeldung"),
-						icon: l6
+						icon: p6
 					}
 				]
 			},
@@ -11637,11 +11659,11 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 				items: [{
 					key: "ablage",
 					label: w("rechnungswerk", "Ablage in Nextcloud"),
-					icon: h6
+					icon: y6
 				}, {
 					key: "zugriff",
 					label: w("rechnungswerk", "Zugriff & Administration"),
-					icon: x6
+					icon: T6
 				}]
 			},
 			{
@@ -11650,17 +11672,17 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 					{
 						key: "werkplus",
 						label: w("rechnungswerk", "WerkPlus"),
-						icon: D6
+						icon: j6
 					},
 					{
 						key: "apikeys",
 						label: w("rechnungswerk", "API-Schlüssel"),
-						icon: N6
+						icon: L6
 					},
 					{
 						key: "mcp",
 						label: w("rechnungswerk", "KI-Zugriff über MCP"),
-						icon: ly
+						icon: py
 					}
 				]
 			}
@@ -11677,20 +11699,20 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 		}
 		let _ = D(!1), v = D(!1), ee = D(!1), te = D(!1), b = D(!1), x = D(0), S = D((/* @__PURE__ */ new Date()).getFullYear()), ne = D((/* @__PURE__ */ new Date()).getMonth() + 1), re = D((/* @__PURE__ */ new Date()).getDate()), T = D(null), ie = D(0), O = D(null), ae = D(null), oe = L(() => i.value?.accentColor || "#2c3e50"), se = L(() => ({
 			background: oe.value,
-			color: Xb(oe.value)
-		})), ce = L(() => Zb(oe.value));
+			color: e8(oe.value)
+		})), ce = L(() => t8(oe.value));
 		function A(e) {
 			i.value && (i.value.accentColor = e ?? null);
 		}
 		let le = D([]), ue = D([]), de = D([]), j = D(!1), M = D(!1), fe = D(""), pe = null, me = D(""), P = D(""), he = D(!1), ge = D(""), F = D(!1), _e = D(!1), ve = L(() => i.value?.logoFileId ? du(i.value.logoFileId) : ""), ye = L(() => j.value ? w("rechnungswerk", "Suche läuft\xA0…") : fe.value.trim().length < 2 ? w("rechnungswerk", "Tippe einen Namen (mind. 2 Zeichen), um Nutzer oder Gruppen zu finden.") : w("rechnungswerk", "Keine Treffer.")), be = L(() => i.value?.numberResetMode === "continuous" || S.value === T.value ? x.value : 0), xe = L(() => be.value + 1), Se = L(() => {
 			if (!i.value) return "";
 			let e = ae.value && ae.value > 0 ? ae.value : xe.value;
-			return Qb(i.value.numberFormat || "RE-{YYYY}-{####}", e, S.value, ne.value, re.value);
+			return n8(i.value.numberFormat || "RE-{YYYY}-{####}", e, S.value, ne.value, re.value);
 		}), we = L(() => {
 			if (!i.value) return "";
 			let e = i.value.quoteNumberResetMode === "continuous" || S.value === O.value ? ie.value : 0;
-			return Qb(i.value.quoteNumberFormat || "AN-{YYYY}-{####}", e + 1, S.value, ne.value, re.value);
-		}), Te = L(() => i.value ? e8(i.value.fileNameFormat || "{nummer}", {
+			return n8(i.value.quoteNumberFormat || "AN-{YYYY}-{####}", e + 1, S.value, ne.value, re.value);
+		}), Te = L(() => i.value ? i8(i.value.fileNameFormat || "{nummer}", {
 			nummer: Se.value,
 			date: /* @__PURE__ */ new Date(),
 			kunde: "Muster GmbH",
@@ -11813,13 +11835,13 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 		async function Be() {
 			let e;
 			try {
-				e = await by(w("rechnungswerk", "Zielordner für die Ablage wählen")).setMultiSelect(!1).setMimeTypeFilter(["httpd/unix-directory"]).allowDirectories(!0).addButton({
+				e = await wy(w("rechnungswerk", "Zielordner für die Ablage wählen")).setMultiSelect(!1).setMimeTypeFilter(["httpd/unix-directory"]).allowDirectories(!0).addButton({
 					label: w("rechnungswerk", "Auswählen"),
 					variant: "primary",
 					callback: () => {}
 				}).build().pick();
 			} catch (e) {
-				if (e instanceof _y) return;
+				if (e instanceof xy) return;
 				z(e, w("rechnungswerk", "Zielordner konnte nicht gesetzt werden."));
 				return;
 			}
@@ -11848,7 +11870,7 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 		async function He() {
 			let e;
 			try {
-				e = await by(w("rechnungswerk", "Firmenlogo wählen")).setMultiSelect(!1).setMimeTypeFilter([
+				e = await wy(w("rechnungswerk", "Firmenlogo wählen")).setMultiSelect(!1).setMimeTypeFilter([
 					"image/png",
 					"image/jpeg",
 					"image/gif"
@@ -11858,7 +11880,7 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 					callback: () => {}
 				}).build().pick();
 			} catch (e) {
-				if (e instanceof _y) return;
+				if (e instanceof xy) return;
 				z(e, w("rechnungswerk", "Logo konnte nicht gesetzt werden."));
 				return;
 			}
@@ -11980,8 +12002,8 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 		function z(e, t) {
 			g(e.message ?? t), console.error("[rechnungswerk] settings:", e);
 		}
-		return (e, t) => (Z(), V("div", t8, [
-			R("h2", n8, G(H(w)("rechnungswerk", "Verwaltung")), 1),
+		return (e, t) => (Z(), V("div", a8, [
+			R("h2", o8, G(H(w)("rechnungswerk", "Verwaltung")), 1),
 			R("div", {
 				ref_key: "errorAnchor",
 				ref: h
@@ -11990,7 +12012,7 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 				type: "error",
 				text: m.value
 			}, null, 8, ["text"])) : n("", !0)], 512),
-			i.value ? (Z(), V("div", r8, [J(py, {
+			i.value ? (Z(), V("div", s8, [J(_y, {
 				groups: l.value,
 				modelValue: u.value,
 				ariaLabel: H(w)("rechnungswerk", "Einstellungs-Navigation"),
@@ -11999,79 +12021,79 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 				"groups",
 				"modelValue",
 				"ariaLabel"
-			]), R("div", i8, [
-				k(R("section", a8, [
+			]), R("div", c8, [
+				k(R("section", l8, [
 					R("h3", null, G(H(w)("rechnungswerk", "Firma")), 1),
-					R("label", o8, [R("span", null, G(H(w)("rechnungswerk", "Firmenname")), 1), k(R("input", {
+					R("label", u8, [R("span", null, G(H(w)("rechnungswerk", "Firmenname")), 1), k(R("input", {
 						"onUpdate:modelValue": t[1] ||= (e) => i.value.companyName = e,
 						class: "rw-input",
 						type: "text"
 					}, null, 512), [[I, i.value.companyName]])]),
-					R("label", s8, [R("span", null, G(H(w)("rechnungswerk", "Adresse")), 1), k(R("textarea", {
+					R("label", d8, [R("span", null, G(H(w)("rechnungswerk", "Adresse")), 1), k(R("textarea", {
 						"onUpdate:modelValue": t[2] ||= (e) => i.value.companyAddress = e,
 						class: "rw-input",
 						rows: "3"
 					}, null, 512), [[I, i.value.companyAddress]])]),
-					R("div", c8, [R("label", l8, [R("span", null, G(H(w)("rechnungswerk", "USt-IdNr.")), 1), k(R("input", {
+					R("div", f8, [R("label", p8, [R("span", null, G(H(w)("rechnungswerk", "USt-IdNr.")), 1), k(R("input", {
 						"onUpdate:modelValue": t[3] ||= (e) => i.value.vatId = e,
 						class: "rw-input",
 						type: "text"
-					}, null, 512), [[I, i.value.vatId]])]), R("label", u8, [R("span", null, G(H(w)("rechnungswerk", "Steuernummer")), 1), k(R("input", {
+					}, null, 512), [[I, i.value.vatId]])]), R("label", m8, [R("span", null, G(H(w)("rechnungswerk", "Steuernummer")), 1), k(R("input", {
 						"onUpdate:modelValue": t[4] ||= (e) => i.value.taxNumber = e,
 						class: "rw-input",
 						type: "text"
 					}, null, 512), [[I, i.value.taxNumber]])])]),
-					R("label", d8, [R("span", null, G(H(w)("rechnungswerk", "Registernummer")), 1), k(R("input", {
+					R("label", h8, [R("span", null, G(H(w)("rechnungswerk", "Registernummer")), 1), k(R("input", {
 						"onUpdate:modelValue": t[5] ||= (e) => i.value.registerNumber = e,
 						class: "rw-input",
 						type: "text",
 						placeholder: H(w)("rechnungswerk", "z. B. HRB 12345, Amtsgericht Stuttgart")
-					}, null, 8, f8), [[I, i.value.registerNumber]])]),
+					}, null, 8, g8), [[I, i.value.registerNumber]])]),
 					c.value ? n("", !0) : (Z(), N(H($), {
 						key: 0,
 						type: "warning",
 						heading: H(w)("rechnungswerk", "Deine E-Rechnungen lösen bei Prüfprogrammen einen Fehler aus."),
 						text: H(w)("rechnungswerk", "Ohne USt-IdNr. oder Registernummer (z. B. Handelsregister) meldet die Prüfung nach EN 16931 einen Fehler. Steuerlich ist das unschädlich, die Steuernummer reicht als Pflichtangabe. Manche Unternehmen weisen solche Rechnungen aber automatisch zurück. Trage für Rechnungen an Unternehmen deshalb eines der beiden Felder ein. Eine USt-IdNr. kannst du kostenlos beim Bundeszentralamt für Steuern beantragen, auch als Kleinunternehmer.")
 					}, null, 8, ["heading", "text"])),
-					R("div", p8, [
-						R("label", m8, [R("span", null, G(H(w)("rechnungswerk", "Ansprechpartner")), 1), k(R("input", {
+					R("div", _8, [
+						R("label", v8, [R("span", null, G(H(w)("rechnungswerk", "Ansprechpartner")), 1), k(R("input", {
 							"onUpdate:modelValue": t[6] ||= (e) => i.value.contactPerson = e,
 							class: "rw-input",
 							type: "text"
 						}, null, 512), [[I, i.value.contactPerson]])]),
-						R("label", h8, [R("span", null, G(H(w)("rechnungswerk", "Telefon")), 1), k(R("input", {
+						R("label", y8, [R("span", null, G(H(w)("rechnungswerk", "Telefon")), 1), k(R("input", {
 							"onUpdate:modelValue": t[7] ||= (e) => i.value.contactPhone = e,
 							class: "rw-input",
 							type: "text"
 						}, null, 512), [[I, i.value.contactPhone]])]),
-						R("label", g8, [R("span", null, G(H(w)("rechnungswerk", "Kontakt-E-Mail")), 1), k(R("input", {
+						R("label", b8, [R("span", null, G(H(w)("rechnungswerk", "Kontakt-E-Mail")), 1), k(R("input", {
 							"onUpdate:modelValue": t[8] ||= (e) => i.value.contactEmail = e,
 							class: "rw-input",
 							type: "email"
 						}, null, 512), [[I, i.value.contactEmail]])])
 					]),
-					R("p", _8, G(H(w)("rechnungswerk", "Ansprechpartner und Kontaktdaten erscheinen auf jeder Rechnung (für Rückfragen des Kunden).")), 1),
-					R("label", v8, [R("span", null, G(H(w)("rechnungswerk", "Zeitzone")), 1), k(R("select", {
+					R("p", x8, G(H(w)("rechnungswerk", "Ansprechpartner und Kontaktdaten erscheinen auf jeder Rechnung (für Rückfragen des Kunden).")), 1),
+					R("label", S8, [R("span", null, G(H(w)("rechnungswerk", "Zeitzone")), 1), k(R("select", {
 						"onUpdate:modelValue": t[9] ||= (e) => s.value = e,
 						class: "rw-input"
 					}, [(Z(!0), V(E, null, X(o.value, (e) => (Z(), V("option", {
 						key: e.id,
 						value: e.id
-					}, G(e.label), 9, y8))), 128))], 512), [[Ce, s.value]])]),
-					R("p", b8, G(H(w)("rechnungswerk", "Bestimmt, welcher Tag „heute“ ist: Rechnungsdatum, Jahr der Rechnungsnummer, Fälligkeit und Zahlungsdatum. Automatisch nimmt die Zeitzone des Servers, ist dort keine eingestellt, Europe/Berlin.")), 1)
+					}, G(e.label), 9, C8))), 128))], 512), [[Ce, s.value]])]),
+					R("p", w8, G(H(w)("rechnungswerk", "Bestimmt, welcher Tag „heute“ ist: Rechnungsdatum, Jahr der Rechnungsnummer, Fälligkeit und Zahlungsdatum. Automatisch nimmt die Zeitzone des Servers, ist dort keine eingestellt, Europe/Berlin.")), 1)
 				], 512), [[y, u.value === "firma"]]),
-				k(R("section", x8, [
+				k(R("section", T8, [
 					R("h3", null, G(H(w)("rechnungswerk", "Bankverbindung")), 1),
-					R("div", S8, [R("label", C8, [R("span", null, G(H(w)("rechnungswerk", "IBAN")), 1), k(R("input", {
+					R("div", E8, [R("label", D8, [R("span", null, G(H(w)("rechnungswerk", "IBAN")), 1), k(R("input", {
 						"onUpdate:modelValue": t[10] ||= (e) => i.value.iban = e,
 						class: "rw-input",
 						type: "text"
-					}, null, 512), [[I, i.value.iban]])]), R("label", w8, [R("span", null, G(H(w)("rechnungswerk", "BIC")), 1), k(R("input", {
+					}, null, 512), [[I, i.value.iban]])]), R("label", O8, [R("span", null, G(H(w)("rechnungswerk", "BIC")), 1), k(R("input", {
 						"onUpdate:modelValue": t[11] ||= (e) => i.value.bic = e,
 						class: "rw-input",
 						type: "text"
 					}, null, 512), [[I, i.value.bic]])])]),
-					R("label", T8, [R("span", null, G(H(w)("rechnungswerk", "Bankname")), 1), k(R("input", {
+					R("label", k8, [R("span", null, G(H(w)("rechnungswerk", "Bankname")), 1), k(R("input", {
 						"onUpdate:modelValue": t[12] ||= (e) => i.value.bankName = e,
 						class: "rw-input",
 						type: "text"
@@ -12087,11 +12109,11 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						default: C(() => [K(G(H(w)("rechnungswerk", "Girocode (Bezahl-QR-Code) auf Rechnungen anzeigen")), 1)]),
 						_: 1
 					}, 8, ["modelValue", "disabled"]),
-					R("p", E8, G(H(w)("rechnungswerk", "Druckt einen EPC-QR-Code neben die Bankverbindung: Kunden scannen ihn mit der Banking-App, Empfänger, Betrag und Verwendungszweck sind vorausgefüllt. Erscheint nur auf Rechnungen mit positivem Betrag, nicht auf Stornobelegen.")), 1)
+					R("p", A8, G(H(w)("rechnungswerk", "Druckt einen EPC-QR-Code neben die Bankverbindung: Kunden scannen ihn mit der Banking-App, Empfänger, Betrag und Verwendungszweck sind vorausgefüllt. Erscheint nur auf Rechnungen mit positivem Betrag, nicht auf Stornobelegen.")), 1)
 				], 512), [[y, u.value === "bank"]]),
-				k(R("section", D8, [
+				k(R("section", j8, [
 					R("h3", null, G(H(w)("rechnungswerk", "Branding")), 1),
-					R("div", O8, [R("span", null, G(H(w)("rechnungswerk", "Akzentfarbe")), 1), R("div", k8, [J(H(r3), {
+					R("div", M8, [R("span", null, G(H(w)("rechnungswerk", "Akzentfarbe")), 1), R("div", N8, [J(H(s3), {
 						modelValue: oe.value,
 						advancedFields: "",
 						"onUpdate:modelValue": A
@@ -12101,7 +12123,7 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							class: "rw-accent__trigger",
 							"aria-label": H(w)("rechnungswerk", "Akzentfarbe") + ": " + oe.value.toUpperCase(),
 							style: Ct(se.value)
-						}, G(oe.value.toUpperCase()), 13, A8)]),
+						}, G(oe.value.toUpperCase()), 13, P8)]),
 						_: 1
 					}, 8, ["modelValue"]), i.value.accentColor ? (Z(), N(H(B), {
 						key: 0,
@@ -12111,8 +12133,8 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						default: C(() => [K(G(H(w)("rechnungswerk", "Zurücksetzen")), 1)]),
 						_: 1
 					})) : n("", !0)])]),
-					R("div", j8, [
-						R("table", M8, [R("thead", null, [R("tr", { style: Ct(se.value) }, [...t[44] ||= [
+					R("div", F8, [
+						R("table", I8, [R("thead", null, [R("tr", { style: Ct(se.value) }, [...t[44] ||= [
 							R("th", null, "Beschreibung", -1),
 							R("th", { class: "num" }, "Menge", -1),
 							R("th", { class: "num" }, "Einzelpreis", -1),
@@ -12123,17 +12145,17 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							R("td", { class: "num" }, "95,00 €"),
 							R("td", { class: "num" }, "190,00 €")
 						])], -1)]),
-						R("p", N8, G(H(w)("rechnungswerk", "So erscheint die Kopfzeile der Positionstabelle auf der Rechnung.")), 1),
-						ce.value ? (Z(), V("p", P8, G(H(w)("rechnungswerk", "Auf dieser Farbe wäre weiße Schrift zu blass, deshalb steht sie schwarz auf der Rechnung. Die Farbe selbst bleibt unverändert.")), 1)) : n("", !0)
+						R("p", L8, G(H(w)("rechnungswerk", "So erscheint die Kopfzeile der Positionstabelle auf der Rechnung.")), 1),
+						ce.value ? (Z(), V("p", R8, G(H(w)("rechnungswerk", "Auf dieser Farbe wäre weiße Schrift zu blass, deshalb steht sie schwarz auf der Rechnung. Die Farbe selbst bleibt unverändert.")), 1)) : n("", !0)
 					]),
-					R("div", F8, [
+					R("div", z8, [
 						R("span", null, G(H(w)("rechnungswerk", "Firmenlogo")), 1),
-						R("div", I8, [i.value.logoFileId ? (Z(), V("img", {
+						R("div", B8, [i.value.logoFileId ? (Z(), V("img", {
 							key: 0,
 							src: ve.value,
 							alt: H(w)("rechnungswerk", "Firmenlogo"),
 							class: "rw-logo__preview"
-						}, null, 8, L8)) : (Z(), V("span", R8, G(H(w)("rechnungswerk", "Kein Logo gewählt")), 1)), R("div", z8, [J(H(B), {
+						}, null, 8, V8)) : (Z(), V("span", H8, G(H(w)("rechnungswerk", "Kein Logo gewählt")), 1)), R("div", U8, [J(H(B), {
 							disabled: _e.value,
 							onClick: He
 						}, {
@@ -12148,22 +12170,22 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							default: C(() => [K(G(H(w)("rechnungswerk", "Entfernen")), 1)]),
 							_: 1
 						}, 8, ["disabled"])) : n("", !0)])]),
-						R("p", B8, G(H(w)("rechnungswerk", "Wird oben auf der Rechnung angezeigt. PNG, JPEG oder GIF.")), 1)
+						R("p", W8, G(H(w)("rechnungswerk", "Wird oben auf der Rechnung angezeigt. PNG, JPEG oder GIF.")), 1)
 					])
 				], 512), [[y, u.value === "branding"]]),
-				k(R("section", V8, [
+				k(R("section", G8, [
 					R("h3", null, G(H(w)("rechnungswerk", "Rechnungsnummer")), 1),
-					R("label", H8, [R("span", null, G(H(w)("rechnungswerk", "Format")), 1), k(R("input", {
+					R("label", K8, [R("span", null, G(H(w)("rechnungswerk", "Format")), 1), k(R("input", {
 						"onUpdate:modelValue": t[15] ||= (e) => i.value.numberFormat = e,
 						class: "rw-input",
 						type: "text"
 					}, null, 512), [[I, i.value.numberFormat]])]),
-					R("p", U8, [
+					R("p", q8, [
 						K(G(H(w)("rechnungswerk", "Platzhalter: {YYYY} Jahr, {YY} Jahr 2-stellig, {MM} Monat, {DD} Tag, {####} fortlaufender Zähler.")) + " ", 1),
 						t[46] ||= R("br", null, null, -1),
 						K(" " + G(H(w)("rechnungswerk", "Vorschau: {preview}", { preview: Se.value })), 1)
 					]),
-					R("label", W8, [R("span", null, G(H(w)("rechnungswerk", "Nächste Rechnungsnummer")), 1), k(R("input", {
+					R("label", J8, [R("span", null, G(H(w)("rechnungswerk", "Nächste Rechnungsnummer")), 1), k(R("input", {
 						"onUpdate:modelValue": t[16] ||= (e) => ae.value = e,
 						class: "rw-input",
 						type: "number",
@@ -12175,8 +12197,8 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						void 0,
 						{ number: !0 }
 					]])]),
-					R("p", G8, G(H(w)("rechnungswerk", "Die laufende Nummer der nächsten Rechnung. Zum Einstieg in eine bestehende Nummernfolge hier den gewünschten Wert setzen. Nummern lassen sich nur vorwärts setzen, nie unter eine bereits vergebene.")), 1),
-					R("div", K8, [
+					R("p", Y8, G(H(w)("rechnungswerk", "Die laufende Nummer der nächsten Rechnung. Zum Einstieg in eine bestehende Nummernfolge hier den gewünschten Wert setzen. Nummern lassen sich nur vorwärts setzen, nie unter eine bereits vergebene.")), 1),
+					R("div", X8, [
 						R("span", null, G(H(w)("rechnungswerk", "Nummernkreis")), 1),
 						J(H(_t), {
 							type: "radio",
@@ -12199,22 +12221,22 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							_: 1
 						}, 8, ["modelValue"])
 					]),
-					R("p", q8, G(H(w)("rechnungswerk", "Bei „Jährlich zurücksetzen“ muss das Format eine Jahreskomponente ({YYYY} oder {YY}) enthalten, sonst entstehen doppelte Rechnungsnummern. „Fortlaufend“ kommt ohne Jahr aus.")), 1)
+					R("p", Z8, G(H(w)("rechnungswerk", "Bei „Jährlich zurücksetzen“ muss das Format eine Jahreskomponente ({YYYY} oder {YY}) enthalten, sonst entstehen doppelte Rechnungsnummern. „Fortlaufend“ kommt ohne Jahr aus.")), 1)
 				], 512), [[y, u.value === "rechnungsnummer"]]),
-				k(R("section", J8, [
+				k(R("section", Q8, [
 					R("h3", null, G(H(w)("rechnungswerk", "Angebotsnummer")), 1),
-					R("label", Y8, [R("span", null, G(H(w)("rechnungswerk", "Format")), 1), k(R("input", {
+					R("label", $8, [R("span", null, G(H(w)("rechnungswerk", "Format")), 1), k(R("input", {
 						"onUpdate:modelValue": t[17] ||= (e) => i.value.quoteNumberFormat = e,
 						class: "rw-input",
 						type: "text",
 						placeholder: "AN-{YYYY}-{####}"
 					}, null, 512), [[I, i.value.quoteNumberFormat]])]),
-					R("p", X8, [
+					R("p", ex, [
 						K(G(H(w)("rechnungswerk", "Eigener, von den Rechnungen unabhängiger Nummernkreis. Platzhalter: {YYYY} Jahr, {YY} Jahr 2-stellig, {MM} Monat, {DD} Tag, {####} fortlaufender Zähler.")) + " ", 1),
 						t[47] ||= R("br", null, null, -1),
 						K(" " + G(H(w)("rechnungswerk", "Vorschau: {preview}", { preview: we.value })), 1)
 					]),
-					R("div", Z8, [
+					R("div", tx, [
 						R("span", null, G(H(w)("rechnungswerk", "Nummernkreis")), 1),
 						J(H(_t), {
 							type: "radio",
@@ -12237,22 +12259,22 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							_: 1
 						}, 8, ["modelValue"])
 					]),
-					R("p", Q8, G(H(w)("rechnungswerk", "Angebote haben keine gesetzliche Nummernkreis-Pflicht; Lücken sind erlaubt. Bei „Jährlich zurücksetzen“ muss das Format dennoch eine Jahreskomponente enthalten.")), 1)
+					R("p", nx, G(H(w)("rechnungswerk", "Angebote haben keine gesetzliche Nummernkreis-Pflicht; Lücken sind erlaubt. Bei „Jährlich zurücksetzen“ muss das Format dennoch eine Jahreskomponente enthalten.")), 1)
 				], 512), [[y, u.value === "angebotsnummer"]]),
-				k(R("section", $8, [
+				k(R("section", rx, [
 					R("h3", null, G(H(w)("rechnungswerk", "PDF-Dateiname")), 1),
-					R("label", ex, [R("span", null, G(H(w)("rechnungswerk", "Schema")), 1), k(R("input", {
+					R("label", ix, [R("span", null, G(H(w)("rechnungswerk", "Schema")), 1), k(R("input", {
 						"onUpdate:modelValue": t[18] ||= (e) => i.value.fileNameFormat = e,
 						class: "rw-input",
 						type: "text"
 					}, null, 512), [[I, i.value.fileNameFormat]])]),
-					R("p", tx, [
+					R("p", ax, [
 						K(G(H(w)("rechnungswerk", "Gilt für Download, Kundenmail und DATEV-Mail. Platzhalter: {nummer} Rechnungsnummer, {YYYY}/{MM}/{DD} Rechnungsdatum, {kunde} Kundenname, {typ} Rechnung/Storno. {nummer} ist Pflicht.")) + " ", 1),
 						t[48] ||= R("br", null, null, -1),
 						K(" " + G(H(w)("rechnungswerk", "Vorschau: {preview}", { preview: Te.value })), 1)
 					])
 				], 512), [[y, u.value === "dateiname"]]),
-				k(R("section", nx, [
+				k(R("section", ox, [
 					R("h3", null, G(H(w)("rechnungswerk", "Steuer")), 1),
 					J(H(_t), {
 						type: "switch",
@@ -12262,32 +12284,32 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						default: C(() => [K(G(H(w)("rechnungswerk", "Kleinunternehmer nach §19 UStG (kein USt-Ausweis)")), 1)]),
 						_: 1
 					}, 8, ["modelValue"]),
-					i.value.smallBusiness ? (Z(), V("label", rx, [
+					i.value.smallBusiness ? (Z(), V("label", sx, [
 						R("span", null, G(H(w)("rechnungswerk", "Hinweistext auf der Rechnung (§ 19 UStG)")), 1),
 						k(R("textarea", {
 							"onUpdate:modelValue": t[19] ||= (e) => i.value.smallBusinessNote = e,
 							class: "rw-input",
 							rows: "2",
 							placeholder: H(vu)
-						}, null, 8, ix), [[I, i.value.smallBusinessNote]]),
-						R("span", ax, G(H(w)("rechnungswerk", "Erscheint bei aktiviertem Kleinunternehmer-Status auf der Rechnung. Leer lassen für den Standardtext.")), 1)
+						}, null, 8, cx), [[I, i.value.smallBusinessNote]]),
+						R("span", lx, G(H(w)("rechnungswerk", "Erscheint bei aktiviertem Kleinunternehmer-Status auf der Rechnung. Leer lassen für den Standardtext.")), 1)
 					])) : n("", !0),
-					i.value.smallBusiness ? n("", !0) : (Z(), V("label", ox, [R("span", null, G(H(w)("rechnungswerk", "Standard-USt-Satz")), 1), k(R("select", {
+					i.value.smallBusiness ? n("", !0) : (Z(), V("label", ux, [R("span", null, G(H(w)("rechnungswerk", "Standard-USt-Satz")), 1), k(R("select", {
 						"onUpdate:modelValue": t[20] ||= (e) => i.value.defaultTaxRateBp = e,
 						class: "rw-input"
 					}, [(Z(!0), V(E, null, X(H(_u), (e) => (Z(), V("option", {
 						key: e,
 						value: e
-					}, G(H(Pu)(e)), 9, sx))), 128))], 512), [[
+					}, G(H(Pu)(e)), 9, dx))), 128))], 512), [[
 						Ce,
 						i.value.defaultTaxRateBp,
 						void 0,
 						{ number: !0 }
 					]])]))
 				], 512), [[y, u.value === "steuer"]]),
-				k(R("section", cx, [
+				k(R("section", fx, [
 					R("h3", null, G(H(w)("rechnungswerk", "Zahlung")), 1),
-					R("label", lx, [R("span", null, G(H(w)("rechnungswerk", "Standard-Zahlungsziel (Tage)")), 1), k(R("input", {
+					R("label", px, [R("span", null, G(H(w)("rechnungswerk", "Standard-Zahlungsziel (Tage)")), 1), k(R("input", {
 						"onUpdate:modelValue": t[21] ||= (e) => i.value.defaultPaymentTermDays = e,
 						class: "rw-input",
 						type: "number",
@@ -12300,11 +12322,11 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						void 0,
 						{ number: !0 }
 					]])]),
-					R("p", ux, G(H(w)("rechnungswerk", "Wird bei neuen Rechnungen als Zahlungsziel vorbelegt. Leer lassen für kein Standardziel.")), 1)
+					R("p", mx, G(H(w)("rechnungswerk", "Wird bei neuen Rechnungen als Zahlungsziel vorbelegt. Leer lassen für kein Standardziel.")), 1)
 				], 512), [[y, u.value === "zahlung"]]),
-				k(R("section", dx, [
+				k(R("section", hx, [
 					R("h3", null, G(H(w)("rechnungswerk", "Versand")), 1),
-					R("label", fx, [R("span", null, G(H(w)("rechnungswerk", "DATEV-Upload-Mail")), 1), k(R("input", {
+					R("label", gx, [R("span", null, G(H(w)("rechnungswerk", "DATEV-Upload-Mail")), 1), k(R("input", {
 						"onUpdate:modelValue": t[22] ||= (e) => i.value.datevUploadMail = e,
 						class: "rw-input",
 						type: "email"
@@ -12318,21 +12340,21 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						default: C(() => [K(G(H(w)("rechnungswerk", "E-Rechnung beim Festschreiben automatisch an DATEV senden")), 1)]),
 						_: 1
 					}, 8, ["modelValue", "disabled"]),
-					R("p", px, G(H(w)("rechnungswerk", "Sendet bei jedem Festschreiben automatisch eine E-Mail mit der ZUGFeRD-PDF an die DATEV-Upload-Mail.")), 1),
-					R("div", mx, [R("label", hx, [R("span", null, G(H(w)("rechnungswerk", "Absender-Name")), 1), k(R("input", {
+					R("p", _x, G(H(w)("rechnungswerk", "Sendet bei jedem Festschreiben automatisch eine E-Mail mit der ZUGFeRD-PDF an die DATEV-Upload-Mail.")), 1),
+					R("div", vx, [R("label", yx, [R("span", null, G(H(w)("rechnungswerk", "Absender-Name")), 1), k(R("input", {
 						"onUpdate:modelValue": t[23] ||= (e) => i.value.smtpFromName = e,
 						class: "rw-input",
 						type: "text"
-					}, null, 512), [[I, i.value.smtpFromName]])]), R("label", gx, [R("span", null, G(H(w)("rechnungswerk", "Absender-E-Mail")), 1), k(R("input", {
+					}, null, 512), [[I, i.value.smtpFromName]])]), R("label", bx, [R("span", null, G(H(w)("rechnungswerk", "Absender-E-Mail")), 1), k(R("input", {
 						"onUpdate:modelValue": t[24] ||= (e) => i.value.smtpFromEmail = e,
 						class: "rw-input",
 						type: "email"
 					}, null, 512), [[I, i.value.smtpFromEmail]])])])
 				], 512), [[y, u.value === "versand"]]),
-				k(R("section", _x, [
+				k(R("section", xx, [
 					R("h3", null, G(H(w)("rechnungswerk", "Ablage in Nextcloud")), 1),
-					R("div", vx, [R("span", null, G(H(w)("rechnungswerk", "Zielordner")), 1), R("div", yx, [
-						f.value ? (Z(), V("span", bx, G(f.value), 1)) : (Z(), V("span", xx, G(H(w)("rechnungswerk", "Kein Ordner gewählt")), 1)),
+					R("div", Sx, [R("span", null, G(H(w)("rechnungswerk", "Zielordner")), 1), R("div", Cx, [
+						f.value ? (Z(), V("span", wx, G(f.value), 1)) : (Z(), V("span", Tx, G(H(w)("rechnungswerk", "Kein Ordner gewählt")), 1)),
 						J(H(B), {
 							disabled: p.value,
 							onClick: Be
@@ -12359,29 +12381,29 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						default: C(() => [K(G(H(w)("rechnungswerk", "ZUGFeRD-PDF beim Festschreiben automatisch im Zielordner ablegen")), 1)]),
 						_: 1
 					}, 8, ["modelValue", "disabled"]),
-					R("label", Sx, [R("span", null, G(H(w)("rechnungswerk", "Unterordner (optional)")), 1), k(R("input", {
+					R("label", Ex, [R("span", null, G(H(w)("rechnungswerk", "Unterordner (optional)")), 1), k(R("input", {
 						"onUpdate:modelValue": t[25] ||= (e) => i.value.archiveSubfolder = e,
 						class: "rw-input",
 						type: "text",
 						placeholder: H(w)("rechnungswerk", "z. B. {YYYY}")
-					}, null, 8, Cx), [[I, i.value.archiveSubfolder]])]),
-					R("p", wx, [
+					}, null, 8, Dx), [[I, i.value.archiveSubfolder]])]),
+					R("p", Ox, [
 						K(G(H(w)("rechnungswerk", "Platzhalter: {YYYY} Jahr, {MM} Monat, {DD} Tag (Rechnungsdatum). Unterordner werden bei Bedarf angelegt. Vorhandene Dateien werden nie überschrieben.")) + " ", 1),
 						t[49] ||= R("br", null, null, -1),
 						K(" " + G(H(w)("rechnungswerk", "Komfort-Ablage für den Team-Zugriff. Kein revisionssicheres Archiv, die GoBD-Archivierung erfolgt über DATEV bzw. Steuerberater.")), 1)
 					])
 				], 512), [[y, u.value === "ablage"]]),
-				k(R("section", Tx, [
+				k(R("section", kx, [
 					R("h3", null, G(H(w)("rechnungswerk", "Eigenes SMTP-Konto (optional)")), 1),
-					R("p", Ex, G(H(w)("rechnungswerk", "Ohne eigenes Konto wird der globale Nextcloud-Mailserver genutzt. Mit eigenem Konto gehen Rechnungs-Mails über diesen Server – nutze ein Konto, das die Absenderadresse besitzt (SPF/DMARC).")), 1),
-					R("div", Dx, [
-						R("label", Ox, [R("span", null, G(H(w)("rechnungswerk", "Server (Host)")), 1), k(R("input", {
+					R("p", Ax, G(H(w)("rechnungswerk", "Ohne eigenes Konto wird der globale Nextcloud-Mailserver genutzt. Mit eigenem Konto gehen Rechnungs-Mails über diesen Server – nutze ein Konto, das die Absenderadresse besitzt (SPF/DMARC).")), 1),
+					R("div", jx, [
+						R("label", Mx, [R("span", null, G(H(w)("rechnungswerk", "Server (Host)")), 1), k(R("input", {
 							"onUpdate:modelValue": t[26] ||= (e) => i.value.smtpHost = e,
 							class: "rw-input",
 							type: "text",
 							placeholder: "smtp.example.com"
 						}, null, 512), [[I, i.value.smtpHost]])]),
-						R("label", kx, [R("span", null, G(H(w)("rechnungswerk", "Port")), 1), k(R("input", {
+						R("label", Nx, [R("span", null, G(H(w)("rechnungswerk", "Port")), 1), k(R("input", {
 							"onUpdate:modelValue": t[27] ||= (e) => i.value.smtpPort = e,
 							class: "rw-input",
 							type: "number",
@@ -12392,26 +12414,26 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							void 0,
 							{ number: !0 }
 						]])]),
-						R("label", Ax, [R("span", null, G(H(w)("rechnungswerk", "Verschlüsselung")), 1), k(R("select", {
+						R("label", Px, [R("span", null, G(H(w)("rechnungswerk", "Verschlüsselung")), 1), k(R("select", {
 							"onUpdate:modelValue": t[28] ||= (e) => i.value.smtpSecurity = e,
 							class: "rw-input"
 						}, [
 							t[50] ||= R("option", { value: "starttls" }, "STARTTLS", -1),
 							t[51] ||= R("option", { value: "ssl" }, "SSL/TLS", -1),
-							R("option", jx, G(H(w)("rechnungswerk", "Keine")), 1)
+							R("option", Fx, G(H(w)("rechnungswerk", "Keine")), 1)
 						], 512), [[Ce, i.value.smtpSecurity]])])
 					]),
-					R("div", Mx, [R("label", Nx, [R("span", null, G(H(w)("rechnungswerk", "Benutzer")), 1), k(R("input", {
+					R("div", Ix, [R("label", Lx, [R("span", null, G(H(w)("rechnungswerk", "Benutzer")), 1), k(R("input", {
 						"onUpdate:modelValue": t[29] ||= (e) => i.value.smtpUser = e,
 						class: "rw-input",
 						type: "text"
-					}, null, 512), [[I, i.value.smtpUser]])]), R("label", Px, [R("span", null, G(H(w)("rechnungswerk", "Passwort")), 1), k(R("input", {
+					}, null, 512), [[I, i.value.smtpUser]])]), R("label", Rx, [R("span", null, G(H(w)("rechnungswerk", "Passwort")), 1), k(R("input", {
 						"onUpdate:modelValue": t[30] ||= (e) => me.value = e,
 						class: "rw-input",
 						type: "password",
 						placeholder: i.value.smtpPasswordSet ? H(w)("rechnungswerk", "•••••••• (gespeichert, leer lassen)") : ""
-					}, null, 8, Fx), [[I, me.value]])])]),
-					R("div", Ix, [J(H(B), {
+					}, null, 8, zx), [[I, me.value]])])]),
+					R("div", Bx, [J(H(B), {
 						disabled: !i.value.smtpHost || he.value,
 						onClick: Ge
 					}, {
@@ -12422,17 +12444,17 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						class: Y(["smtp-test__result", F.value ? "rw-ok" : "rw-err"])
 					}, G(ge.value), 3)) : n("", !0)])
 				], 512), [[y, u.value === "smtp"]]),
-				k(R("section", Lx, [
+				k(R("section", Vx, [
 					R("h3", null, G(H(w)("rechnungswerk", "DATEV-Rückmeldung (IMAP, optional)")), 1),
-					R("p", Rx, G(H(w)("rechnungswerk", "DATEV bestätigt hochgeladene Belege per Antwort-Mail an die Absenderadresse. Mit diesem IMAP-Konto wird das Postfach periodisch geprüft und der Status (gesendet → bestätigt) automatisch gesetzt. In der Regel dasselbe Postfach wie der SMTP-Absender.")), 1),
-					R("div", zx, [
-						R("label", Bx, [R("span", null, G(H(w)("rechnungswerk", "Server (Host)")), 1), k(R("input", {
+					R("p", Hx, G(H(w)("rechnungswerk", "DATEV bestätigt hochgeladene Belege per Antwort-Mail an die Absenderadresse. Mit diesem IMAP-Konto wird das Postfach periodisch geprüft und der Status (gesendet → bestätigt) automatisch gesetzt. In der Regel dasselbe Postfach wie der SMTP-Absender.")), 1),
+					R("div", Ux, [
+						R("label", Wx, [R("span", null, G(H(w)("rechnungswerk", "Server (Host)")), 1), k(R("input", {
 							"onUpdate:modelValue": t[31] ||= (e) => i.value.imapHost = e,
 							class: "rw-input",
 							type: "text",
 							placeholder: "imap.example.com"
 						}, null, 512), [[I, i.value.imapHost]])]),
-						R("label", Vx, [R("span", null, G(H(w)("rechnungswerk", "Port")), 1), k(R("input", {
+						R("label", Gx, [R("span", null, G(H(w)("rechnungswerk", "Port")), 1), k(R("input", {
 							"onUpdate:modelValue": t[32] ||= (e) => i.value.imapPort = e,
 							class: "rw-input",
 							type: "number",
@@ -12443,7 +12465,7 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							void 0,
 							{ number: !0 }
 						]])]),
-						R("label", Hx, [R("span", null, G(H(w)("rechnungswerk", "Verschlüsselung")), 1), k(R("select", {
+						R("label", Kx, [R("span", null, G(H(w)("rechnungswerk", "Verschlüsselung")), 1), k(R("select", {
 							"onUpdate:modelValue": t[33] ||= (e) => i.value.imapSecurity = e,
 							class: "rw-input"
 						}, [...t[52] ||= [
@@ -12452,16 +12474,16 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							R("option", { value: "tls" }, "TLS", -1)
 						]], 512), [[Ce, i.value.imapSecurity]])])
 					]),
-					R("div", Ux, [R("label", Wx, [R("span", null, G(H(w)("rechnungswerk", "Benutzer")), 1), k(R("input", {
+					R("div", qx, [R("label", Jx, [R("span", null, G(H(w)("rechnungswerk", "Benutzer")), 1), k(R("input", {
 						"onUpdate:modelValue": t[34] ||= (e) => i.value.imapUser = e,
 						class: "rw-input",
 						type: "text"
-					}, null, 512), [[I, i.value.imapUser]])]), R("label", Gx, [R("span", null, G(H(w)("rechnungswerk", "Passwort")), 1), k(R("input", {
+					}, null, 512), [[I, i.value.imapUser]])]), R("label", Yx, [R("span", null, G(H(w)("rechnungswerk", "Passwort")), 1), k(R("input", {
 						"onUpdate:modelValue": t[35] ||= (e) => P.value = e,
 						class: "rw-input",
 						type: "password",
 						placeholder: i.value.imapPasswordSet ? H(w)("rechnungswerk", "•••••••• (gespeichert, leer lassen)") : ""
-					}, null, 8, Kx), [[I, P.value]])])]),
+					}, null, 8, Xx), [[I, P.value]])])]),
 					J(H(_t), {
 						modelValue: i.value.imapCleanup,
 						disabled: !i.value.imapHost,
@@ -12471,21 +12493,21 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						_: 1
 					}, 8, ["modelValue", "disabled"])
 				], 512), [[y, u.value === "datev"]]),
-				k(R("section", qx, [
+				k(R("section", Zx, [
 					R("h3", null, G(H(w)("rechnungswerk", "Standardtexte")), 1),
-					R("p", Jx, G(H(w)("rechnungswerk", "Anrede-, Einleitungs- und Schlusstexte werden jetzt als Textbausteine verwaltet – getrennt für Rechnungen und Angebote, mit mehreren Vorlagen je Textbereich.")), 1),
+					R("p", Qx, G(H(w)("rechnungswerk", "Anrede-, Einleitungs- und Schlusstexte werden jetzt als Textbausteine verwaltet – getrennt für Rechnungen und Angebote, mit mehreren Vorlagen je Textbereich.")), 1),
 					J(H(B), { onClick: d }, {
 						icon: C(() => [J(go, { size: 20 })]),
 						default: C(() => [K(" " + G(H(w)("rechnungswerk", "Textbausteine verwalten")), 1)]),
 						_: 1
 					})
 				], 512), [[y, u.value === "texte"]]),
-				k(R("section", Yx, [
+				k(R("section", $x, [
 					R("h3", null, G(H(w)("rechnungswerk", "Zugriff & Administration")), 1),
-					R("p", Xx, G(H(w)("rechnungswerk", "Lege fest, wer RechnungsWerk nutzen darf. Nextcloud-Server-Administratoren sind immer Admin.")), 1),
-					R("div", Zx, [
-						R("span", Qx, G(H(w)("rechnungswerk", "App-Administratoren")), 1),
-						R("p", $x, G(H(w)("rechnungswerk", "Dürfen Firmendaten, Nummernkreis, DATEV und den Zugriff festlegen.")), 1),
+					R("p", e5, G(H(w)("rechnungswerk", "Lege fest, wer RechnungsWerk nutzen darf. Nextcloud-Server-Administratoren sind immer Admin.")), 1),
+					R("div", t5, [
+						R("span", n5, G(H(w)("rechnungswerk", "App-Administratoren")), 1),
+						R("p", r5, G(H(w)("rechnungswerk", "Dürfen Firmendaten, Nummernkreis, DATEV und den Zugriff festlegen.")), 1),
 						J(H(Dt), {
 							modelValue: le.value,
 							"onUpdate:modelValue": t[37] ||= (e) => le.value = e,
@@ -12506,9 +12528,9 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 							"placeholder"
 						])
 					]),
-					R("div", e5, [
-						R("span", t5, G(H(w)("rechnungswerk", "Berechtigte Nutzer")), 1),
-						R("p", n5, G(H(w)("rechnungswerk", "Dürfen Rechnungen anlegen, sehen, herunterladen und versenden.")), 1),
+					R("div", i5, [
+						R("span", a5, G(H(w)("rechnungswerk", "Berechtigte Nutzer")), 1),
+						R("p", o5, G(H(w)("rechnungswerk", "Dürfen Rechnungen anlegen, sehen, herunterladen und versenden.")), 1),
 						J(H(Dt), {
 							modelValue: ue.value,
 							"onUpdate:modelValue": t[38] ||= (e) => ue.value = e,
@@ -12530,15 +12552,15 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						])
 					])
 				], 512), [[y, u.value === "zugriff"]]),
-				k(R("section", r5, [R("h3", null, G(H(w)("rechnungswerk", "WerkPlus")), 1), J(qb)], 512), [[y, u.value === "werkplus"]]),
-				k(R("section", i5, [R("h3", null, G(H(w)("rechnungswerk", "API-Schlüssel")), 1), J(eb)], 512), [[y, u.value === "apikeys"]]),
-				k(R("section", a5, [R("h3", null, G(H(w)("rechnungswerk", "KI-Zugriff über MCP")), 1), J(wb)], 512), [[y, u.value === "mcp"]]),
-				k(R("div", o5, [J(H(B), {
+				k(R("section", s5, [R("h3", null, G(H(w)("rechnungswerk", "WerkPlus")), 1), J(Zb)], 512), [[y, u.value === "werkplus"]]),
+				k(R("section", c5, [R("h3", null, G(H(w)("rechnungswerk", "API-Schlüssel")), 1), J(ib)], 512), [[y, u.value === "apikeys"]]),
+				k(R("section", l5, [R("h3", null, G(H(w)("rechnungswerk", "KI-Zugriff über MCP")), 1), J(Ob)], 512), [[y, u.value === "mcp"]]),
+				k(R("div", u5, [J(H(B), {
 					variant: "primary",
 					disabled: H(r).saving || M.value,
 					onClick: We
 				}, {
-					icon: C(() => [J(Gv, { size: 20 })]),
+					icon: C(() => [J(Yv, { size: 20 })]),
 					default: C(() => [K(" " + G(H(w)("rechnungswerk", "Speichern")), 1)]),
 					_: 1
 				}, 8, ["disabled"])], 512), [[y, !["werkplus", "mcp"].includes(u.value)]])
@@ -12610,10 +12632,10 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-deffff46"]]), c5 = { class: "rw-view" }, l5 = { class: "rw-view__head" }, u5 = { class: "rw-view__actions" }, d5 = ["placeholder", "aria-label"], f5 = { class: "rw-hint" }, p5 = {
+}), [["__scopeId", "data-v-deffff46"]]), f5 = { class: "rw-view" }, p5 = { class: "rw-view__head" }, m5 = { class: "rw-view__actions" }, h5 = ["placeholder", "aria-label"], g5 = { class: "rw-hint" }, _5 = {
 	key: 2,
 	class: "rw-table-wrap"
-}, m5 = { class: "rw-table" }, h5 = { class: "rw-muted" }, g5 = 50, _5 = [
+}, v5 = { class: "rw-table" }, y5 = { class: "rw-muted" }, b5 = 50, x5 = [
 	{
 		path: "/",
 		redirect: { name: "invoices" }
@@ -12626,54 +12648,54 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 	{
 		path: "/invoices/new",
 		name: "invoice-new",
-		component: _g
+		component: xg
 	},
 	{
 		path: "/invoices/:id",
 		name: "invoice-detail",
-		component: _g,
+		component: xg,
 		props: !0
 	},
 	{
 		path: "/quotes",
 		name: "quotes",
-		component: Bg
+		component: Wg
 	},
 	{
 		path: "/quotes/new",
 		name: "quote-new",
-		component: _g
+		component: xg
 	},
 	{
 		path: "/quotes/:id",
 		name: "quote-detail",
-		component: _g,
+		component: xg,
 		props: !0
 	},
 	{
 		path: "/customers",
 		name: "customers",
-		component: zv
+		component: Uv
 	},
 	{
 		path: "/reports",
 		name: "reports",
-		component: M1
+		component: I1
 	},
 	{
 		path: "/products",
 		name: "products",
-		component: a0
+		component: l0
 	},
 	{
 		path: "/text-snippets",
 		name: "text-snippets",
-		component: F0
+		component: z0
 	},
 	{
 		path: "/me",
 		name: "my-contact",
-		component: v2
+		component: S2
 	},
 	{
 		path: "/audit",
@@ -12693,10 +12715,10 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 					let n = ++l;
 					i.value = !0, s.value = "";
 					try {
-						let i = await wp(r.value.trim(), g5, e);
+						let i = await wp(r.value.trim(), b5, e);
 						if (n !== l) return;
 						let a = new Set(t.value.map((e) => e.id));
-						t.value = e === 0 ? i : [...t.value, ...i.filter((e) => !a.has(e.id))], o.value = i.length === g5;
+						t.value = e === 0 ? i : [...t.value, ...i.filter((e) => !a.has(e.id))], o.value = i.length === b5;
 					} catch {
 						n === l && (s.value = w("rechnungswerk", "Das Protokoll konnte nicht geladen werden."));
 					} finally {
@@ -12711,15 +12733,15 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 					clearTimeout(p), p = setTimeout(() => d(0), 300);
 				}), Ie(() => d(0)), (e, l) => {
 					let d = u("router-link");
-					return Z(), V("div", c5, [
-						R("div", l5, [R("h2", null, G(H(w)("rechnungswerk", "Protokoll")), 1), R("div", u5, [k(R("input", {
+					return Z(), V("div", f5, [
+						R("div", p5, [R("h2", null, G(H(w)("rechnungswerk", "Protokoll")), 1), R("div", m5, [k(R("input", {
 							"onUpdate:modelValue": l[0] ||= (e) => r.value = e,
 							class: "rw-input",
 							type: "search",
 							placeholder: H(w)("rechnungswerk", "Nach Nummer filtern"),
 							"aria-label": H(w)("rechnungswerk", "Nach Nummer filtern")
-						}, null, 8, d5), [[I, r.value]])])]),
-						R("p", f5, G(H(w)("rechnungswerk", "Wer was an Rechnungen und Angeboten getan hat, auch über API-Schlüssel. Vorgänge vor Einführung des Protokolls sind nicht erfasst.")), 1),
+						}, null, 8, h5), [[I, r.value]])])]),
+						R("p", g5, G(H(w)("rechnungswerk", "Wer was an Rechnungen und Angeboten getan hat, auch über API-Schlüssel. Vorgänge vor Einführung des Protokolls sind nicht erfasst.")), 1),
 						s.value ? (Z(), N(H($), {
 							key: 0,
 							type: "error",
@@ -12731,13 +12753,13 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 						}, {
 							icon: C(() => [J(Ko, { size: 20 })]),
 							_: 1
-						}, 8, ["name"])) : t.value.length > 0 ? (Z(), V("div", p5, [R("table", m5, [R("thead", null, [R("tr", null, [
+						}, 8, ["name"])) : t.value.length > 0 ? (Z(), V("div", _5, [R("table", v5, [R("thead", null, [R("tr", null, [
 							R("th", null, G(H(w)("rechnungswerk", "Zeitpunkt")), 1),
 							R("th", null, G(H(w)("rechnungswerk", "Beleg")), 1),
 							R("th", null, G(H(w)("rechnungswerk", "Vorgang")), 1),
 							R("th", null, G(H(w)("rechnungswerk", "Durch")), 1)
 						])]), R("tbody", null, [(Z(!0), V(E, null, X(t.value, (e) => (Z(), V("tr", { key: e.id }, [
-							R("td", h5, G(H(Op)(e.createdAt)), 1),
+							R("td", y5, G(H(Op)(e.createdAt)), 1),
 							R("td", null, [e.documentExists ? (Z(), N(d, {
 								key: 0,
 								to: c(e)
@@ -12764,16 +12786,16 @@ var t8 = { class: "rw-view rw-view--narrow" }, n8 = { class: "rw-settings-title"
 	{
 		path: "/settings",
 		name: "settings",
-		component: s5
+		component: d5
 	}
-], v5 = bi({
+], S5 = bi({
 	history: Zr(),
-	routes: _5
+	routes: x5
 });
 // src/main.js
 document.addEventListener("DOMContentLoaded", () => {
 	let e = Ee(fc);
-	e.use(cn()), e.use(v5), e.use(Ut, { themes: { tooltip: { delay: {
+	e.use(cn()), e.use(S5), e.use(Ut, { themes: { tooltip: { delay: {
 		show: 100,
 		hide: 0
 	} } } }), e.mount(".app-rechnungswerk");

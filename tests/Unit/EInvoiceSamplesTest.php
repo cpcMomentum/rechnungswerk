@@ -127,6 +127,17 @@ class EInvoiceSamplesTest extends TestCase {
 				self::totals($inv, [[1900, 42647]]);
 				return [$inv, [self::item(3456, 1900, 42647, '1234')], self::settings(), null, null];
 			}],
+			'rounding-adjustment' => [static function (): array {
+				$inv = self::invoice();
+				self::totals($inv, [[1900, 33613], [0, 10000]]);
+				$inv->setRoundingAdjustmentCents(1);
+				$inv->setTotalCents($inv->getTotalCents() + 1);
+				return [$inv, [
+					self::item(840300, 1900, 8403, '1'),
+					self::item(1260500, 1900, 25210, '2'),
+					self::item(1000000, 0, 10000, '1'),
+				], self::settings(), null, null];
+			}],
 			'references-and-period' => [static function (): array {
 				$inv = self::invoice();
 				$inv->setPerformancePeriodStart(new DateTime('2026-06-01'));

@@ -780,6 +780,9 @@ OC.L10N.register(
     "Der MCP-Endpunkt ist eingeschaltet und vollständig eingerichtet." : "Der MCP-Endpunkt ist eingeschaltet und vollständig eingerichtet.",
     "Höchstens {count} gültige Schlüssel gleichzeitig." : "Höchstens {count} gültige Schlüssel gleichzeitig.",
     "Gültigkeit eines neuen Schlüssels in Tagen: {days}" : "Gültigkeit eines neuen Schlüssels in Tagen: {days}",
-    "Kundennummer (optional)" : "Kundennummer (optional)"
+    "Kundennummer (optional)" : "Kundennummer (optional)",
+    "Rundungsausgleich" : "Rundungsausgleich",
+    "z. B. 0,01 für einen festen Endbetrag" : "z. B. 0,01 für einen festen Endbetrag",
+    "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "Der Rundungsausgleich muss eine ganze Zahl in Cent sein."
 },
 "nplurals=2; plural=(n != 1);");

@@ -660,6 +660,106 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringNotContainsString('Kundennummer', $html);
 	}
 
+	public function testRoundingAdjustmentTeiltGrandTotalUndZahlbetrag(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(43613);
+		$invoice->setTotalCents(50000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 33613, 'taxCents' => 6386],
+			['rateBp' => 0, 'netCents' => 10000, 'taxCents' => 0],
+		]));
+		$invoice->setRoundingAdjustmentCents(1);
+		$items = [
+			$this->item(840300, 1900, 8403, '1'),
+			$this->item(1260500, 1900, 25210, '2'),
+			$this->item(1000000, 0, 10000, '1'),
+		];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertStringContainsString('<ram:GrandTotalAmount>499.99</ram:GrandTotalAmount>', $xml);
+		$this->assertStringContainsString('<ram:DuePayableAmount>500.00</ram:DuePayableAmount>', $xml);
+		$this->assertStringContainsString('<ram:RoundingAmount>0.01</ram:RoundingAmount>', $xml);
+		$this->assertStringContainsString('<ram:TaxTotalAmount currencyID="EUR">63.86</ram:TaxTotalAmount>', $xml);
+	}
+
+	public function testOhneRoundingAdjustmentBleibtDasSummenXmlWieBisher(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertStringNotContainsString('RoundingAmount', $xml);
+		$this->assertStringContainsString('<ram:GrandTotalAmount>238.00</ram:GrandTotalAmount>', $xml);
+		$this->assertStringContainsString('<ram:DuePayableAmount>238.00</ram:DuePayableAmount>', $xml);
+	}
+
+	public function testStornoMitRoundingAdjustmentRechnetNach(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice(Invoice::TYPE_CANCELLATION);
+		$invoice->setSubtotalCents(-43613);
+		$invoice->setTotalCents(-50000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => -33613, 'taxCents' => -6386],
+			['rateBp' => 0, 'netCents' => -10000, 'taxCents' => 0],
+		]));
+		$invoice->setRoundingAdjustmentCents(-1);
+		$items = [
+			$this->item(840300, 1900, -8403, '-1'),
+			$this->item(1260500, 1900, -25210, '-2'),
+			$this->item(1000000, 0, -10000, '-1'),
+		];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertStringContainsString('<ram:GrandTotalAmount>-499.99</ram:GrandTotalAmount>', $xml);
+		$this->assertStringContainsString('<ram:DuePayableAmount>-500.00</ram:DuePayableAmount>', $xml);
+		$this->assertStringContainsString('<ram:RoundingAmount>-0.01</ram:RoundingAmount>', $xml);
+	}
+
+	public function testRoundingAdjustmentZeileImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(43613);
+		$invoice->setTotalCents(50000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 33613, 'taxCents' => 6386],
+			['rateBp' => 0, 'netCents' => 10000, 'taxCents' => 0],
+		]));
+		$invoice->setRoundingAdjustmentCents(1);
+		$items = [
+			$this->item(840300, 1900, 8403, '1'),
+			$this->item(1260500, 1900, 25210, '2'),
+			$this->item(1000000, 0, 10000, '1'),
+		];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('<tr><td>Gesamtbetrag</td><td class="num">499,99 €</td></tr>', $html);
+		$this->assertStringContainsString('<tr><td>Rundungsausgleich</td><td class="num">0,01 €</td></tr>', $html);
+		$this->assertStringContainsString('<tr class="grand"><td>Zahlbetrag</td><td class="num">500,00 €</td></tr>', $html);
+	}
+
+	public function testOhneRoundingAdjustmentKeineZeileImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringNotContainsString('Rundungsausgleich', $html);
+		$this->assertStringNotContainsString('Zahlbetrag', $html);
+		$this->assertStringContainsString('<tr class="grand"><td>Gesamtbetrag</td><td class="num">238,00 €</td></tr>', $html);
+	}
+
 	public function testAdresszusatzStehtImPdfZwischenNameUndStrasse(): void {
 		$settings = $this->settings();
 		$invoice = $this->invoice();
@@ -793,6 +893,20 @@ class ZugferdServiceTest extends TestCase {
 		return [$invoice, $pdf];
 	}
 
+	/** @return array{0: Invoice, 1: string} */
+	private function storedDocumentWithRounding(int $sign = 1): array {
+		if (!is_dir(dirname(__DIR__, 2) . '/vendor/dompdf/dompdf/lib/fonts')) {
+			$this->markTestSkipped('vendor/dompdf nicht installiert');
+		}
+		$invoice = $this->invoice($sign === 1 ? Invoice::TYPE_INVOICE : Invoice::TYPE_CANCELLATION);
+		$invoice->setSubtotalCents(43613 * $sign);
+		$invoice->setRoundingAdjustmentCents(1 * $sign);
+		$invoice->setTotalCents(50000 * $sign);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 43613 * $sign, 'taxCents' => 6386 * $sign]]));
+		$pdf = $this->service->generatePdf($invoice, [$this->item(1000000 * $sign, 1900, 43613 * $sign)], $this->settings());
+		return [$invoice, $pdf];
+	}
+
 	public function testAStoredDocumentIsRecognisedAsItsOwn(): void {
 		[$invoice, $pdf] = $this->storedDocument();
 		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
@@ -801,6 +915,23 @@ class ZugferdServiceTest extends TestCase {
 	public function testAStoredCancellationIsRecognisedAsItsOwn(): void {
 		[$invoice, $pdf] = $this->storedDocument(Invoice::TYPE_CANCELLATION);
 		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	public function testAStoredDocumentWithRoundingAdjustmentIsRecognisedAsItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocumentWithRounding();
+		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	public function testAStoredCancellationWithNegatedRoundingAdjustmentIsRecognisedAsItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocumentWithRounding(-1);
+		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	public function testADocumentWithRoundingAdjustmentIsNotItsOwnForTheWrongTotal(): void {
+		[$invoice, $pdf] = $this->storedDocumentWithRounding();
+		$otherTotal = clone $invoice;
+		$otherTotal->setTotalCents(49999);
+		$this->assertFalse($this->service->isDocumentOf($otherTotal, $pdf));
 	}
 
 	/** After a restore the counter is reset too, so the same number alone proves nothing. */

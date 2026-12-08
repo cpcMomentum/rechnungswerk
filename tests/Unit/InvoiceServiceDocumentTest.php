@@ -652,6 +652,28 @@ class InvoiceServiceDocumentTest extends TestCase {
 		$this->assertSame('K-1001', $storno->getRecipientCustomerNumber());
 	}
 
+	public function testStornoNegatesTheRoundingAdjustment(): void {
+		$original = $this->committedInvoice();
+		$original->setRoundingAdjustmentCents(1);
+		$this->invoiceMapper->method('findOne')->willReturn($original);
+		$this->invoiceMapper->method('findOneForUpdate')->willReturn($original);
+		$this->invoiceMapper->method('update')->willReturnArgument(0);
+		$storno = null;
+		$this->invoiceMapper->method('insert')->willReturnCallback(function (Invoice $inv) use (&$storno): Invoice {
+			$inv->setId(8);
+			$storno = $inv;
+			return $inv;
+		});
+		$this->itemMapper->method('findByInvoice')->willReturn([$this->anItem()]);
+		$this->documentStore->method('read')->willReturn(self::FROZEN);
+		$this->settingsService->method('reserveNextNumber')->willReturn('RE-2026-0008');
+
+		$this->service->cancel((int)$original->getId(), 'alice');
+
+		$this->assertInstanceOf(Invoice::class, $storno);
+		$this->assertSame(-1, $storno->getRoundingAdjustmentCents());
+	}
+
 	private function draftInvoice(): Invoice {
 		$invoice = new Invoice();
 		$invoice->setId(9);

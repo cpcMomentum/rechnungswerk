@@ -610,6 +610,7 @@ class InvoiceService {
 			$storno->setSellerContactPhone($original->getSellerContactPhone());
 			$storno->setSellerContactEmail($original->getSellerContactEmail());
 			$storno->setSpecialTaxCase($original->getSpecialTaxCase());
+			$storno->setRoundingAdjustmentCents(-(int)$original->getRoundingAdjustmentCents());
 			// Same supply as the original; an intra-community storno is invalid without it (BR-IC-11).
 			$storno->setPerformanceDate($original->getPerformanceDate());
 			$storno->setPerformancePeriodStart($original->getPerformancePeriodStart());
@@ -723,6 +724,7 @@ class InvoiceService {
 			$copy->setSellerContactPhone($original->getSellerContactPhone());
 			$copy->setSellerContactEmail($original->getSellerContactEmail());
 			$copy->setSpecialTaxCase($original->getSpecialTaxCase());
+			$copy->setRoundingAdjustmentCents((int)$original->getRoundingAdjustmentCents());
 			$copy->setGreeting($original->getGreeting());
 			$copy->setCustomFields($original->getCustomFields());
 			$copy->setReferenceNumber($original->getReferenceNumber());
@@ -1018,6 +1020,20 @@ class InvoiceService {
 			}
 			$invoice->setRecipientCustomerNumber($customerNumber !== '' ? $customerNumber : null);
 		}
+		if (array_key_exists('roundingAdjustmentCents', $data)) {
+			$raw = $data['roundingAdjustmentCents'];
+			if ($raw === null || $raw === '') {
+				$invoice->setRoundingAdjustmentCents(0);
+			} elseif (is_int($raw) && abs($raw) < 1.0E15) {
+				$invoice->setRoundingAdjustmentCents((int)$raw);
+			} elseif (is_float($raw) && floor($raw) === $raw && abs($raw) < 1.0E15) {
+				$invoice->setRoundingAdjustmentCents((int)$raw);
+			} elseif (is_string($raw) && preg_match('/^-?\d{1,15}\z/', $raw)) {
+				$invoice->setRoundingAdjustmentCents((int)$raw);
+			} else {
+				throw new ValidationException($this->l10n->t('Der Rundungsausgleich muss eine ganze Zahl in Cent sein.'));
+			}
+		}
 		foreach ($strings as $field) {
 			if (array_key_exists($field, $data)) {
 				$value = $data[$field];
@@ -1175,7 +1191,7 @@ class InvoiceService {
 		// Stand; ab dem Festschreiben ist sie unveraenderlich.
 		$invoice->setSmallBusiness($smallBusiness ? 1 : 0);
 		$taxExempt = $smallBusiness || $invoice->isTaxExemptCase();
-		$totals = InvoiceCalculator::computeTotals($lines, $taxExempt);
+		$totals = InvoiceCalculator::computeTotals($lines, $taxExempt, (int)$invoice->getRoundingAdjustmentCents());
 		$invoice->setSubtotalCents($totals['subtotalCents']);
 		$invoice->setTotalCents($totals['totalCents']);
 		$invoice->setTaxBreakdown(json_encode($totals['taxBreakdown']) ?: '[]');
@@ -1580,6 +1596,7 @@ class InvoiceService {
 			$revision->setSellerContactPhone($source->getSellerContactPhone());
 			$revision->setSellerContactEmail($source->getSellerContactEmail());
 			$revision->setSpecialTaxCase($source->getSpecialTaxCase());
+			$revision->setRoundingAdjustmentCents((int)$source->getRoundingAdjustmentCents());
 			$revision->setGreeting($source->getGreeting());
 			$revision->setCustomFields($source->getCustomFields());
 			$revision->setExtraText($source->getExtraText());
@@ -1705,6 +1722,7 @@ class InvoiceService {
 			$invoice->setSellerContactPhone($quote->getSellerContactPhone());
 			$invoice->setSellerContactEmail($quote->getSellerContactEmail());
 			$invoice->setSpecialTaxCase($quote->getSpecialTaxCase());
+			$invoice->setRoundingAdjustmentCents((int)$quote->getRoundingAdjustmentCents());
 			$invoice->setGreeting($quote->getGreeting());
 			$invoice->setCustomFields($quote->getCustomFields());
 			$invoice->setExtraText($quote->getExtraText());
