@@ -161,4 +161,47 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
 	}
+
+	public function testDatevResendAnswersEveryFailurePathWithItsCode(): void {
+		$controller = $this->controller();
+		$this->service->method('resendToDatev')->willThrowException(new NotFoundException('Rechnung nicht gefunden.'));
+		$response = $controller->sendToDatev(7);
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(ErrorCode::INVOICE_NOT_FOUND, $response->getData()['code']);
+
+		$controller = $this->controller();
+		$this->service->method('resendToDatev')->willThrowException(
+			(new IllegalStateException('Schon gesendet.'))->withErrorCode(ErrorCode::INVOICE_STATE_INVALID)
+		);
+		$response = $controller->sendToDatev(7);
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame(ErrorCode::INVOICE_STATE_INVALID, $response->getData()['code']);
+
+		$controller = $this->controller();
+		$this->service->method('resendToDatev')->willThrowException(new ValidationException('Keine Adresse.'));
+		$response = $controller->sendToDatev(7);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(ErrorCode::VALIDATION_FAILED, $response->getData()['code']);
+
+		$controller = $this->controller();
+		$this->service->method('resendToDatev')->willThrowException(new \Exception('SMTP down'));
+		$response = $controller->sendToDatev(7);
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(ErrorCode::MAIL_SEND_FAILED, $response->getData()['code']);
+	}
+
+	public function testDatevResendReportsAFailedMailAsSentFalse(): void {
+		$controller = $this->controller();
+		$this->service->method('resendToDatev')->willReturn(false);
+
+		$response = $controller->sendToDatev(7);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['sent' => false], $response->getData());
+	}
+
+	public function testDatevResendNeedsEditRights(): void {
+		$this->assertSame(ErrorCode::FORBIDDEN, $this->controller(allowed: false)->sendToDatev(7)->getData()['code']);
+		$this->assertSame(ErrorCode::NOT_AUTHENTICATED, $this->controller(userId: null)->sendToDatev(7)->getData()['code']);
+	}
 }

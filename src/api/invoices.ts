@@ -133,3 +133,6 @@ export interface InvoiceSendInput {
 
 export const sendInvoice = (id: number, data: InvoiceSendInput): Promise<{ sent: boolean }> =>
 	apiPost<{ sent: boolean }, InvoiceSendInput>(`/invoices/${id}/send`, data)
+
+export const sendInvoiceToDatev = (id: number): Promise<{ sent: boolean }> =>
+	apiPost<{ sent: boolean }, Record<string, never>>(`/invoices/${id}/datev`, {})

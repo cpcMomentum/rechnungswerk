@@ -31,6 +31,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   und als bezahlt markieren, jeweils mit den Rechten der angemeldeten Person.
   Anmeldung mit persönlichem Schlüssel oder per OAuth, jede Änderung steht im
   Audit-Log. Einrichtung in docs/mcp.md (#447)
+- **DATEV-Versandstatus und Nachversand.** Scheitert die automatische Übergabe
+  an DATEV beim Festschreiben oder Stornieren, trägt der Beleg den Status
+  „Nicht an DATEV gesendet" statt ohne Status zu bleiben. Im Editor lässt sich
+  die Rechnung oder der Stornobeleg per Knopfdruck erneut an DATEV senden, der
+  Status wird danach aktualisiert. Bricht ein Versand mittendrin ab, zeigt der
+  Beleg „Versand unklar“ und lässt sich nach 20 Minuten erneut senden (#25)
 
 ### Changed
 - **Neues Standardlayout für Rechnung und Angebot.** Anschriftfeld und Falzmarken

@@ -84,6 +84,25 @@ class DatevConfirmationServiceTest extends TestCase {
 		$this->assertSame(Invoice::DATEV_CONFIRMED, $invoice->getDatevStatus());
 	}
 
+	public function testAnInterruptedSendIsConfirmedByTheMatchingReply(): void {
+		$invoice = new Invoice();
+		$invoice->setId(7);
+		$invoice->setNumber('RE-2026-0012');
+		$invoice->setDatevStatus(Invoice::DATEV_SENDING);
+		$match = DatevConfirmationService::resolve(
+			'<unknown@localhost>',
+			'AW: ZUGFeRD-Rechnung RE-2026-0012',
+			'Alle Belege erfolgreich hochgeladen (1)',
+			[],
+			['RE-2026-0012' => $invoice],
+		);
+		$this->assertSame($invoice, $match);
+
+		$audit = $this->createMock(AuditService::class);
+		$this->assertTrue($this->service($audit)->apply($match, 'Alle Belege erfolgreich hochgeladen (1)'));
+		$this->assertSame(Invoice::DATEV_CONFIRMED, $invoice->getDatevStatus());
+	}
+
 	public function testUnclearReplyIsRecordedInTheAuditLog(): void {
 		$invoice = new Invoice();
 		$invoice->setId(7);

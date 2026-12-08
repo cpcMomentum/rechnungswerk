@@ -188,7 +188,10 @@ class InvoiceMapper extends QBMapper {
 	public function findPendingDatev(): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
-			->where($qb->expr()->eq('datev_status', $qb->createNamedParameter(Invoice::DATEV_PENDING)));
+			->where($qb->expr()->in('datev_status', $qb->createNamedParameter(
+				[Invoice::DATEV_PENDING, Invoice::DATEV_SENDING],
+				IQueryBuilder::PARAM_STR_ARRAY,
+			)));
 		return $this->findEntities($qb);
 	}
 
