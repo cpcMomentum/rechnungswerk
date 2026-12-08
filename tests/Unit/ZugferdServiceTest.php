@@ -1206,7 +1206,7 @@ class ZugferdServiceTest extends TestCase {
 
 		$html = $this->renderHtml($quote, $items, $this->settings(), false);
 
-		$this->assertStringContainsString('<h1>Angebot</h1>', $html);
+		$this->assertStringContainsString('<h1>Angebot AN-2026-0001</h1>', $html);
 		$this->assertStringContainsString('Angebotsnummer', $html);
 		$this->assertStringContainsString('AN-2026-0001', $html);
 		$this->assertStringContainsString('Gültig bis', $html);
@@ -1214,7 +1214,7 @@ class ZugferdServiceTest extends TestCase {
 		// Freibleibend note (§145 BGB) only when the flag is set.
 		$this->assertStringContainsString('§ 145 BGB', $html);
 		// A quote is not an invoice: no invoice title, no due date.
-		$this->assertStringNotContainsString('<h1>Rechnung</h1>', $html);
+		$this->assertStringNotContainsString('<h1>Rechnung', $html);
 		$this->assertStringNotContainsString('Rechnungsnummer', $html);
 		$this->assertStringNotContainsString('Fällig am', $html);
 	}

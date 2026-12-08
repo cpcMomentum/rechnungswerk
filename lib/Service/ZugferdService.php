@@ -303,7 +303,13 @@ class ZugferdService {
 		if ($seller === '') {
 			throw new \RuntimeException('Cannot build an EN16931 document without a seller name (company name is empty, see #313)');
 		}
-		$builder->setDocumentSeller($seller);
+		// BT-33: Pflichtangaben nach § 35a GmbHG / § 80 AktG, die keine eigene Kennung haben.
+		$legal = array_filter([
+			trim((string)$settings->getManagement()),
+			($settings->getRegisteredOffice() ?? '') !== '' ? 'Sitz: ' . trim((string)$settings->getRegisteredOffice()) : '',
+			trim((string)$settings->getRegisterCourt()),
+		], static fn (string $p): bool => $p !== '');
+		$builder->setDocumentSeller($seller, null, $legal !== [] ? implode('; ', $legal) : null);
 		// BT-29 nur mit Wert: eine leere Nummer ergaebe ein leeres <ram:ID>.
 		$supplierNumber = trim((string)$invoice->getSupplierNumber());
 		if ($supplierNumber !== '') {
@@ -624,7 +630,7 @@ class ZugferdService {
 	 * @param InvoiceItem[] $items
 	 */
 	private function renderVisiblePdf(Invoice $invoice, array $items, Settings $settings, ?string $relatedNumber = null, ?\DateTimeInterface $relatedIssueDate = null, bool $preview = false): string {
-		return $this->renderHtmlToPdf($this->renderHtml($invoice, $items, $settings, $relatedNumber, $relatedIssueDate, $preview));
+		return $this->renderHtmlToPdf($this->renderHtml($invoice, $items, $settings, $relatedNumber, $relatedIssueDate, $preview), true);
 	}
 
 	/**
@@ -632,7 +638,7 @@ class ZugferdService {
 	 * Umsatzbericht dieselbe Einstellung (Schrift, Font-Cache ausserhalb von
 	 * vendor/, keine Fremdzugriffe) nutzt wie die Belege.
 	 */
-	public function renderHtmlToPdf(string $html): string {
+	public function renderHtmlToPdf(string $html, bool $pageNumbers = false): string {
 		$options = new Options();
 		$options->set('defaultFont', 'DejaVu Sans');
 		$options->set('isRemoteEnabled', false);
@@ -643,6 +649,14 @@ class ZugferdService {
 		$dompdf->loadHtml($html, 'UTF-8');
 		$dompdf->setPaper('A4');
 		$dompdf->render();
+		$canvas = $dompdf->getCanvas();
+		if ($pageNumbers && $canvas->get_page_count() > 1) {
+			$metrics = $dompdf->getFontMetrics();
+			$font = $metrics->getFont('DejaVu Sans');
+			$count = $canvas->get_page_count();
+			$width = $metrics->getTextWidth('Seite ' . $count . ' von ' . $count, $font, 6.5);
+			$canvas->page_text($canvas->get_width() - 56.69 - $width, 752, 'Seite {PAGE_NUM} von {PAGE_COUNT}', $font, 6.5, [0.47, 0.47, 0.47]);
+		}
 		return (string)$dompdf->output();
 	}
 
@@ -707,28 +721,20 @@ class ZugferdService {
 		$e = static fn (?string $s): string => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 
 		$company = $e($settings->getCompanyName());
-		$companyAddr = nl2br($e($settings->getCompanyAddress()));
-		$logoHtml = $logo !== null ? '<img src="' . $logo . '" class="logo" alt="">' : '';
+		$logoHtml = $logo !== null ? '<img src="' . $logo . '" class="logo" alt="">' : '<span class="name">' . $company . '</span>';
+		$logoPosition = $settings->effectiveLogoPosition();
 
-		// BG-6 seller contact line in the company block (invoice override → company).
+		$addressLines = array_values(array_filter(
+			array_map('trim', preg_split('/\R/', (string)$settings->getCompanyAddress()) ?: []),
+			static fn (string $l): bool => $l !== '',
+		));
+		$senderLine = implode(' &middot; ', array_map($e, array_merge([(string)$settings->getCompanyName()], $addressLines)));
+
 		[$scPerson, $scPhone, $scEmail] = $this->effectiveSellerContact($invoice, $settings);
-		$sellerContact = array_filter([
-			$scPerson !== null ? 'Ansprechpartner: ' . $e($scPerson) : null,
-			$scPhone !== null ? 'Tel.: ' . $e($scPhone) : null,
-			$scEmail !== null ? 'E-Mail: ' . $e($scEmail) : null,
-		]);
-		$sellerContactHtml = $sellerContact !== []
-			? '<div class="company-contact">' . implode(' &middot; ', $sellerContact) . '</div>' : '';
 
 		$country = (string)$invoice->getRecipientCountry();
-		// Der Ansprechpartner steht bewusst NICHT im Adressblock (#328). Er ist
-		// Kontakt, nicht Anschrift — im XML trennt das Format beides ohnehin
-		// (Adresse BG-8/BT-50 ff., Ansprechpartner BT-56 im Kaeufer-Kontakt
-		// BG-9), und fuer die eigene Seite fuehrt der Beleg ihn seit jeher als
-		// Kontaktzeile im Kopf. Bis hierher setzte das PDF zusaetzlich eine
-		// Zeile „z. Hd. <Person>" ueber den Adresszusatz; wer beides pflegte,
-		// bekam sie doppelt. Was in der Anschrift steht, entscheidet jetzt
-		// allein der Adresszusatz — auch ein „z. Hd. ..." gehoert dorthin.
+		// Der Ansprechpartner steht bewusst NICHT im Adressblock; was in der
+		// Anschrift steht, entscheidet allein der Adresszusatz.
 		$recipientLines = array_filter([
 			$invoice->getRecipientName(),
 			$invoice->getRecipientAddressAddition(),
@@ -744,11 +750,15 @@ class ZugferdService {
 			Invoice::TYPE_QUOTE => 'Angebot',
 			default => 'Stornorechnung',
 		};
+		$hasNumber = ($invoice->getNumber() ?? '') !== '';
+		$heading = $hasNumber ? $title . ' ' . $e($invoice->getNumber()) : $title;
 		$issueDate = $invoice->getIssueDate() ?? $invoice->getCommittedAt();
+		$hidden = $settings->infoHiddenList();
+		$optional = static fn (string $key): bool => !in_array($key, $hidden, true);
 		$meta = [];
-		$number = $preview && ($invoice->getNumber() ?? '') === ''
+		$number = $preview && !$hasNumber
 			? 'wird beim Festschreiben vergeben'
-			: $e($invoice->getNumber());
+			: '<b>' . $e($invoice->getNumber()) . '</b>';
 		$meta[] = [$isQuote ? 'Angebotsnummer' : 'Rechnungsnummer', $number];
 		if ($issueDate !== null) {
 			$meta[] = [$isQuote ? 'Angebotsdatum' : 'Rechnungsdatum', $issueDate->format('d.m.Y')];
@@ -768,41 +778,69 @@ class ZugferdService {
 		} elseif ($invoice->getDueDate() !== null) {
 			$meta[] = ['Fällig am', $invoice->getDueDate()->format('d.m.Y')];
 		}
-		if (($invoice->getOrderNumber() ?? '') !== '') {
-			$meta[] = ['Bestellnummer', $e($invoice->getOrderNumber())];
-		}
-		if (($invoice->getReferenceNumber() ?? '') !== '') {
-			$meta[] = ['Referenznummer', $e($invoice->getReferenceNumber())];
-		}
-		if (($invoice->getBuyerReference() ?? '') !== '') {
-			$meta[] = ['Leitweg-ID', $e($invoice->getBuyerReference())];
-		}
-		if (($invoice->getContractNumber() ?? '') !== '') {
-			$meta[] = ['Vertragsnummer', $e($invoice->getContractNumber())];
-		}
-		if (($invoice->getProjectReference() ?? '') !== '') {
-			$meta[] = ['Objekt-/Projektkennung', $e($invoice->getProjectReference())];
-		}
-		if (($invoice->getRecipientVatId() ?? '') !== '') {
-			$meta[] = ['USt-IdNr. (Kunde)', $e($invoice->getRecipientVatId())];
-		}
-		$customerNumber = trim((string)$invoice->getRecipientCustomerNumber());
-		if ($customerNumber !== '') {
-			$meta[] = ['Kundennummer', $e($customerNumber)];
-		}
-		if (trim((string)$invoice->getSupplierNumber()) !== '') {
-			$meta[] = ['Lieferantennummer', $e(trim((string)$invoice->getSupplierNumber()))];
-		}
 		if ($relatedNumber !== null && $relatedNumber !== '') {
 			$reference = $relatedIssueDate !== null
 				? $e($relatedNumber) . ' vom ' . $relatedIssueDate->format('d.m.Y')
 				: $e($relatedNumber);
 			$meta[] = ['Storno zu Rechnung', $reference];
 		}
+		$customerNumber = trim((string)$invoice->getRecipientCustomerNumber());
+		if ($customerNumber !== '' && $optional('customerNumber')) {
+			$meta[] = ['Kundennummer', $e($customerNumber)];
+		}
+		// Pflicht nur bei innergemeinschaftlicher Lieferung und Reverse Charge (§ 14a UStG), deshalb nicht abschaltbar.
+		$vatIdRequired = in_array($invoice->getSpecialTaxCase(), [Invoice::SPECIAL_TAX_REVERSE_CHARGE, Invoice::SPECIAL_TAX_INTRA_COMMUNITY], true);
+		if ($vatIdRequired && ($invoice->getRecipientVatId() ?? '') !== '') {
+			$meta[] = ['USt-IdNr. Kunde', $e($invoice->getRecipientVatId())];
+		}
+		$optionalRows = [
+			'orderNumber' => ['Bestellnummer', $invoice->getOrderNumber()],
+			'referenceNumber' => ['Referenznummer', $invoice->getReferenceNumber()],
+			'buyerReference' => ['Leitweg-ID', $invoice->getBuyerReference()],
+			'contractNumber' => ['Vertragsnummer', $invoice->getContractNumber()],
+			'projectReference' => ['Projekt', $invoice->getProjectReference()],
+			'supplierNumber' => ['Lieferantennummer', $invoice->getSupplierNumber()],
+			'contactPerson' => ['Ansprechpartner', $scPerson],
+		];
+		foreach ($optionalRows as $key => [$label, $value]) {
+			$value = trim((string)$value);
+			if ($value !== '' && $optional($key)) {
+				$meta[] = [$label, $e($value)];
+			}
+		}
 		$metaHtml = '';
 		foreach ($meta as [$label, $value]) {
-			$metaHtml .= '<tr><td class="meta-label">' . $label . '</td><td>' . $value . '</td></tr>';
+			$metaHtml .= '<tr><td class="l">' . $label . '</td><td>' . $value . '</td></tr>';
 		}
+
+		$footerCols = [
+			array_merge(['<b>' . $company . '</b>'], array_map($e, $addressLines)),
+			array_filter([
+				$scPhone !== null ? 'Tel. ' . $e($scPhone) : null,
+				$scEmail !== null ? $e($scEmail) : null,
+				($settings->getWebsite() ?? '') !== '' ? $e($settings->getWebsite()) : null,
+			]),
+			array_filter([
+				($settings->getBankName() ?? '') !== '' ? $e($settings->getBankName()) : null,
+				($settings->getIban() ?? '') !== '' ? 'IBAN ' . $e($settings->getIban()) : null,
+				($settings->getBic() ?? '') !== '' ? 'BIC ' . $e($settings->getBic()) : null,
+			]),
+			array_filter([
+				($settings->getRegisteredOffice() ?? '') !== '' ? 'Sitz: ' . $e($settings->getRegisteredOffice()) : null,
+				($settings->getRegisterCourt() ?? '') !== '' ? $e($settings->getRegisterCourt()) : null,
+				($settings->getRegisterNumber() ?? '') !== '' ? $e($settings->getRegisterNumber()) : null,
+				($settings->getVatId() ?? '') !== '' ? 'USt-IdNr. ' . $e($settings->getVatId()) : null,
+				($settings->getTaxNumber() ?? '') !== '' ? 'Steuernr. ' . $e($settings->getTaxNumber()) : null,
+			]),
+		];
+		$footerCells = '';
+		foreach (array_filter($footerCols) as $col) {
+			$footerCells .= '<td>' . implode('<br>', $col) . '</td>';
+		}
+		$footerTextLines = array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$settings->getManagement() . "\n" . (string)$settings->getFooterText()) ?: []), static fn (string $l): bool => $l !== ''));
+		$footerTextHtml = $footerTextLines !== []
+			? '<div class="footer-text">' . implode(' &middot; ', array_map($e, $footerTextLines)) . '</div>' : '';
+		$footer = '<div class="footer"><table><tr>' . $footerCells . '</tr></table>' . $footerTextHtml . '</div>';
 
 		// Der Steuerfall kommt aus der RECHNUNG, nicht aus den Einstellungen (#181).
 		// Andernfalls bewertet jeder Zugriff den Beleg neu: nach einem Wechsel der
@@ -882,38 +920,39 @@ class ZugferdService {
 				. '<tr class="grand"><td>Zahlbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
 		}
 
-		$paymentInfo = '';
-		if (($settings->getIban() ?? '') !== '' && !$isQuote) {
-			$bank = array_filter([
-				$settings->getBankName() ? 'Bank: ' . $e($settings->getBankName()) : null,
-				'IBAN: ' . $e($settings->getIban()),
-				($settings->getBic() ?? '') !== '' ? 'BIC: ' . $e($settings->getBic()) : null,
-			]);
-			$paymentInfo = '<p class="bank">' . implode(' &middot; ', $bank) . '</p>';
+		$paymentHtml = '';
+		if (!$isQuote && (int)$invoice->getTotalCents() > 0) {
+			$amount = '<b>' . $this->formatMoney((int)$invoice->getTotalCents()) . '</b>';
+			if ($invoice->getDueDate() !== null) {
+				$sentence = 'Bitte überweisen Sie ' . $amount . ' bis zum <b>' . $invoice->getDueDate()->format('d.m.Y') . '</b>';
+			} elseif ($invoice->getPaymentTermDays() !== null) {
+				$sentence = 'Bitte überweisen Sie ' . $amount . ' innerhalb von ' . (int)$invoice->getPaymentTermDays() . ' Tagen';
+			} else {
+				$sentence = 'Bitte überweisen Sie ' . $amount;
+			}
+			$sentence .= ($settings->getIban() ?? '') !== '' ? ' auf das unten genannte Konto.' : '.';
+			if (($invoice->getDiscountTerms() ?? '') !== '') {
+				$sentence .= ' ' . $e($invoice->getDiscountTerms());
+			}
+			if ($hasNumber) {
+				$sentence .= '<br>Verwendungszweck: ' . $e($invoice->getNumber());
+			}
+			$paymentHtml = '<p class="pay">' . $sentence . '</p>';
 		}
 
-		// Girocode (#79): payment QR next to the bank details — only on final
-		// documents. The draft preview deliberately gets NO scannable payment
-		// code (someone could pay an uncommitted draft), and the builder itself
-		// excludes storno documents via the amount guard.
+		// Girocode: only on final documents; the builder itself excludes
+		// storno documents via the amount guard.
 		$girocodeHtml = '';
 		if (!$preview && !$isQuote) {
 			$payload = $this->girocodeService->buildPayload($invoice, $settings);
 			$qrUri = $payload !== null ? $this->girocodeService->renderDataUri($payload) : null;
 			if ($qrUri !== null) {
-				$girocodeHtml = '<table class="girocode"><tr>'
-					. '<td class="girocode-img"><img src="' . $qrUri . '" alt=""></td>'
-					. '<td class="girocode-label"><strong>Zahlen mit Girocode</strong><br>'
-					. 'QR-Code mit der Banking-App scannen &ndash; Empf&auml;nger, Betrag und Verwendungszweck werden automatisch &uuml;bernommen.</td>'
-					. '</tr></table>';
+				$girocodeHtml = '<td class="qr"><img src="' . $qrUri . '" alt=""><div class="qr-label">Zahlen mit Girocode</div></td>';
 			}
 		}
-		$termDesc = $this->paymentTermDescription($invoice);
-		$termHtml = ($termDesc !== null && !$isQuote) ? '<p>' . $e($termDesc) . '</p>' : '';
 
-		// Quote-only notes (#111): validity date ("gültig bis") and, if flagged, the
-		// freibleibend/unverbindlich hint (§145 BGB). A quote carries no payment
-		// terms or bank details, so this replaces the invoice payment block.
+		// Quote-only notes: validity date and, if flagged, the
+		// freibleibend/unverbindlich hint (§145 BGB).
 		$quoteNoteHtml = '';
 		if ($isQuote) {
 			$quoteParts = [];
@@ -928,12 +967,9 @@ class ZugferdService {
 			}
 		}
 
-		// VAT-exemption note (only for the special tax cases; §19 is already on the tax row).
 		$exemptNote = (!$smallBusiness && $invoice->isTaxExemptCase()) ? $this->specialTaxCaseLabel($invoice) : null;
 		$exemptNoteHtml = $exemptNote !== null ? '<p class="exempt-note">' . $e($exemptNote) . '</p>' : '';
 
-		// §19 UStG small-business hint (#141): a configurable sentence printed on the
-		// invoice below the totals; falls back to the default wording when unset.
 		$smallBusinessNoteHtml = '';
 		if ($smallBusiness && !$isQuote) {
 			$note = trim((string)($settings->getSmallBusinessNote() ?? ''));
@@ -943,15 +979,15 @@ class ZugferdService {
 			$smallBusinessNoteHtml = '<p class="exempt-note">' . $e($note) . '</p>';
 		}
 
-		// Salutation + intro text belong ABOVE the line items.
 		$greeting = ($invoice->getGreeting() ?? '') !== '' ? '<p>' . nl2br($e($invoice->getGreeting())) . '</p>' : '';
 		$introHtml = $greeting !== '' ? '<div class="intro">' . $greeting . '</div>' : '';
-		// Closing text belongs at the BOTTOM.
 		$closingText = $this->effectiveClosingText($invoice, $settings);
-		$closing = $closingText !== '' ? '<p>' . nl2br($e($closingText)) . '</p>' : '';
+		$closing = $closingText !== '' ? nl2br($e($closingText)) : '';
+		$closingHtml = ($closing !== '' || $girocodeHtml !== '')
+			? '<table class="closing"><tr><td class="closing-text">' . $closing . '</td>' . $girocodeHtml . '</tr></table>'
+			: '';
 
-		// Plain-text invoice notes (BT-22): rendered as a visible block so the
-		// PDF matches what goes into the XML as IncludedNote (#41).
+		// Plain-text invoice notes (BT-22), visible so the PDF matches the XML.
 		$notes = $invoice->getNotesArray();
 		$notesHtml = '';
 		if ($notes !== []) {
@@ -959,16 +995,7 @@ class ZugferdService {
 			$notesHtml = '<div class="notes"><strong>Hinweise</strong>' . $noteParas . '</div>';
 		}
 
-		$taxIds = array_filter([
-			($settings->getVatId() ?? '') !== '' ? 'USt-IdNr.: ' . $e($settings->getVatId()) : null,
-			($settings->getTaxNumber() ?? '') !== '' ? 'Steuernummer: ' . $e($settings->getTaxNumber()) : null,
-			($settings->getRegisterNumber() ?? '') !== '' ? 'Registernummer: ' . $e($settings->getRegisterNumber()) : null,
-		]);
-		$footer = $taxIds !== [] ? '<div class="footer">' . implode(' &middot; ', $taxIds) . '</div>' : '';
-
-		// Preview marking: diagonal ENTWURF watermark on every page (position:
-		// fixed repeats per page in dompdf) plus an explicit banner — the
-		// preview must never be mistakable for a real, committed invoice.
+		// The preview must never be mistakable for a real document.
 		$draftBannerText = $isQuote
 			? 'Entwurf &ndash; Vorschau, kein g&uuml;ltiges Angebot'
 			: 'Entwurf &ndash; Vorschau, keine g&uuml;ltige Rechnung';
@@ -980,75 +1007,84 @@ class ZugferdService {
 		return <<<HTML
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="UTF-8"><style>
+@page { margin: 12mm 20mm 33mm 25mm; }
 * { font-family: "DejaVu Sans", sans-serif; }
-body { font-size: 10pt; color: #1a1a1a; margin: 0; }
-.header { overflow: hidden; margin-bottom: 24px; }
-.header .logo { max-height: 70px; max-width: 220px; float: right; }
-.header .company { font-size: 9pt; color: #555; }
-.header .company .name { font-size: 12pt; font-weight: bold; color: {$accent}; }
-.sender-line { font-size: 7pt; color: #777; border-bottom: 1px solid #ccc; padding-bottom: 2px; margin-bottom: 6px; }
-.recipient { margin: 8px 0 24px; }
-h1 { font-size: 18pt; color: {$accent}; margin: 0 0 4px; }
-table.meta { font-size: 9pt; margin-bottom: 16px; }
-table.meta td { padding: 1px 8px 1px 0; }
-table.meta .meta-label { color: #666; }
-table.items { width: 100%; border-collapse: collapse; margin-bottom: 4px; table-layout: fixed; }
-table.items th { background: {$accent}; color: {$accentText}; text-align: left; padding: 6px 8px; font-size: 9pt; }
-table.items td { padding: 6px 8px; border-bottom: 1px solid #e0e0e0; vertical-align: top; word-wrap: break-word; }
+body { font-size: 9.5pt; color: #1a1a1a; margin: 0; }
+.fold { position: fixed; left: -21mm; width: 4mm; border-top: 0.6pt solid #999; }
+.footer { position: fixed; bottom: -26mm; left: 0; right: 0; border-top: 0.5pt solid #bbb; padding-top: 1.2mm; }
+.footer table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.footer td { width: 25%; vertical-align: top; font-size: 6pt; color: #666; line-height: 1.2; padding-right: 2mm; word-wrap: break-word; }
+.footer-text { font-size: 6pt; color: #666; text-align: center; margin-top: 0.8mm; }
+.head { height: 33mm; }
+.head table { width: 100%; border-collapse: collapse; }
+.head td { vertical-align: top; }
+.head--left td { text-align: left; }
+.head--center td { text-align: center; }
+.head--right td { text-align: right; }
+.head .logo { max-height: 22mm; max-width: 70mm; }
+.head .name { font-size: 15pt; font-weight: bold; color: {$accent}; }
+table.addr-row { width: 100%; border-collapse: collapse; }
+td.addr { width: 85mm; height: 45mm; vertical-align: top; padding: 0; }
+.sender { font-size: 6.3pt; white-space: nowrap; overflow: hidden; color: #777; border-bottom: 0.6pt solid #ccc; padding-bottom: 1mm; margin-bottom: 3mm; width: 80mm; }
+.recipient { font-size: 10pt; line-height: 1.35; width: 80mm; }
+td.gap { width: 3mm; }
+td.info-cell { vertical-align: top; padding-top: 5mm; }
+table.info { border-collapse: collapse; width: 100%; }
+table.info td { font-size: 8pt; padding: 0.4mm 0; vertical-align: top; }
+table.info td.l { color: #666; width: 29mm; padding-right: 2mm; white-space: nowrap; }
+h1 { font-size: 15pt; color: {$accent}; margin: 6mm 0 4mm; }
+.intro { margin: 0 0 4mm; }
+.intro p { margin: 0; }
+table.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.items th { background: {$accent}; color: {$accentText}; text-align: left; padding: 2mm; font-size: 8.5pt; }
+table.items td { padding: 2mm; border-bottom: 0.6pt solid #e0e0e0; vertical-align: top; word-wrap: break-word; }
 table.items td.num, table.items th.num { text-align: right; white-space: nowrap; }
-.item-desc { color: #666; font-size: 8.5pt; margin-top: 2px; }
-.company-contact { font-size: 8.5pt; color: #555; margin-top: 2px; }
-.intro { margin: 0 0 14px; font-size: 9.5pt; }
-.intro p { margin: 4px 0; }
-.exempt-note { background: #f5f5f5; padding: 6px 8px; font-weight: bold; }
-.quote-note { background: #f5f5f5; padding: 6px 8px; font-size: 9.5pt; }
-.totals { width: 45%; float: right; margin-top: 8px; }
-.totals table { width: 100%; border-collapse: collapse; }
-.totals td { padding: 3px 8px; }
-.totals td.num { text-align: right; }
-.totals .grand td { border-top: 2px solid {$accent}; font-weight: bold; font-size: 11pt; color: {$accent}; }
-.payment { clear: both; padding-top: 24px; font-size: 9.5pt; }
-.bank { background: #f5f5f5; padding: 6px 8px; }
-.notes { margin-top: 12px; }
-.notes p { margin: 2px 0; }
-.footer { margin-top: 28px; padding-top: 6px; border-top: 1px solid #ccc; font-size: 8pt; color: #777; text-align: center; }
+.item-desc { color: #666; font-size: 8pt; margin-top: 0.5mm; }
+table.totals { width: 75mm; margin-left: auto; border-collapse: collapse; margin-top: 2mm; page-break-inside: avoid; }
+table.totals td { padding: 1mm 2mm; }
+table.totals td.num { text-align: right; }
+table.totals tr.grand td { border-top: 1.5pt solid {$accent}; font-weight: bold; font-size: 10.5pt; color: {$accent}; }
+.exempt-note { background: #f3f3f3; padding: 2mm; font-weight: bold; margin: 5mm 0 0; }
+.quote-note { background: #f3f3f3; padding: 2mm; margin: 5mm 0 0; }
+p.pay { margin: 5mm 0 0; }
+.notes { margin-top: 4mm; }
+.notes p { margin: 1mm 0; }
+table.closing { width: 100%; border-collapse: collapse; margin-top: 6mm; page-break-inside: avoid; }
+td.closing-text { vertical-align: bottom; }
+td.qr { width: 32mm; text-align: center; vertical-align: bottom; }
+td.qr img { width: 24mm; height: 24mm; }
+.qr-label { font-size: 7.5pt; color: #666; padding-top: 1mm; white-space: nowrap; }
 .draft-watermark { position: fixed; top: 38%; left: -10%; width: 120%; text-align: center; font-size: 84pt; font-weight: bold; letter-spacing: 14pt; color: #f0d5d5; transform: rotate(-30deg); }
-.draft-banner { background: #fdecec; color: #b93a3a; border: 1px solid #e8b4b4; padding: 6px 10px; margin-bottom: 14px; font-weight: bold; font-size: 10pt; text-align: center; }
-table.girocode { margin-top: 10px; border-collapse: collapse; }
-table.girocode td { vertical-align: middle; }
-td.girocode-img img { width: 96px; height: 96px; }
-td.girocode-label { padding-left: 10px; font-size: 8.5pt; color: #555; max-width: 260px; }
+.draft-banner { position: fixed; top: -9mm; left: 0; right: 0; background: #fdecec; color: #b93a3a; border: 1px solid #e8b4b4; padding: 1mm 2mm; font-weight: bold; font-size: 9pt; text-align: center; }
 </style></head><body>
+<div class="fold" style="top: 93mm;"></div>
+<div class="fold" style="top: 136.5mm; width: 6mm;"></div>
+<div class="fold" style="top: 198mm;"></div>
+{$footer}
 {$watermarkHtml}
-<div class="header">
-  {$logoHtml}
-  <div class="company"><span class="name">{$company}</span><br>{$companyAddr}{$sellerContactHtml}</div>
-</div>
-<div class="sender-line">{$company}</div>
-<div class="recipient">{$recipient}</div>
-<h1>{$title}</h1>
-<table class="meta">{$metaHtml}</table>
+<div class="head head--{$logoPosition}"><table><tr><td>{$logoHtml}</td></tr></table></div>
+<table class="addr-row"><tr>
+<td class="addr"><div class="sender">{$senderLine}</div><div class="recipient">{$recipient}</div></td>
+<td class="gap"></td>
+<td class="info-cell"><table class="info">{$metaHtml}</table></td>
+</tr></table>
+<h1>{$heading}</h1>
 {$introHtml}
 <table class="items">
   <thead><tr>{$itemsHead}</tr></thead>
   <tbody>{$rows}</tbody>
 </table>
-<div class="totals"><table>
+<table class="totals">
   {$subtotalRow}
   {$taxRows}
   {$grandRow}
-</table></div>
-<div class="payment">
-  {$exemptNoteHtml}
-  {$smallBusinessNoteHtml}
-  {$quoteNoteHtml}
-  {$termHtml}
-  {$paymentInfo}
-  {$girocodeHtml}
-  {$notesHtml}
-  {$closing}
-</div>
-{$footer}
+</table>
+{$exemptNoteHtml}
+{$smallBusinessNoteHtml}
+{$quoteNoteHtml}
+{$paymentHtml}
+{$notesHtml}
+{$closingHtml}
 </body></html>
 HTML;
 	}

@@ -148,12 +148,17 @@ class SettingsService {
 			'imapHost', 'imapUser',
 			'greetingDefault', 'introDefault', 'closingDefault',
 			'smallBusinessNote',
+			'management', 'registeredOffice', 'registerCourt', 'website', 'footerText', 'logoPosition',
 		];
 		foreach ($stringFields as $field) {
 			if (array_key_exists($field, $data)) {
 				$value = $data[$field];
 				$settings->{'set' . ucfirst($field)}($value !== null ? (string)$value : null);
 			}
+		}
+		if (array_key_exists('infoHidden', $data)) {
+			$hidden = is_array($data['infoHidden']) ? array_values(array_unique(array_filter($data['infoHidden'], 'is_string'))) : [];
+			$settings->setInfoHidden($hidden !== [] ? json_encode($hidden) : null);
 		}
 		if (array_key_exists('timezone', $data)) {
 			$tz = trim((string)($data['timezone'] ?? ''));
@@ -428,10 +433,29 @@ class SettingsService {
 			'datevUploadMail' => 255, 'smtpFromName' => 255, 'smtpFromEmail' => 255,
 			'smtpHost' => 255, 'smtpUser' => 255,
 			'imapHost' => 255, 'imapUser' => 255,
+			'management' => 255, 'registeredOffice' => 128, 'registerCourt' => 128, 'website' => 255,
+			'footerText' => 200,
 		];
+		foreach (['management', 'registeredOffice', 'registerCourt', 'website', 'footerText'] as $field) {
+			$value = $data[$field] ?? null;
+			if ($value !== null && (!is_string($value) || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1)) {
+				throw new ValidationException($this->l10n->t('Feld "%s" enthält ungültige Zeichen.', [$field]));
+			}
+		}
 		foreach ($maxLengths as $field => $max) {
 			if (array_key_exists($field, $data) && $data[$field] !== null && mb_strlen((string)$data[$field]) > $max) {
 				throw new ValidationException($this->l10n->t('Feld "%1$s" darf höchstens %2$d Zeichen lang sein.', [$field, $max]));
+			}
+		}
+
+		if (($data['logoPosition'] ?? '') !== '' && !in_array($data['logoPosition'], Settings::LOGO_POSITIONS, true)) {
+			throw new ValidationException($this->l10n->t('Die Position des Logos muss links, mittig oder rechts sein.'));
+		}
+		if (array_key_exists('infoHidden', $data) && $data['infoHidden'] !== null) {
+			if (!is_array($data['infoHidden'])
+				|| array_filter($data['infoHidden'], 'is_string') !== $data['infoHidden']
+				|| array_diff($data['infoHidden'], Settings::INFO_FIELDS) !== []) {
+				throw new ValidationException($this->l10n->t('Unbekanntes Feld für den Infoblock.'));
 			}
 		}
 

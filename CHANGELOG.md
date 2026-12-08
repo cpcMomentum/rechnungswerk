@@ -8,6 +8,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Added
+- **Pflichtangaben der Firma.** Registergericht, Sitz, Geschäftsführung oder
+  Vorstand und Webseite lassen sich in den Firmendaten pflegen. Sie stehen im
+  Fuß des Belegs und in der E-Rechnung (BT-33) (#125, #307)
+- **Beleg anpassen.** Position des Logos (links, mittig, rechts), Auswahl der
+  Angaben im Infoblock und ein zusätzlicher Text im Fuß. Die USt-IdNr. des
+  Kunden erscheint automatisch, wo sie Pflicht ist (#125)
 - **Lieferantennummer je Kunde.** Am Kunden lässt sich die Nummer hinterlegen,
   unter der er uns als Lieferanten führt. Sie wird in Rechnung und Angebot
   übernommen, steht im Beleg und in der E-Rechnung (BT-29) (#329)
@@ -27,6 +33,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Audit-Log. Einrichtung in docs/mcp.md (#447)
 
 ### Changed
+- **Neues Standardlayout für Rechnung und Angebot.** Anschriftfeld und Falzmarken
+  nach DIN 5008 Form B, Infoblock rechts neben der Anschrift, Bankverbindung,
+  Kontakt und Pflichtangaben der Firma in einer Fußzeile auf jeder Seite,
+  Seitenzahl ab zwei Seiten, Zahlungssatz mit Verwendungszweck und Girocode neben
+  dem Schlusstext. Bereits festgeschriebene Belege behalten ihr PDF (#125)
 - **Kontakt im App Store.** Die Kontaktadresse auf der App-Store-Seite ist
   jetzt support@werkwolke.de (#449)
 
