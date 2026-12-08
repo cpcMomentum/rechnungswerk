@@ -22,6 +22,7 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | `POST /invoices/{id}/commit` | festschreiben | `invoices:commit` |
 | `GET /invoices/{id}/pdf` | festgeschriebenen Beleg abholen | `invoices:pdf` |
 | `POST /invoices/{id}/send` | an den Kunden versenden | `invoices:send` |
+| `POST /invoices/{id}/datev` | Beleg an DATEV nachsenden | `invoices:send` |
 | `POST /invoices/{id}/pay` | Zahlungseingang melden | `invoices:pay` |
 | `POST /invoices/{id}/cancel` | stornieren | `invoices:cancel` |
 
@@ -104,6 +105,25 @@ Idempotency-Key: bestellung-4711
 
 Wer keinen Schlüssel mitschickt, sucht nach einer Zeitüberschreitung zuerst mit `?referenceNumber=…` und legt nur
 dann erneut an, wenn die Liste leer ist.
+
+## DATEV-Übergabe
+
+Festgeschriebene Belege gehen optional per Upload-Mail an DATEV (Schalter und Adresse in der Verwaltung).
+Der Beleg trägt den Status `datevStatus`:
+
+| Wert | Bedeutung |
+|---|---|
+| `null` | noch nicht übergeben |
+| `pending` | Upload-Mail raus, Antwort von DATEV steht aus |
+| `confirmed` | DATEV hat den Beleg bestätigt |
+| `failed` | DATEV hat den Beleg abgelehnt |
+| `unknown` | Rückmeldung von DATEV eingetroffen, aber nicht eindeutig bestätigend |
+| `send_failed` | Upload-Mail selbst ist fehlgeschlagen, Nachversand möglich |
+
+`POST /invoices/{id}/datev` (Scope `invoices:send`) sendet einen Beleg mit Status `null`, `send_failed`
+oder `unknown` erneut an DATEV. `pending` und `confirmed` werden mit `409` und `INVOICE_STATE_INVALID`
+abgewiesen, damit der Beleg nicht doppelt ankommt. Ohne hinterlegte Upload-Adresse gibt es `400` mit
+`VALIDATION_FAILED`.
 
 ## Fehler
 

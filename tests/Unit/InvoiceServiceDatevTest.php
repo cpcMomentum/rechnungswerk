@@ -53,6 +53,10 @@ class InvoiceServiceDatevTest extends TestCase {
 	private IDBConnection $db;
 	private LoggerInterface $logger;
 	private Settings $companySettings;
+	private bool $settingsThrowAfterFirst = false;
+	private bool $failSecondUpdate = false;
+	private int $getCompanyCalls = 0;
+	private int $updateCalls = 0;
 
 	/** @var list<string> */
 	private array $recorded = [];
@@ -76,9 +80,19 @@ class InvoiceServiceDatevTest extends TestCase {
 		);
 
 		$this->companySettings = $this->settings();
-		$this->settingsService->method('getCompany')->willReturn($this->companySettings);
+		$this->settingsService->method('getCompany')->willReturnCallback(function (): Settings {
+			if ($this->settingsThrowAfterFirst && ++$this->getCompanyCalls > 1) {
+				throw new \Exception('DB down');
+			}
+			return $this->companySettings;
+		});
 		$this->settingsService->method('reserveNextNumber')->willReturn('RE-2026-0007');
-		$this->invoiceMapper->method('update')->willReturnArgument(0);
+		$this->invoiceMapper->method('update')->willReturnCallback(function (Invoice $i): Invoice {
+			if ($this->failSecondUpdate && ++$this->updateCalls > 1) {
+				throw new \Exception('DB down');
+			}
+			return $i;
+		});
 
 		$this->service = new InvoiceService(
 			$this->invoiceMapper,
@@ -188,6 +202,17 @@ class InvoiceServiceDatevTest extends TestCase {
 		$this->assertNull($draft->getDatevStatus());
 	}
 
+	public function testAThrowingSettingsReadDoesNotBreakTheCommit(): void {
+		$draft = $this->draftForCommit();
+		$this->mailService->expects($this->never())->method('sendInvoicePdf');
+		$this->settingsThrowAfterFirst = true;
+
+		$result = $this->service->commit(7);
+
+		$this->assertNull($result['datevMailSent']);
+		$this->assertSame(Invoice::STATUS_COMMITTED, $draft->getStatus());
+	}
+
 	// --- Manueller Nachversand ----------------------------------------------
 
 	public function testResendSendsAnInvoiceWithoutDatevStatus(): void {
@@ -287,9 +312,38 @@ class InvoiceServiceDatevTest extends TestCase {
 		$this->assertContains(AuditEntry::DATEV_SEND_FAILED, $this->recorded);
 	}
 
-	private function resendFixture(Invoice $invoice): void {
+	public function testResendIsRejectedWhenTheLockedRowIsAlreadyPending(): void {
+		$this->resendFixture($this->invoice(Invoice::DATEV_SEND_FAILED), $this->invoice(Invoice::DATEV_PENDING));
+		$this->mailService->expects($this->never())->method('sendInvoicePdf');
+
+		try {
+			$this->service->resendToDatev(7);
+			$this->fail('Illegally accepted a resend against a locked pending row.');
+		} catch (IllegalStateException $e) {
+			$this->assertSame(ErrorCode::INVOICE_STATE_INVALID, $e->getErrorCode());
+		}
+	}
+
+	public function testAFailedStatusWriteAfterTheMailStillBlocksResending(): void {
+		$this->resendFixture($this->invoice(Invoice::DATEV_SEND_FAILED));
+		$this->mailService->method('sendInvoicePdf')->willReturn('msg-9');
+		$this->failSecondUpdate = true;
+
+		$this->assertTrue($this->service->resendToDatev(7));
+		$this->assertSame(Invoice::DATEV_PENDING, $this->current->getDatevStatus());
+
+		try {
+			$this->service->resendToDatev(7);
+			$this->fail('Illegally accepted a resend after the mail went out.');
+		} catch (IllegalStateException $e) {
+			$this->assertSame(ErrorCode::INVOICE_STATE_INVALID, $e->getErrorCode());
+		}
+	}
+
+	private function resendFixture(Invoice $invoice, ?Invoice $lockedRow = null): void {
 		$this->current = $invoice;
 		$this->invoiceMapper->method('findOne')->willReturn($invoice);
+		$this->invoiceMapper->method('findOneForUpdate')->willReturn($lockedRow ?? $invoice);
 		$this->documentStore->method('read')->willReturn(self::FROZEN);
 	}
 }

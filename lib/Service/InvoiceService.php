@@ -502,19 +502,31 @@ class InvoiceService {
 
 	/** Auto hand-off after commit: true sent, false skipped, null mail failed. */
 	private function maybeSendToDatev(Invoice $invoice): ?bool {
-		$settings = $this->settingsService->getCompany();
-		$target = $settings->getDatevUploadMail();
-		if ($settings->getDatevAutoSend() !== 1 || $target === null || $target === '') {
-			return false;
+		try {
+			$settings = $this->settingsService->getCompany();
+			$target = $settings->getDatevUploadMail();
+			if ($settings->getDatevAutoSend() !== 1 || $target === null || $target === '') {
+				return false;
+			}
+			return $this->sendToDatev($invoice) ? true : null;
+		} catch (\Throwable $e) {
+			// Ein DATEV-Problem darf den fertig festgeschriebenen Beleg nie kippen.
+			$this->logger->error('Rechnungswerk: DATEV-Versand fehlgeschlagen', [
+				'exception' => $e,
+				'invoice' => $invoice->getId(),
+			]);
+			return null;
 		}
-		$sent = $this->sendToDatev($invoice);
-		return $sent ? true : null;
 	}
 
 	/** Hands the frozen document over by upload mail: pending on success, send_failed when the mail never went out. */
 	private function sendToDatev(Invoice $invoice): bool {
 		$settings = $this->settingsService->getCompany();
 		$target = (string)$settings->getDatevUploadMail();
+		$locked = $this->claimDatevSend($invoice);
+		if ($locked === null) {
+			return false;
+		}
 		$mailSent = false;
 		try {
 			// Derselbe eingefrorene Beleg, den auch Kunde und Download bekommen.
@@ -533,12 +545,10 @@ class InvoiceService {
 			);
 			$mailSent = true;
 			// Die Message-ID erlaubt dem Bestaetigungskanal, die Antwort zuzuordnen.
-			$invoice->setDatevStatus(Invoice::DATEV_PENDING);
-			$invoice->setDatevStatusAt(new \DateTime());
 			if ($messageId !== null && $messageId !== '') {
-				$invoice->setDatevMessageId($messageId);
+				$locked->setDatevMessageId($messageId);
 			}
-			$this->invoiceMapper->update($invoice);
+			$this->invoiceMapper->update($locked);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: DATEV-Versand fehlgeschlagen', [
 				'exception' => $e,
@@ -546,13 +556,41 @@ class InvoiceService {
 			]);
 			// Once the mail is out, report it as sent: a "failed" notice would invite a duplicate upload.
 			if (!$mailSent) {
-				$this->markSendFailed($invoice);
+				$this->markSendFailed($locked);
 			}
 			$this->auditService->recordNow($mailSent ? AuditEntry::DATEV_SEND : AuditEntry::DATEV_SEND_FAILED, $invoice);
 			return $mailSent;
 		}
 		$this->auditService->recordNow(AuditEntry::DATEV_SEND, $invoice);
 		return true;
+	}
+
+	/** Row-locked claim: pending goes on the record before the mail, so parallel sends cannot duplicate. */
+	private function claimDatevSend(Invoice $invoice): ?Invoice {
+		$this->db->beginTransaction();
+		try {
+			$locked = $this->invoiceMapper->findOneForUpdate($invoice->getId());
+			$status = $locked->getDatevStatus();
+			if ($status === Invoice::DATEV_PENDING || $status === Invoice::DATEV_CONFIRMED) {
+				$this->db->rollBack();
+				throw (new IllegalStateException($this->l10n->t('Diese Rechnung wurde bereits an DATEV gesendet. Ein erneuter Versand ist nicht nötig.')))
+					->withErrorCode(ErrorCode::INVOICE_STATE_INVALID);
+			}
+			$locked->setDatevStatus(Invoice::DATEV_PENDING);
+			$locked->setDatevStatusAt(new \DateTime());
+			$this->invoiceMapper->update($locked);
+			$this->db->commit();
+			return $locked;
+		} catch (IllegalStateException $e) {
+			throw $e;
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			$this->logger->error('Rechnungswerk: DATEV-Claim fehlgeschlagen', [
+				'exception' => $e,
+				'invoice' => $invoice->getId(),
+			]);
+			return null;
+		}
 	}
 
 	private function markSendFailed(Invoice $invoice): void {
@@ -573,11 +611,6 @@ class InvoiceService {
 		$invoice = $this->assertInvoiceType($this->findById($id));
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED) {
 			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können an DATEV gesendet werden.'));
-		}
-		$status = $invoice->getDatevStatus();
-		if ($status === Invoice::DATEV_PENDING || $status === Invoice::DATEV_CONFIRMED) {
-			throw (new IllegalStateException($this->l10n->t('Diese Rechnung wurde bereits an DATEV gesendet. Ein erneuter Versand ist nicht nötig.')))
-				->withErrorCode(ErrorCode::INVOICE_STATE_INVALID);
 		}
 		if (($this->settingsService->getCompany()->getDatevUploadMail() ?? '') === '') {
 			throw new ValidationException($this->l10n->t('Bitte zuerst die DATEV-Upload-Adresse hinterlegen. Zu finden unter Verwaltung (nur für Administratoren).'));

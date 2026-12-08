@@ -504,6 +504,7 @@
 	font-size: 13px;
 	font-weight: 600;
 	color: var(--color-main-text);
+	white-space: nowrap;
 }
 
 /* ---- Sticky action bar ---- */
