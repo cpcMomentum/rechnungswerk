@@ -197,6 +197,26 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => '1' . "\n", 'items' => []]);
 	}
 
+	public function testCreateRejectsARoundingAdjustmentOfOneHundredCents(): void {
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => 100, 'items' => []]);
+	}
+
+	public function testCreateRejectsANegativeRoundingAdjustmentOfMinusOneHundredCents(): void {
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => -100, 'items' => []]);
+	}
+
+	public function testCreateRejectsAHugeRoundingAdjustment(): void {
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => 999999999999999, 'items' => []]);
+	}
+
+	public function testCreateAcceptsTheRoundingAdjustmentLimit(): void {
+		$result = $this->service->create('alice', ['recipientName' => 'Kunde AG', 'roundingAdjustmentCents' => 99, 'items' => []]);
+		$this->assertSame(99, $result['roundingAdjustmentCents']);
+	}
+
 	public function testUpdateRecordsOnce(): void {
 		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
 		$this->service->updateInvoice(7, ['recipientName' => 'Neu AG']);
@@ -225,6 +245,24 @@ class InvoiceServiceAuditTest extends TestCase {
 		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
 		$this->expectException(ValidationException::class);
 		$this->service->updateInvoice(7, ['roundingAdjustmentCents' => '1.5']);
+	}
+
+	public function testUpdateRejectsARoundingAdjustmentOfOneHundredCents(): void {
+		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
+		$this->expectException(ValidationException::class);
+		$this->service->updateInvoice(7, ['roundingAdjustmentCents' => '100']);
+	}
+
+	public function testUpdateRejectsANegativeRoundingAdjustmentOfMinusOneHundredCents(): void {
+		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
+		$this->expectException(ValidationException::class);
+		$this->service->updateInvoice(7, ['roundingAdjustmentCents' => '-100']);
+	}
+
+	public function testUpdateRejectsAHugeRoundingAdjustment(): void {
+		$this->document(Invoice::TYPE_INVOICE, Invoice::STATUS_DRAFT);
+		$this->expectException(ValidationException::class);
+		$this->service->updateInvoice(7, ['roundingAdjustmentCents' => 999999999999999]);
 	}
 
 	public function testUpdateKeepsTheStoredRoundingAdjustmentWhenAbsent(): void {

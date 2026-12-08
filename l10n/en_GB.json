@@ -808,7 +808,10 @@
 		"Feld \"%s\" enthält ungültige Zeichen.": "Field \"%s\" contains invalid characters.",
 		"Rundungsausgleich": "Rounding adjustment",
 		"z. B. 0,01 für einen festen Endbetrag": "e.g. 0.01 for a fixed final amount",
-		"Der Rundungsausgleich muss eine ganze Zahl in Cent sein.": "The rounding adjustment must be a whole number of cents."
+		"Der Rundungsausgleich muss eine ganze Zahl in Cent sein.": "The rounding adjustment must be a whole number of cents.",
+		"Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen.": "The rounding adjustment may be at most 99 cents.",
+		"Gesamtbetrag": "Grand total",
+		"Zahlbetrag": "Amount due"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

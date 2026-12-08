@@ -809,6 +809,9 @@ OC.L10N.register(
     "Feld \"%s\" enthält ungültige Zeichen." : "Le champ « %s » contient des caractères non valides.",
     "Rundungsausgleich" : "Ajustement d’arrondi",
     "z. B. 0,01 für einen festen Endbetrag" : "p. ex. 0,01 pour un montant final fixe",
-    "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "L’ajustement d’arrondi doit être un nombre entier de centimes."
+    "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "L’ajustement d’arrondi doit être un nombre entier de centimes.",
+    "Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen." : "L’ajustement d’arrondi ne peut pas dépasser 99 centimes en montant.",
+    "Gesamtbetrag" : "Montant total",
+    "Zahlbetrag" : "Montant à payer"
 },
 "nplurals=2; plural=(n > 1);");

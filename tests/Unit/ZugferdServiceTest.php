@@ -745,6 +745,27 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringContainsString('<tr class="grand"><td>Zahlbetrag</td><td class="num">500,00 €</td></tr>', $html);
 	}
 
+	public function testZahlungssatzNenntDenZahlbetragBeiRoundingAdjustment(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(43613);
+		$invoice->setTotalCents(50000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 33613, 'taxCents' => 6386],
+			['rateBp' => 0, 'netCents' => 10000, 'taxCents' => 0],
+		]));
+		$invoice->setRoundingAdjustmentCents(1);
+		$items = [
+			$this->item(840300, 1900, 8403, '1'),
+			$this->item(1260500, 1900, 25210, '2'),
+			$this->item(1000000, 0, 10000, '1'),
+		];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('Bitte überweisen Sie <b>500,00 €</b>', $html);
+	}
+
 	public function testOhneRoundingAdjustmentKeineZeileImBeleg(): void {
 		$settings = $this->settings();
 		$invoice = $this->invoice();

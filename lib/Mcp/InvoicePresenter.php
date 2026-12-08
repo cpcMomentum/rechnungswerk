@@ -30,6 +30,7 @@ class InvoicePresenter {
 			'paid_on' => self::day($invoice['paidAt'] ?? null),
 			'total_net' => self::cents($invoice['subtotalCents'] ?? 0),
 			'total_gross' => self::cents($invoice['totalCents'] ?? 0),
+			'rounding_adjustment' => self::cents($invoice['roundingAdjustmentCents'] ?? 0),
 			'order_number' => $invoice['orderNumber'] ?? null,
 			'cancels_number' => $invoice['relatedNumber'] ?? null,
 		];

@@ -183,6 +183,8 @@
 						:placeholder="t('rechnungswerk', 'z. B. 0,01 für einen festen Endbetrag')" /></label>
 				<span class="rw-field" aria-hidden="true" />
 			</div>
+			<NcNoteCard v-if="roundingAdjustmentInvalid" type="error"
+				:text="t('rechnungswerk', 'Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen.')" />
 			<div class="rw-totals">
 				<div class="rw-kpi-card">
 					<div class="rw-kpi-row">
@@ -193,12 +195,16 @@
 						<span>{{ t('rechnungswerk', 'USt {rate}', { rate: formatTaxRate(row.rateBp) }) }} ({{ formatCents(row.netCents) }})</span>
 						<span>{{ formatCents(row.taxCents) }}</span>
 					</div>
+					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row">
+						<span>{{ t('rechnungswerk', 'Gesamtbetrag') }}</span>
+						<strong>{{ formatCents(totals.subtotalCents + totalsTaxCents) }}</strong>
+					</div>
 					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row rw-kpi-row--muted">
 						<span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
 						<span>{{ formatCents(totals.roundingAdjustmentCents) }}</span>
 					</div>
 					<div class="rw-kpi-row rw-kpi-row--grand">
-						<span>{{ t('rechnungswerk', 'Gesamt (brutto)') }}</span>
+						<span>{{ totals.roundingAdjustmentCents !== 0 ? t('rechnungswerk', 'Zahlbetrag') : t('rechnungswerk', 'Gesamt (brutto)') }}</span>
 						<strong>{{ formatCents(totals.totalCents) }}</strong>
 					</div>
 				</div>
@@ -609,10 +615,15 @@ const roundingAdjustmentCents = computed(() => {
 	return Number.isSafeInteger(cents) ? cents : 0
 })
 
+// Spiegelt InvoiceService::MAX_ROUNDING_ADJUSTMENT_CENTS.
+const roundingAdjustmentInvalid = computed(() => Math.abs(roundingAdjustmentCents.value) > 99)
+
 const totals = computed(() => computeTotals(items.value.map(i => ({
 	taxRateBp: i.taxRateBp,
 	lineTotalCents: lineTotalCents(i.quantity, euroInputToE4(i.priceInput)),
 })), taxExempt.value, roundingAdjustmentCents.value))
+
+const totalsTaxCents = computed(() => totals.value.taxBreakdown.reduce((sum, row) => sum + row.taxCents, 0))
 
 // Bumped on every navigation-driven (re-)load below; load()/initNew() compare
 // the token they were called with against the current value after their

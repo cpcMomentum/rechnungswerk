@@ -31,6 +31,7 @@ class InvoiceService {
 
 	public const LIST_LIMIT_MAX = 500;
 	public const IDEMPOTENCY_KEY_MAX = 255;
+	public const MAX_ROUNDING_ADJUSTMENT_CENTS = 99;
 	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset'];
 	public const WARNING_IDEMPOTENT_REPLAY = 'IDEMPOTENT_REPLAY';
 	public const WARNING_TAX_RATE_OVERRIDDEN = 'TAX_RATE_OVERRIDDEN_SMALL_BUSINESS';
@@ -1024,14 +1025,23 @@ class InvoiceService {
 			$raw = $data['roundingAdjustmentCents'];
 			if ($raw === null || $raw === '') {
 				$invoice->setRoundingAdjustmentCents(0);
-			} elseif (is_int($raw) && abs($raw) < 1.0E15) {
-				$invoice->setRoundingAdjustmentCents((int)$raw);
-			} elseif (is_float($raw) && floor($raw) === $raw && abs($raw) < 1.0E15) {
-				$invoice->setRoundingAdjustmentCents((int)$raw);
-			} elseif (is_string($raw) && preg_match('/^-?\d{1,15}\z/', $raw)) {
-				$invoice->setRoundingAdjustmentCents((int)$raw);
 			} else {
-				throw new ValidationException($this->l10n->t('Der Rundungsausgleich muss eine ganze Zahl in Cent sein.'));
+				$cents = null;
+				if (is_int($raw) && abs($raw) < 1.0E15) {
+					$cents = $raw;
+				} elseif (is_float($raw) && floor($raw) === $raw && abs($raw) < 1.0E15) {
+					$cents = (int)$raw;
+				} elseif (is_string($raw) && preg_match('/^-?\d{1,15}\z/', $raw)) {
+					$cents = (int)$raw;
+				}
+				if ($cents === null) {
+					throw new ValidationException($this->l10n->t('Der Rundungsausgleich muss eine ganze Zahl in Cent sein.'));
+				}
+				// Ein Ausgleich dieser Groesse macht den Zahlbetrag negativ oder laesst die Rechnung nicht wiedererkennbar.
+				if (abs($cents) > self::MAX_ROUNDING_ADJUSTMENT_CENTS) {
+					throw new ValidationException($this->l10n->t('Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen.'));
+				}
+				$invoice->setRoundingAdjustmentCents($cents);
 			}
 		}
 		foreach ($strings as $field) {

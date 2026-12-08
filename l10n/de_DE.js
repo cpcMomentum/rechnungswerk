@@ -809,6 +809,9 @@ OC.L10N.register(
     "Feld \"%s\" enthält ungültige Zeichen." : "Feld \"%s\" enthält ungültige Zeichen.",
     "Rundungsausgleich" : "Rundungsausgleich",
     "z. B. 0,01 für einen festen Endbetrag" : "z. B. 0,01 für einen festen Endbetrag",
-    "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "Der Rundungsausgleich muss eine ganze Zahl in Cent sein."
+    "Der Rundungsausgleich muss eine ganze Zahl in Cent sein." : "Der Rundungsausgleich muss eine ganze Zahl in Cent sein.",
+    "Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen." : "Der Rundungsausgleich darf höchstens 99 Cent in Betrag betragen.",
+    "Gesamtbetrag" : "Gesamtbetrag",
+    "Zahlbetrag" : "Zahlbetrag"
 },
 "nplurals=2; plural=(n != 1);");
