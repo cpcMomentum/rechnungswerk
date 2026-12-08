@@ -46,7 +46,7 @@
 					<label class="rw-field"><span>{{ t('rechnungswerk', 'Geschäftsführung oder Vorstand') }}</span>
 						<input v-model="form.management" class="rw-input" type="text"
 							:placeholder="t('rechnungswerk', 'z. B. Geschäftsführer: Max Mustermann')" /></label>
-					<p class="rw-hint">{{ t('rechnungswerk', 'GmbH, UG, AG und eingetragene Kaufleute müssen Sitz, Registergericht, Registernummer und die Geschäftsführung bzw. den Vorstand auf ihren Rechnungen angeben. Die Angaben stehen im Fuß jeder Seite.') }}</p>
+					<p class="rw-hint">{{ t('rechnungswerk', 'Pflichtangaben im Fuß: GmbH, UG und AG nennen Sitz, Registergericht und Registernummer, dazu GmbH und UG alle Geschäftsführer, eine AG alle Vorstandsmitglieder und den Vorsitz des Vorstands, jeweils mit ausgeschriebenem Vornamen. Gibt es einen Aufsichtsrat, gehört dessen Vorsitz in den zusätzlichen Text im Fuß. Eine GmbH & Co. KG nennt dort zusätzlich Firma, Sitz, Registergericht, Registernummer und Geschäftsführer der Komplementärin. Eingetragene Kaufleute, OHG und KG nennen Sitz, Registergericht und Registernummer. Der Sitz ist der Ort laut Handelsregister und steht zusätzlich zur Anschrift, auch wenn der Ort derselbe ist. Leere Felder erscheinen nicht auf der Rechnung.') }}</p>
 					<NcNoteCard v-if="!hasSellerIdentifier" type="warning"
 						:heading="t('rechnungswerk', 'Deine E-Rechnungen lösen bei Prüfprogrammen einen Fehler aus.')"
 						:text="t('rechnungswerk', 'Ohne USt-IdNr. oder Registernummer (z. B. Handelsregister) meldet die Prüfung nach EN 16931 einen Fehler. Steuerlich ist das unschädlich, die Steuernummer reicht als Pflichtangabe. Manche Unternehmen weisen solche Rechnungen aber automatisch zurück. Trage für Rechnungen an Unternehmen deshalb eines der beiden Felder ein. Eine USt-IdNr. kannst du kostenlos beim Bundeszentralamt für Steuern beantragen, auch als Kleinunternehmer.')" />
@@ -191,7 +191,7 @@
 					</div>
 
 					<label class="rw-field"><span>{{ t('rechnungswerk', 'Zusätzlicher Text im Fuß') }}</span>
-						<textarea v-model="form.footerText" class="rw-input" rows="2" maxlength="200"
+						<textarea v-model="form.footerText" class="rw-input" rows="2" maxlength="300"
 							:placeholder="t('rechnungswerk', 'z. B. Vorstand: Erika Muster (Vorsitzende), Max Beispiel')" /></label>
 					<p class="rw-hint">{{ t('rechnungswerk', 'Erscheint unter den Firmenangaben im Fuß jeder Seite, etwa für den Vorstand eines Vereins oder den Vorsitz des Aufsichtsrats.') }}</p>
 				</section>

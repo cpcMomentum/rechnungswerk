@@ -12132,7 +12132,7 @@ var c8 = { class: "rw-view rw-view--narrow" }, l8 = { class: "rw-settings-title"
 						type: "text",
 						placeholder: H(C)("rechnungswerk", "z. B. Geschäftsführer: Max Mustermann")
 					}, null, 8, k8), [[I, i.value.management]])]),
-					R("p", A8, G(H(C)("rechnungswerk", "GmbH, UG, AG und eingetragene Kaufleute müssen Sitz, Registergericht, Registernummer und die Geschäftsführung bzw. den Vorstand auf ihren Rechnungen angeben. Die Angaben stehen im Fuß jeder Seite.")), 1),
+					R("p", A8, G(H(C)("rechnungswerk", "Pflichtangaben im Fuß: GmbH, UG und AG nennen Sitz, Registergericht und Registernummer, dazu GmbH und UG alle Geschäftsführer, eine AG alle Vorstandsmitglieder und den Vorsitz des Vorstands, jeweils mit ausgeschriebenem Vornamen. Gibt es einen Aufsichtsrat, gehört dessen Vorsitz in den zusätzlichen Text im Fuß. Eine GmbH & Co. KG nennt dort zusätzlich Firma, Sitz, Registergericht, Registernummer und Geschäftsführer der Komplementärin. Eingetragene Kaufleute, OHG und KG nennen Sitz, Registergericht und Registernummer. Der Sitz ist der Ort laut Handelsregister und steht zusätzlich zur Anschrift, auch wenn der Ort derselbe ist. Leere Felder erscheinen nicht auf der Rechnung.")), 1),
 					f.value ? n("", !0) : (Z(), N(H($), {
 						key: 0,
 						type: "warning",
@@ -12289,7 +12289,7 @@ var c8 = { class: "rw-view rw-view--narrow" }, l8 = { class: "rw-settings-title"
 						"onUpdate:modelValue": t[20] ||= (e) => i.value.footerText = e,
 						class: "rw-input",
 						rows: "2",
-						maxlength: "200",
+						maxlength: "300",
 						placeholder: H(C)("rechnungswerk", "z. B. Vorstand: Erika Muster (Vorsitzende), Max Beispiel")
 					}, null, 8, ux), [[I, i.value.footerText]])]),
 					R("p", dx, G(H(C)("rechnungswerk", "Erscheint unter den Firmenangaben im Fuß jeder Seite, etwa für den Vorstand eines Vereins oder den Vorsitz des Aufsichtsrats.")), 1)
@@ -12753,7 +12753,7 @@ var c8 = { class: "rw-view rw-view--narrow" }, l8 = { class: "rw-settings-title"
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-b251d6c5"]]), N5 = { class: "rw-view" }, P5 = { class: "rw-view__head" }, F5 = { class: "rw-view__actions" }, I5 = ["placeholder", "aria-label"], L5 = { class: "rw-hint" }, R5 = {
+}), [["__scopeId", "data-v-b53a24e3"]]), N5 = { class: "rw-view" }, P5 = { class: "rw-view__head" }, F5 = { class: "rw-view__actions" }, I5 = ["placeholder", "aria-label"], L5 = { class: "rw-hint" }, R5 = {
 	key: 2,
 	class: "rw-table-wrap"
 }, z5 = { class: "rw-table" }, B5 = { class: "rw-muted" }, V5 = 50, H5 = [
