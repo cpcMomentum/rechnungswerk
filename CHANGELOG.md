@@ -39,6 +39,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Beleg „Versand unklar“ und lässt sich nach 20 Minuten erneut senden (#25)
 
 ### Changed
+- Wartung: nc-app-tooling 1.31.0. Das Release baut `vendor/` selbst aus `composer.lock` und prüft die Pakete vorher auf bekannte Sicherheitslücken; ein veralteter Arbeitsordner hält das Release nicht mehr auf.
 - **Neues Standardlayout für Rechnung und Angebot.** Anschriftfeld und Falzmarken
   nach DIN 5008 Form B, Infoblock rechts neben der Anschrift, Zahlungssatz mit
   Verwendungszweck und Girocode neben dem Schlusstext. Firma, Kontakt,

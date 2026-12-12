@@ -1,6 +1,6 @@
 {
 	"kit": "nc-app-tooling",
-	"version": "1.30.0",
+	"version": "1.31.0",
 	"namespace": "OCA\\Rechnungswerk\\Mcp\\Core",
 	"files": {
 		"AuthenticatedCaller.php": "6102d82c623c12eb4f0ecc1f4bd04ab0ec630afd5c31e40739874c999ae70d0f",
