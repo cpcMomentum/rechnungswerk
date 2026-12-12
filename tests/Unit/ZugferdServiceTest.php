@@ -955,6 +955,10 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertFalse($this->service->isDocumentOf($otherTotal, $pdf));
 	}
 
+	public function testDataThatIsNoPdfIsNotItsOwn(): void {
+		$this->assertFalse($this->service->isDocumentOf($this->invoice(), 'kein PDF'));
+	}
+
 	/** After a restore the counter is reset too, so the same number alone proves nothing. */
 	public function testSameNumberWithOtherDateTotalOrBuyerIsNotItsOwn(): void {
 		[$invoice, $pdf] = $this->storedDocument();
