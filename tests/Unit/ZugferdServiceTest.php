@@ -277,6 +277,36 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringNotContainsString('<ram:CategoryCode>S</ram:CategoryCode>', $xml);
 	}
 
+	public function testExemptDomesticIsCategoryEWithTheInvoicesReason(): void {
+		$invoice = $this->invoice();
+		$invoice->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
+		$invoice->setTaxExemptionReason('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(20000); // no VAT charged under a domestic exemption
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 0]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+
+		$this->assertStringContainsString('<ram:CategoryCode>E</ram:CategoryCode>', $xml);
+		$this->assertStringContainsString('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG', $xml);
+		$this->assertStringNotContainsString('<ram:CategoryCode>S</ram:CategoryCode>', $xml);
+		$this->assertStringContainsString('<ram:GrandTotalAmount>200.00</ram:GrandTotalAmount>', $xml);
+	}
+
+	public function testZeroRateWithoutSpecialCaseStaysCategoryZ(): void {
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(20000);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 0, 'netCents' => 20000, 'taxCents' => 0]]));
+		$items = [$this->item(1000000, 0, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+
+		$this->assertStringContainsString('<ram:CategoryCode>Z</ram:CategoryCode>', $xml);
+		$this->assertStringNotContainsString('<ram:CategoryCode>E</ram:CategoryCode>', $xml);
+	}
+
 	public function testIntraCommunityCarriesTheBuyerAddressAsDeliverTo(): void {
 		$invoice = $this->invoice();
 		$invoice->setSpecialTaxCase(Invoice::SPECIAL_TAX_INTRA_COMMUNITY);
@@ -1104,6 +1134,23 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringNotContainsString('Steuerfrei', $html);
 		$this->assertStringContainsString('§ 19 UStG', $html);
 		$this->assertStringContainsString('Gesamtbetrag', $html);
+	}
+
+	public function testExemptDomesticRenderShowsTaxRowAndReasonNote(): void {
+		$invoice = $this->invoice();
+		$invoice->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
+		$invoice->setTaxExemptionReason('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(20000); // no VAT
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 0]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $this->settings(), false);
+
+		$this->assertStringContainsString('>Steuerfrei</td>', $html);
+		$this->assertStringContainsString('exempt-note', $html);
+		$this->assertStringContainsString('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG', $html);
+		$this->assertStringNotContainsString('USt 19 % auf', $html);
 	}
 
 	public function testRegularRenderShowsVatColumnAndSubtotal(): void {

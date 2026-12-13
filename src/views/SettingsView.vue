@@ -302,6 +302,11 @@
 							<option v-for="bp in TAX_RATES_BP" :key="bp" :value="bp">{{ formatTaxRate(bp) }}</option>
 						</select>
 					</label>
+					<label class="rw-field">
+						<span>{{ t('rechnungswerk', 'Vorbelegung Befreiungsgrund (steuerfrei Inland)') }}</span>
+						<input v-model="form.exemptDomesticReasonDefault" class="rw-input" type="text" maxlength="255"
+							:placeholder="t('rechnungswerk', 'Steuerfrei nach § 4 Nr. 12 Buchst. a UStG')" />
+					</label>
 				</section>
 
 				<!-- Zahlung -->
@@ -940,6 +945,7 @@ function hydrate() {
 		girocodeEnabled: s.girocodeEnabled,
 		smallBusiness: s.smallBusiness,
 		smallBusinessNote: s.smallBusinessNote,
+		exemptDomesticReasonDefault: s.exemptDomesticReasonDefault,
 		defaultTaxRateBp: s.defaultTaxRateBp,
 		defaultPaymentTermDays: s.defaultPaymentTermDays,
 		datevUploadMail: s.datevUploadMail,

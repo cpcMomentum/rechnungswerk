@@ -90,6 +90,8 @@ use OCP\DB\Types;
  * @method void setSmallBusiness(int $smallBusiness)
  * @method ?string getSmallBusinessNote()
  * @method void setSmallBusinessNote(?string $smallBusinessNote)
+ * @method ?string getExemptDomesticReasonDefault()
+ * @method void setExemptDomesticReasonDefault(?string $exemptDomesticReasonDefault)
  * @method int getDefaultTaxRateBp()
  * @method void setDefaultTaxRateBp(int $defaultTaxRateBp)
  * @method ?int getDefaultPaymentTermDays()
@@ -195,6 +197,7 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?int $girocodeEnabled = null;
 	protected ?int $smallBusiness = null;
 	protected ?string $smallBusinessNote = null;
+	protected ?string $exemptDomesticReasonDefault = null;
 	protected ?int $defaultTaxRateBp = null;
 	protected ?int $defaultPaymentTermDays = null;
 	protected ?string $datevUploadMail = null;
@@ -256,6 +259,7 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('girocodeEnabled', Types::SMALLINT);
 		$this->addType('smallBusiness', Types::SMALLINT);
 		$this->addType('smallBusinessNote', Types::TEXT);
+		$this->addType('exemptDomesticReasonDefault', Types::TEXT);
 		$this->addType('defaultTaxRateBp', Types::INTEGER);
 		$this->addType('defaultPaymentTermDays', Types::INTEGER);
 		$this->addType('datevUploadMail', Types::STRING);
@@ -319,6 +323,7 @@ class Settings extends Entity implements JsonSerializable {
 			'girocodeEnabled' => (bool)$this->getGirocodeEnabled(),
 			'smallBusiness' => (bool)$this->getSmallBusiness(),
 			'smallBusinessNote' => $this->getSmallBusinessNote(),
+			'exemptDomesticReasonDefault' => $this->getExemptDomesticReasonDefault(),
 			'defaultTaxRateBp' => $this->getDefaultTaxRateBp(),
 			'defaultPaymentTermDays' => $this->getDefaultPaymentTermDays(),
 			'datevUploadMail' => $this->getDatevUploadMail(),

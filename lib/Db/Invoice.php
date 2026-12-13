@@ -104,6 +104,8 @@ use OCP\DB\Types;
  * @method void setTaxBreakdown(?string $taxBreakdown)
  * @method ?string getSpecialTaxCase()
  * @method void setSpecialTaxCase(?string $specialTaxCase)
+ * @method ?string getTaxExemptionReason()
+ * @method void setTaxExemptionReason(?string $taxExemptionReason)
  * @method ?string getGreeting()
  * @method void setGreeting(?string $greeting)
  * @method ?string getExtraText()
@@ -193,12 +195,15 @@ class Invoice extends Entity implements JsonSerializable {
 	public const SPECIAL_TAX_REVERSE_CHARGE = 'reverse_charge';
 	public const SPECIAL_TAX_INTRA_COMMUNITY = 'intra_community';
 	public const SPECIAL_TAX_EXPORT = 'export';
+	/** Domestic VAT exemption (§ 4 UStG, e.g. rental/leasing); needs a legal exemption reason (BR-E-10). */
+	public const SPECIAL_TAX_EXEMPT_DOMESTIC = 'exempt_domestic';
 
 	/** Special cases that make the whole invoice VAT-exempt (0 % tax charged). */
 	public const SPECIAL_TAX_EXEMPT_CASES = [
 		self::SPECIAL_TAX_REVERSE_CHARGE,
 		self::SPECIAL_TAX_INTRA_COMMUNITY,
 		self::SPECIAL_TAX_EXPORT,
+		self::SPECIAL_TAX_EXEMPT_DOMESTIC,
 	];
 
 	/**
@@ -290,6 +295,7 @@ class Invoice extends Entity implements JsonSerializable {
 	protected ?int $roundingAdjustmentCents = null;
 	protected ?string $taxBreakdown = null;
 	protected ?string $specialTaxCase = null;
+	protected ?string $taxExemptionReason = null;
 	protected ?string $greeting = null;
 	protected ?string $extraText = null;
 	protected ?string $customFields = null;
@@ -355,6 +361,7 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('roundingAdjustmentCents', Types::INTEGER);
 		$this->addType('taxBreakdown', Types::TEXT);
 		$this->addType('specialTaxCase', Types::STRING);
+		$this->addType('taxExemptionReason', Types::STRING);
 		$this->addType('greeting', Types::TEXT);
 		$this->addType('extraText', Types::TEXT);
 		$this->addType('customFields', Types::TEXT);
@@ -382,7 +389,8 @@ class Invoice extends Entity implements JsonSerializable {
 
 	/**
 	 * Whether this invoice carries a VAT-exempt special case (reverse charge,
-	 * intra-community supply or export) and therefore charges no VAT.
+	 * intra-community supply, export or domestic exemption) and therefore
+	 * charges no VAT.
 	 */
 	public function isTaxExemptCase(): bool {
 		return in_array($this->getSpecialTaxCase(), self::SPECIAL_TAX_EXEMPT_CASES, true);
@@ -475,6 +483,7 @@ class Invoice extends Entity implements JsonSerializable {
 			'roundingAdjustmentCents' => (int)$this->getRoundingAdjustmentCents(),
 			'taxBreakdown' => $this->getTaxBreakdownArray(),
 			'specialTaxCase' => $this->getSpecialTaxCase(),
+			'taxExemptionReason' => $this->getTaxExemptionReason(),
 			'greeting' => $this->getGreeting(),
 			'extraText' => $this->getExtraText(),
 			'notes' => $this->getNotesArray(),

@@ -160,6 +160,10 @@ class SettingsService {
 			$hidden = is_array($data['infoHidden']) ? array_values(array_unique(array_filter($data['infoHidden'], 'is_string'))) : [];
 			$settings->setInfoHidden($hidden !== [] ? json_encode($hidden) : null);
 		}
+		if (array_key_exists('exemptDomesticReasonDefault', $data)) {
+			$reason = trim((string)($data['exemptDomesticReasonDefault'] ?? ''));
+			$settings->setExemptDomesticReasonDefault($reason !== '' ? $reason : null);
+		}
 		if (array_key_exists('timezone', $data)) {
 			$tz = trim((string)($data['timezone'] ?? ''));
 			$settings->setTimezone($tz !== '' ? $tz : null);
@@ -434,7 +438,7 @@ class SettingsService {
 			'smtpHost' => 255, 'smtpUser' => 255,
 			'imapHost' => 255, 'imapUser' => 255,
 			'management' => 255, 'registeredOffice' => 128, 'registerCourt' => 128, 'website' => 255,
-			'footerText' => 300,
+			'footerText' => 300, 'exemptDomesticReasonDefault' => 255,
 		];
 		foreach (['management', 'registeredOffice', 'registerCourt', 'website', 'footerText'] as $field) {
 			$value = $data[$field] ?? null;

@@ -176,6 +176,7 @@ class ReportService {
 			Invoice::SPECIAL_TAX_REVERSE_CHARGE,
 			Invoice::SPECIAL_TAX_INTRA_COMMUNITY,
 			Invoice::SPECIAL_TAX_EXPORT,
+			Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC,
 		]);
 		$groups = array_values($groups);
 		usort($groups, static fn (array $a, array $b): int
@@ -390,6 +391,7 @@ class ReportService {
 			Invoice::SPECIAL_TAX_REVERSE_CHARGE => $this->l10n->t('Reverse Charge (§ 13b UStG)'),
 			Invoice::SPECIAL_TAX_INTRA_COMMUNITY => $this->l10n->t('Innergemeinschaftliche Lieferung'),
 			Invoice::SPECIAL_TAX_EXPORT => $this->l10n->t('Ausfuhrlieferung'),
+			Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC => $this->l10n->t('Steuerfrei (Inland)'),
 			default => $category,
 		};
 	}

@@ -388,6 +388,30 @@ class SettingsServiceTest extends TestCase {
 		$this->assertSame(2027, $service->save(['numberCounter' => 5])->getNumberCounterYear());
 	}
 
+	public function testSaveStoresExemptDomesticReasonDefaultTrimmed(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save(['exemptDomesticReasonDefault' => '  Steuerfrei nach § 4 Nr. 12 Buchst. a UStG  ']);
+
+		$this->assertSame('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG', $saved->getExemptDomesticReasonDefault());
+	}
+
+	public function testSaveClearsExemptDomesticReasonDefaultWhenEmpty(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save(['exemptDomesticReasonDefault' => '   ']);
+
+		$this->assertNull($saved->getExemptDomesticReasonDefault());
+	}
+
+	public function testSaveRejectsExemptDomesticReasonDefaultTooLong(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['exemptDomesticReasonDefault' => str_repeat('x', 256)]);
+	}
+
 	private function existing(): Settings {
 		$settings = new Settings();
 		$settings->setOwnerUserId('alice');

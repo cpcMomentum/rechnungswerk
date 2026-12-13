@@ -707,6 +707,7 @@ class InvoiceService {
 			$storno->setSellerContactPhone($original->getSellerContactPhone());
 			$storno->setSellerContactEmail($original->getSellerContactEmail());
 			$storno->setSpecialTaxCase($original->getSpecialTaxCase());
+			$storno->setTaxExemptionReason($original->getTaxExemptionReason());
 			$storno->setRoundingAdjustmentCents(-(int)$original->getRoundingAdjustmentCents());
 			// Same supply as the original; an intra-community storno is invalid without it (BR-IC-11).
 			$storno->setPerformanceDate($original->getPerformanceDate());
@@ -821,6 +822,7 @@ class InvoiceService {
 			$copy->setSellerContactPhone($original->getSellerContactPhone());
 			$copy->setSellerContactEmail($original->getSellerContactEmail());
 			$copy->setSpecialTaxCase($original->getSpecialTaxCase());
+			$copy->setTaxExemptionReason($original->getTaxExemptionReason());
 			$copy->setRoundingAdjustmentCents((int)$original->getRoundingAdjustmentCents());
 			$copy->setGreeting($original->getGreeting());
 			$copy->setCustomFields($original->getCustomFields());
@@ -1100,9 +1102,42 @@ class InvoiceService {
 			'recipientPhone', 'sellerContactPerson', 'sellerContactPhone', 'sellerContactEmail',
 			'referenceNumber',
 			'orderNumber', 'buyerReference', 'contractNumber', 'projectReference',
-			'specialTaxCase', 'greeting', 'extraText',
+			'greeting', 'extraText',
 			'discountTerms',
 		];
+		// Der Steuerfall wird gegen die bekannten Faelle geprueft; der
+		// Befreiungsgrund gehoert nur zum Inlands-Steuerfall (BR-E-10 verlangt
+		// ihn bei Kategorie E) und wird sonst verworfen.
+		if (array_key_exists('specialTaxCase', $data)) {
+			$rawCase = $data['specialTaxCase'];
+			$case = $rawCase !== null && $rawCase !== '' ? (string)$rawCase : '';
+			if ($case !== '' && !in_array($case, Invoice::SPECIAL_TAX_EXEMPT_CASES, true)) {
+				throw new ValidationException($this->l10n->t('Unbekannter Steuerfall.'));
+			}
+			$invoice->setSpecialTaxCase($case !== '' ? $case : null);
+			// Ohne taxExemptionReason-Schluessel im Request bleibt sonst der alte Grund haängen.
+			if ($invoice->getSpecialTaxCase() !== Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC
+				&& !array_key_exists('taxExemptionReason', $data)) {
+				$invoice->setTaxExemptionReason(null);
+			}
+		}
+		if ($invoice->getSpecialTaxCase() === Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC
+			|| array_key_exists('taxExemptionReason', $data)) {
+			$reason = array_key_exists('taxExemptionReason', $data)
+				? trim((string)($data['taxExemptionReason'] ?? ''))
+				: trim((string)($invoice->getTaxExemptionReason() ?? ''));
+			if (mb_strlen($reason) > 255) {
+				throw new ValidationException($this->l10n->t('Der Befreiungsgrund darf höchstens 255 Zeichen lang sein.'));
+			}
+			if ($invoice->getSpecialTaxCase() === Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC) {
+				if ($reason === '') {
+					throw new ValidationException($this->l10n->t('Bitte einen Befreiungsgrund angeben.'));
+				}
+				$invoice->setTaxExemptionReason($reason);
+			} else {
+				$invoice->setTaxExemptionReason(null);
+			}
+		}
 		if (array_key_exists('supplierNumber', $data)) {
 			$supplierNumber = trim((string)($data['supplierNumber'] ?? ''));
 			if (mb_strlen($supplierNumber) > 255) {
@@ -1702,6 +1737,7 @@ class InvoiceService {
 			$revision->setSellerContactPhone($source->getSellerContactPhone());
 			$revision->setSellerContactEmail($source->getSellerContactEmail());
 			$revision->setSpecialTaxCase($source->getSpecialTaxCase());
+			$revision->setTaxExemptionReason($source->getTaxExemptionReason());
 			$revision->setRoundingAdjustmentCents((int)$source->getRoundingAdjustmentCents());
 			$revision->setGreeting($source->getGreeting());
 			$revision->setCustomFields($source->getCustomFields());
@@ -1828,6 +1864,7 @@ class InvoiceService {
 			$invoice->setSellerContactPhone($quote->getSellerContactPhone());
 			$invoice->setSellerContactEmail($quote->getSellerContactEmail());
 			$invoice->setSpecialTaxCase($quote->getSpecialTaxCase());
+			$invoice->setTaxExemptionReason($quote->getTaxExemptionReason());
 			$invoice->setRoundingAdjustmentCents((int)$quote->getRoundingAdjustmentCents());
 			$invoice->setGreeting($quote->getGreeting());
 			$invoice->setCustomFields($quote->getCustomFields());

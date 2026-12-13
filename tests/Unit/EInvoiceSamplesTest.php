@@ -111,6 +111,13 @@ class EInvoiceSamplesTest extends TestCase {
 				self::totals($inv, [[1900, 20000]], exempt: true);
 				return [$inv, [self::item(1000000, 1900, 20000)], self::settings(), null, null];
 			}],
+			'exempt-domestic' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
+				$inv->setTaxExemptionReason('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG');
+				self::totals($inv, [[1900, 20000]], exempt: true);
+				return [$inv, [self::item(1000000, 1900, 20000)], self::settings(), null, null];
+			}],
 			'cancellation' => [static function (): array {
 				$inv = self::invoice(Invoice::TYPE_CANCELLATION);
 				$inv->setNumber('RE-2026-0002');

@@ -50,6 +50,7 @@ export interface InvoiceInput {
 	contractNumber?: string | null
 	projectReference?: string | null
 	specialTaxCase?: string | null
+	taxExemptionReason?: string | null
 	greeting?: string | null
 	extraText?: string | null
 	notes?: string[]
