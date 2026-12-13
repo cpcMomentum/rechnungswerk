@@ -11743,7 +11743,7 @@ var E8 = { class: "rw-view rw-view--narrow" }, D8 = { class: "rw-settings-title"
 		let t = Wr(), r = ju(), i = D([]);
 		j(() => r.settings, () => {
 			if (r.settings === null) return;
-			let e = r.taxRateOptions.value;
+			let e = r.taxRateOptions;
 			i.value = e.map((e) => ({
 				percentInput: Wu(e.rateBp),
 				label: e.label ?? ""
@@ -12986,7 +12986,7 @@ var E8 = { class: "rw-view rw-view--narrow" }, D8 = { class: "rw-settings-title"
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-413a2708"]]), r7 = { class: "rw-view" }, i7 = { class: "rw-view__head" }, a7 = { class: "rw-view__actions" }, o7 = ["placeholder", "aria-label"], s7 = { class: "rw-hint" }, c7 = {
+}), [["__scopeId", "data-v-c514075f"]]), r7 = { class: "rw-view" }, i7 = { class: "rw-view__head" }, a7 = { class: "rw-view__actions" }, o7 = ["placeholder", "aria-label"], s7 = { class: "rw-hint" }, c7 = {
 	key: 2,
 	class: "rw-table-wrap"
 }, l7 = { class: "rw-table" }, u7 = { class: "rw-muted" }, d7 = 50, f7 = [
