@@ -34,6 +34,12 @@ export const UNIT_CODE_LABELS: Record<UnitCode, string> = {
 /** Tax rates in basis points (19 % = 1900). */
 export const TAX_RATES_BP = [1900, 700, 0] as const
 
+/** One configured tax rate: basis points plus optional label for the tax row. */
+export interface TaxRateOption {
+	rateBp: number
+	label: string | null
+}
+
 export interface Product {
 	id: number
 	name: string
@@ -307,6 +313,7 @@ export interface Settings {
 	/** Configurable §19 UStG hint printed on invoices; null = use default wording (#141). */
 	smallBusinessNote: string | null
 	exemptDomesticReasonDefault: string | null
+	taxRates: TaxRateOption[]
 	defaultTaxRateBp: number
 	/** Global default payment term in days, pre-fills new invoices (#117). */
 	defaultPaymentTermDays: number | null

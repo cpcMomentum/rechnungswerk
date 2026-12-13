@@ -111,7 +111,7 @@
 						<span>{{ t('rechnungswerk', 'Standard-Steuersatz') }}</span>
 						<select v-model="taxRateInput" class="input">
 							<option value="">{{ t('rechnungswerk', '— keine Vorgabe —') }}</option>
-							<option v-for="bp in TAX_RATES_BP" :key="bp" :value="String(bp)">{{ formatTaxRate(bp) }}</option>
+							<option v-for="opt in store.rateOptions(taxRateInput === '' ? null : Number(taxRateInput))" :key="opt.rateBp" :value="String(opt.rateBp)">{{ formatTaxRate(opt.rateBp) }}</option>
 						</select>
 					</label>
 				</div>
@@ -138,10 +138,13 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import CountrySelect from '@/components/CountrySelect.vue'
-import { TAX_RATES_BP, type Customer } from '@/types/api'
+import { type Customer } from '@/types/api'
+import { useSettingsStore } from '@/stores/settingsStore'
 import type { CustomerCreate } from '@/api/customers'
 import { escCloses } from '@/utils/modalEsc'
 import { formatTaxRate } from '@/utils/money'
+
+const store = useSettingsStore()
 
 const props = defineProps<{
 	open: boolean

@@ -34,7 +34,7 @@
 				<label class="field">
 					<span>{{ t('rechnungswerk', 'USt-Satz') }}</span>
 					<select v-model.number="form.defaultTaxRateBp" class="input">
-						<option v-for="bp in TAX_RATES_BP" :key="bp" :value="bp">{{ formatTaxRate(bp) }}</option>
+						<option v-for="opt in store.rateOptions(form.defaultTaxRateBp)" :key="opt.rateBp" :value="opt.rateBp">{{ formatTaxRate(opt.rateBp) }}</option>
 					</select>
 				</label>
 			</div>
@@ -61,11 +61,14 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { translate as t } from '@nextcloud/l10n'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { TAX_RATES_BP, UNIT_CODE_LABELS, UNIT_CODES, type Product, type UnitCode } from '@/types/api'
+import { UNIT_CODE_LABELS, UNIT_CODES, type Product, type UnitCode } from '@/types/api'
+import { useSettingsStore } from '@/stores/settingsStore'
 import type { ProductCreate } from '@/api/products'
 import { escCloses } from '@/utils/modalEsc'
 import { e4ToEuroInput, euroInputToE4, formatTaxRate } from '@/utils/money'
 import { parsePrice } from '@/utils/numberInput'
+
+const store = useSettingsStore()
 
 const props = defineProps<{
 	open: boolean

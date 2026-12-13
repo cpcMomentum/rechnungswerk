@@ -41,4 +41,17 @@ describe('computeTotals', () => {
 		expect(totals.totalCents).toBe(-50000)
 		expect(totals.roundingAdjustmentCents).toBe(-1)
 	})
+
+	it('groups mixed decimal rates and rounds per group', () => {
+		const totals = computeTotals([
+			{ taxRateBp: 780, lineTotalCents: 10000 },
+			{ taxRateBp: 1900, lineTotalCents: 20000 },
+		])
+		expect(totals.subtotalCents).toBe(30000)
+		expect(totals.taxBreakdown).toEqual([
+			{ rateBp: 780, netCents: 10000, taxCents: 780 },
+			{ rateBp: 1900, netCents: 20000, taxCents: 3800 },
+		])
+		expect(totals.totalCents).toBe(34580)
+	})
 })

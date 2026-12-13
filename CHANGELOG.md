@@ -8,6 +8,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Added
+- **Konfigurierbare Steuersätze.** Die Steuersatz-Liste lässt sich in den
+  Einstellungen pflegen (Prozent mit einer Nachkommastelle, z. B. 7,8 % für den
+  Durchschnittssatz nach § 24 UStG), je Satz mit optionaler Beschriftung für
+  die Steuerzeile in Beleg und E-Rechnung. Entwürfe folgen dem Stand;
+  festgeschriebene Rechnungen und ihre Storno/Gutschrift behalten die eigene
+  Aufschlüsselung (#379)
 - **Steuerfrei (Inland).** Neuer Steuerfall für steuerfreie Inlandsumsätze
   (z. B. Vermietung/Verpachtung nach § 4 Nr. 12 UStG) mit Befreiungsgrund als
   Pflichtangabe. Der Beleg weist ihn in der E-Rechnung als Kategorie E mit

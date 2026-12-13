@@ -81,7 +81,7 @@ class InvoiceWriter {
 						'quantity' => $text(20, 'Quantity with a dot, e.g. "2.5"; default "1".'),
 						'unit' => $text(64, 'Unit shown on the invoice, e.g. "Std." or "Stück".'),
 						'unit_price_net' => $text(20, 'Net price per unit in euros with a dot, e.g. "120.50".'),
-						'tax_rate' => $text(5, 'VAT rate in percent, e.g. "19", "7" or "0".'),
+						'tax_rate' => $text(5, 'VAT rate in percent, e.g. "19", "7", "7.8" or "0".'),
 					],
 					'additionalProperties' => false,
 				],
@@ -206,7 +206,7 @@ class InvoiceWriter {
 			if (preg_match(self::TAX_RATE, (string)$item['tax_rate']) === 1) {
 				$row['taxRateBp'] = (int)round((float)$item['tax_rate'] * 100);
 			} else {
-				$errors[] = $path . '.tax_rate must be a percentage without sign, e.g. "19" or "7".';
+				$errors[] = $path . '.tax_rate must be a percentage without sign, e.g. "19", "7" or "7.8".';
 			}
 		}
 

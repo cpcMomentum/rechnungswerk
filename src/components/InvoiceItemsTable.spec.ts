@@ -12,12 +12,16 @@
  * des Entwurfs als erste Position mit 0,00 € stehen blieb.
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import InvoiceItemsTable from '@/components/InvoiceItemsTable.vue'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { emptyItem } from '@/types/editor'
 import type { EditorItem } from '@/types/editor'
-import type { Product } from '@/types/api'
+import type { Product, Settings } from '@/types/api'
+
+setActivePinia(createPinia())
 
 const push = vi.fn()
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
@@ -117,6 +121,35 @@ describe('Positionstabelle — Produkt füllt die leere Zeile (#347)', () => {
 		await w.find('.rw-toolbar button').trigger('click')
 
 		expect((w.props('items') as EditorItem[])).toHaveLength(1)
+	})
+})
+
+describe('Positionstabelle — konfigurierbare Steuersätze', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+	})
+
+	it('zeigt die konfigurierten Saetze inklusive Nachkommastelle', () => {
+		useSettingsStore().settings = { taxRates: [
+			{ rateBp: 780, label: 'Durchschnittssatz nach § 24 Abs. 1 UStG' },
+			{ rateBp: 1900, label: null },
+		] } as Settings
+
+		const w = mounten([benutzteZeile('Holz')], [])
+		const taxSelect = w.findAll('select').find((s) => s.text().includes('%'))
+
+		expect(taxSelect?.text()).toContain('7,8 %')
+		expect(taxSelect?.text()).toContain('19 %')
+	})
+
+	it('haelt einen Satz fest, der nicht mehr in der Liste steht', () => {
+		useSettingsStore().settings = { taxRates: [{ rateBp: 1900, label: null }] } as Settings
+
+		const items: EditorItem[] = [{ ...emptyItem(), name: 'Alt', priceInput: '42,00', taxRateBp: 500 }]
+		const w = mounten(items, [])
+		const taxSelect = w.findAll('select').find((s) => s.text().includes('%'))
+
+		expect(taxSelect?.text()).toContain('5 %')
 	})
 })
 

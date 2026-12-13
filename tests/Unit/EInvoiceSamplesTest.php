@@ -56,6 +56,11 @@ class EInvoiceSamplesTest extends TestCase {
 				self::totals($inv, [[700, 10000], [1900, 20000]]);
 				return [$inv, [self::item(1000000, 1900, 20000), self::item(1000000, 700, 10000, '1')], self::settings(), null, null];
 			}],
+			'decimal-average-rate' => [static function (): array {
+				$inv = self::invoice();
+				self::totals($inv, [[780, 10000], [1900, 20000]]);
+				return [$inv, [self::item(1000000, 780, 10000, '1'), self::item(1000000, 1900, 20000, '2')], self::settings(), null, null];
+			}],
 			'small-business' => [static function (): array {
 				$inv = self::invoice();
 				$inv->setSmallBusiness(1);
