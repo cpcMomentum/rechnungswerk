@@ -519,7 +519,8 @@ class ZugferdService {
 
 	/**
 	 * EN16931 VAT category code + exemption reason for a VAT-exempt invoice:
-	 * §19 small business, reverse charge, intra-community supply or export.
+	 * §19 small business, reverse charge, intra-community supply, export or
+	 * domestic exemption (§ 4 UStG).
 	 *
 	 * @return array{0: string, 1: ?string} [categoryCode, exemptionReason]
 	 */
@@ -531,6 +532,7 @@ class ZugferdService {
 			Invoice::SPECIAL_TAX_REVERSE_CHARGE => [ZugferdVatCategoryCodes::VAT_REVE_CHAR, 'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge)'],
 			Invoice::SPECIAL_TAX_INTRA_COMMUNITY => [ZugferdVatCategoryCodes::VAT_EXEM_FOR_EEA_INTR_SUPP_OF_GOOD_AND_SERV, 'Steuerfreie innergemeinschaftliche Lieferung'],
 			Invoice::SPECIAL_TAX_EXPORT => [ZugferdVatCategoryCodes::FREE_EXPO_ITEM_TAX_NOT_CHAR, 'Steuerfreie Ausfuhrlieferung'],
+			Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC => [ZugferdVatCategoryCodes::EXEM_FROM_TAX, $invoice->getTaxExemptionReason()],
 			default => [ZugferdVatCategoryCodes::EXEM_FROM_TAX, null],
 		};
 	}
@@ -541,6 +543,7 @@ class ZugferdService {
 			Invoice::SPECIAL_TAX_REVERSE_CHARGE => 'Reverse Charge (0 %)',
 			Invoice::SPECIAL_TAX_INTRA_COMMUNITY => 'Innergem. Lieferung (steuerfrei)',
 			Invoice::SPECIAL_TAX_EXPORT => 'Ausfuhr (steuerfrei)',
+			Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC => 'Steuerfrei',
 			default => null,
 		};
 	}
@@ -551,8 +554,17 @@ class ZugferdService {
 			Invoice::SPECIAL_TAX_REVERSE_CHARGE => 'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge).',
 			Invoice::SPECIAL_TAX_INTRA_COMMUNITY => 'Steuerfreie innergemeinschaftliche Lieferung.',
 			Invoice::SPECIAL_TAX_EXPORT => 'Steuerfreie Ausfuhrlieferung.',
+			Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC => $this->exemptDomesticLabel($invoice),
 			default => null,
 		};
+	}
+
+	private function exemptDomesticLabel(Invoice $invoice): string {
+		$reason = trim((string)$invoice->getTaxExemptionReason());
+		if ($reason === '') {
+			return 'Steuerfrei im Inland.';
+		}
+		return rtrim($reason, '.') . '.';
 	}
 
 	private function paymentTermDescription(Invoice $invoice): ?string {

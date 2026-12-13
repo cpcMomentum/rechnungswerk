@@ -8,6 +8,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Added
+- **Steuerfrei (Inland).** Neuer Steuerfall für steuerfreie Inlandsumsätze
+  (z. B. Vermietung/Verpachtung nach § 4 Nr. 12 UStG) mit Befreiungsgrund als
+  Pflichtangabe. Der Beleg weist ihn in der E-Rechnung als Kategorie E mit
+  Grund aus; 0 % bleibt der Nullsteuersatz und wird im Editor so benannt (#380)
 - **Pflichtangaben der Firma.** Registergericht, Sitz, Geschäftsführung oder
   Vorstand und Webseite lassen sich in den Firmendaten pflegen. Sie stehen im
   Fuß des Belegs und in der E-Rechnung (BT-33) (#125, #307)

@@ -57,7 +57,9 @@
 							</td>
 							<td class="num">
 								<select v-model.number="item.taxRateBp" class="rw-input" :disabled="readonly || smallBusiness">
-									<option v-for="bp in TAX_RATES_BP" :key="bp" :value="bp">{{ formatTaxRate(bp) }}</option>
+									<option v-for="bp in TAX_RATES_BP" :key="bp" :value="bp">
+										{{ bp === 0 ? t('rechnungswerk', '0 % (Nullsteuersatz)') : formatTaxRate(bp) }}
+									</option>
 								</select>
 							</td>
 							<td class="rw-sum">{{ formatCents(lineTotal(item)) }}</td>
@@ -96,6 +98,9 @@
 			</table>
 		</div>
 
+		<NcNoteCard v-if="!readonly && !smallBusiness && !specialTaxCase && hasZeroRateItem" type="info"
+			:text="t('rechnungswerk', '0 % ist der Nullsteuersatz (z. B. Photovoltaik nach § 12 Abs. 3 UStG). Für steuerfreie Umsätze den Steuerfall „Steuerfrei im Inland“ wählen.')" />
+
 		<div v-if="!readonly" class="rw-toolbar">
 			<NcButton @click="add">
 				<template #icon><PlusIcon :size="20" /></template>
@@ -119,10 +124,11 @@
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate as t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import PackageVariantIcon from 'vue-material-design-icons/PackageVariant.vue'
@@ -138,8 +144,11 @@ const props = defineProps<{
 	products: Product[]
 	readonly?: boolean
 	smallBusiness?: boolean
+	specialTaxCase?: string
 	defaultTaxRateBp?: number
 }>()
+
+const hasZeroRateItem = computed(() => items.value.some((item) => item.taxRateBp === 0))
 
 const lineTotal = (item: EditorItem): number => lineTotalCents(item.quantity, euroInputToE4(item.priceInput))
 

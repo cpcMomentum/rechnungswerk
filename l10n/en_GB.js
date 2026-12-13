@@ -824,6 +824,16 @@ OC.L10N.register(
     "Pflichtangaben im Fuß: GmbH, UG und AG nennen Sitz, Registergericht und Registernummer, dazu GmbH und UG alle Geschäftsführer, eine AG alle Vorstandsmitglieder und den Vorsitz des Vorstands, jeweils mit ausgeschriebenem Vornamen. Gibt es einen Aufsichtsrat, gehört dessen Vorsitz in den zusätzlichen Text im Fuß. Eine GmbH & Co. KG nennt dort zusätzlich Firma, Sitz, Registergericht, Registernummer und Geschäftsführer der Komplementärin. Eingetragene Kaufleute, OHG und KG nennen Sitz, Registergericht und Registernummer. Der Sitz ist der Ort laut Handelsregister und steht zusätzlich zur Anschrift, auch wenn der Ort derselbe ist. Leere Felder erscheinen nicht auf der Rechnung." : "Mandatory footer details: a GmbH, UG or AG states its registered office, register court and register number; in addition, a GmbH or UG states all managing directors and an AG all members of the board and its chair, each with at least one first name written out. If there is a supervisory board, its chair belongs in the additional footer text. A GmbH & Co. KG also states the name, registered office, register court, register number and managing directors of its general partner there. Registered merchants, OHG and KG state the registered office, register court and register number. The registered office is the place entered in the commercial register and is shown in addition to the address, even if the place is the same. Empty fields do not appear on the invoice.",
     "DATEV: Versand unklar" : "DATEV: send unclear",
     "Versand unklar" : "send unclear",
-    "DATEV-Versand unklar, nach 20 Minuten im Editor erneut senden" : "DATEV send unclear, resend from the editor after 20 minutes"
+    "DATEV-Versand unklar, nach 20 Minuten im Editor erneut senden" : "DATEV send unclear, resend from the editor after 20 minutes",
+    "0 % (Nullsteuersatz)" : "0 % (zero rate)",
+    "0 % ist der Nullsteuersatz (z. B. Photovoltaik nach § 12 Abs. 3 UStG). Für steuerfreie Umsätze den Steuerfall „Steuerfrei im Inland“ wählen." : "0 % is the zero tax rate (e.g. photovoltaics under § 12 (3) UStG). For VAT-exempt supplies choose the tax case \"VAT-exempt domestic\".",
+    "Steuerfrei im Inland (z. B. § 4 UStG)" : "VAT-exempt domestic (e.g. § 4 UStG)",
+    "Befreiungsgrund" : "Exemption reason",
+    "Vorbelegung Befreiungsgrund (steuerfrei Inland)" : "Default exemption reason (domestic VAT exemption)",
+    "Steuerfrei nach § 4 Nr. 12 Buchst. a UStG" : "VAT-exempt under § 4 no. 12 letter a UStG",
+    "Unbekannter Steuerfall." : "Unknown tax case.",
+    "Der Befreiungsgrund darf höchstens 255 Zeichen lang sein." : "The exemption reason may be at most 255 characters long.",
+    "Bitte einen Befreiungsgrund angeben." : "Please provide an exemption reason.",
+    "Steuerfrei (Inland)" : "VAT-exempt (domestic)"
 },
 "nplurals=2; plural=(n != 1);");

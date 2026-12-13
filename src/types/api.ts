@@ -194,6 +194,7 @@ export interface Invoice {
 	roundingAdjustmentCents: number
 	taxBreakdown: TaxBreakdownRow[]
 	specialTaxCase: string | null
+	taxExemptionReason: string | null
 	greeting: string | null
 	extraText: string | null
 	/** Plain-text notes shown on the invoice and exported as BT-22. */
@@ -305,6 +306,7 @@ export interface Settings {
 	smallBusiness: boolean
 	/** Configurable §19 UStG hint printed on invoices; null = use default wording (#141). */
 	smallBusinessNote: string | null
+	exemptDomesticReasonDefault: string | null
 	defaultTaxRateBp: number
 	/** Global default payment term in days, pre-fills new invoices (#117). */
 	defaultPaymentTermDays: number | null

@@ -159,6 +159,7 @@
 				:products="productStore.products"
 				:readonly="readonly"
 				:smallBusiness="settingsStore.settings?.smallBusiness ?? false"
+				:specialTaxCase="form.specialTaxCase"
 				:defaultTaxRateBp="settingsStore.settings?.defaultTaxRateBp ?? 1900" />
 		</section>
 
@@ -172,7 +173,13 @@
 						<option value="reverse_charge">{{ t('rechnungswerk', 'Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)') }}</option>
 						<option value="intra_community">{{ t('rechnungswerk', 'Innergemeinschaftliche Lieferung (steuerfrei)') }}</option>
 						<option value="export">{{ t('rechnungswerk', 'Ausfuhrlieferung Drittland (steuerfrei)') }}</option>
+						<option value="exempt_domestic">{{ t('rechnungswerk', 'Steuerfrei im Inland (z. B. § 4 UStG)') }}</option>
 					</select></label>
+				<span class="rw-field" aria-hidden="true" />
+			</div>
+			<div v-if="form.specialTaxCase === 'exempt_domestic'" class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Befreiungsgrund') }}</span>
+					<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly" /></label>
 				<span class="rw-field" aria-hidden="true" />
 			</div>
 			<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
@@ -512,7 +519,7 @@ const emptyForm = () => ({
 	sellerContactPerson: '', sellerContactPhone: '', sellerContactEmail: '',
 	performanceDate: '', performancePeriodStart: '', performancePeriodEnd: '',
 	referenceNumber: '', orderNumber: '', buyerReference: '',
-	contractNumber: '', projectReference: '', specialTaxCase: '',
+	contractNumber: '', projectReference: '', specialTaxCase: '', taxExemptionReason: '',
 	greeting: '', extraText: '',
 	paymentTermDays: '' as string | number, discountTerms: '',
 	roundingAdjustmentCents: '' as string | number,
@@ -520,9 +527,18 @@ const emptyForm = () => ({
 })
 const form = reactive(emptyForm())
 
-const TAX_EXEMPT_CASES = ['reverse_charge', 'intra_community', 'export']
+const TAX_EXEMPT_CASES = ['reverse_charge', 'intra_community', 'export', 'exempt_domestic']
 const taxExempt = computed(() =>
 	(settingsStore.settings?.smallBusiness ?? false) || TAX_EXEMPT_CASES.includes(form.specialTaxCase))
+
+watch(() => form.specialTaxCase, (caseValue) => {
+	if (caseValue === 'exempt_domestic' && form.taxExemptionReason.trim() === '') {
+		const preset = (settingsStore.settings?.exemptDomesticReasonDefault ?? '').trim()
+		if (preset !== '') {
+			form.taxExemptionReason = preset
+		}
+	}
+})
 
 const dueDatePreview = computed(() => {
 	const days = Number.parseInt(String(form.paymentTermDays), 10)
@@ -788,6 +804,7 @@ async function load(id: number, token: number = navToken) {
 		form.contractNumber, form.projectReference].some(v => v.trim() !== '')
 	notes.value = [...(detail.notes ?? [])]
 	form.specialTaxCase = detail.specialTaxCase ?? ''
+	form.taxExemptionReason = detail.taxExemptionReason ?? ''
 	form.greeting = detail.greeting ?? ''
 	form.extraText = detail.extraText ?? ''
 	form.paymentTermDays = detail.paymentTermDays ?? ''

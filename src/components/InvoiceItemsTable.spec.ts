@@ -33,6 +33,14 @@ vi.mock('@nextcloud/vue/components/NcButton', () => ({
 	},
 }))
 
+vi.mock('@nextcloud/vue/components/NcNoteCard', () => ({
+	default: {
+		name: 'NcNoteCard',
+		props: ['type', 'text'],
+		template: '<div class="stub-note">{{ text }}</div>',
+	},
+}))
+
 function produkt(name: string): Product {
 	return {
 		id: 7,
@@ -109,5 +117,58 @@ describe('Positionstabelle — Produkt füllt die leere Zeile (#347)', () => {
 		await w.find('.rw-toolbar button').trigger('click')
 
 		expect((w.props('items') as EditorItem[])).toHaveLength(1)
+	})
+})
+
+describe('Positionstabelle — 0 % als Nullsteuersatz (#380)', () => {
+	function zeileMitNullsteuersatz(): EditorItem {
+		return { ...emptyItem(), name: 'PV-Anlage', priceInput: '1.000,00', taxRateBp: 0 }
+	}
+
+	function mountieren(items: EditorItem[], props: Record<string, unknown> = {}) {
+		return mount(InvoiceItemsTable, {
+			props: { items, products: [], ...props },
+			global: {
+				stubs: {
+					ProductPicker: { name: 'ProductPicker', template: '<div class="stub-picker" />' },
+				},
+			},
+		})
+	}
+
+	it('nennt den 0-%-Satz als Nullsteuersatz', () => {
+		const w = mountieren([zeileMitNullsteuersatz()])
+
+		expect(w.text()).toContain('0 % (Nullsteuersatz)')
+	})
+
+	it('weist auf den Unterschied zum steuerfreien Umsatz hin', () => {
+		const w = mountieren([zeileMitNullsteuersatz()])
+
+		expect(w.find('.stub-note').exists()).toBe(true)
+	})
+
+	it('lässt den Hinweis weg, sobald ein Steuerfall gewählt ist', () => {
+		const w = mountieren([zeileMitNullsteuersatz()], { specialTaxCase: 'exempt_domestic' })
+
+		expect(w.find('.stub-note').exists()).toBe(false)
+	})
+
+	it('lässt den Hinweis beim Kleinunternehmer weg', () => {
+		const w = mountieren([zeileMitNullsteuersatz()], { smallBusiness: true })
+
+		expect(w.find('.stub-note').exists()).toBe(false)
+	})
+
+	it('lässt den Hinweis bei festgeschriebenen Belegen weg', () => {
+		const w = mountieren([zeileMitNullsteuersatz()], { readonly: true })
+
+		expect(w.find('.stub-note').exists()).toBe(false)
+	})
+
+	it('zeigt den Hinweis nicht, wenn kein Satz 0 % ist', () => {
+		const w = mountieren([{ ...emptyItem(), name: 'Beratung', priceInput: '42,00' }])
+
+		expect(w.find('.stub-note').exists()).toBe(false)
 	})
 })
