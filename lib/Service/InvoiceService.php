@@ -751,7 +751,7 @@ class InvoiceService {
 			// Der Storno korrigiert das Original und muss dessen Steuerfall fort-
 			// fuehren, nicht den heutigen Einstellungsstand — sonst kann sich der
 			// Fall zwischen Original und Storno unterscheiden (#181).
-			$this->recomputeTotals($storno, (int)$original->getSmallBusiness() === 1);
+			$this->recomputeTotals($storno, (int)$original->getSmallBusiness() === 1, $this->labelsFromBreakdown($original->getTaxBreakdown()));
 			$this->invoiceMapper->update($storno);
 
 			$original->setStatus(Invoice::STATUS_CANCELLED);
@@ -856,7 +856,7 @@ class InvoiceService {
 				$line->setSortOrder($item->getSortOrder());
 				$this->itemMapper->insert($line);
 			}
-			$this->recomputeTotals($copy);
+			$this->recomputeTotals($copy, null, $this->labelsFromBreakdown($original->getTaxBreakdown()));
 			$this->invoiceMapper->update($copy);
 
 			$this->auditService->record(AuditEntry::DUPLICATE, $copy);
@@ -1312,7 +1312,7 @@ class InvoiceService {
 	 *  sonst faellt genau der mit #181 behobene Fehler fuer Storno-Belege wieder
 	 *  an, wenn zwischen Original und Storno die Einstellung gewechselt wurde.
 	 */
-	private function recomputeTotals(Invoice $invoice, ?bool $smallBusinessOverride = null): void {
+	private function recomputeTotals(Invoice $invoice, ?bool $smallBusinessOverride = null, ?array $labelsByRate = null): void {
 		$items = $this->itemMapper->findByInvoice((int)$invoice->getId());
 		$lines = array_map(
 			static fn (InvoiceItem $i): array => [
@@ -1333,9 +1333,46 @@ class InvoiceService {
 		$invoice->setSmallBusiness($smallBusiness ? 1 : 0);
 		$taxExempt = $smallBusiness || $invoice->isTaxExemptCase();
 		$totals = InvoiceCalculator::computeTotals($lines, $taxExempt, (int)$invoice->getRoundingAdjustmentCents());
+		// Beschriftungen aus den Einstellungen frieren mit ein; Kopien
+		// behalten die Beschriftung ihres Originals (labelsByRate).
+		$labels = $labelsByRate ?? $this->settingsLabelsByRate();
+		if ($labels !== []) {
+			foreach ($totals['taxBreakdown'] as &$group) {
+				if (isset($labels[$group['rateBp']])) {
+					$group['label'] = $labels[$group['rateBp']];
+				}
+			}
+			unset($group);
+		}
 		$invoice->setSubtotalCents($totals['subtotalCents']);
 		$invoice->setTotalCents($totals['totalCents']);
 		$invoice->setTaxBreakdown(json_encode($totals['taxBreakdown']) ?: '[]');
+	}
+
+	/** @return array<int, string> */
+	private function settingsLabelsByRate(): array {
+		$map = [];
+		foreach ($this->settingsService->getCompany()->taxRatesList() as $entry) {
+			if (($entry['label'] ?? null) !== null && $entry['label'] !== '') {
+				$map[$entry['rateBp']] = $entry['label'];
+			}
+		}
+		return $map;
+	}
+
+	/** @return array<int, string> */
+	private function labelsFromBreakdown(?string $breakdownJson): array {
+		$map = [];
+		$decoded = json_decode((string)$breakdownJson, true);
+		if (!is_array($decoded)) {
+			return $map;
+		}
+		foreach ($decoded as $group) {
+			if (is_array($group) && ($group['label'] ?? null) !== null && $group['label'] !== '') {
+				$map[(int)$group['rateBp']] = $group['label'];
+			}
+		}
+		return $map;
 	}
 
 	/**
@@ -1771,7 +1808,7 @@ class InvoiceService {
 				$line->setSortOrder($item->getSortOrder());
 				$this->itemMapper->insert($line);
 			}
-			$this->recomputeTotals($revision);
+			$this->recomputeTotals($revision, null, $this->labelsFromBreakdown($source->getTaxBreakdown()));
 			$this->invoiceMapper->update($revision);
 
 			$this->auditService->record(AuditEntry::REVISE, $revision);
@@ -1901,7 +1938,7 @@ class InvoiceService {
 				$line->setSortOrder($item->getSortOrder());
 				$this->itemMapper->insert($line);
 			}
-			$this->recomputeTotals($invoice);
+			$this->recomputeTotals($invoice, null, $this->labelsFromBreakdown($quote->getTaxBreakdown()));
 			$this->invoiceMapper->update($invoice);
 
 			$quote->setQuoteStatus(Invoice::QUOTE_CONVERTED);

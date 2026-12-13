@@ -879,6 +879,71 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringContainsString('Frau Meyer', $xml, 'BT-56 traegt den Ansprechpartner weiterhin.');
 	}
 
+	public function testLabeledDecimalRateShowsLabelInPdfRowAndXmlNote(): void {
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(30000);
+		$invoice->setTotalCents(34580);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 780, 'netCents' => 10000, 'taxCents' => 780, 'label' => 'Durchschnittssatz nach § 24 Abs. 1 UStG'],
+			['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800],
+		]));
+		$items = [$this->item(1000000, 780, 10000, '1'), $this->item(1000000, 1900, 20000, '2')];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+		$this->assertStringContainsString('Durchschnittssatz nach § 24 Abs. 1 UStG: 7,8 %', $xml);
+		$settlement = substr($xml, (int)strpos($xml, '<ram:ApplicableHeaderTradeSettlement>'));
+		$this->assertSame(2, substr_count($settlement, '<ram:CategoryCode>S</ram:CategoryCode>'));
+		$this->assertMatchesRegularExpression('/<ram:RateApplicablePercent>7\.8/', $xml);
+
+		$html = $this->renderHtml($invoice, $items, $this->settings(), false);
+		$this->assertStringContainsString('Durchschnittssatz nach § 24 Abs. 1 UStG: 7,8 % auf 100,00 €', $html);
+	}
+
+	public function testLabelHtmlIsEscapedInPdfRow(): void {
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(10000);
+		$invoice->setTotalCents(10780);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 780, 'netCents' => 10000, 'taxCents' => 780, 'label' => '<b>x</b> & Co'],
+		]));
+		$items = [$this->item(1000000, 780, 10000, '1')];
+
+		$html = $this->renderHtml($invoice, $items, $this->settings(), false);
+
+		$this->assertStringContainsString('&lt;b&gt;x&lt;/b&gt; &amp; Co: 7,8 % auf 100,00 €', $html);
+		$this->assertStringNotContainsString('<b>x</b>', $html);
+	}
+
+	public function testExemptDocumentHasNoRateLabelNote(): void {
+		$invoice = $this->smallBusinessInvoice();
+		$invoice->setSubtotalCents(10000);
+		$invoice->setTotalCents(10000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 10000, 'taxCents' => 0, 'label' => 'Durchschnittssatz nach § 24 Abs. 1 UStG'],
+		]));
+		$items = [$this->item(1000000, 1900, 10000, '1')];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings(1));
+
+		$this->assertStringNotContainsString('Durchschnittssatz nach § 24 Abs. 1 UStG: 19 %', $xml);
+	}
+
+	public function testExemptDomesticDocumentHasNoRateLabelNote(): void {
+		$invoice = $this->invoice();
+		$invoice->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
+		$invoice->setTaxExemptionReason('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG');
+		$invoice->setSubtotalCents(10000);
+		$invoice->setTotalCents(10000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 10000, 'taxCents' => 0, 'label' => 'Durchschnittssatz nach § 24 Abs. 1 UStG'],
+		]));
+		$items = [$this->item(1000000, 1900, 10000, '1')];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+
+		$this->assertStringNotContainsString('Durchschnittssatz nach § 24 Abs. 1 UStG: 19 %', $xml);
+	}
+
 	private function renderHtml(Invoice $invoice, array $items, Settings $settings, bool $preview): string {
 		$m = new \ReflectionMethod(ZugferdService::class, 'renderHtml');
 		return (string)$m->invoke($this->service, $invoice, $items, $settings, null, null, $preview);

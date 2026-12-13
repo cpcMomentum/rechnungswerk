@@ -299,9 +299,26 @@
 					<label v-if="!form.smallBusiness" class="rw-field tax-rate-field">
 						<span>{{ t('rechnungswerk', 'Standard-USt-Satz') }}</span>
 						<select v-model.number="form.defaultTaxRateBp" class="rw-input">
-							<option v-for="bp in TAX_RATES_BP" :key="bp" :value="bp">{{ formatTaxRate(bp) }}</option>
+							<option v-for="opt in store.rateOptions(form.defaultTaxRateBp)" :key="opt.rateBp" :value="opt.rateBp">{{ formatTaxRate(opt.rateBp) }}</option>
 						</select>
 					</label>
+					<div class="rw-field">
+						<span>{{ t('rechnungswerk', 'Steuersätze') }}</span>
+						<div v-for="(row, idx) in taxRateRows" :key="idx" class="rw-taxrate-row">
+							<input v-model="row.percentInput" class="rw-input" type="text" inputmode="decimal"
+								:aria-label="t('rechnungswerk', 'Satz in Prozent, Zeile {n}', { n: idx + 1 })" />
+							<input v-model="row.label" class="rw-input" type="text" maxlength="80"
+								:placeholder="t('rechnungswerk', 'Beschriftung für die Steuerzeile (optional)')" />
+							<NcButton variant="tertiary" :disabled="taxRateRows.length <= 1" :aria-label="t('rechnungswerk', 'Satz entfernen')" @click="taxRateRows.splice(idx, 1)">
+								<template #icon><DeleteIcon :size="20" /></template>
+							</NcButton>
+						</div>
+						<NcButton variant="tertiary" @click="taxRateRows.push({ percentInput: '', label: '' })">
+							<template #icon><PlusIcon :size="20" /></template>
+							{{ t('rechnungswerk', 'Satz hinzufügen') }}
+						</NcButton>
+						<span class="rw-hint">{{ t('rechnungswerk', 'Satz in Prozent mit einer Nachkommastelle, z. B. 7,8. Die Beschriftung erscheint in der Steuerzeile des Belegs und in der E-Rechnung.') }}</span>
+					</div>
 					<label class="rw-field">
 						<span>{{ t('rechnungswerk', 'Vorbelegung Befreiungsgrund (steuerfrei Inland)') }}</span>
 						<input v-model="form.exemptDomesticReasonDefault" class="rw-input" type="text" maxlength="255"
@@ -549,7 +566,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate as t } from '@nextcloud/l10n'
 // FilePicker statt des seit NC 30 veralteten OC.dialogs (#221). Das Stylesheet
@@ -584,14 +601,16 @@ import ShieldAccountOutlineIcon from 'vue-material-design-icons/ShieldAccountOut
 import KeyOutlineIcon from 'vue-material-design-icons/KeyOutline.vue'
 import RobotIcon from 'vue-material-design-icons/Robot.vue'
 import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
+import DeleteIcon from 'vue-material-design-icons/Delete.vue'
+import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ApiKeysSection from '@/components/ApiKeysSection.vue'
 import McpSettings from '@/components/McpSettings.vue'
 import WerkPlusSettings from '@/components/WerkPlusSettings.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { INFO_FIELDS, SMALL_BUSINESS_NOTE_DEFAULT, TAX_RATES_BP, type InfoField, type LogoPosition, type Settings } from '@/types/api'
+import { INFO_FIELDS, SMALL_BUSINESS_NOTE_DEFAULT, type InfoField, type LogoPosition, type Settings, type TaxRateOption } from '@/types/api'
 import { testSmtp, setLogo, deleteLogo, logoUrl, setArchiveFolder, deleteArchiveFolder, type SettingsSave } from '@/api/settings'
 import { getPermissions, updatePermissions, searchPrincipals, type Principal } from '@/api/permissions'
-import { formatTaxRate } from '@/utils/money'
+import { formatTaxRate, formatTaxRateInput, parseTaxRatePercent } from '@/utils/money'
 import { DEFAULT_ACCENT, textColorOn, whiteWouldFail } from '@/utils/colorUtils'
 import { previewInvoiceNumber } from '@/utils/invoiceNumber'
 import { previewFileName } from '@/utils/fileName'
@@ -600,6 +619,17 @@ type SettingsForm = Omit<Settings, 'id' | 'numberCounter' | 'numberCounterYear' 
 
 const router = useRouter()
 const store = useSettingsStore()
+
+/** Editable tax-rate list for the settings form. */
+const taxRateRows = ref<{ percentInput: string; label: string }[]>([])
+
+watch(() => store.settings, () => {
+	if (store.settings === null) {
+		return
+	}
+	const list: TaxRateOption[] = store.taxRateOptions.value
+	taxRateRows.value = list.map((entry) => ({ percentInput: formatTaxRateInput(entry.rateBp), label: entry.label ?? '' }))
+}, { immediate: true })
 const form = ref<SettingsForm | null>(null)
 
 const logoPositionOptions: { value: LogoPosition, label: string }[] = [
@@ -1238,9 +1268,26 @@ async function onSave() {
 			return
 		}
 	}
+	const taxRates: TaxRateOption[] = []
+	for (const row of taxRateRows.value) {
+		const bp = parseTaxRatePercent(row.percentInput)
+		if (bp === null) {
+			showError(t('rechnungswerk', 'Steuersätze sind ganzzahlige Prozentwerte mit einer Nachkommastelle (0 bis 99,9 %).'))
+			return
+		}
+		const label = row.label.trim()
+		taxRates.push({ rateBp: bp, label: label !== '' ? label : null })
+	}
+	if (!form.value.smallBusiness
+		&& !taxRates.some((entry) => entry.rateBp === form.value.defaultTaxRateBp)) {
+		showError(t('rechnungswerk', 'Der Standard-USt-Satz muss einer der konfigurierten Steuersätze sein.'))
+		return
+	}
+
 	savingPerms.value = true
 	try {
 		const payload = { ...form.value } as SettingsSave
+		payload.taxRates = taxRates
 		// #270: the UI works in "next number"; the server stores the raw counter
 		// (last-issued = next − 1). Only persist it when the admin actually moved
 		// the circle forward — sending the unchanged natural next would needlessly
@@ -1434,5 +1481,16 @@ function fail(e: unknown, fallback: string) {
 .rw-logo__actions {
 	display: flex;
 	gap: 8px;
+}
+.rw-taxrate-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-bottom: 6px;
+}
+
+.rw-taxrate-row .rw-input {
+	flex: 1;
+	min-width: 0;
 }
 </style>

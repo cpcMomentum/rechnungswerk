@@ -57,8 +57,8 @@
 							</td>
 							<td class="num">
 								<select v-model.number="item.taxRateBp" class="rw-input" :disabled="readonly || smallBusiness">
-									<option v-for="bp in TAX_RATES_BP" :key="bp" :value="bp">
-										{{ bp === 0 ? t('rechnungswerk', '0 % (Nullsteuersatz)') : formatTaxRate(bp) }}
+									<option v-for="opt in store.rateOptions(item.taxRateBp)" :key="opt.rateBp" :value="opt.rateBp">
+										{{ opt.rateBp === 0 ? t('rechnungswerk', '0 % (Nullsteuersatz)') : formatTaxRate(opt.rateBp) }}
 									</option>
 								</select>
 							</td>
@@ -133,13 +133,16 @@ import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import PackageVariantIcon from 'vue-material-design-icons/PackageVariant.vue'
 import ProductPicker from '@/components/ProductPicker.vue'
-import { TAX_RATES_BP, UNIT_CODE_LABELS, UNIT_CODES, type Product } from '@/types/api'
+import { UNIT_CODE_LABELS, UNIT_CODES, type Product } from '@/types/api'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { emptyItem, itemFromProduct, type EditorItem } from '@/types/editor'
 import { formatCents, formatTaxRate, euroInputToE4, e4ToEuroInput } from '@/utils/money'
 import { lineTotalCents } from '@/utils/invoiceCalc'
 import { formatForInput, parsePrice, parseQuantity } from '@/utils/numberInput'
 
 const items = defineModel<EditorItem[]>('items', { required: true })
+const store = useSettingsStore()
+
 const props = defineProps<{
 	products: Product[]
 	readonly?: boolean

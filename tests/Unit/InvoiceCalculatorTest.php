@@ -357,4 +357,17 @@ class InvoiceCalculatorTest extends TestCase {
 		$this->assertSame('AN-2026-0008-1',
 			InvoiceCalculator::nextRevisionNumber('AN-2026-0008', ['AN-2026-0007', 'AN-2026-0007-1', 'AN-2026-0008']));
 	}
+
+	public function testMixedDecimalRateGroupsAndRoundsPerGroup(): void {
+		// § 24 average rate: 7,8 % on 100,00 € is 7,80 €, 19 % on 200,00 € is 38,00 €.
+		$totals = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 780, 'lineTotalCents' => 10000],
+			['taxRateBp' => 1900, 'lineTotalCents' => 20000],
+		]);
+		$this->assertSame(30000, $totals['subtotalCents']);
+		$this->assertCount(2, $totals['taxBreakdown']);
+		$this->assertSame(780, $totals['taxBreakdown'][0]['taxCents']);
+		$this->assertSame(3800, $totals['taxBreakdown'][1]['taxCents']);
+		$this->assertSame(34580, $totals['totalCents']);
+	}
 }

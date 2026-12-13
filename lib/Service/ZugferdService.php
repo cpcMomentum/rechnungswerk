@@ -273,6 +273,16 @@ class ZugferdService {
 		foreach ($invoice->getNotesArray() as $note) {
 			$builder->addDocumentNote($note);
 		}
+		// Beschriftete Steuergruppen gehen als Belegtext (BT-22) in das XML.
+		// Befreite Belege zeigen keine Ratesatz-Notiz, sonst widerspräche sie
+		// dem Steuerfall auf dem Beleg.
+		if ($invoice->getSmallBusiness() !== 1 && !$invoice->isTaxExemptCase()) {
+			foreach ($invoice->getTaxBreakdownArray() as $group) {
+				if (isset($group['label']) && is_string($group['label']) && $group['label'] !== '') {
+					$builder->addDocumentNote($group['label'] . ': ' . $this->formatRatePercent((int)$group['rateBp']) . ' %');
+				}
+			}
+		}
 		if (($invoice->getGreeting() ?? '') !== '') {
 			$builder->addDocumentNote($invoice->getGreeting());
 		}
@@ -280,6 +290,11 @@ class ZugferdService {
 		if ($closing !== '') {
 			$builder->addDocumentNote($closing);
 		}
+	}
+
+	/** Percent string for a rate in basis points: 780 -> "7,8", 1900 -> "19". */
+	private function formatRatePercent(int $rateBp): string {
+		return rtrim(rtrim(number_format($rateBp / 100, 1, ',', '.'), '0'), ',');
 	}
 
 	/**
@@ -917,8 +932,8 @@ class ZugferdService {
 			$taxRows = '<tr><td>' . $e($label) . '</td><td class="num">' . $this->formatMoney(0) . '</td></tr>';
 		} elseif (!$hideVat) {
 			foreach ($invoice->getTaxBreakdownArray() as $group) {
-				$ratePercent = (int)$group['rateBp'] / 100;
-				$label = 'USt ' . rtrim(rtrim(number_format($ratePercent, 1, ',', '.'), '0'), ',') . ' % auf ' . $this->formatMoney((int)$group['netCents']);
+				$prefix = (isset($group['label']) && $group['label'] !== '') ? $e($group['label']) . ': ' : 'USt ';
+				$label = $prefix . $this->formatRatePercent((int)$group['rateBp']) . ' % auf ' . $this->formatMoney((int)$group['netCents']);
 				$taxRows .= '<tr><td>' . $label . '</td><td class="num">' . $this->formatMoney((int)$group['taxCents']) . '</td></tr>';
 			}
 		}

@@ -198,6 +198,7 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?int $smallBusiness = null;
 	protected ?string $smallBusinessNote = null;
 	protected ?string $exemptDomesticReasonDefault = null;
+	protected ?string $taxRates = null;
 	protected ?int $defaultTaxRateBp = null;
 	protected ?int $defaultPaymentTermDays = null;
 	protected ?string $datevUploadMail = null;
@@ -260,6 +261,7 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('smallBusiness', Types::SMALLINT);
 		$this->addType('smallBusinessNote', Types::TEXT);
 		$this->addType('exemptDomesticReasonDefault', Types::TEXT);
+		$this->addType('taxRates', Types::TEXT);
 		$this->addType('defaultTaxRateBp', Types::INTEGER);
 		$this->addType('defaultPaymentTermDays', Types::INTEGER);
 		$this->addType('datevUploadMail', Types::STRING);
@@ -324,6 +326,7 @@ class Settings extends Entity implements JsonSerializable {
 			'smallBusiness' => (bool)$this->getSmallBusiness(),
 			'smallBusinessNote' => $this->getSmallBusinessNote(),
 			'exemptDomesticReasonDefault' => $this->getExemptDomesticReasonDefault(),
+			'taxRates' => $this->taxRatesList(),
 			'defaultTaxRateBp' => $this->getDefaultTaxRateBp(),
 			'defaultPaymentTermDays' => $this->getDefaultPaymentTermDays(),
 			'datevUploadMail' => $this->getDatevUploadMail(),
@@ -360,5 +363,40 @@ class Settings extends Entity implements JsonSerializable {
 			return [];
 		}
 		return array_values(array_intersect(self::INFO_FIELDS, $list));
+	}
+
+	/** Fallback list while no tax rates are configured. */
+	public const DEFAULT_TAX_RATES = [
+		['rateBp' => 1900, 'label' => null],
+		['rateBp' => 700, 'label' => null],
+		['rateBp' => 0, 'label' => null],
+	];
+
+	/**
+	 * Configured tax rates as list of {rateBp, label}; invalid or missing
+	 * configuration falls back to the historical default list (19/7/0 %).
+	 *
+	 * @return list<array{rateBp: int, label: ?string}>
+	 */
+	public function taxRatesList(): array {
+		$decoded = json_decode((string)$this->getTaxRates(), true);
+		if (!is_array($decoded) || $decoded === []) {
+			return self::DEFAULT_TAX_RATES;
+		}
+		$list = [];
+		foreach ($decoded as $entry) {
+			if (!is_array($entry) || !isset($entry['rateBp']) || !is_numeric($entry['rateBp'])) {
+				continue;
+			}
+			$rateBp = (int)$entry['rateBp'];
+			if ($rateBp < 0 || $rateBp > 9990 || $rateBp % 10 !== 0) {
+				continue;
+			}
+			$label = isset($entry['label']) && is_string($entry['label']) && trim($entry['label']) !== ''
+				? trim($entry['label'])
+				: null;
+			$list[] = ['rateBp' => $rateBp, 'label' => $label];
+		}
+		return $list === [] ? self::DEFAULT_TAX_RATES : $list;
 	}
 }

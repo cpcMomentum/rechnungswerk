@@ -164,6 +164,13 @@ class SettingsService {
 			$reason = trim((string)($data['exemptDomesticReasonDefault'] ?? ''));
 			$settings->setExemptDomesticReasonDefault($reason !== '' ? $reason : null);
 		}
+		if (array_key_exists('taxRates', $data)) {
+			$json = json_encode($this->taxRatesFromData($data['taxRates']));
+			if ($json === false) {
+				throw new ValidationException($this->l10n->t('Die Steuersatz-Liste konnte nicht gespeichert werden.'));
+			}
+			$settings->setTaxRates($json);
+		}
 		if (array_key_exists('timezone', $data)) {
 			$tz = trim((string)($data['timezone'] ?? ''));
 			$settings->setTimezone($tz !== '' ? $tz : null);
@@ -427,6 +434,27 @@ class SettingsService {
 			}
 		}
 
+		// Cross-field: the default rate must stay one of the configured
+		// rates, checked against the effective merged state. Under §19 the
+		// default rate is irrelevant (everything goes to 0) and the field is
+		// hidden in the UI, so the check would create a save dead-end.
+		if (array_key_exists('taxRates', $data) || array_key_exists('defaultTaxRateBp', $data)) {
+			$smallBusiness = array_key_exists('smallBusiness', $data)
+				? !empty($data['smallBusiness'])
+				: ($current->getSmallBusiness() === 1);
+			if (!$smallBusiness) {
+				$list = array_key_exists('taxRates', $data)
+					? $this->taxRatesFromData($data['taxRates'])
+					: $current->taxRatesList();
+				$default = array_key_exists('defaultTaxRateBp', $data)
+					? (int)$data['defaultTaxRateBp']
+					: (int)$current->getDefaultTaxRateBp();
+				if (!in_array($default, array_column($list, 'rateBp'), true)) {
+					throw new ValidationException($this->l10n->t('Der Standard-USt-Satz muss einer der konfigurierten Steuersätze sein.'));
+				}
+			}
+		}
+
 		// Column-length limits mirror the migration schema.
 		$maxLengths = [
 			'companyName' => 255, 'vatId' => 64, 'taxNumber' => 64, 'registerNumber' => 128, 'iban' => 34,
@@ -479,6 +507,47 @@ class SettingsService {
 				throw new ValidationException($this->l10n->t('Bitte eine gültige E-Mail-Adresse angeben.'));
 			}
 		}
+	}
+
+	/**
+	 * Validate and normalize the configured tax-rate list: 1 to 10
+	 * entries, rate in basis points (0..9990, one decimal place), unique,
+	 * optional label trimmed to 80 characters.
+	 *
+	 * @param mixed $raw
+	 * @return list<array{rateBp: int, label: ?string}>
+	 */
+	private function taxRatesFromData(mixed $raw): array {
+		if (!is_array($raw) || $raw === []) {
+			throw new ValidationException($this->l10n->t('Bitte mindestens einen Steuersatz hinterlegen.'));
+		}
+		if (count($raw) > 10) {
+			throw new ValidationException($this->l10n->t('Es sind höchstens 10 Steuersätze möglich.'));
+		}
+		$list = [];
+		$seen = [];
+		foreach ($raw as $entry) {
+			if (!is_array($entry) || !isset($entry['rateBp']) || !is_numeric($entry['rateBp'])) {
+				throw new ValidationException($this->l10n->t('Jeder Steuersatz braucht einen Satz in Prozent.'));
+			}
+			$rateBp = (int)$entry['rateBp'];
+			if ($rateBp < 0 || $rateBp > 9990 || $rateBp % 10 !== 0 || (float)$entry['rateBp'] !== (float)$rateBp) {
+				throw new ValidationException($this->l10n->t('Steuersätze sind ganzzahlige Prozentwerte mit einer Nachkommastelle (0 bis 99,9 %).'));
+			}
+			if (isset($seen[$rateBp])) {
+				throw new ValidationException($this->l10n->t('Steuersätze dürfen nicht doppelt vorkommen.'));
+			}
+			$seen[$rateBp] = true;
+			$label = isset($entry['label']) && is_string($entry['label']) ? trim($entry['label']) : '';
+			if (mb_strlen($label) > 80) {
+				throw new ValidationException($this->l10n->t('Die Beschriftung darf höchstens 80 Zeichen lang sein.'));
+			}
+			if (!mb_check_encoding($label, 'UTF-8') || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $label) === 1) {
+				throw new ValidationException($this->l10n->t('Feld "%s" enthält ungültige Zeichen.', ['taxRates']));
+			}
+			$list[] = ['rateBp' => $rateBp, 'label' => $label !== '' ? $label : null];
+		}
+		return $list;
 	}
 
 	/**

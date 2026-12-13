@@ -62,7 +62,23 @@ export function formatCents(cents: number | null | undefined): string {
 	return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR' }).format(value)
 }
 
-/** Basis points (int) -> percent string, e.g. 1900 -> "19 %". */
+/** Basis points (int) -> percent string, e.g. 1900 -> "19 %", 780 -> "7,8 %". */
 export function formatTaxRate(bp: number): string {
-	return `${bp / 100} %`
+	const pct = bp / 100
+	return `${Number.isInteger(pct) ? pct : pct.toFixed(1).replace('.', ',')} %`
+}
+
+/** Percent input ("7,8", "19") -> basis points; null when unreadable or more than one decimal. */
+export function parseTaxRatePercent(input: string): number | null {
+	const normalized = input.trim().replace(',', '.')
+	if (normalized === '' || !/^\d{1,2}(\.\d)?$/.test(normalized)) {
+		return null
+	}
+	return Math.round(Number(normalized) * 100)
+}
+
+/** Basis points -> editable percent input string with German comma, e.g. 780 -> "7,8". */
+export function formatTaxRateInput(bp: number): string {
+	const pct = bp / 100
+	return Number.isInteger(pct) ? String(pct) : pct.toFixed(1).replace('.', ',')
 }
