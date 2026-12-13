@@ -627,7 +627,7 @@ watch(() => store.settings, () => {
 	if (store.settings === null) {
 		return
 	}
-	const list: TaxRateOption[] = store.taxRateOptions.value
+	const list: TaxRateOption[] = store.taxRateOptions
 	taxRateRows.value = list.map((entry) => ({ percentInput: formatTaxRateInput(entry.rateBp), label: entry.label ?? '' }))
 }, { immediate: true })
 const form = ref<SettingsForm | null>(null)
