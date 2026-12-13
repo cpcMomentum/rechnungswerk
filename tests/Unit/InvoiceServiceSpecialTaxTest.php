@@ -145,6 +145,32 @@ class InvoiceServiceSpecialTaxTest extends TestCase {
 		]);
 	}
 
+	public function testReasonWithControlCharactersIsRejected(): void {
+		$this->db->expects($this->never())->method('beginTransaction');
+
+		$this->expectException(ValidationException::class);
+		$this->expectExceptionMessage('ungültige Zeichen');
+		$this->service->create('alice', [
+			'recipientName' => 'Beispiel GmbH',
+			'specialTaxCase' => Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC,
+			'taxExemptionReason' => "Steuerfrei\x01nach § 4",
+			'items' => [],
+		]);
+	}
+
+	public function testReasonWithInvalidUtf8IsRejected(): void {
+		$this->db->expects($this->never())->method('beginTransaction');
+
+		$this->expectException(ValidationException::class);
+		$this->expectExceptionMessage('ungültige Zeichen');
+		$this->service->create('alice', [
+			'recipientName' => 'Beispiel GmbH',
+			'specialTaxCase' => Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC,
+			'taxExemptionReason' => "Steuerfrei\xB1nach § 4",
+			'items' => [],
+		]);
+	}
+
 	public function testStornoCarriesTheExemptionReason(): void {
 		$doc = $this->committedInvoice();
 		$doc->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
