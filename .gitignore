@@ -44,3 +44,5 @@ docs/*
 
 # Vite build intermediate (final output goes to js/ and css/, die committed werden!)
 dist/
+
+kofi-release.txt
