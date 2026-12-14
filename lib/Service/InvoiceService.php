@@ -1132,7 +1132,7 @@ class InvoiceService {
 			// C0-Steuersonden überleben trim und würden sonst nach XML und PDF eingereicht.
 			if (!mb_check_encoding($reason, 'UTF-8')
 				|| preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $reason) === 1) {
-				throw new ValidationException($this->l10n->t('Feld "%s" enthält ungültige Zeichen.', ['taxExemptionReason']));
+				throw new ValidationException($this->l10n->t('Der Befreiungsgrund enthält ungültige Zeichen.'));
 			}
 			if ($invoice->getSpecialTaxCase() === Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC) {
 				if ($reason === '') {

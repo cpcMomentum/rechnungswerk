@@ -841,13 +841,15 @@ OC.L10N.register(
     "Satz entfernen" : "Supprimer le taux",
     "Satz hinzufügen" : "Ajouter un taux",
     "Satz in Prozent mit einer Nachkommastelle, z. B. 7,8. Die Beschriftung erscheint in der Steuerzeile des Belegs und in der E-Rechnung." : "Taux en pourcentage avec une décimale, par ex. 7,8. Le libellé apparaît sur la ligne de taxe du document et dans la facture électronique.",
-    "Steuersätze sind ganzzahlige Prozentwerte mit einer Nachkommastelle (0 bis 99,9 %)." : "Les taux de TVA sont des pourcentages entiers avec une décimale (0 à 99,9 %).",
     "Der Standard-USt-Satz muss einer der konfigurierten Steuersätze sein." : "Le taux de TVA standard doit être l’un des taux de TVA configurés.",
     "Bitte mindestens einen Steuersatz hinterlegen." : "Veuillez configurer au moins un taux de TVA.",
     "Es sind höchstens 10 Steuersätze möglich." : "Au plus 10 taux de TVA sont possibles.",
     "Jeder Steuersatz braucht einen Satz in Prozent." : "Chaque taux de TVA nécessite un taux en pourcentage.",
     "Steuersätze dürfen nicht doppelt vorkommen." : "Les taux de TVA ne doivent pas se répéter.",
     "Die Beschriftung darf höchstens 80 Zeichen lang sein." : "Le libellé peut comporter au plus 80 caractères.",
-    "Die Steuersatz-Liste konnte nicht gespeichert werden." : "La liste des taux de TVA n’a pas pu être enregistrée."
+    "Die Steuersatz-Liste konnte nicht gespeichert werden." : "La liste des taux de TVA n’a pas pu être enregistrée.",
+    "Steuersätze bitte mit höchstens einer Nachkommastelle angeben (0 bis 99,9 %)." : "Veuillez saisir les taux de TVA avec au plus une décimale (0 à 99,9 %).",
+    "Der Befreiungsgrund enthält ungültige Zeichen." : "Le motif d’exonération contient des caractères non valides.",
+    "Die Beschriftung enthält ungültige Zeichen." : "Le libellé contient des caractères non valides."
 },
 "nplurals=2; plural=(n > 1);");

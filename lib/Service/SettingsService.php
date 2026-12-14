@@ -532,7 +532,7 @@ class SettingsService {
 			}
 			$rateBp = (int)$entry['rateBp'];
 			if ($rateBp < 0 || $rateBp > 9990 || $rateBp % 10 !== 0 || (float)$entry['rateBp'] !== (float)$rateBp) {
-				throw new ValidationException($this->l10n->t('Steuersätze sind ganzzahlige Prozentwerte mit einer Nachkommastelle (0 bis 99,9 %).'));
+				throw new ValidationException($this->l10n->t('Steuersätze bitte mit höchstens einer Nachkommastelle angeben (0 bis 99,9 %).'));
 			}
 			if (isset($seen[$rateBp])) {
 				throw new ValidationException($this->l10n->t('Steuersätze dürfen nicht doppelt vorkommen.'));
@@ -543,7 +543,7 @@ class SettingsService {
 				throw new ValidationException($this->l10n->t('Die Beschriftung darf höchstens 80 Zeichen lang sein.'));
 			}
 			if (!mb_check_encoding($label, 'UTF-8') || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $label) === 1) {
-				throw new ValidationException($this->l10n->t('Feld "%s" enthält ungültige Zeichen.', ['taxRates']));
+				throw new ValidationException($this->l10n->t('Die Beschriftung enthält ungültige Zeichen.'));
 			}
 			$list[] = ['rateBp' => $rateBp, 'label' => $label !== '' ? $label : null];
 		}

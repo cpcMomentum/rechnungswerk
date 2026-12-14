@@ -840,14 +840,16 @@
 		"Satz entfernen": "Satz entfernen",
 		"Satz hinzufügen": "Satz hinzufügen",
 		"Satz in Prozent mit einer Nachkommastelle, z. B. 7,8. Die Beschriftung erscheint in der Steuerzeile des Belegs und in der E-Rechnung.": "Satz in Prozent mit einer Nachkommastelle, z. B. 7,8. Die Beschriftung erscheint in der Steuerzeile des Belegs und in der E-Rechnung.",
-		"Steuersätze sind ganzzahlige Prozentwerte mit einer Nachkommastelle (0 bis 99,9 %).": "Steuersätze sind ganzzahlige Prozentwerte mit einer Nachkommastelle (0 bis 99,9 %).",
 		"Der Standard-USt-Satz muss einer der konfigurierten Steuersätze sein.": "Der Standard-USt-Satz muss einer der konfigurierten Steuersätze sein.",
 		"Bitte mindestens einen Steuersatz hinterlegen.": "Bitte mindestens einen Steuersatz hinterlegen.",
 		"Es sind höchstens 10 Steuersätze möglich.": "Es sind höchstens 10 Steuersätze möglich.",
 		"Jeder Steuersatz braucht einen Satz in Prozent.": "Jeder Steuersatz braucht einen Satz in Prozent.",
 		"Steuersätze dürfen nicht doppelt vorkommen.": "Steuersätze dürfen nicht doppelt vorkommen.",
 		"Die Beschriftung darf höchstens 80 Zeichen lang sein.": "Die Beschriftung darf höchstens 80 Zeichen lang sein.",
-		"Die Steuersatz-Liste konnte nicht gespeichert werden.": "Die Steuersatz-Liste konnte nicht gespeichert werden."
+		"Die Steuersatz-Liste konnte nicht gespeichert werden.": "Die Steuersatz-Liste konnte nicht gespeichert werden.",
+		"Steuersätze bitte mit höchstens einer Nachkommastelle angeben (0 bis 99,9 %).": "Steuersätze bitte mit höchstens einer Nachkommastelle angeben (0 bis 99,9 %).",
+		"Der Befreiungsgrund enthält ungültige Zeichen.": "Der Befreiungsgrund enthält ungültige Zeichen.",
+		"Die Beschriftung enthält ungültige Zeichen.": "Die Beschriftung enthält ungültige Zeichen."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
