@@ -1272,7 +1272,7 @@ async function onSave() {
 	for (const row of taxRateRows.value) {
 		const bp = parseTaxRatePercent(row.percentInput)
 		if (bp === null) {
-			showError(t('rechnungswerk', 'Steuersätze sind ganzzahlige Prozentwerte mit einer Nachkommastelle (0 bis 99,9 %).'))
+			showError(t('rechnungswerk', 'Steuersätze bitte mit höchstens einer Nachkommastelle angeben (0 bis 99,9 %).'))
 			return
 		}
 		const label = row.label.trim()

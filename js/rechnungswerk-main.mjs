@@ -12185,7 +12185,7 @@ var E8 = { class: "rw-view rw-view--narrow" }, D8 = { class: "rw-settings-title"
 			for (let e of i.value) {
 				let t = Uu(e.percentInput);
 				if (t === null) {
-					x(w("rechnungswerk", "Steuersätze sind ganzzahlige Prozentwerte mit einer Nachkommastelle (0 bis 99,9 %)."));
+					x(w("rechnungswerk", "Steuersätze bitte mit höchstens einer Nachkommastelle angeben (0 bis 99,9 %)."));
 					return;
 				}
 				let n = e.label.trim();
@@ -12986,7 +12986,7 @@ var E8 = { class: "rw-view rw-view--narrow" }, D8 = { class: "rw-settings-title"
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-c514075f"]]), r7 = { class: "rw-view" }, i7 = { class: "rw-view__head" }, a7 = { class: "rw-view__actions" }, o7 = ["placeholder", "aria-label"], s7 = { class: "rw-hint" }, c7 = {
+}), [["__scopeId", "data-v-5452c0bd"]]), r7 = { class: "rw-view" }, i7 = { class: "rw-view__head" }, a7 = { class: "rw-view__actions" }, o7 = ["placeholder", "aria-label"], s7 = { class: "rw-hint" }, c7 = {
 	key: 2,
 	class: "rw-table-wrap"
 }, l7 = { class: "rw-table" }, u7 = { class: "rw-muted" }, d7 = 50, f7 = [
