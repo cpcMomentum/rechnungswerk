@@ -7,6 +7,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-14
+
+Eigene Steuersätze und steuerfreie Inlandsumsätze, KI-Zugriff über MCP,
+DATEV-Nachversand, ein neues Beleg-Layout und weitere Angaben auf Beleg und
+E-Rechnung.
+
 ### Added
 - **Konfigurierbare Steuersätze.** Die Steuersatz-Liste lässt sich in den
   Einstellungen pflegen (Prozent mit einer Nachkommastelle, z. B. 7,8 % für den
@@ -72,6 +78,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Alte DATEV-Antwort ändert den Status nicht mehr.** Nach einem erneuten
   Versand an DATEV wird eine Antwort auf den früheren Versand ignoriert. Die
   Rechnung wartet weiter auf die Antwort zum neuen Versand (#478)
+
+### Security
+- **Abhängigkeiten aktualisiert.** smalot/pdfparser 2.15.0, masterminds/html5
+  2.13.0 (GHSA-pj59-fvjc-74pp, GHSA-6c7p-58mg-f5jv) und phpmailer/phpmailer
+  auf den aktuellen Stand gebracht (#480, #485)
 
 ## [0.9.3] - 2026-12-06
 
@@ -829,7 +840,8 @@ Erster öffentlicher Release im Nextcloud App Store. Rechnungen und E-Rechnungen
   `SettingsService` (per-Owner-Stammdaten, jahresbasierter Nummernkreis)
 - REST-API `/api/v1/invoices` (CRUD + `/commit`, `/cancel`)
 
-[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...HEAD
+[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.0...v0.9.1
