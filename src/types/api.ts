@@ -34,6 +34,12 @@ export const UNIT_CODE_LABELS: Record<UnitCode, string> = {
 /** Tax rates in basis points (19 % = 1900). */
 export const TAX_RATES_BP = [1900, 700, 0] as const
 
+/** One configured tax rate: basis points plus optional label for the tax row. */
+export interface TaxRateOption {
+	rateBp: number
+	label: string | null
+}
+
 export interface Product {
 	id: number
 	name: string
@@ -81,6 +87,7 @@ export interface Customer {
 	customerNumber: string
 	name: string
 	vatId: string | null
+	supplierNumber: string | null
 	/** Freie Zeile zwischen Firmenname und Straße, etwa „z. Hd. ..." (#304). */
 	addressAddition: string | null
 	address: string | null
@@ -169,6 +176,8 @@ export interface Invoice {
 	recipientCountry: string | null
 	recipientEmail: string | null
 	recipientVatId: string | null
+	supplierNumber: string | null
+	recipientCustomerNumber: string | null
 	recipientContactPerson: string | null
 	recipientPhone: string | null
 	sellerContactPerson: string | null
@@ -188,8 +197,10 @@ export interface Invoice {
 	relatedNumber: string | null
 	subtotalCents: number
 	totalCents: number
+	roundingAdjustmentCents: number
 	taxBreakdown: TaxBreakdownRow[]
 	specialTaxCase: string | null
+	taxExemptionReason: string | null
 	greeting: string | null
 	extraText: string | null
 	/** Plain-text notes shown on the invoice and exported as BT-22. */
@@ -250,6 +261,11 @@ export interface ContactMatch {
 	country: string
 }
 
+export type LogoPosition = 'left' | 'center' | 'right'
+
+export const INFO_FIELDS = ['customerNumber', 'contactPerson', 'orderNumber', 'referenceNumber', 'buyerReference', 'contractNumber', 'projectReference', 'supplierNumber'] as const
+export type InfoField = typeof INFO_FIELDS[number]
+
 export interface Settings {
 	id: number
 	companyName: string | null
@@ -266,6 +282,15 @@ export interface Settings {
 	contactEmail: string | null
 	logoFileId: number | null
 	accentColor: string | null
+	/** Pflichtangaben für den Fuß der Rechnung (§ 35a GmbHG, § 80 AktG). */
+	management: string | null
+	registeredOffice: string | null
+	registerCourt: string | null
+	website: string | null
+	footerText: string | null
+	logoPosition: LogoPosition
+	/** Infoblock-Felder, die nicht auf der Rechnung erscheinen. */
+	infoHidden: InfoField[]
 	numberFormat: string
 	numberCounter: number
 	numberCounterYear: number | null
@@ -287,6 +312,8 @@ export interface Settings {
 	smallBusiness: boolean
 	/** Configurable §19 UStG hint printed on invoices; null = use default wording (#141). */
 	smallBusinessNote: string | null
+	exemptDomesticReasonDefault: string | null
+	taxRates: TaxRateOption[]
 	defaultTaxRateBp: number
 	/** Global default payment term in days, pre-fills new invoices (#117). */
 	defaultPaymentTermDays: number | null

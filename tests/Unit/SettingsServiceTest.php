@@ -72,6 +72,78 @@ class SettingsServiceTest extends TestCase {
 		$this->service->save(['accentColor' => 'blau']);
 	}
 
+	public function testSaveStoresTheLayoutFields(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save([
+			'management' => 'Geschäftsführer: Erika Muster',
+			'registeredOffice' => 'Berlin',
+			'registerCourt' => 'Amtsgericht Charlottenburg',
+			'website' => 'www.muster.de',
+			'footerText' => 'Vorstand: A. Beispiel',
+			'logoPosition' => 'center',
+			'infoHidden' => ['customerNumber', 'orderNumber'],
+		]);
+
+		$json = $saved->jsonSerialize();
+		$this->assertSame('Geschäftsführer: Erika Muster', $json['management']);
+		$this->assertSame('Berlin', $json['registeredOffice']);
+		$this->assertSame('Amtsgericht Charlottenburg', $json['registerCourt']);
+		$this->assertSame('www.muster.de', $json['website']);
+		$this->assertSame('Vorstand: A. Beispiel', $json['footerText']);
+		$this->assertSame('center', $json['logoPosition']);
+		$this->assertSame(['customerNumber', 'orderNumber'], $json['infoHidden']);
+	}
+
+	public function testLayoutDefaultsWithoutStoredValues(): void {
+		$json = $this->existing()->jsonSerialize();
+		$this->assertSame('right', $json['logoPosition']);
+		$this->assertSame([], $json['infoHidden']);
+	}
+
+	public function testSaveRejectsUnknownLogoPosition(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['logoPosition' => 'top']);
+	}
+
+	public function testSaveRejectsUnknownInfoField(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['infoHidden' => ['customerNumber', 'recipientVatId']]);
+	}
+
+	public function testSaveRejectsNestedInfoFieldValues(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['infoHidden' => [['customerNumber']]]);
+	}
+
+	public function testSaveRejectsControlCharactersAndNonTextInLegalFields(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		foreach ([['management' => "Erika\x00Muster"], ['footerText' => ['x']], ['website' => 12]] as $data) {
+			try {
+				$this->service->save($data);
+				$this->fail('Ungültiger Wert angenommen: ' . json_encode(array_keys($data)));
+			} catch (ValidationException) {
+				$this->addToAssertionCount(1);
+			}
+		}
+	}
+
+	public function testSaveKeepsLineBreaksInTheFooterText(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+		$this->assertSame("Zeile 1\r\nZeile 2", $this->service->save(['footerText' => "Zeile 1\r\nZeile 2"])->getFooterText());
+	}
+
+	public function testSaveRejectsTooLongFooterText(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['footerText' => str_repeat('x', 301)]);
+	}
+
 	public function testSavedSmtpPasswordIsEncryptedAndMasked(): void {
 		$this->mapper->method('findByOwner')->willReturn($this->existing());
 		$this->mapper->method('update')->willReturnArgument(0);
@@ -314,6 +386,121 @@ class SettingsServiceTest extends TestCase {
 		);
 
 		$this->assertSame(2027, $service->save(['numberCounter' => 5])->getNumberCounterYear());
+	}
+
+	public function testSaveStoresExemptDomesticReasonDefaultTrimmed(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save(['exemptDomesticReasonDefault' => '  Steuerfrei nach § 4 Nr. 12 Buchst. a UStG  ']);
+
+		$this->assertSame('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG', $saved->getExemptDomesticReasonDefault());
+	}
+
+	public function testSaveClearsExemptDomesticReasonDefaultWhenEmpty(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save(['exemptDomesticReasonDefault' => '   ']);
+
+		$this->assertNull($saved->getExemptDomesticReasonDefault());
+	}
+
+	public function testSaveRejectsExemptDomesticReasonDefaultTooLong(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['exemptDomesticReasonDefault' => str_repeat('x', 256)]);
+	}
+
+	public function testSaveStoresTaxRatesNormalized(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save(['taxRates' => [
+			['rateBp' => 780, 'label' => '  Durchschnittssatz nach § 24 Abs. 1 UStG  '],
+			['rateBp' => 1900, 'label' => '   '],
+		]]);
+
+		$this->assertSame([
+			['rateBp' => 780, 'label' => 'Durchschnittssatz nach § 24 Abs. 1 UStG'],
+			['rateBp' => 1900, 'label' => null],
+		], $saved->taxRatesList());
+	}
+
+	public function testSaveRejectsDuplicateTaxRates(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['taxRates' => [
+			['rateBp' => 780, 'label' => null],
+			['rateBp' => 780, 'label' => 'zweite'],
+		]]);
+	}
+
+	public function testSaveRejectsTaxRateWithMoreThanOneDecimal(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['taxRates' => [['rateBp' => 785, 'label' => null]]]);
+	}
+
+	public function testSaveRejectsNegativeTaxRate(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['taxRates' => [['rateBp' => -100, 'label' => null]]]);
+	}
+
+	public function testSaveRejectsTaxRateAboveLimit(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['taxRates' => [['rateBp' => 10000, 'label' => null]]]);
+	}
+
+	public function testSaveRejectsEmptyTaxRatesList(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['taxRates' => []]);
+	}
+
+	public function testSaveAllowsListWithoutDefaultRateForSmallBusiness(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save([
+			'smallBusiness' => 1,
+			'taxRates' => [['rateBp' => 780, 'label' => null]],
+		]);
+
+		$this->assertSame(1, $saved->getSmallBusiness());
+	}
+
+	public function testSaveRejectsDefaultTaxRateNotInList(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['taxRates' => [['rateBp' => 780, 'label' => null]]]);
+	}
+
+	public function testDefaultTaxRatesWithoutConfiguration(): void {
+		$this->assertSame([
+			['rateBp' => 1900, 'label' => null],
+			['rateBp' => 700, 'label' => null],
+			['rateBp' => 0, 'label' => null],
+		], $this->existing()->taxRatesList());
+	}
+
+	public function testSaveRejectsLabelWithInvalidCharacters(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['taxRates' => [['rateBp' => 780, 'label' => "schlecht\xB1Zeichen"]]]);
+	}
+
+	public function testTaxRatesListSkipsOutOfRangeRates(): void {
+		$settings = $this->existing();
+		$settings->setTaxRates(json_encode([
+			['rateBp' => 99999, 'label' => null],
+			['rateBp' => 785, 'label' => null],
+			['rateBp' => 780, 'label' => 'x'],
+		]));
+
+		$this->assertSame([['rateBp' => 780, 'label' => 'x']], $settings->taxRatesList());
 	}
 
 	private function existing(): Settings {

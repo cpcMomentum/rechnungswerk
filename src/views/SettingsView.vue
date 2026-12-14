@@ -27,9 +27,26 @@
 						<label class="rw-field"><span>{{ t('rechnungswerk', 'Steuernummer') }}</span>
 							<input v-model="form.taxNumber" class="rw-input" type="text" /></label>
 					</div>
-					<label class="rw-field"><span>{{ t('rechnungswerk', 'Registernummer') }}</span>
-						<input v-model="form.registerNumber" class="rw-input" type="text"
-							:placeholder="t('rechnungswerk', 'z. B. HRB 12345, Amtsgericht Stuttgart')" /></label>
+					<div class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Registergericht') }}</span>
+							<input v-model="form.registerCourt" class="rw-input" type="text"
+								:placeholder="t('rechnungswerk', 'z. B. Amtsgericht Stuttgart')" /></label>
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Registernummer') }}</span>
+							<input v-model="form.registerNumber" class="rw-input" type="text"
+								:placeholder="t('rechnungswerk', 'z. B. HRB 12345')" /></label>
+					</div>
+					<div class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Sitz') }}</span>
+							<input v-model="form.registeredOffice" class="rw-input" type="text"
+								:placeholder="t('rechnungswerk', 'z. B. Stuttgart')" /></label>
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Webseite') }}</span>
+							<input v-model="form.website" class="rw-input" type="text"
+								:placeholder="t('rechnungswerk', 'z. B. www.beispiel.de')" /></label>
+					</div>
+					<label class="rw-field"><span>{{ t('rechnungswerk', 'Geschäftsführung oder Vorstand') }}</span>
+						<input v-model="form.management" class="rw-input" type="text"
+							:placeholder="t('rechnungswerk', 'z. B. Geschäftsführer: Max Mustermann')" /></label>
+					<p class="rw-hint">{{ t('rechnungswerk', 'Pflichtangaben im Fuß: GmbH, UG und AG nennen Sitz, Registergericht und Registernummer, dazu GmbH und UG alle Geschäftsführer, eine AG alle Vorstandsmitglieder und den Vorsitz des Vorstands, jeweils mit ausgeschriebenem Vornamen. Gibt es einen Aufsichtsrat, gehört dessen Vorsitz in den zusätzlichen Text im Fuß. Eine GmbH & Co. KG nennt dort zusätzlich Firma, Sitz, Registergericht, Registernummer und Geschäftsführer der Komplementärin. Eingetragene Kaufleute, OHG und KG nennen Sitz, Registergericht und Registernummer. Der Sitz ist der Ort laut Handelsregister und steht zusätzlich zur Anschrift, auch wenn der Ort derselbe ist. Leere Felder erscheinen nicht auf der Rechnung.') }}</p>
 					<NcNoteCard v-if="!hasSellerIdentifier" type="warning"
 						:heading="t('rechnungswerk', 'Deine E-Rechnungen lösen bei Prüfprogrammen einen Fehler aus.')"
 						:text="t('rechnungswerk', 'Ohne USt-IdNr. oder Registernummer (z. B. Handelsregister) meldet die Prüfung nach EN 16931 einen Fehler. Steuerlich ist das unschädlich, die Steuernummer reicht als Pflichtangabe. Manche Unternehmen weisen solche Rechnungen aber automatisch zurück. Trage für Rechnungen an Unternehmen deshalb eines der beiden Felder ein. Eine USt-IdNr. kannst du kostenlos beim Bundeszentralamt für Steuern beantragen, auch als Kleinunternehmer.')" />
@@ -147,6 +164,36 @@
 						</div>
 						<p class="rw-hint">{{ t('rechnungswerk', 'Wird oben auf der Rechnung angezeigt. PNG, JPEG oder GIF.') }}</p>
 					</div>
+
+					<div class="rw-field">
+						<span>{{ t('rechnungswerk', 'Position des Logos') }}</span>
+						<NcCheckboxRadioSwitch v-for="o in logoPositionOptions"
+							:key="o.value"
+							type="radio"
+							name="rw-logo-position"
+							:value="o.value"
+							:modelValue="form.logoPosition"
+							@update:modelValue="(v: string) => { if (form) form.logoPosition = v as LogoPosition }">
+							{{ o.label }}
+						</NcCheckboxRadioSwitch>
+						<p class="rw-hint">{{ t('rechnungswerk', 'Ohne Logo steht an dieser Stelle der Firmenname.') }}</p>
+					</div>
+
+					<div class="rw-field">
+						<span>{{ t('rechnungswerk', 'Angaben im Infoblock') }}</span>
+						<NcCheckboxRadioSwitch v-for="f in infoFieldOptions"
+							:key="f.value"
+							:modelValue="!form.infoHidden.includes(f.value)"
+							@update:modelValue="(v: boolean) => toggleInfoField(f.value, v)">
+							{{ f.label }}
+						</NcCheckboxRadioSwitch>
+						<p class="rw-hint">{{ t('rechnungswerk', 'Eingeschaltete Angaben erscheinen rechts neben der Anschrift, wenn sie auf der Rechnung ausgefüllt sind. Rechnungsnummer, Datum, Leistungszeitraum und Fälligkeit stehen immer dort. Die USt-IdNr. des Kunden erscheint bei innergemeinschaftlichen Lieferungen und Reverse Charge, wo sie Pflicht ist. In der E-Rechnung bleiben alle Angaben enthalten.') }}</p>
+					</div>
+
+					<label class="rw-field"><span>{{ t('rechnungswerk', 'Zusätzlicher Text im Fuß') }}</span>
+						<textarea v-model="form.footerText" class="rw-input" rows="2" maxlength="300"
+							:placeholder="t('rechnungswerk', 'z. B. Vorstand: Erika Muster (Vorsitzende), Max Beispiel')" /></label>
+					<p class="rw-hint">{{ t('rechnungswerk', 'Erscheint unter den Firmenangaben im Fuß jeder Seite, etwa für den Vorstand eines Vereins oder den Vorsitz des Aufsichtsrats.') }}</p>
 				</section>
 
 				<!-- Rechnungsnummer -->
@@ -252,8 +299,30 @@
 					<label v-if="!form.smallBusiness" class="rw-field tax-rate-field">
 						<span>{{ t('rechnungswerk', 'Standard-USt-Satz') }}</span>
 						<select v-model.number="form.defaultTaxRateBp" class="rw-input">
-							<option v-for="bp in TAX_RATES_BP" :key="bp" :value="bp">{{ formatTaxRate(bp) }}</option>
+							<option v-for="opt in store.rateOptions(form.defaultTaxRateBp)" :key="opt.rateBp" :value="opt.rateBp">{{ formatTaxRate(opt.rateBp) }}</option>
 						</select>
+					</label>
+					<div class="rw-field">
+						<span>{{ t('rechnungswerk', 'Steuersätze') }}</span>
+						<div v-for="(row, idx) in taxRateRows" :key="idx" class="rw-taxrate-row">
+							<input v-model="row.percentInput" class="rw-input" type="text" inputmode="decimal"
+								:aria-label="t('rechnungswerk', 'Satz in Prozent, Zeile {n}', { n: idx + 1 })" />
+							<input v-model="row.label" class="rw-input" type="text" maxlength="80"
+								:placeholder="t('rechnungswerk', 'Beschriftung für die Steuerzeile (optional)')" />
+							<NcButton variant="tertiary" :disabled="taxRateRows.length <= 1" :aria-label="t('rechnungswerk', 'Satz entfernen')" @click="taxRateRows.splice(idx, 1)">
+								<template #icon><DeleteIcon :size="20" /></template>
+							</NcButton>
+						</div>
+						<NcButton variant="tertiary" @click="taxRateRows.push({ percentInput: '', label: '' })">
+							<template #icon><PlusIcon :size="20" /></template>
+							{{ t('rechnungswerk', 'Satz hinzufügen') }}
+						</NcButton>
+						<span class="rw-hint">{{ t('rechnungswerk', 'Satz in Prozent mit einer Nachkommastelle, z. B. 7,8. Die Beschriftung erscheint in der Steuerzeile des Belegs und in der E-Rechnung.') }}</span>
+					</div>
+					<label class="rw-field">
+						<span>{{ t('rechnungswerk', 'Vorbelegung Befreiungsgrund (steuerfrei Inland)') }}</span>
+						<input v-model="form.exemptDomesticReasonDefault" class="rw-input" type="text" maxlength="255"
+							:placeholder="t('rechnungswerk', 'Steuerfrei nach § 4 Nr. 12 Buchst. a UStG')" />
 					</label>
 				</section>
 
@@ -440,7 +509,12 @@
 					<ApiKeysSection />
 				</section>
 
-					<div v-show="activeSection !== 'werkplus'" class="rw-action-bar">
+				<section v-show="activeSection === 'mcp'" class="rw-section">
+					<h3>{{ t('rechnungswerk', 'KI-Zugriff über MCP') }}</h3>
+					<McpSettings />
+				</section>
+
+					<div v-show="!['werkplus', 'mcp'].includes(activeSection)" class="rw-action-bar">
 						<NcButton variant="primary" :disabled="store.saving || savingPerms" @click="onSave">
 							<template #icon><ContentSaveIcon :size="20" /></template>
 							{{ t('rechnungswerk', 'Speichern') }}
@@ -492,7 +566,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate as t } from '@nextcloud/l10n'
 // FilePicker statt des seit NC 30 veralteten OC.dialogs (#221). Das Stylesheet
@@ -509,6 +583,7 @@ import ContentSaveIcon from 'vue-material-design-icons/ContentSave.vue'
 import TextBoxIcon from 'vue-material-design-icons/TextBox.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import RwSettingsNav, { type SettingsGroup } from '@/components/RwSettingsNav.vue'
+import { withInfoField } from '@/utils/infoFields'
 import OfficeBuildingIcon from 'vue-material-design-icons/OfficeBuilding.vue'
 import BankIcon from 'vue-material-design-icons/Bank.vue'
 import PaletteIcon from 'vue-material-design-icons/Palette.vue'
@@ -525,13 +600,17 @@ import FolderOutlineIcon from 'vue-material-design-icons/FolderOutline.vue'
 import ShieldAccountOutlineIcon from 'vue-material-design-icons/ShieldAccountOutline.vue'
 import KeyOutlineIcon from 'vue-material-design-icons/KeyOutline.vue'
 import RobotIcon from 'vue-material-design-icons/Robot.vue'
+import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
+import DeleteIcon from 'vue-material-design-icons/Delete.vue'
+import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ApiKeysSection from '@/components/ApiKeysSection.vue'
+import McpSettings from '@/components/McpSettings.vue'
 import WerkPlusSettings from '@/components/WerkPlusSettings.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { SMALL_BUSINESS_NOTE_DEFAULT, TAX_RATES_BP, type Settings } from '@/types/api'
+import { INFO_FIELDS, SMALL_BUSINESS_NOTE_DEFAULT, type InfoField, type LogoPosition, type Settings, type TaxRateOption } from '@/types/api'
 import { testSmtp, setLogo, deleteLogo, logoUrl, setArchiveFolder, deleteArchiveFolder, type SettingsSave } from '@/api/settings'
 import { getPermissions, updatePermissions, searchPrincipals, type Principal } from '@/api/permissions'
-import { formatTaxRate } from '@/utils/money'
+import { formatTaxRate, formatTaxRateInput, parseTaxRatePercent } from '@/utils/money'
 import { DEFAULT_ACCENT, textColorOn, whiteWouldFail } from '@/utils/colorUtils'
 import { previewInvoiceNumber } from '@/utils/invoiceNumber'
 import { previewFileName } from '@/utils/fileName'
@@ -540,7 +619,43 @@ type SettingsForm = Omit<Settings, 'id' | 'numberCounter' | 'numberCounterYear' 
 
 const router = useRouter()
 const store = useSettingsStore()
+
+/** Editable tax-rate list for the settings form. */
+const taxRateRows = ref<{ percentInput: string; label: string }[]>([])
+
+watch(() => store.settings, () => {
+	if (store.settings === null) {
+		return
+	}
+	const list: TaxRateOption[] = store.taxRateOptions
+	taxRateRows.value = list.map((entry) => ({ percentInput: formatTaxRateInput(entry.rateBp), label: entry.label ?? '' }))
+}, { immediate: true })
 const form = ref<SettingsForm | null>(null)
+
+const logoPositionOptions: { value: LogoPosition, label: string }[] = [
+	{ value: 'left', label: t('rechnungswerk', 'Links') },
+	{ value: 'center', label: t('rechnungswerk', 'Mittig') },
+	{ value: 'right', label: t('rechnungswerk', 'Rechts') },
+]
+
+const INFO_FIELD_LABELS: Record<InfoField, string> = {
+	customerNumber: t('rechnungswerk', 'Kundennummer'),
+	contactPerson: t('rechnungswerk', 'Ansprechpartner'),
+	orderNumber: t('rechnungswerk', 'Bestellnummer'),
+	referenceNumber: t('rechnungswerk', 'Referenznummer'),
+	buyerReference: t('rechnungswerk', 'Leitweg-ID'),
+	contractNumber: t('rechnungswerk', 'Vertragsnummer'),
+	projectReference: t('rechnungswerk', 'Projekt'),
+	supplierNumber: t('rechnungswerk', 'Lieferantennummer'),
+}
+const infoFieldOptions = INFO_FIELDS.map(value => ({ value, label: INFO_FIELD_LABELS[value] }))
+
+function toggleInfoField(field: InfoField, shown: boolean) {
+	if (!form.value) {
+		return
+	}
+	form.value.infoHidden = withInfoField(form.value.infoHidden, field, shown)
+}
 
 // The server's own list: browsers offer legacy names that some PHP builds reject.
 const serverTimezones = ref<string[]>([])
@@ -624,6 +739,7 @@ const navGroups = computed<SettingsGroup[]>(() => [
 		items: [
 			{ key: 'werkplus', label: t('rechnungswerk', 'WerkPlus'), icon: KeyOutlineIcon },
 			{ key: 'apikeys', label: t('rechnungswerk', 'API-Schlüssel'), icon: RobotIcon },
+			{ key: 'mcp', label: t('rechnungswerk', 'KI-Zugriff über MCP'), icon: RobotOutlineIcon },
 		],
 	},
 ])
@@ -841,6 +957,13 @@ function hydrate() {
 		contactEmail: s.contactEmail,
 		logoFileId: s.logoFileId,
 		accentColor: s.accentColor,
+		management: s.management,
+		registeredOffice: s.registeredOffice,
+		registerCourt: s.registerCourt,
+		website: s.website,
+		footerText: s.footerText,
+		logoPosition: s.logoPosition ?? 'right',
+		infoHidden: [...(s.infoHidden ?? [])],
 		numberFormat: s.numberFormat,
 		numberResetMode: s.numberResetMode,
 		quoteNumberFormat: s.quoteNumberFormat,
@@ -852,6 +975,7 @@ function hydrate() {
 		girocodeEnabled: s.girocodeEnabled,
 		smallBusiness: s.smallBusiness,
 		smallBusinessNote: s.smallBusinessNote,
+		exemptDomesticReasonDefault: s.exemptDomesticReasonDefault,
 		defaultTaxRateBp: s.defaultTaxRateBp,
 		defaultPaymentTermDays: s.defaultPaymentTermDays,
 		datevUploadMail: s.datevUploadMail,
@@ -1144,9 +1268,26 @@ async function onSave() {
 			return
 		}
 	}
+	const taxRates: TaxRateOption[] = []
+	for (const row of taxRateRows.value) {
+		const bp = parseTaxRatePercent(row.percentInput)
+		if (bp === null) {
+			showError(t('rechnungswerk', 'Steuersätze bitte mit höchstens einer Nachkommastelle angeben (0 bis 99,9 %).'))
+			return
+		}
+		const label = row.label.trim()
+		taxRates.push({ rateBp: bp, label: label !== '' ? label : null })
+	}
+	if (!form.value.smallBusiness
+		&& !taxRates.some((entry) => entry.rateBp === form.value.defaultTaxRateBp)) {
+		showError(t('rechnungswerk', 'Der Standard-USt-Satz muss einer der konfigurierten Steuersätze sein.'))
+		return
+	}
+
 	savingPerms.value = true
 	try {
 		const payload = { ...form.value } as SettingsSave
+		payload.taxRates = taxRates
 		// #270: the UI works in "next number"; the server stores the raw counter
 		// (last-issued = next − 1). Only persist it when the admin actually moved
 		// the circle forward — sending the unchanged natural next would needlessly
@@ -1340,5 +1481,16 @@ function fail(e: unknown, fallback: string) {
 .rw-logo__actions {
 	display: flex;
 	gap: 8px;
+}
+.rw-taxrate-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-bottom: 6px;
+}
+
+.rw-taxrate-row .rw-input {
+	flex: 1;
+	min-width: 0;
 }
 </style>

@@ -7,6 +7,83 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-14
+
+Eigene Steuersätze und steuerfreie Inlandsumsätze, KI-Zugriff über MCP,
+DATEV-Nachversand, ein neues Beleg-Layout und weitere Angaben auf Beleg und
+E-Rechnung.
+
+### Added
+- **Konfigurierbare Steuersätze.** Die Steuersatz-Liste lässt sich in den
+  Einstellungen pflegen (Prozent mit einer Nachkommastelle, z. B. 7,8 % für den
+  Durchschnittssatz nach § 24 UStG), je Satz mit optionaler Beschriftung für
+  die Steuerzeile in Beleg und E-Rechnung. Entwürfe folgen dem Stand;
+  festgeschriebene Rechnungen und ihre Storno/Gutschrift behalten die eigene
+  Aufschlüsselung (#379)
+- **Steuerfrei (Inland).** Neuer Steuerfall für steuerfreie Inlandsumsätze
+  (z. B. Vermietung/Verpachtung nach § 4 Nr. 12 UStG) mit Befreiungsgrund als
+  Pflichtangabe. Der Beleg weist ihn in der E-Rechnung als Kategorie E mit
+  Grund aus; 0 % bleibt der Nullsteuersatz und wird im Editor so benannt (#380)
+- **Pflichtangaben der Firma.** Registergericht, Sitz, Geschäftsführung oder
+  Vorstand und Webseite lassen sich in den Firmendaten pflegen. Sie stehen im
+  Fuß des Belegs und in der E-Rechnung (BT-33) (#125, #307)
+- **Beleg anpassen.** Position des Logos (links, mittig, rechts), Auswahl der
+  Angaben im Infoblock und ein zusätzlicher Text im Fuß. Die USt-IdNr. des
+  Kunden erscheint automatisch, wo sie Pflicht ist (#125)
+- **Lieferantennummer je Kunde.** Am Kunden lässt sich die Nummer hinterlegen,
+  unter der er uns als Lieferanten führt. Sie wird in Rechnung und Angebot
+  übernommen, steht im Beleg und in der E-Rechnung (BT-29) (#329)
+- **Kundennummer auf dem Beleg.** Unsere Kundennummer wird beim Auswählen des
+  Kunden in Rechnung und Angebot übernommen und steht im Beleg und in der
+  E-Rechnung (BT-46) (#465)
+- **Rundungsausgleich für feste Endbeträge.** Rechnungen und Angebote lassen
+  sich um wenige Cent nachjustieren, damit der Endbetrag exakt auf einen
+  festen Bruttopreis fällt. Der Ausgleich wird gespeichert, im Beleg und in
+  der E-Rechnung ausgewiesen (BT-114) und beim Stornieren vorzeichenverkehrt
+  übernommen (#371)
+- **KI-Zugriff über MCP (WerkPlus).** KI-Werkzeuge wie Claude, Cursor oder
+  VS Code können Rechnungen, offene Posten, Kunden und Produkte lesen sowie
+  Entwürfe anlegen und ändern, festschreiben, stornieren, per E-Mail versenden
+  und als bezahlt markieren, jeweils mit den Rechten der angemeldeten Person.
+  Anmeldung mit persönlichem Schlüssel oder per OAuth, jede Änderung steht im
+  Audit-Log. Einrichtung in docs/mcp.md (#447)
+- **DATEV-Versandstatus und Nachversand.** Scheitert die automatische Übergabe
+  an DATEV beim Festschreiben oder Stornieren, trägt der Beleg den Status
+  „Nicht an DATEV gesendet" statt ohne Status zu bleiben. Im Editor lässt sich
+  die Rechnung oder der Stornobeleg per Knopfdruck erneut an DATEV senden, der
+  Status wird danach aktualisiert. Bricht ein Versand mittendrin ab, zeigt der
+  Beleg „Versand unklar“ und lässt sich nach 20 Minuten erneut senden (#25)
+
+### Changed
+- Wartung: nc-app-tooling 1.31.0. Das Release baut `vendor/` selbst aus `composer.lock` und prüft die Pakete vorher auf bekannte Sicherheitslücken; ein veralteter Arbeitsordner hält das Release nicht mehr auf.
+- **Neues Standardlayout für Rechnung und Angebot.** Anschriftfeld und Falzmarken
+  nach DIN 5008 Form B, Infoblock rechts neben der Anschrift, Zahlungssatz mit
+  Verwendungszweck und Girocode neben dem Schlusstext. Firma, Kontakt,
+  Bankverbindung, Steuernummern und Pflichtangaben stehen in fortlaufenden Zeilen
+  im Fuß jeder Seite; leere Angaben fallen weg. Bereits festgeschriebene Belege
+  behalten ihr PDF (#125)
+- **Kontakt im App Store.** Die Kontaktadresse auf der App-Store-Seite ist
+  jetzt support@werkwolke.de (#449)
+
+### Fixed
+- **Kein fremder Beleg nach Datenbank-Rücksicherung.** Wurde die Datenbank
+  ohne die Nextcloud-Daten zurückgespielt, konnte eine neue Rechnung beim
+  Festschreiben den abgelegten Beleg einer früheren Rechnung mit derselben ID
+  übernehmen. Jetzt müssen Nummer, Datum, Betrag und Empfänger in der Datei zur
+  Rechnung passen. Eine fremde Datei wird unverändert nach `documents/fremd`
+  im App-Speicher verschoben, und die Rechnung bekommt ihren eigenen Beleg (#469)
+- **Keine Ende-Meldung bei freier Lizenz.** Läuft eine von Hand ausgestellte
+  freie Lizenz ab, auch nach einer Umstellung desselben Schlüssels von WerkPlus
+  auf frei, kommt keine Benachrichtigung „WerkPlus ist nicht mehr aktiv“ mehr (#460)
+- **Alte DATEV-Antwort ändert den Status nicht mehr.** Nach einem erneuten
+  Versand an DATEV wird eine Antwort auf den früheren Versand ignoriert. Die
+  Rechnung wartet weiter auf die Antwort zum neuen Versand (#478)
+
+### Security
+- **Abhängigkeiten aktualisiert.** smalot/pdfparser 2.15.0, masterminds/html5
+  2.13.0 (GHSA-pj59-fvjc-74pp, GHSA-6c7p-58mg-f5jv) und phpmailer/phpmailer
+  auf den aktuellen Stand gebracht (#480, #485)
+
 ## [0.9.3] - 2026-12-06
 
 Auswertung des Umsatzes, mehr Klarheit rund um WerkPlus und Erweiterungen der
@@ -763,7 +840,8 @@ Erster öffentlicher Release im Nextcloud App Store. Rechnungen und E-Rechnungen
   `SettingsService` (per-Owner-Stammdaten, jahresbasierter Nummernkreis)
 - REST-API `/api/v1/invoices` (CRUD + `/commit`, `/cancel`)
 
-[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...HEAD
+[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.0...v0.9.1

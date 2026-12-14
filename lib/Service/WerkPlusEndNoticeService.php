@@ -25,6 +25,7 @@ class WerkPlusEndNoticeService {
 	public const K_CHECKED_AT = 'werkplus_end_checked_at';
 
 	private const CHECK_EVERY = 86400;
+	private const TIER_WERKPLUS = 'werkplus';
 
 	public function __construct(
 		private readonly IAppConfig $appConfig,
@@ -72,6 +73,12 @@ class WerkPlusEndNoticeService {
 				}
 				return;
 			}
+		}
+
+		// Eine freie Lizenz ist kein WerkPlus: an ihrem Ende endet nichts, also wie ein fremder Schluessel.
+		if ($token !== null && $token->tier !== self::TIER_WERKPLUS) {
+			$this->clear();
+			return;
 		}
 
 		$ended = $token === null || $token->stateAt($now) === EntitlementToken::STATE_EXPIRED;

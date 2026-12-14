@@ -171,6 +171,50 @@ class InvoiceCalculatorTest extends TestCase {
 		$this->assertSame(-23800, $result['totalCents']);
 	}
 
+	public function testComputeTotalsRoundingAdjustmentRaisesTheTotal(): void {
+		// 436,13 € net + 63,86 € VAT + 1 cent adjustment = exactly 500,00 €.
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => 33613],
+			['taxRateBp' => 0, 'lineTotalCents' => 10000],
+		], false, 1);
+		$this->assertSame(43613, $result['subtotalCents']);
+		$this->assertSame(6386, $result['taxBreakdown'][1]['taxCents']);
+		$this->assertSame(50000, $result['totalCents']);
+	}
+
+	public function testComputeTotalsRoundingAdjustmentDefaultsToZero(): void {
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => 10000],
+		]);
+		$this->assertSame(11900, $result['totalCents']);
+	}
+
+	public function testComputeTotalsNegativeRoundingAdjustmentLowersTheTotal(): void {
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => 10000],
+		], false, -1);
+		$this->assertSame(11899, $result['totalCents']);
+	}
+
+	public function testComputeTotalsRoundingAdjustmentAppliesToTaxExempt(): void {
+		// §19 / special tax case: no VAT, but the adjustment still applies.
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => 10000],
+		], true, 1);
+		$this->assertSame(10001, $result['totalCents']);
+	}
+
+	public function testComputeTotalsStornoWithNegatedAdjustmentIsExact(): void {
+		// Storno: negated lines and negated adjustment must yield exactly −500,00 €.
+		$result = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 1900, 'lineTotalCents' => -33613],
+			['taxRateBp' => 0, 'lineTotalCents' => -10000],
+		], false, -1);
+		$this->assertSame(-43613, $result['subtotalCents']);
+		$this->assertSame(-6386, $result['taxBreakdown'][1]['taxCents']);
+		$this->assertSame(-50000, $result['totalCents']);
+	}
+
 	public function testNextCounterYearlyIncrementsWithinSameYear(): void {
 		$this->assertSame(8, InvoiceCalculator::nextCounter('yearly', 7, 2026, 2026));
 	}
@@ -312,5 +356,18 @@ class InvoiceCalculatorTest extends TestCase {
 		// Numbers from another family must not influence this one.
 		$this->assertSame('AN-2026-0008-1',
 			InvoiceCalculator::nextRevisionNumber('AN-2026-0008', ['AN-2026-0007', 'AN-2026-0007-1', 'AN-2026-0008']));
+	}
+
+	public function testMixedDecimalRateGroupsAndRoundsPerGroup(): void {
+		// § 24 average rate: 7,8 % on 100,00 € is 7,80 €, 19 % on 200,00 € is 38,00 €.
+		$totals = InvoiceCalculator::computeTotals([
+			['taxRateBp' => 780, 'lineTotalCents' => 10000],
+			['taxRateBp' => 1900, 'lineTotalCents' => 20000],
+		]);
+		$this->assertSame(30000, $totals['subtotalCents']);
+		$this->assertCount(2, $totals['taxBreakdown']);
+		$this->assertSame(780, $totals['taxBreakdown'][0]['taxCents']);
+		$this->assertSame(3800, $totals['taxBreakdown'][1]['taxCents']);
+		$this->assertSame(34580, $totals['totalCents']);
 	}
 }

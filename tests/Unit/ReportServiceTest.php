@@ -56,6 +56,7 @@ class ReportServiceTest extends TestCase {
 		string $status = Invoice::STATUS_COMMITTED,
 		?string $paidAt = null,
 		string $recipient = 'Kunde',
+		int $adjustment = 0,
 	): Invoice {
 		$invoice = new Invoice();
 		$invoice->setId($id);
@@ -69,7 +70,8 @@ class ReportServiceTest extends TestCase {
 		$net = array_sum(array_column($breakdown, 'netCents'));
 		$tax = array_sum(array_column($breakdown, 'taxCents'));
 		$invoice->setSubtotalCents($net);
-		$invoice->setTotalCents($net + $tax);
+		$invoice->setTotalCents($net + $tax + $adjustment);
+		$invoice->setRoundingAdjustmentCents($adjustment);
 		$invoice->setTaxBreakdown((string)json_encode($breakdown));
 		return $invoice;
 	}
@@ -133,6 +135,31 @@ class ReportServiceTest extends TestCase {
 		$this->assertSame([
 			['category' => 'standard', 'rateBp' => null, 'label' => 'Ohne Steuersatz', 'netCents' => 10000, 'taxCents' => 1900],
 		], $report['taxGroups']);
+	}
+
+	public function testRoundingAdjustmentIsNotReportedAsTax(): void {
+		$this->mapper->method('findIssuedBetween')->willReturn([
+			$this->invoice(1, 'RE-1', '2026-03-02', [['rateBp' => 1900, 'netCents' => 10000, 'taxCents' => 1900]], adjustment: 1),
+		]);
+
+		$report = $this->service->build('2026-03-01', '2026-03-31');
+
+		$this->assertSame(1900, $report['rows'][0]['taxCents']);
+		$this->assertSame(11901, $report['rows'][0]['grossCents']);
+		$this->assertSame(['count' => 1, 'netCents' => 10000, 'taxCents' => 1900, 'grossCents' => 11901], $report['totals']);
+		$this->assertStringContainsString(';100,00;19,00;119,01;', $this->service->toCsv($report));
+	}
+
+	public function testRoundingAdjustmentIsNotTaxOnASmallBusinessInvoice(): void {
+		$small = $this->invoice(1, 'RE-1', '2026-03-02', [['rateBp' => 1900, 'netCents' => 50000, 'taxCents' => 0]], adjustment: 1);
+		$small->setSmallBusiness(1);
+		$this->mapper->method('findIssuedBetween')->willReturn([$small]);
+
+		$report = $this->service->build('2026-03-01', '2026-03-31');
+
+		$this->assertSame(0, $report['rows'][0]['taxCents']);
+		$this->assertSame(50001, $report['rows'][0]['grossCents']);
+		$this->assertSame(0, $report['taxGroups'][0]['taxCents']);
 	}
 
 	public function testQueriesTheDayAfterTheLastDayExclusively(): void {

@@ -122,6 +122,25 @@ class DocumentStoreTest extends TestCase {
 		$this->assertNull($store->read($this->invoice()), 'Rückfall auf Neuerzeugung statt Absturz');
 	}
 
+	public function testSetAsideKeepsTheForeignFileAndFreesTheSlot(): void {
+		$file = $this->createMock(ISimpleFile::class);
+		$file->method('getContent')->willReturn('%PDF fremd');
+		$file->expects($this->once())->method('delete');
+		$this->folder->method('getFile')->with('7.pdf')->willReturn($file);
+		$this->folder->method('getName')->willReturn('2026');
+		$name = '2026-7-' . substr(hash('sha256', '%PDF fremd'), 0, 12) . '.pdf';
+		$aside = $this->createMock(ISimpleFolder::class);
+		$aside->method('fileExists')->willReturn(false);
+		$aside->expects($this->once())->method('newFile')->with($name, '%PDF fremd');
+		$appData = $this->createMock(IAppData::class);
+		$appData->method('getFolder')->willReturnCallback(
+			fn (string $path) => $path === DocumentStore::ASIDE_FOLDER ? $aside : $this->folder,
+		);
+		$store = new DocumentStore($appData, $this->logger, $this->l10nStub());
+
+		$this->assertSame(DocumentStore::ASIDE_FOLDER . '/' . $name, $store->setAside($this->invoice()));
+	}
+
 	public function testHasIsFalseWhenTheStoreIsUnavailable(): void {
 		$appData = $this->createMock(IAppData::class);
 		$appData->method('getFolder')->willThrowException(new FilesNotFoundException('weg'));

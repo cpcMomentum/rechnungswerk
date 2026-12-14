@@ -110,6 +110,12 @@
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Telefon (optional)') }}</span>
 					<input v-model="form.recipientPhone" class="rw-input" type="text" :readonly="readonly" /></label>
 			</div>
+			<div class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Kundennummer (optional)') }}</span>
+					<input v-model="form.recipientCustomerNumber" class="rw-input" type="text" :readonly="readonly" /></label>
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Lieferantennummer (optional)') }}</span>
+					<input v-model="form.supplierNumber" class="rw-input" type="text" :readonly="readonly" /></label>
+			</div>
 		</section>
 
 		<!-- Rechnungssteller / Ansprechpartner (Verkäuferseite) -->
@@ -153,6 +159,7 @@
 				:products="productStore.products"
 				:readonly="readonly"
 				:smallBusiness="settingsStore.settings?.smallBusiness ?? false"
+				:specialTaxCase="form.specialTaxCase"
 				:defaultTaxRateBp="settingsStore.settings?.defaultTaxRateBp ?? 1900" />
 		</section>
 
@@ -166,11 +173,25 @@
 						<option value="reverse_charge">{{ t('rechnungswerk', 'Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)') }}</option>
 						<option value="intra_community">{{ t('rechnungswerk', 'Innergemeinschaftliche Lieferung (steuerfrei)') }}</option>
 						<option value="export">{{ t('rechnungswerk', 'Ausfuhrlieferung Drittland (steuerfrei)') }}</option>
+						<option value="exempt_domestic">{{ t('rechnungswerk', 'Steuerfrei im Inland (z. B. § 4 UStG)') }}</option>
 					</select></label>
+				<span class="rw-field" aria-hidden="true" />
+			</div>
+			<div v-if="form.specialTaxCase === 'exempt_domestic'" class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Befreiungsgrund') }}</span>
+					<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly" /></label>
 				<span class="rw-field" aria-hidden="true" />
 			</div>
 			<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
 				:text="t('rechnungswerk', 'Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.')" />
+			<div class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
+					<input v-model="form.roundingAdjustmentCents" class="rw-input" type="number" step="0.01" :readonly="readonly"
+						:placeholder="t('rechnungswerk', 'z. B. 0,01 für einen festen Endbetrag')" /></label>
+				<span class="rw-field" aria-hidden="true" />
+			</div>
+			<NcNoteCard v-if="roundingAdjustmentInvalid" type="error"
+				:text="t('rechnungswerk', 'Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.')" />
 			<div class="rw-totals">
 				<div class="rw-kpi-card">
 					<div class="rw-kpi-row">
@@ -181,8 +202,16 @@
 						<span>{{ t('rechnungswerk', 'USt {rate}', { rate: formatTaxRate(row.rateBp) }) }} ({{ formatCents(row.netCents) }})</span>
 						<span>{{ formatCents(row.taxCents) }}</span>
 					</div>
+					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row">
+						<span>{{ t('rechnungswerk', 'Gesamtbetrag') }}</span>
+						<strong>{{ formatCents(totals.subtotalCents + totalsTaxCents) }}</strong>
+					</div>
+					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row rw-kpi-row--muted">
+						<span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
+						<span>{{ formatCents(totals.roundingAdjustmentCents) }}</span>
+					</div>
 					<div class="rw-kpi-row rw-kpi-row--grand">
-						<span>{{ t('rechnungswerk', 'Gesamt (brutto)') }}</span>
+						<span>{{ totals.roundingAdjustmentCents !== 0 ? t('rechnungswerk', 'Zahlbetrag') : t('rechnungswerk', 'Gesamt (brutto)') }}</span>
 						<strong>{{ formatCents(totals.totalCents) }}</strong>
 					</div>
 				</div>
@@ -286,6 +315,10 @@
 					<template #icon><SendIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'An Kunde senden') }}
 				</NcButton>
+				<NcButton v-if="datevSendAvailable" :disabled="datevSending" @click="doSendToDatev">
+					<template #icon><UploadIcon :size="20" /></template>
+					{{ t('rechnungswerk', 'An DATEV senden') }}
+				</NcButton>
 				<!-- Invoice: correction via storno -->
 				<NcButton v-if="invoice.invoiceType === 'invoice' && invoice.status === 'committed'" variant="error" :disabled="saving" @click="askCancel">
 					{{ t('rechnungswerk', 'Stornieren') }}
@@ -383,6 +416,8 @@ import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import SendIcon from 'vue-material-design-icons/Send.vue'
+import UploadIcon from 'vue-material-design-icons/Upload.vue'
+import AlertCircleOutlineIcon from 'vue-material-design-icons/AlertCircleOutline.vue'
 import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
 import EyeOutlineIcon from 'vue-material-design-icons/EyeOutline.vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
@@ -400,6 +435,7 @@ import InvoiceItemsTable from '@/components/InvoiceItemsTable.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
 import { customerMailFallbackBody } from '@/utils/customerMail'
+import { canSendToDatev } from '@/utils/datev'
 import AuditTrail from '@/components/AuditTrail.vue'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -413,7 +449,7 @@ import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type C
 import { emptyItem, itemFromInvoiceItem, type EditorItem } from '@/types/editor'
 import { formatCents, formatTaxRate, euroInputToE4 } from '@/utils/money'
 import { computeTotals, lineTotalCents } from '@/utils/invoiceCalc'
-import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, type InvoiceInput } from '@/api/invoices'
+import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, sendInvoiceToDatev, type InvoiceInput } from '@/api/invoices'
 import { downloadQuotePdf, quotePreviewUrl, sendQuote } from '@/api/quotes'
 import { getMyContact } from '@/api/me'
 
@@ -464,6 +500,7 @@ const error = ref('')
 const notice = ref('')
 const saving = ref(false)
 const sending = ref(false)
+const datevSending = ref(false)
 const sendDialogOpen = ref(false)
 const previewOpen = ref(false)
 const previewUrl = ref('')
@@ -477,21 +514,31 @@ let savedState: string | null = null
 const emptyForm = () => ({
 	customerId: null as number | null,
 	recipientName: '', recipientEmail: '', recipientAddressAddition: '', recipientAddress: '', recipientPostalCode: '',
-	recipientCity: '', recipientCountry: 'DE', recipientVatId: '', recipientContactId: '',
+	recipientCity: '', recipientCountry: 'DE', recipientVatId: '', supplierNumber: '', recipientCustomerNumber: '', recipientContactId: '',
 	recipientContactPerson: '', recipientPhone: '',
 	sellerContactPerson: '', sellerContactPhone: '', sellerContactEmail: '',
 	performanceDate: '', performancePeriodStart: '', performancePeriodEnd: '',
 	referenceNumber: '', orderNumber: '', buyerReference: '',
-	contractNumber: '', projectReference: '', specialTaxCase: '',
+	contractNumber: '', projectReference: '', specialTaxCase: '', taxExemptionReason: '',
 	greeting: '', extraText: '',
 	paymentTermDays: '' as string | number, discountTerms: '',
+	roundingAdjustmentCents: '' as string | number,
 	validUntil: '', offerFreeform: false,
 })
 const form = reactive(emptyForm())
 
-const TAX_EXEMPT_CASES = ['reverse_charge', 'intra_community', 'export']
+const TAX_EXEMPT_CASES = ['reverse_charge', 'intra_community', 'export', 'exempt_domestic']
 const taxExempt = computed(() =>
 	(settingsStore.settings?.smallBusiness ?? false) || TAX_EXEMPT_CASES.includes(form.specialTaxCase))
+
+watch(() => form.specialTaxCase, (caseValue) => {
+	if (caseValue === 'exempt_domestic' && form.taxExemptionReason.trim() === '') {
+		const preset = (settingsStore.settings?.exemptDomesticReasonDefault ?? '').trim()
+		if (preset !== '') {
+			form.taxExemptionReason = preset
+		}
+	}
+})
 
 const dueDatePreview = computed(() => {
 	const days = Number.parseInt(String(form.paymentTermDays), 10)
@@ -511,7 +558,7 @@ const dueDatePreview = computed(() => {
 
 const readonly = computed(() => invoice.value !== null && invoice.value.status !== 'draft')
 const STATUS_ICON: Record<string, unknown> = { draft: PencilOutlineIcon, committed: LockIcon, cancelled: CloseCircleIcon }
-const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon }
+const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon, send_failed: AlertCircleOutlineIcon, sending: HelpCircleOutlineIcon }
 const statusIcon = (s: string): unknown => STATUS_ICON[s] ?? PencilOutlineIcon
 const datevIcon = (s: string): unknown => DATEV_ICON[s] ?? HelpCircleOutlineIcon
 // For a committed quote the derived quote status (Offen/Angenommen/…) is more
@@ -532,9 +579,26 @@ const datevStatusLabel = computed(() => {
 		confirmed: t('rechnungswerk', 'DATEV: bestätigt'),
 		failed: t('rechnungswerk', 'DATEV: abgelehnt'),
 		unknown: t('rechnungswerk', 'DATEV: Antwort prüfen'),
+		send_failed: t('rechnungswerk', 'DATEV: nicht gesendet'),
+		sending: t('rechnungswerk', 'DATEV: Versand unklar'),
 	}
 	const s = invoice.value?.datevStatus
 	return s ? (map[s] ?? '') : ''
+})
+// A stalled DATEV send becomes resendable while the editor stays open.
+const nowMs = ref(Date.now())
+const clockTimer = window.setInterval(() => { nowMs.value = Date.now() }, 30000)
+const datevSendAvailable = computed(() => {
+	if (!invoice.value) {
+		return false
+	}
+	return canSendToDatev({
+		status: invoice.value.status,
+		invoiceType: invoice.value.invoiceType,
+		datevStatus: invoice.value.datevStatus,
+		datevStatusAt: invoice.value.datevStatusAt,
+		hasUploadMail: !!(settingsStore.settings?.datevUploadMail ?? '').trim(),
+	}, nowMs.value)
 })
 const typeTooltip = computed(() => {
 	if (!invoice.value) {
@@ -583,10 +647,24 @@ const headerTitle = computed(() => {
 	return isQuote.value ? t('rechnungswerk', 'Neues Angebot') : t('rechnungswerk', 'Neue Rechnung')
 })
 
+const roundingAdjustmentCents = computed(() => {
+	if (form.roundingAdjustmentCents === '') {
+		return 0
+	}
+	const euros = Number(form.roundingAdjustmentCents)
+	const cents = Math.round(euros * 100)
+	return Number.isSafeInteger(cents) ? cents : 0
+})
+
+// Spiegelt InvoiceService::MAX_ROUNDING_ADJUSTMENT_CENTS.
+const roundingAdjustmentInvalid = computed(() => Math.abs(roundingAdjustmentCents.value) > 99)
+
 const totals = computed(() => computeTotals(items.value.map(i => ({
 	taxRateBp: i.taxRateBp,
 	lineTotalCents: lineTotalCents(i.quantity, euroInputToE4(i.priceInput)),
-})), taxExempt.value))
+})), taxExempt.value, roundingAdjustmentCents.value))
+
+const totalsTaxCents = computed(() => totals.value.taxBreakdown.reduce((sum, row) => sum + row.taxCents, 0))
 
 // Bumped on every navigation-driven (re-)load below; load()/initNew() compare
 // the token they were called with against the current value after their
@@ -705,6 +783,8 @@ async function load(id: number, token: number = navToken) {
 	form.recipientCity = detail.recipientCity ?? ''
 	form.recipientCountry = detail.recipientCountry ?? 'DE'
 	form.recipientVatId = detail.recipientVatId ?? ''
+	form.supplierNumber = detail.supplierNumber ?? ''
+	form.recipientCustomerNumber = detail.recipientCustomerNumber ?? ''
 	form.recipientContactId = detail.recipientContactId ?? ''
 	form.recipientContactPerson = detail.recipientContactPerson ?? ''
 	form.recipientPhone = detail.recipientPhone ?? ''
@@ -724,9 +804,13 @@ async function load(id: number, token: number = navToken) {
 		form.contractNumber, form.projectReference].some(v => v.trim() !== '')
 	notes.value = [...(detail.notes ?? [])]
 	form.specialTaxCase = detail.specialTaxCase ?? ''
+	form.taxExemptionReason = detail.taxExemptionReason ?? ''
 	form.greeting = detail.greeting ?? ''
 	form.extraText = detail.extraText ?? ''
 	form.paymentTermDays = detail.paymentTermDays ?? ''
+	form.roundingAdjustmentCents = detail.roundingAdjustmentCents
+		? (detail.roundingAdjustmentCents / 100).toFixed(2)
+		: ''
 	form.discountTerms = detail.discountTerms ?? ''
 	form.validUntil = detail.validUntil ?? ''
 	form.offerFreeform = detail.offerFreeform ?? false
@@ -752,6 +836,8 @@ function onCustomerSelect(c: Customer) {
 	form.recipientCity = c.city ?? ''
 	form.recipientCountry = c.country ?? 'DE'
 	form.recipientVatId = c.vatId ?? ''
+	form.supplierNumber = c.supplierNumber ?? ''
+	form.recipientCustomerNumber = c.customerNumber ?? ''
 	form.recipientContactPerson = c.contactPerson ?? ''
 	form.recipientPhone = c.phone ?? ''
 	// Customer default carries over to the invoice header (per-line tax stays per item).
@@ -771,6 +857,8 @@ function onContactSelect(c: ContactMatch) {
 	// Ein Nextcloud-Kontakt kennt keinen Adresszusatz; ein Rest vom vorher
 	// gewaehlten Kunden darf nicht stehenbleiben.
 	form.recipientAddressAddition = ''
+	form.supplierNumber = ''
+	form.recipientCustomerNumber = ''
 	form.recipientAddress = c.address
 	form.recipientPostalCode = c.postalCode
 	form.recipientCity = c.city
@@ -791,6 +879,7 @@ function buildInput(): InvoiceInput {
 		...form,
 		...dates,
 		paymentTermDays: form.paymentTermDays === '' ? null : Number(form.paymentTermDays),
+		roundingAdjustmentCents: roundingAdjustmentCents.value,
 		notes: notes.value.map(n => n.trim()).filter(n => n !== ''),
 		items: items.value
 			.filter(i => i.name.trim() !== '')
@@ -866,7 +955,10 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 	}
 }
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
-onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
+onUnmounted(() => {
+	window.removeEventListener('beforeunload', onBeforeUnload)
+	window.clearInterval(clockTimer)
+})
 
 async function save(): Promise<InvoiceDetail | null> {
 	error.value = ''
@@ -971,7 +1063,7 @@ async function doFinalize() {
 			if (datevMailSent === true) {
 				notice.value = t('rechnungswerk', 'Festgeschrieben. E-Rechnung wurde automatisch an DATEV gesendet.')
 			} else if (datevMailSent === null) {
-				error.value = t('rechnungswerk', 'Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden.')
+				error.value = t('rechnungswerk', 'Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen. Über die Schaltfläche „An DATEV senden" lässt sich die Rechnung nachsenden.')
 			}
 		}
 	} catch (e) {
@@ -1107,12 +1199,34 @@ async function doCancel() {
 		if (datevMailSent === true) {
 			notice.value = t('rechnungswerk', 'Storniert. Der Stornobeleg wurde automatisch an DATEV gesendet.')
 		} else if (datevMailSent === null) {
-			error.value = t('rechnungswerk', 'Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Bitte manuell senden.')
+			error.value = t('rechnungswerk', 'Storno erstellt, aber der automatische DATEV-Versand ist fehlgeschlagen. Über die Schaltfläche „An DATEV senden" lässt sich der Stornobeleg nachsenden.')
 		}
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Stornieren fehlgeschlagen'))
 	} finally {
 		saving.value = false
+	}
+}
+
+async function doSendToDatev() {
+	if (!invoice.value) {
+		return
+	}
+	datevSending.value = true
+	error.value = ''
+	notice.value = ''
+	try {
+		const result = await sendInvoiceToDatev(invoice.value.id)
+		await load(invoice.value.id)
+		if (result.sent) {
+			notice.value = t('rechnungswerk', 'Rechnung wurde an DATEV gesendet.')
+		} else {
+			error.value = t('rechnungswerk', 'Der DATEV-Versand ist fehlgeschlagen.')
+		}
+	} catch (e) {
+		fail(e, t('rechnungswerk', 'DATEV-Versand fehlgeschlagen'))
+	} finally {
+		datevSending.value = false
 	}
 }
 

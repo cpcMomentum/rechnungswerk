@@ -34,6 +34,8 @@ export interface InvoiceInput {
 	recipientCountry?: string | null
 	recipientEmail?: string | null
 	recipientVatId?: string | null
+	supplierNumber?: string | null
+	recipientCustomerNumber?: string | null
 	recipientContactPerson?: string | null
 	recipientPhone?: string | null
 	sellerContactPerson?: string | null
@@ -48,10 +50,12 @@ export interface InvoiceInput {
 	contractNumber?: string | null
 	projectReference?: string | null
 	specialTaxCase?: string | null
+	taxExemptionReason?: string | null
 	greeting?: string | null
 	extraText?: string | null
 	notes?: string[]
 	paymentTermDays?: number | null
+	roundingAdjustmentCents?: number
 	discountTerms?: string | null
 	/** Quote validity date "gültig bis" (#111); quotes only. */
 	validUntil?: string | null
@@ -130,3 +134,6 @@ export interface InvoiceSendInput {
 
 export const sendInvoice = (id: number, data: InvoiceSendInput): Promise<{ sent: boolean }> =>
 	apiPost<{ sent: boolean }, InvoiceSendInput>(`/invoices/${id}/send`, data)
+
+export const sendInvoiceToDatev = (id: number): Promise<{ sent: boolean }> =>
+	apiPost<{ sent: boolean }, Record<string, never>>(`/invoices/${id}/datev`, {})

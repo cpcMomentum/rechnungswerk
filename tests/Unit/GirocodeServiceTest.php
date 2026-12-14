@@ -68,6 +68,16 @@ class GirocodeServiceTest extends TestCase {
 		$this->assertSame('DE02120300000000202051', $lines[6]);
 	}
 
+	public function testPayloadCarriesThePayableAmountWithRoundingAdjustment(): void {
+		$invoice = $this->invoice(50000);
+		$invoice->setRoundingAdjustmentCents(1);
+
+		$payload = $this->service->buildPayload($invoice, $this->settings());
+
+		$this->assertNotNull($payload);
+		$this->assertStringContainsString("EUR500.00\n", $payload);
+	}
+
 	public function testTrailingEmptyFieldsAreTrimmed(): void {
 		// Without an invoice number the unstructured remittance line is empty
 		// and must be dropped together with the two empty lines before it.

@@ -92,6 +92,35 @@ class AuthContextTest extends TestCase {
 		$this->assertSame('alice', $context->getUserId());
 	}
 
+	public function testMcpCallerActsAsTheTokenOwnerWithoutTouchingApiKeys(): void {
+		$service = $this->apiKeyService();
+		$service->expects($this->never())->method('authenticate');
+
+		$context = $this->context(null, 'Bearer rwmcp_abcdef', $service);
+		$context->actAs('vera');
+
+		$this->assertSame('vera', $context->getUserId());
+		$this->assertFalse($context->isMachine());
+		$this->assertNull($context->getApiKeyId());
+		$this->assertNull($context->rejection());
+		$this->assertFalse($context->hasScope('invoices:read'));
+	}
+
+	public function testActAsReplacesAnEarlierResolution(): void {
+		$service = $this->apiKeyService();
+		$service->method('authenticate')->willReturn(
+			['key' => null, 'error' => ApiKeyService::ERR_API_KEY_INVALID, 'retryAfter' => 0]
+		);
+		$context = $this->context(null, 'Bearer rwmcp_abcdef', $service);
+		$this->assertNotNull($context->rejection());
+
+		$context->actAs('vera');
+
+		$this->assertSame('vera', $context->getUserId());
+		$this->assertNull($context->rejection());
+		$this->assertFalse($context->isMachine());
+	}
+
 	private function apiKeyService(): ApiKeyService&MockObject {
 		return $this->createMock(ApiKeyService::class);
 	}

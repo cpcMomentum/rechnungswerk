@@ -153,4 +153,31 @@ class MimeMessageTest extends TestCase {
 		$this->assertSame('', $msg['subject']);
 		$this->assertStringContainsString('RE-2026-0018', $msg['text']);
 	}
+
+	public function testDateHeaderIsParsed(): void {
+		$raw = self::raw(
+			'Date: Tue, 8 Dec 2026 15:04:05 +0100 (CET)',
+			'Subject: AW: ZUGFeRD-Rechnung RE-2026-0010',
+			'',
+			'Body',
+		);
+		$msg = MimeMessage::parse($raw);
+		$this->assertNotNull($msg['date']);
+		$this->assertSame('2026-12-08T14:04:05+00:00', $msg['date']->setTimezone(new \DateTimeZone('UTC'))->format(DATE_ATOM));
+	}
+
+	public function testMissingOrBrokenDateHeaderYieldsNull(): void {
+		$this->assertNull(MimeMessage::parse(self::raw('Subject: x', '', 'Body'))['date']);
+		$this->assertNull(MimeMessage::parse(self::raw('Date: kein Datum', 'Subject: x', '', 'Body'))['date']);
+	}
+
+	public function testFoldedDateHeaderIsParsed(): void {
+		$raw = self::raw('Date: Tue, 8 Dec 2026', "\t15:04:05 +0000", 'Subject: x', '', 'Body');
+		$this->assertSame('2026-12-08 15:04:05', MimeMessage::parse($raw)['date']?->format('Y-m-d H:i:s'));
+	}
+
+	public function testRelativeDateWordsAreRejected(): void {
+		$this->assertNull(MimeMessage::parse(self::raw('Date: tomorrow', '', 'Body'))['date']);
+		$this->assertNull(MimeMessage::parse(self::raw('Date: +1 year', '', 'Body'))['date']);
+	}
 }

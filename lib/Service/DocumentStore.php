@@ -38,6 +38,8 @@ use Psr\Log\LoggerInterface;
  */
 class DocumentStore {
 
+	public const ASIDE_FOLDER = 'documents/fremd';
+
 	public function __construct(
 		private readonly IAppData $appData,
 		private readonly LoggerInterface $logger,
@@ -103,6 +105,24 @@ class DocumentStore {
 		return $content;
 	}
 
+	/**
+	 * Move a file that belongs to another invoice out of this invoice's slot; it is kept, never deleted.
+	 *
+	 * @return string path of the kept file inside the app data
+	 */
+	public function setAside(Invoice $invoice): string {
+		$folder = $this->folder($invoice);
+		$file = $folder->getFile($this->fileName($invoice));
+		$content = $file->getContent();
+		$name = $folder->getName() . '-' . $invoice->getId() . '-' . substr(hash('sha256', $content), 0, 12) . '.pdf';
+		$aside = $this->namedFolder(self::ASIDE_FOLDER);
+		if (!$aside->fileExists($name)) {
+			$aside->newFile($name, $content);
+		}
+		$file->delete();
+		return self::ASIDE_FOLDER . '/' . $name;
+	}
+
 	public function has(Invoice $invoice): bool {
 		try {
 			return $this->folder($invoice)->fileExists($this->fileName($invoice));
@@ -117,7 +137,10 @@ class DocumentStore {
 	 */
 	private function folder(Invoice $invoice): ISimpleFolder {
 		$year = ($invoice->getCommittedAt() ?? $invoice->getCreatedAt())?->format('Y') ?? 'ohne-jahr';
-		$path = 'documents/' . $year;
+		return $this->namedFolder('documents/' . $year);
+	}
+
+	private function namedFolder(string $path): ISimpleFolder {
 		try {
 			return $this->appData->getFolder($path);
 		} catch (FilesNotFoundException) {

@@ -60,6 +60,10 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      # Prueft das Lock, aus dem vendor/ ausgeliefert wird; die Testlaeufe unten loesen per update neu auf.
+      - name: Sicherheitshinweise im ausgelieferten Lock
+        run: composer audit --locked --no-dev
+
       # Leitet die zu testenden ocp-Versionen aus info.xml ab und filtert sie
       # nach der PHP-Untergrenze der jeweiligen Version (NC 35 laesst PHP 8.2
       # fallen). Lag als Inline-Bash in jeder App und liegt seit v1.16.0 im

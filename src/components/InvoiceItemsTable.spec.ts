@@ -12,12 +12,16 @@
  * des Entwurfs als erste Position mit 0,00 € stehen blieb.
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import InvoiceItemsTable from '@/components/InvoiceItemsTable.vue'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { emptyItem } from '@/types/editor'
 import type { EditorItem } from '@/types/editor'
-import type { Product } from '@/types/api'
+import type { Product, Settings } from '@/types/api'
+
+setActivePinia(createPinia())
 
 const push = vi.fn()
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
@@ -30,6 +34,14 @@ vi.mock('@nextcloud/vue/components/NcButton', () => ({
 		props: ['variant', 'ariaLabel'],
 		emits: ['click'],
 		template: '<button @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
+}))
+
+vi.mock('@nextcloud/vue/components/NcNoteCard', () => ({
+	default: {
+		name: 'NcNoteCard',
+		props: ['type', 'text'],
+		template: '<div class="stub-note">{{ text }}</div>',
 	},
 }))
 
@@ -109,5 +121,87 @@ describe('Positionstabelle — Produkt füllt die leere Zeile (#347)', () => {
 		await w.find('.rw-toolbar button').trigger('click')
 
 		expect((w.props('items') as EditorItem[])).toHaveLength(1)
+	})
+})
+
+describe('Positionstabelle — konfigurierbare Steuersätze', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+	})
+
+	it('zeigt die konfigurierten Saetze inklusive Nachkommastelle', () => {
+		useSettingsStore().settings = { taxRates: [
+			{ rateBp: 780, label: 'Durchschnittssatz nach § 24 Abs. 1 UStG' },
+			{ rateBp: 1900, label: null },
+		] } as Settings
+
+		const w = mounten([benutzteZeile('Holz')], [])
+		const taxSelect = w.findAll('select').find((s) => s.text().includes('%'))
+
+		expect(taxSelect?.text()).toContain('7,8 %')
+		expect(taxSelect?.text()).toContain('19 %')
+	})
+
+	it('haelt einen Satz fest, der nicht mehr in der Liste steht', () => {
+		useSettingsStore().settings = { taxRates: [{ rateBp: 1900, label: null }] } as Settings
+
+		const items: EditorItem[] = [{ ...emptyItem(), name: 'Alt', priceInput: '42,00', taxRateBp: 500 }]
+		const w = mounten(items, [])
+		const taxSelect = w.findAll('select').find((s) => s.text().includes('%'))
+
+		expect(taxSelect?.text()).toContain('5 %')
+	})
+})
+
+describe('Positionstabelle — 0 % als Nullsteuersatz (#380)', () => {
+	function zeileMitNullsteuersatz(): EditorItem {
+		return { ...emptyItem(), name: 'PV-Anlage', priceInput: '1.000,00', taxRateBp: 0 }
+	}
+
+	function mountieren(items: EditorItem[], props: Record<string, unknown> = {}) {
+		return mount(InvoiceItemsTable, {
+			props: { items, products: [], ...props },
+			global: {
+				stubs: {
+					ProductPicker: { name: 'ProductPicker', template: '<div class="stub-picker" />' },
+				},
+			},
+		})
+	}
+
+	it('nennt den 0-%-Satz als Nullsteuersatz', () => {
+		const w = mountieren([zeileMitNullsteuersatz()])
+
+		expect(w.text()).toContain('0 % (Nullsteuersatz)')
+	})
+
+	it('weist auf den Unterschied zum steuerfreien Umsatz hin', () => {
+		const w = mountieren([zeileMitNullsteuersatz()])
+
+		expect(w.find('.stub-note').exists()).toBe(true)
+	})
+
+	it('lässt den Hinweis weg, sobald ein Steuerfall gewählt ist', () => {
+		const w = mountieren([zeileMitNullsteuersatz()], { specialTaxCase: 'exempt_domestic' })
+
+		expect(w.find('.stub-note').exists()).toBe(false)
+	})
+
+	it('lässt den Hinweis beim Kleinunternehmer weg', () => {
+		const w = mountieren([zeileMitNullsteuersatz()], { smallBusiness: true })
+
+		expect(w.find('.stub-note').exists()).toBe(false)
+	})
+
+	it('lässt den Hinweis bei festgeschriebenen Belegen weg', () => {
+		const w = mountieren([zeileMitNullsteuersatz()], { readonly: true })
+
+		expect(w.find('.stub-note').exists()).toBe(false)
+	})
+
+	it('zeigt den Hinweis nicht, wenn kein Satz 0 % ist', () => {
+		const w = mountieren([{ ...emptyItem(), name: 'Beratung', priceInput: '42,00' }])
+
+		expect(w.find('.stub-note').exists()).toBe(false)
 	})
 })

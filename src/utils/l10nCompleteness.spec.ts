@@ -210,10 +210,12 @@ describe('Übersetzungen sind vollständig', () => {
 		// Woerter, die in beiden Sprachen gleich sind; alles andere ist ein vergessener Eintrag.
 		const GLEICH = new Set([
 			'BIC', 'Bank', 'Branding', 'Format', 'IBAN', 'Name', 'Port', 'Status',
-			'System', 'Text', 'Tonne', 'WerkPlus', 'kWh', 'kg', 'm²',
+			'Person', 'System', 'Text', 'Tonne', 'WerkPlus', 'kWh', 'kg', 'm²',
 			'Standard (60)', 'Standard: 60',
 			// „Version {version}" lautet im Englischen wortgleich.
 			'Version {version}',
+			// Fachbegriff der deutschen E-Rechnung, auch im Englischen so.
+			'Leitweg-ID',
 		])
 		for (const name of ['en.json', 'en.js']) {
 			const untranslated = Object.entries(FILES[name])

@@ -28,14 +28,11 @@ export interface Totals {
 	subtotalCents: number
 	taxBreakdown: TaxBreakdownRow[]
 	totalCents: number
+	roundingAdjustmentCents: number
 }
 
-/**
- * Aggregate lines into subtotal, per-rate tax breakdown and gross total.
- * When taxExempt is true (§19 small business or a special tax case) no VAT is
- * charged: every group's tax is 0 and the gross total equals the net subtotal.
- */
-export function computeTotals(lines: Array<{ taxRateBp: number, lineTotalCents: number }>, taxExempt = false): Totals {
+/** Aggregate lines into subtotal, per-rate tax breakdown and gross total; taxExempt drops VAT, roundingAdjustmentCents is a signed cent adjustment (BT-114). */
+export function computeTotals(lines: Array<{ taxRateBp: number, lineTotalCents: number }>, taxExempt = false, roundingAdjustmentCents = 0): Totals {
 	const netByRate = new Map<number, number>()
 	let subtotal = 0
 	for (const line of lines) {
@@ -54,5 +51,10 @@ export function computeTotals(lines: Array<{ taxRateBp: number, lineTotalCents: 
 		}))
 
 	const totalTax = breakdown.reduce((sum, row) => sum + row.taxCents, 0)
-	return { subtotalCents: subtotal, taxBreakdown: breakdown, totalCents: subtotal + totalTax }
+	return {
+		subtotalCents: subtotal,
+		taxBreakdown: breakdown,
+		totalCents: subtotal + totalTax + roundingAdjustmentCents,
+		roundingAdjustmentCents,
+	}
 }

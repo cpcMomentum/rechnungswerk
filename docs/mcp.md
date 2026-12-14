@@ -1,0 +1,107 @@
+# RechnungsWerk: KI-Zugriff über MCP
+
+KI-Werkzeuge (Claude Code, Cursor, VS Code, claude.ai) können RechnungsWerk als MCP-Server nutzen.
+Die Anmeldung läuft entweder mit einem persönlichen Schlüssel oder per OAuth (oidc, nur für
+claude.ai nötig), jeweils als die Nextcloud-Person. Die KI sieht und darf genau das, was diese
+Person in RechnungsWerk sieht und darf. Der Zugang ist Teil von WerkPlus (Flag `rw_mcp`). Ohne
+Lizenz weist der Endpunkt jede Anfrage ab, die Einstellungen bleiben gespeichert.
+
+## Werkzeuge
+
+Lesen:
+
+- `list_invoices`, `get_invoice`, `list_open_items`
+- `list_customers`, `get_customer` (ohne Bankdaten)
+- `list_products`
+
+Schreiben:
+
+- `create_invoice_draft`, `update_invoice_draft`: Entwürfe anlegen und ändern. Beträge mit Punkt
+  als Dezimaltrenner, Steuersatz in Prozent.
+- `commit_invoice`: Entwurf festschreiben (endgültige Nummer, danach unveränderbar).
+- `cancel_invoice`: festgeschriebene Rechnung stornieren.
+- `send_invoice`: Rechnung per E-Mail an die Empfängeradresse versenden, die auf der Rechnung
+  steht. Eine andere Adresse kann die KI nicht wählen; dafür gibt es den Versand in RechnungsWerk.
+  Die KI muss `confirm_send` ausdrücklich setzen. Auf Entwürfen kann die KI die Empfängeradresse
+  setzen; vor dem Festschreiben sollte die Person sie daher prüfen.
+- `mark_invoice_paid`: Zahlungseingang erfassen.
+
+Löschen, Kunden und Produkte anlegen oder ändern, Angebote, Einstellungen und Berechtigungen gibt
+es über MCP nicht.
+
+## Einrichten mit Schlüssel
+
+Der einfache Weg für Claude Code, Cursor und VS Code, ohne oidc.
+
+1. Als Admin in RechnungsWerk unter **Verwaltung › KI-Zugriff über MCP** den Endpunkt
+   einschalten. Die Endpunkt-URL wird dabei automatisch eingetragen. Dort steht auch, wie viele
+   Tage ein Schlüssel gilt (Standard 90) und welche Zugriffe es gibt; einzelne lassen sich sperren.
+2. Jede Person mit Zugriff auf RechnungsWerk legt unter **Einstellungen › KI-Zugriff** einen
+   Schlüssel an (nur lesend oder mit Schreibrecht, höchstens 5 gültige). Er beginnt mit `rwmcp_`
+   und wird nur einmal angezeigt.
+3. Das Werkzeug verbinden:
+
+```bash
+URL="https://cloud.example.com/apps/rechnungswerk/mcp"   # mit /index.php, falls die Instanz keine Pretty-URLs hat
+claude mcp add --transport http rechnungswerk "$URL" --header "Authorization: Bearer rwmcp_…"
+```
+
+```json
+// Cursor: ~/.cursor/mcp.json
+{ "mcpServers": { "rechnungswerk": { "url": "<URL>", "headers": { "Authorization": "Bearer rwmcp_…" } } } }
+```
+
+Der Schlüssel handelt mit den Rechten der Person. Wer den Zugriff auf RechnungsWerk verliert, kommt
+nicht mehr durch; beim Löschen eines Kontos verschwinden seine Schlüssel.
+
+## Einrichten mit oidc (claude.ai)
+
+Nur nötig, wenn Personen sich aus claude.ai (Web, Desktop, Mobil) verbinden sollen; oidc bleibt
+dafür eine Option neben den Schlüsseln. Voraussetzungen: die App **OpenID Connect Provider**
+(`oidc`) ab 2.5, ein verteilter Cache (`memcache.distributed`) und für das Protokoll die App
+**Auditing / Logging** (`admin_audit`). Die Bearer-Prüfung von `user_oidc`
+(`oidc_provider_bearer_validation`) bleibt aus.
+
+```bash
+URL="https://cloud.example.com/apps/rechnungswerk/mcp"   # mit /index.php, falls die Instanz keine Pretty-URLs hat
+occ config:app:set rechnungswerk mcp_resource_url --value="$URL"
+occ config:app:set oidc refresh_expire_time --value=2592000
+
+# claude.ai, Desktop, Mobil
+occ oidc:create "Claude RechnungsWerk" https://claude.ai/api/mcp/auth_callback \
+  -t confidential --token_type=jwt \
+  --allowed_scopes="openid profile offline_access" --resource_url="$URL"
+# Claude Code
+occ oidc:create "Claude Code RechnungsWerk" "http://localhost:*/callback" "http://127.0.0.1:*/callback" \
+  -t public --token_type=jwt \
+  --allowed_scopes="openid profile offline_access" --resource_url="$URL"
+
+occ config:app:set rechnungswerk mcp_allowed_clients --value="<client-id-1>,<client-id-2>"
+```
+
+Danach in RechnungsWerk unter **Verwaltung › KI-Zugriff über MCP** den Endpunkt einschalten.
+Fehlt noch etwas, steht es dort und in den Nextcloud-Verwaltungseinstellungen unter **Übersicht**.
+
+In Claude Code:
+
+```bash
+claude mcp add --transport http rechnungswerk "$URL" --client-id <client-id-2>
+```
+
+In claude.ai: Einstellungen › Connectors › Custom Connector, URL wie oben, unter „Erweitert“
+Client-ID und Client-Secret des ersten Clients.
+
+## Protokoll und Grenzen
+
+Verbinden kann jedes aktive Konto mit Zugriff auf RechnungsWerk. Jede Änderung über MCP steht im
+Audit-Log als `RechnungsWerk MCP: <werkzeug> by <konto> on invoice <id> via client <client-id>`,
+ohne Inhalte. In der Belegchronik von RechnungsWerk erscheint die Person, nicht der Schlüssel.
+
+Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Entwürfen und Zahlungen,
+20 Festschreibungen oder Stornos, 20 E-Mail-Versände.
+
+## Für Entwickler
+
+Der MCP-Kern unter `lib/Mcp/Core/` kommt aus
+[nc-app-tooling](https://github.com/cpcMomentum/nc-app-tooling) und wird nur mit
+`npm run mcp:sync` erneuert; die CI prüft das mit `npm run mcp:check`.

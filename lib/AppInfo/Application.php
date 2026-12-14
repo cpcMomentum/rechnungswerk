@@ -12,12 +12,21 @@ namespace OCA\Rechnungswerk\AppInfo;
 use OCA\Rechnungswerk\BackgroundJob\DatevConfirmationJob;
 use OCA\Rechnungswerk\BackgroundJob\DocumentBackfillJob;
 use OCA\Rechnungswerk\BackgroundJob\EntitlementRefreshJob;
+use OCA\Rechnungswerk\Listener\UserDeletedListener;
+use OCA\Rechnungswerk\Mcp\Core\McpApp;
+use OCA\Rechnungswerk\Mcp\Core\OidcTokenValidator;
+use OCA\Rechnungswerk\Mcp\Core\TokenValidator;
+use OCA\Rechnungswerk\Mcp\Core\ToolProvider;
+use OCA\Rechnungswerk\Mcp\RechnungsWerkMcp;
+use OCA\Rechnungswerk\Mcp\RechnungsWerkTools;
 use OCA\Rechnungswerk\Notification\Notifier;
+use OCA\Rechnungswerk\SetupCheck\McpSetupCheck;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\BackgroundJob\IJobList;
+use OCP\User\Events\UserDeletedEvent;
 
 class Application extends App implements IBootstrap {
 	public const APP_ID = 'rechnungswerk';
@@ -36,6 +45,11 @@ class Application extends App implements IBootstrap {
 
 	public function register(IRegistrationContext $context): void {
 		$context->registerNotifierService(Notifier::class);
+		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
+		$context->registerSetupCheck(McpSetupCheck::class);
+		$context->registerServiceAlias(McpApp::class, RechnungsWerkMcp::class);
+		$context->registerServiceAlias(ToolProvider::class, RechnungsWerkTools::class);
+		$context->registerServiceAlias(TokenValidator::class, OidcTokenValidator::class);
 	}
 
 	public function boot(IBootContext $context): void {

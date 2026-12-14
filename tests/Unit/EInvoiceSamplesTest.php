@@ -56,6 +56,11 @@ class EInvoiceSamplesTest extends TestCase {
 				self::totals($inv, [[700, 10000], [1900, 20000]]);
 				return [$inv, [self::item(1000000, 1900, 20000), self::item(1000000, 700, 10000, '1')], self::settings(), null, null];
 			}],
+			'decimal-average-rate' => [static function (): array {
+				$inv = self::invoice();
+				self::totals($inv, [[780, 10000], [1900, 20000]]);
+				return [$inv, [self::item(1000000, 780, 10000, '1'), self::item(1000000, 1900, 20000, '2')], self::settings(), null, null];
+			}],
 			'small-business' => [static function (): array {
 				$inv = self::invoice();
 				$inv->setSmallBusiness(1);
@@ -111,6 +116,13 @@ class EInvoiceSamplesTest extends TestCase {
 				self::totals($inv, [[1900, 20000]], exempt: true);
 				return [$inv, [self::item(1000000, 1900, 20000)], self::settings(), null, null];
 			}],
+			'exempt-domestic' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
+				$inv->setTaxExemptionReason('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG');
+				self::totals($inv, [[1900, 20000]], exempt: true);
+				return [$inv, [self::item(1000000, 1900, 20000)], self::settings(), null, null];
+			}],
 			'cancellation' => [static function (): array {
 				$inv = self::invoice(Invoice::TYPE_CANCELLATION);
 				$inv->setNumber('RE-2026-0002');
@@ -126,6 +138,17 @@ class EInvoiceSamplesTest extends TestCase {
 				$inv = self::invoice();
 				self::totals($inv, [[1900, 42647]]);
 				return [$inv, [self::item(3456, 1900, 42647, '1234')], self::settings(), null, null];
+			}],
+			'rounding-adjustment' => [static function (): array {
+				$inv = self::invoice();
+				self::totals($inv, [[1900, 33613], [0, 10000]]);
+				$inv->setRoundingAdjustmentCents(1);
+				$inv->setTotalCents($inv->getTotalCents() + 1);
+				return [$inv, [
+					self::item(840300, 1900, 8403, '1'),
+					self::item(1260500, 1900, 25210, '2'),
+					self::item(1000000, 0, 10000, '1'),
+				], self::settings(), null, null];
 			}],
 			'references-and-period' => [static function (): array {
 				$inv = self::invoice();

@@ -215,6 +215,27 @@ class InvoiceController extends Controller {
 
 	#[PublicPage]
 	#[NoAdminRequired]
+	public function sendToDatev(int $id): DataResponse {
+		if (($r = $this->guardEdit('invoices:send')) !== null) {
+			return $r;
+		}
+		try {
+			$sent = $this->invoiceService->resendToDatev($id);
+			return new DataResponse(['sent' => $sent]);
+		} catch (NotFoundException $e) {
+			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
+		} catch (IllegalStateException $e) {
+			return $this->fail($e, ErrorCode::INVOICE_STATE_INVALID, Http::STATUS_CONFLICT);
+		} catch (ValidationException $e) {
+			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
+		} catch (\Throwable $e) {
+			$this->logger->error('Rechnungswerk: DATEV mail failed', ['exception' => $e, 'invoice' => $id]);
+			return new DataResponse(['error' => 'Der DATEV-Versand ist fehlgeschlagen.', 'code' => ErrorCode::MAIL_SEND_FAILED], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	#[PublicPage]
+	#[NoAdminRequired]
 	public function cancel(int $id): DataResponse {
 		if (($r = $this->guardEdit('invoices:cancel')) !== null) {
 			return $r;

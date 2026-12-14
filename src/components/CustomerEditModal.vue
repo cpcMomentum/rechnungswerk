@@ -22,6 +22,11 @@
 						<span>{{ t('rechnungswerk', 'USt-IdNr.') }}</span>
 						<input v-model="form.vatId" class="input" type="text" />
 					</label>
+					<label class="field">
+						<span>{{ t('rechnungswerk', 'Lieferantennummer') }}</span>
+						<input v-model="form.supplierNumber" class="input" type="text" />
+						<span class="hint">{{ t('rechnungswerk', 'Die Nummer, unter der dieser Kunde uns als Lieferanten führt. Erscheint auf Rechnung und Angebot und in der E-Rechnung.') }}</span>
+					</label>
 				</div>
 			</div>
 
@@ -106,7 +111,7 @@
 						<span>{{ t('rechnungswerk', 'Standard-Steuersatz') }}</span>
 						<select v-model="taxRateInput" class="input">
 							<option value="">{{ t('rechnungswerk', '— keine Vorgabe —') }}</option>
-							<option v-for="bp in TAX_RATES_BP" :key="bp" :value="String(bp)">{{ formatTaxRate(bp) }}</option>
+							<option v-for="opt in store.rateOptions(taxRateInput === '' ? null : Number(taxRateInput))" :key="opt.rateBp" :value="String(opt.rateBp)">{{ formatTaxRate(opt.rateBp) }}</option>
 						</select>
 					</label>
 				</div>
@@ -133,10 +138,13 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import CountrySelect from '@/components/CountrySelect.vue'
-import { TAX_RATES_BP, type Customer } from '@/types/api'
+import { type Customer } from '@/types/api'
+import { useSettingsStore } from '@/stores/settingsStore'
 import type { CustomerCreate } from '@/api/customers'
 import { escCloses } from '@/utils/modalEsc'
 import { formatTaxRate } from '@/utils/money'
+
+const store = useSettingsStore()
 
 const props = defineProps<{
 	open: boolean
@@ -159,6 +167,7 @@ type Form = {
 	customerNumber: string
 	name: string
 	vatId: string
+	supplierNumber: string
 	addressAddition: string
 	address: string
 	postalCode: string
@@ -175,7 +184,7 @@ type Form = {
 }
 
 const blank = (): Form => ({
-	customerNumber: '', name: '', vatId: '', addressAddition: '', address: '', postalCode: '', city: '',
+	customerNumber: '', name: '', vatId: '', supplierNumber: '', addressAddition: '', address: '', postalCode: '', city: '',
 	country: 'DE', contactPerson: '', phone: '', email: '', bankAccountHolder: '',
 	iban: '', bic: '', bankName: '', note: '',
 })
@@ -209,6 +218,7 @@ watch(() => props.open, (open) => {
 		form.customerNumber = c.customerNumber ?? ''
 		form.name = c.name ?? ''
 		form.vatId = c.vatId ?? ''
+		form.supplierNumber = c.supplierNumber ?? ''
 		form.addressAddition = c.addressAddition ?? ''
 		form.address = c.address ?? ''
 		form.postalCode = c.postalCode ?? ''
@@ -253,6 +263,7 @@ function onSave() {
 		customerNumber: form.customerNumber.trim(),
 		name: form.name.trim(),
 		vatId: trimmedOrNull(form.vatId),
+		supplierNumber: trimmedOrNull(form.supplierNumber),
 		addressAddition: trimmedOrNull(form.addressAddition),
 		address: trimmedOrNull(form.address),
 		postalCode: trimmedOrNull(form.postalCode),

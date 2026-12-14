@@ -1,4 +1,106 @@
 {
+	"0.10.0": [
+		{
+			"title": {
+				"de": "Eigene Steuersätze",
+				"en": "Your own tax rates",
+				"fr": "Vos propres taux de TVA"
+			},
+			"text": {
+				"de": "Die Liste der Steuersätze lässt sich unter Verwaltung › Steuer pflegen, auch mit einer Nachkommastelle wie 7,8 % für die Durchschnittssätze nach § 24 UStG. Jeder Satz kann eine Beschriftung bekommen, die in Beleg und E-Rechnung steht. Festgeschriebene Rechnungen behalten ihre Aufschlüsselung.",
+				"en": "The list of tax rates can be maintained under Administration › Tax, including one decimal place such as 7.8 % for the flat rates under § 24 UStG. Each rate can have a label that appears on the document and in the e-invoice. Finalised invoices keep their breakdown.",
+				"fr": "La liste des taux de TVA se gère sous Administration › TVA, y compris avec une décimale comme 7,8 % pour les taux forfaitaires selon le § 24 UStG. Chaque taux peut recevoir un libellé repris sur le document et dans la facture électronique. Les factures validées conservent leur ventilation."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung",
+				"en": "Administration",
+				"fr": "Administration"
+			},
+			"adminOnly": true,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Steuerfrei im Inland",
+				"en": "VAT-exempt domestic supplies",
+				"fr": "Exonération de TVA nationale"
+			},
+			"text": {
+				"de": "Für steuerfreie Inlandsumsätze, etwa Vermietung nach § 4 Nr. 12 UStG, gibt es den Steuerfall „Steuerfrei im Inland“ mit Befreiungsgrund. Der Grund steht auf dem Beleg und in der E-Rechnung; eine Vorbelegung lässt sich in der Verwaltung festlegen.",
+				"en": "VAT-exempt domestic supplies, such as letting under § 4 no. 12 UStG, now have their own tax case \"VAT-exempt domestic\" with an exemption reason. The reason appears on the document and in the e-invoice; a default can be set in the administration.",
+				"fr": "Les opérations nationales exonérées de TVA, comme la location selon le § 4 n° 12 UStG, disposent du cas fiscal « Exonération nationale » avec un motif d'exonération. Le motif figure sur le document et dans la facture électronique ; une valeur par défaut se règle dans l'administration."
+			},
+			"icon": "file-document",
+			"where": {
+				"de": "Rechnungen › Steuerfall",
+				"en": "Invoices › Tax case",
+				"fr": "Factures › Cas fiscal"
+			},
+			"adminOnly": false,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "KI-Zugriff über MCP",
+				"en": "AI access through MCP",
+				"fr": "Accès IA via MCP"
+			},
+			"text": {
+				"de": "KI-Werkzeuge wie Claude, Cursor oder VS Code können über MCP Rechnungen, offene Posten, Kunden und Produkte lesen sowie Entwürfe anlegen und ändern, Rechnungen festschreiben, stornieren, versenden und als bezahlt markieren, jeweils mit den Rechten der angemeldeten Person. Jede Änderung steht im Protokoll.",
+				"en": "AI tools such as Claude, Cursor or VS Code can use MCP to read invoices, open items, customers and products, create and edit drafts, and finalise, cancel, send and mark invoices as paid, always with the rights of the signed-in person. Every change is recorded in the log.",
+				"fr": "Des outils d'IA comme Claude, Cursor ou VS Code peuvent, via MCP, lire les factures, les impayés, les clients et les produits, créer et modifier des brouillons, ainsi que valider, annuler, envoyer des factures et les marquer comme payées, toujours avec les droits de la personne connectée. Chaque modification figure dans le journal."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Verwaltung › KI-Zugriff über MCP",
+				"en": "Administration › AI access through MCP",
+				"fr": "Administration › Accès IA via MCP"
+			},
+			"adminOnly": true,
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "DATEV-Versand nachholen",
+				"en": "Resend to DATEV",
+				"fr": "Renvoyer à DATEV"
+			},
+			"text": {
+				"de": "Scheitert die automatische Übergabe an DATEV, zeigt der Beleg den Status „Nicht an DATEV gesendet“. Mit „An DATEV senden“ im Editor lässt sich die Rechnung oder der Stornobeleg erneut übergeben.",
+				"en": "If the automatic hand-off to DATEV fails, the document shows the status \"Not sent to DATEV\". \"Send to DATEV\" in the editor hands the invoice or the cancellation document over again.",
+				"fr": "Si la transmission automatique à DATEV échoue, le document affiche le statut « Non envoyé à DATEV ». « Envoyer à DATEV » dans l'éditeur permet de transmettre à nouveau la facture ou l'avoir d'annulation."
+			},
+			"icon": "email",
+			"where": {
+				"de": "Rechnungen",
+				"en": "Invoices",
+				"fr": "Factures"
+			},
+			"adminOnly": false,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Neues Beleg-Layout",
+				"en": "New document layout",
+				"fr": "Nouvelle mise en page des documents"
+			},
+			"text": {
+				"de": "Rechnung und Angebot folgen DIN 5008 mit Infoblock neben der Anschrift und Girocode beim Zahlungssatz. Firma, Bankverbindung und Pflichtangaben wie Registergericht und Geschäftsführung stehen im Fuß jeder Seite. Logo-Position und Infoblock lassen sich anpassen; festgeschriebene Belege behalten ihr PDF.",
+				"en": "Invoices and quotes follow DIN 5008, with the info block next to the address and a Girocode by the payment sentence. Company, bank details and mandatory details such as register court and management appear in the footer of every page. Logo position and info block can be adjusted; finalised documents keep their PDF.",
+				"fr": "Factures et devis suivent la norme DIN 5008, avec le bloc d'informations à côté de l'adresse et un Girocode près de la phrase de paiement. Entreprise, coordonnées bancaires et mentions obligatoires comme le registre et la direction figurent en pied de chaque page. La position du logo et le bloc d'informations sont réglables ; les documents validés conservent leur PDF."
+			},
+			"icon": "file-document",
+			"where": {
+				"de": "Verwaltung",
+				"en": "Administration",
+				"fr": "Administration"
+			},
+			"adminOnly": true,
+			"plus": false
+		}
+	],
 	"0.9.3": [
 		{
 			"title": {

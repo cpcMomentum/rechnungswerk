@@ -72,6 +72,31 @@ class CustomerServiceTest extends TestCase {
 		$this->assertSame('AT', $customer->getCountry());
 	}
 
+	public function testCreateKeepsSupplierNumber(): void {
+		$this->freeNumber();
+		$this->mapper->method('insert')->willReturnArgument(0);
+
+		$customer = $this->service->create('alice', [
+			'customerNumber' => '10006',
+			'name' => 'Hofladen',
+			'supplierNumber' => '  L-4711  ',
+		]);
+
+		$this->assertSame('L-4711', $customer->getSupplierNumber());
+	}
+
+	public function testCreateRejectsTooLongSupplierNumber(): void {
+		$this->freeNumber();
+		$this->mapper->method('insert')->willReturnArgument(0);
+
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', [
+			'customerNumber' => '10007',
+			'name' => 'Hofladen',
+			'supplierNumber' => str_repeat('L', 256),
+		]);
+	}
+
 	/**
 	 * #167: Beim Uebernehmen aus dem Adressbuch kam "Deutschland" an und lief
 	 * ungeprueft in eine zwei Zeichen breite Spalte.
@@ -171,6 +196,33 @@ class CustomerServiceTest extends TestCase {
 
 		$updated = $this->service->update(1, ['customerNumber' => '10001', 'name' => 'Neu']);
 		$this->assertSame('Neu', $updated->getName());
+	}
+
+	public function testUpdateRejectsTooLongSupplierNumber(): void {
+		$this->mapper->method('findOne')->willReturn($this->existing());
+		$this->mapper->expects($this->never())->method('update');
+
+		$this->expectException(ValidationException::class);
+		$this->service->update(1, ['supplierNumber' => str_repeat('L', 256)]);
+	}
+
+	public function testUpdateClearsBlankSupplierNumber(): void {
+		$current = $this->existing();
+		$current->setSupplierNumber('L-4711');
+		$this->mapper->method('findOne')->willReturn($current);
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$updated = $this->service->update(1, ['supplierNumber' => '   ']);
+		$this->assertNull($updated->getSupplierNumber());
+	}
+
+	private function existing(): Customer {
+		$current = new Customer();
+		$current->setId(1);
+		$current->setCustomerNumber('10001');
+		$current->setName('Alt');
+
+		return $current;
 	}
 
 	public function testGetUnknownThrowsNotFound(): void {

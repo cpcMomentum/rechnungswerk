@@ -21,7 +21,7 @@ final class MimeMessage {
 	/**
 	 * Parse a raw RFC 822 message into the fields the poller matches on.
 	 *
-	 * @return array{inReplyTo: string, subject: string, text: string}
+	 * @return array{inReplyTo: string, subject: string, text: string, date: ?\DateTimeImmutable}
 	 */
 	public static function parse(string $raw): array {
 		[$headerBlock, $body] = self::splitHeaders($raw);
@@ -31,7 +31,25 @@ final class MimeMessage {
 			'inReplyTo' => trim($headers['in-reply-to'] ?? ''),
 			'subject' => self::decodeHeader($headers['subject'] ?? ''),
 			'text' => self::extractText($headers, $body),
+			'date' => self::parseDate($headers['date'] ?? ''),
 		];
+	}
+
+	/** RFC 5322 Date header; null when missing or unparseable. */
+	private static function parseDate(string $value): ?\DateTimeImmutable {
+		$value = trim((string)preg_replace('/\([^)]*\)/', '', $value));
+		if (!preg_match('/\b\d{4}\b/', $value)) {
+			return null;
+		}
+		$strict = \DateTimeImmutable::createFromFormat(DATE_RFC2822, $value);
+		if ($strict !== false) {
+			return $strict;
+		}
+		try {
+			return new \DateTimeImmutable($value);
+		} catch (\Exception) {
+			return null;
+		}
 	}
 
 	/**

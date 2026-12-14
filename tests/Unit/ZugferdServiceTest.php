@@ -277,6 +277,36 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringNotContainsString('<ram:CategoryCode>S</ram:CategoryCode>', $xml);
 	}
 
+	public function testExemptDomesticIsCategoryEWithTheInvoicesReason(): void {
+		$invoice = $this->invoice();
+		$invoice->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
+		$invoice->setTaxExemptionReason('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(20000); // no VAT charged under a domestic exemption
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 0]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+
+		$this->assertStringContainsString('<ram:CategoryCode>E</ram:CategoryCode>', $xml);
+		$this->assertStringContainsString('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG', $xml);
+		$this->assertStringNotContainsString('<ram:CategoryCode>S</ram:CategoryCode>', $xml);
+		$this->assertStringContainsString('<ram:GrandTotalAmount>200.00</ram:GrandTotalAmount>', $xml);
+	}
+
+	public function testZeroRateWithoutSpecialCaseStaysCategoryZ(): void {
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(20000);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 0, 'netCents' => 20000, 'taxCents' => 0]]));
+		$items = [$this->item(1000000, 0, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+
+		$this->assertStringContainsString('<ram:CategoryCode>Z</ram:CategoryCode>', $xml);
+		$this->assertStringNotContainsString('<ram:CategoryCode>E</ram:CategoryCode>', $xml);
+	}
+
 	public function testIntraCommunityCarriesTheBuyerAddressAsDeliverTo(): void {
 		$invoice = $this->invoice();
 		$invoice->setSpecialTaxCase(Invoice::SPECIAL_TAX_INTRA_COMMUNITY);
@@ -488,6 +518,299 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringNotContainsString('<ram:LineTwo>', $xml);
 	}
 
+	public function testLieferantennummerStehtAlsVerkaeuferkennungImXml(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSupplierNumber('L-4711');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertMatchesRegularExpression(
+			'#<ram:SellerTradeParty>\s*<ram:ID>L-4711</ram:ID>#',
+			$xml,
+			'BT-29 traegt die Lieferantennummer als Verkaeuferkennung.',
+		);
+	}
+
+	public function testOhneLieferantennummerKeineVerkaeuferkennung(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertDoesNotMatchRegularExpression('#<ram:SellerTradeParty>\s*<ram:ID>#', $xml);
+	}
+
+	public function testLieferantennummerImXmlWirdGetrimmt(): void {
+		$invoice = $this->invoice();
+		$invoice->setSupplierNumber('  L-4711  ');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertMatchesRegularExpression('#<ram:SellerTradeParty>\s*<ram:ID>L-4711</ram:ID>#', $xml);
+	}
+
+	public function testLeereLieferantennummerErgibtKeineVerkaeuferkennung(): void {
+		$invoice = $this->invoice();
+		$invoice->setSupplierNumber('   ');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertDoesNotMatchRegularExpression('#<ram:SellerTradeParty>\s*<ram:ID>#', $xml);
+	}
+
+	public function testLieferantennummerImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSupplierNumber('L-4711');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('Lieferantennummer', $html);
+		$this->assertStringContainsString('L-4711', $html);
+	}
+
+	public function testLieferantennummerImBelegWirdGetrimmt(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSupplierNumber('  L-4711  ');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('L-4711', $html);
+		$this->assertStringNotContainsString('  L-4711', $html);
+	}
+
+	public function testOhneLieferantennummerKeineZeileImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringNotContainsString('Lieferantennummer', $html);
+	}
+
+	public function testKundennummerStehtAlsKaeuferkennungImXml(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setRecipientCustomerNumber('K-1001');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertMatchesRegularExpression(
+			'#<ram:BuyerTradeParty>\s*<ram:ID>K-1001</ram:ID>#',
+			$xml,
+			'BT-46 traegt die Kundennummer als Kaeuferkennung.',
+		);
+	}
+
+	public function testOhneKundennummerKeineKaeuferkennung(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertDoesNotMatchRegularExpression('#<ram:BuyerTradeParty>\s*<ram:ID>#', $xml);
+	}
+
+	public function testKundennummerImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setRecipientCustomerNumber('K-1001');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('Kundennummer', $html);
+		$this->assertStringContainsString('K-1001', $html);
+	}
+
+	public function testKundennummerImBelegWirdGetrimmt(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setRecipientCustomerNumber('  K-1001  ');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('K-1001', $html);
+		$this->assertStringNotContainsString('  K-1001', $html);
+	}
+
+	public function testOhneKundennummerKeineZeileImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringNotContainsString('Kundennummer', $html);
+	}
+
+	public function testRoundingAdjustmentTeiltGrandTotalUndZahlbetrag(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(43613);
+		$invoice->setTotalCents(50000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 33613, 'taxCents' => 6386],
+			['rateBp' => 0, 'netCents' => 10000, 'taxCents' => 0],
+		]));
+		$invoice->setRoundingAdjustmentCents(1);
+		$items = [
+			$this->item(840300, 1900, 8403, '1'),
+			$this->item(1260500, 1900, 25210, '2'),
+			$this->item(1000000, 0, 10000, '1'),
+		];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertStringContainsString('<ram:GrandTotalAmount>499.99</ram:GrandTotalAmount>', $xml);
+		$this->assertStringContainsString('<ram:DuePayableAmount>500.00</ram:DuePayableAmount>', $xml);
+		$this->assertStringContainsString('<ram:RoundingAmount>0.01</ram:RoundingAmount>', $xml);
+		$this->assertStringContainsString('<ram:TaxTotalAmount currencyID="EUR">63.86</ram:TaxTotalAmount>', $xml);
+	}
+
+	public function testOhneRoundingAdjustmentBleibtDasSummenXmlWieBisher(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertStringNotContainsString('RoundingAmount', $xml);
+		$this->assertStringContainsString('<ram:GrandTotalAmount>238.00</ram:GrandTotalAmount>', $xml);
+		$this->assertStringContainsString('<ram:DuePayableAmount>238.00</ram:DuePayableAmount>', $xml);
+	}
+
+	public function testStornoMitRoundingAdjustmentRechnetNach(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice(Invoice::TYPE_CANCELLATION);
+		$invoice->setSubtotalCents(-43613);
+		$invoice->setTotalCents(-50000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => -33613, 'taxCents' => -6386],
+			['rateBp' => 0, 'netCents' => -10000, 'taxCents' => 0],
+		]));
+		$invoice->setRoundingAdjustmentCents(-1);
+		$items = [
+			$this->item(840300, 1900, -8403, '-1'),
+			$this->item(1260500, 1900, -25210, '-2'),
+			$this->item(1000000, 0, -10000, '-1'),
+		];
+
+		$xml = $this->service->buildXml($invoice, $items, $settings);
+
+		$this->assertStringContainsString('<ram:GrandTotalAmount>-499.99</ram:GrandTotalAmount>', $xml);
+		$this->assertStringContainsString('<ram:DuePayableAmount>-500.00</ram:DuePayableAmount>', $xml);
+		$this->assertStringContainsString('<ram:RoundingAmount>-0.01</ram:RoundingAmount>', $xml);
+	}
+
+	public function testRoundingAdjustmentZeileImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(43613);
+		$invoice->setTotalCents(50000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 33613, 'taxCents' => 6386],
+			['rateBp' => 0, 'netCents' => 10000, 'taxCents' => 0],
+		]));
+		$invoice->setRoundingAdjustmentCents(1);
+		$items = [
+			$this->item(840300, 1900, 8403, '1'),
+			$this->item(1260500, 1900, 25210, '2'),
+			$this->item(1000000, 0, 10000, '1'),
+		];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('<tr><td>Gesamtbetrag</td><td class="num">499,99 €</td></tr>', $html);
+		$this->assertStringContainsString('<tr><td>Rundungsausgleich</td><td class="num">0,01 €</td></tr>', $html);
+		$this->assertStringContainsString('<tr class="grand"><td>Zahlbetrag</td><td class="num">500,00 €</td></tr>', $html);
+	}
+
+	public function testZahlungssatzNenntDenZahlbetragBeiRoundingAdjustment(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(43613);
+		$invoice->setTotalCents(50000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 33613, 'taxCents' => 6386],
+			['rateBp' => 0, 'netCents' => 10000, 'taxCents' => 0],
+		]));
+		$invoice->setRoundingAdjustmentCents(1);
+		$items = [
+			$this->item(840300, 1900, 8403, '1'),
+			$this->item(1260500, 1900, 25210, '2'),
+			$this->item(1000000, 0, 10000, '1'),
+		];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringContainsString('Bitte überweisen Sie <b>500,00 €</b>', $html);
+	}
+
+	public function testOhneRoundingAdjustmentKeineZeileImBeleg(): void {
+		$settings = $this->settings();
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertStringNotContainsString('Rundungsausgleich', $html);
+		$this->assertStringNotContainsString('Zahlbetrag', $html);
+		$this->assertStringContainsString('<tr class="grand"><td>Gesamtbetrag</td><td class="num">238,00 €</td></tr>', $html);
+	}
+
 	public function testAdresszusatzStehtImPdfZwischenNameUndStrasse(): void {
 		$settings = $this->settings();
 		$invoice = $this->invoice();
@@ -556,6 +879,71 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringContainsString('Frau Meyer', $xml, 'BT-56 traegt den Ansprechpartner weiterhin.');
 	}
 
+	public function testLabeledDecimalRateShowsLabelInPdfRowAndXmlNote(): void {
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(30000);
+		$invoice->setTotalCents(34580);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 780, 'netCents' => 10000, 'taxCents' => 780, 'label' => 'Durchschnittssatz nach § 24 Abs. 1 UStG'],
+			['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800],
+		]));
+		$items = [$this->item(1000000, 780, 10000, '1'), $this->item(1000000, 1900, 20000, '2')];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+		$this->assertStringContainsString('Durchschnittssatz nach § 24 Abs. 1 UStG: 7,8 %', $xml);
+		$settlement = substr($xml, (int)strpos($xml, '<ram:ApplicableHeaderTradeSettlement>'));
+		$this->assertSame(2, substr_count($settlement, '<ram:CategoryCode>S</ram:CategoryCode>'));
+		$this->assertMatchesRegularExpression('/<ram:RateApplicablePercent>7\.8/', $xml);
+
+		$html = $this->renderHtml($invoice, $items, $this->settings(), false);
+		$this->assertStringContainsString('Durchschnittssatz nach § 24 Abs. 1 UStG: 7,8 % auf 100,00 €', $html);
+	}
+
+	public function testLabelHtmlIsEscapedInPdfRow(): void {
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(10000);
+		$invoice->setTotalCents(10780);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 780, 'netCents' => 10000, 'taxCents' => 780, 'label' => '<b>x</b> & Co'],
+		]));
+		$items = [$this->item(1000000, 780, 10000, '1')];
+
+		$html = $this->renderHtml($invoice, $items, $this->settings(), false);
+
+		$this->assertStringContainsString('&lt;b&gt;x&lt;/b&gt; &amp; Co: 7,8 % auf 100,00 €', $html);
+		$this->assertStringNotContainsString('<b>x</b>', $html);
+	}
+
+	public function testExemptDocumentHasNoRateLabelNote(): void {
+		$invoice = $this->smallBusinessInvoice();
+		$invoice->setSubtotalCents(10000);
+		$invoice->setTotalCents(10000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 10000, 'taxCents' => 0, 'label' => 'Durchschnittssatz nach § 24 Abs. 1 UStG'],
+		]));
+		$items = [$this->item(1000000, 1900, 10000, '1')];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings(1));
+
+		$this->assertStringNotContainsString('Durchschnittssatz nach § 24 Abs. 1 UStG: 19 %', $xml);
+	}
+
+	public function testExemptDomesticDocumentHasNoRateLabelNote(): void {
+		$invoice = $this->invoice();
+		$invoice->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
+		$invoice->setTaxExemptionReason('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG');
+		$invoice->setSubtotalCents(10000);
+		$invoice->setTotalCents(10000);
+		$invoice->setTaxBreakdown(json_encode([
+			['rateBp' => 1900, 'netCents' => 10000, 'taxCents' => 0, 'label' => 'Durchschnittssatz nach § 24 Abs. 1 UStG'],
+		]));
+		$items = [$this->item(1000000, 1900, 10000, '1')];
+
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+
+		$this->assertStringNotContainsString('Durchschnittssatz nach § 24 Abs. 1 UStG: 19 %', $xml);
+	}
+
 	private function renderHtml(Invoice $invoice, array $items, Settings $settings, bool $preview): string {
 		$m = new \ReflectionMethod(ZugferdService::class, 'renderHtml');
 		return (string)$m->invoke($this->service, $invoice, $items, $settings, null, null, $preview);
@@ -605,6 +993,88 @@ class ZugferdServiceTest extends TestCase {
 			array_values(array_diff($this->fileList($fontDir), $before)),
 			'dompdf hat in vendor/ geschrieben — der Font-Cache gehoert ausserhalb der Auslieferung',
 		);
+	}
+
+	/** @return array{0: Invoice, 1: string} */
+	private function storedDocument(string $type = Invoice::TYPE_INVOICE): array {
+		if (!is_dir(dirname(__DIR__, 2) . '/vendor/dompdf/dompdf/lib/fonts')) {
+			$this->markTestSkipped('vendor/dompdf nicht installiert');
+		}
+		$sign = $type === Invoice::TYPE_INVOICE ? 1 : -1;
+		$invoice = $this->invoice($type);
+		$invoice->setSubtotalCents(20000 * $sign);
+		$invoice->setTotalCents(23800 * $sign);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000 * $sign, 'taxCents' => 3800 * $sign]]));
+		$pdf = $this->service->generatePdf($invoice, [$this->item(1000000 * $sign, 1900, 20000 * $sign)], $this->settings());
+		return [$invoice, $pdf];
+	}
+
+	/** @return array{0: Invoice, 1: string} */
+	private function storedDocumentWithRounding(int $sign = 1): array {
+		if (!is_dir(dirname(__DIR__, 2) . '/vendor/dompdf/dompdf/lib/fonts')) {
+			$this->markTestSkipped('vendor/dompdf nicht installiert');
+		}
+		$invoice = $this->invoice($sign === 1 ? Invoice::TYPE_INVOICE : Invoice::TYPE_CANCELLATION);
+		$invoice->setSubtotalCents(43613 * $sign);
+		$invoice->setRoundingAdjustmentCents(1 * $sign);
+		$invoice->setTotalCents(50000 * $sign);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 43613 * $sign, 'taxCents' => 6386 * $sign]]));
+		$pdf = $this->service->generatePdf($invoice, [$this->item(1000000 * $sign, 1900, 43613 * $sign)], $this->settings());
+		return [$invoice, $pdf];
+	}
+
+	public function testAStoredDocumentIsRecognisedAsItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocument();
+		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	public function testAStoredCancellationIsRecognisedAsItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocument(Invoice::TYPE_CANCELLATION);
+		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	public function testAStoredDocumentWithRoundingAdjustmentIsRecognisedAsItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocumentWithRounding();
+		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	public function testAStoredCancellationWithNegatedRoundingAdjustmentIsRecognisedAsItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocumentWithRounding(-1);
+		$this->assertTrue($this->service->isDocumentOf($invoice, $pdf));
+	}
+
+	public function testADocumentWithRoundingAdjustmentIsNotItsOwnForTheWrongTotal(): void {
+		[$invoice, $pdf] = $this->storedDocumentWithRounding();
+		$otherTotal = clone $invoice;
+		$otherTotal->setTotalCents(49999);
+		$this->assertFalse($this->service->isDocumentOf($otherTotal, $pdf));
+	}
+
+	public function testDataThatIsNoPdfIsNotItsOwn(): void {
+		$this->assertFalse($this->service->isDocumentOf($this->invoice(), 'kein PDF'));
+	}
+
+	/** After a restore the counter is reset too, so the same number alone proves nothing. */
+	public function testSameNumberWithOtherDateTotalOrBuyerIsNotItsOwn(): void {
+		[$invoice, $pdf] = $this->storedDocument();
+
+		$otherDate = clone $invoice;
+		$otherDate->setIssueDate(new DateTime('2026-06-17'));
+		$otherTotal = clone $invoice;
+		$otherTotal->setTotalCents(23801);
+		$otherBuyer = clone $invoice;
+		$otherBuyer->setRecipientName('Andere GmbH');
+		$otherNumber = clone $invoice;
+		$otherNumber->setNumber('RE-2026-0002');
+
+		$this->assertFalse($this->service->isDocumentOf($otherDate, $pdf));
+		$this->assertFalse($this->service->isDocumentOf($otherTotal, $pdf));
+		$this->assertFalse($this->service->isDocumentOf($otherBuyer, $pdf));
+		$this->assertFalse($this->service->isDocumentOf($otherNumber, $pdf));
+	}
+
+	public function testAFileWithoutEInvoiceIsNotItsOwn(): void {
+		$this->assertFalse($this->service->isDocumentOf($this->invoice(), '%PDF-1.7 kein Beleg'));
 	}
 
 	/**
@@ -729,6 +1199,23 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringNotContainsString('Steuerfrei', $html);
 		$this->assertStringContainsString('§ 19 UStG', $html);
 		$this->assertStringContainsString('Gesamtbetrag', $html);
+	}
+
+	public function testExemptDomesticRenderShowsTaxRowAndReasonNote(): void {
+		$invoice = $this->invoice();
+		$invoice->setSpecialTaxCase(Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC);
+		$invoice->setTaxExemptionReason('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG');
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(20000); // no VAT
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 0]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $this->settings(), false);
+
+		$this->assertStringContainsString('>Steuerfrei</td>', $html);
+		$this->assertStringContainsString('exempt-note', $html);
+		$this->assertStringContainsString('Steuerfrei nach § 4 Nr. 12 Buchst. a UStG', $html);
+		$this->assertStringNotContainsString('USt 19 % auf', $html);
 	}
 
 	public function testRegularRenderShowsVatColumnAndSubtotal(): void {
@@ -856,7 +1343,7 @@ class ZugferdServiceTest extends TestCase {
 
 		$html = $this->renderHtml($quote, $items, $this->settings(), false);
 
-		$this->assertStringContainsString('<h1>Angebot</h1>', $html);
+		$this->assertStringContainsString('<h1>Angebot AN-2026-0001</h1>', $html);
 		$this->assertStringContainsString('Angebotsnummer', $html);
 		$this->assertStringContainsString('AN-2026-0001', $html);
 		$this->assertStringContainsString('Gültig bis', $html);
@@ -864,7 +1351,7 @@ class ZugferdServiceTest extends TestCase {
 		// Freibleibend note (§145 BGB) only when the flag is set.
 		$this->assertStringContainsString('§ 145 BGB', $html);
 		// A quote is not an invoice: no invoice title, no due date.
-		$this->assertStringNotContainsString('<h1>Rechnung</h1>', $html);
+		$this->assertStringNotContainsString('<h1>Rechnung', $html);
 		$this->assertStringNotContainsString('Rechnungsnummer', $html);
 		$this->assertStringNotContainsString('Fällig am', $html);
 	}

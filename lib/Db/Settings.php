@@ -42,6 +42,20 @@ use OCP\DB\Types;
  * @method void setContactPhone(?string $contactPhone)
  * @method ?string getContactEmail()
  * @method void setContactEmail(?string $contactEmail)
+ * @method ?string getManagement()
+ * @method void setManagement(?string $management)
+ * @method ?string getRegisteredOffice()
+ * @method void setRegisteredOffice(?string $registeredOffice)
+ * @method ?string getRegisterCourt()
+ * @method void setRegisterCourt(?string $registerCourt)
+ * @method ?string getWebsite()
+ * @method void setWebsite(?string $website)
+ * @method ?string getFooterText()
+ * @method void setFooterText(?string $footerText)
+ * @method ?string getLogoPosition()
+ * @method void setLogoPosition(?string $logoPosition)
+ * @method ?string getInfoHidden()
+ * @method void setInfoHidden(?string $infoHidden)
  * @method ?int getLogoFileId()
  * @method void setLogoFileId(?int $logoFileId)
  * @method ?string getAccentColor()
@@ -76,6 +90,8 @@ use OCP\DB\Types;
  * @method void setSmallBusiness(int $smallBusiness)
  * @method ?string getSmallBusinessNote()
  * @method void setSmallBusinessNote(?string $smallBusinessNote)
+ * @method ?string getExemptDomesticReasonDefault()
+ * @method void setExemptDomesticReasonDefault(?string $exemptDomesticReasonDefault)
  * @method int getDefaultTaxRateBp()
  * @method void setDefaultTaxRateBp(int $defaultTaxRateBp)
  * @method ?int getDefaultPaymentTermDays()
@@ -133,6 +149,14 @@ class Settings extends Entity implements JsonSerializable {
 	public const RESET_MODES = [self::RESET_MODE_YEARLY, self::RESET_MODE_CONTINUOUS];
 	public const DEFAULT_RESET_MODE = self::RESET_MODE_YEARLY;
 
+	public const LOGO_POSITIONS = ['left', 'center', 'right'];
+	public const DEFAULT_LOGO_POSITION = 'right';
+	/** Optional info-block fields on the invoice PDF that can be switched off. */
+	public const INFO_FIELDS = [
+		'customerNumber', 'contactPerson', 'orderNumber', 'referenceNumber',
+		'buyerReference', 'contractNumber', 'projectReference', 'supplierNumber',
+	];
+
 	/** File-name scheme for generated PDFs; '{nummer}' = historical behaviour. */
 	public const DEFAULT_FILE_NAME_FORMAT = '{nummer}';
 
@@ -149,6 +173,13 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?string $contactPerson = null;
 	protected ?string $contactPhone = null;
 	protected ?string $contactEmail = null;
+	protected ?string $management = null;
+	protected ?string $registeredOffice = null;
+	protected ?string $registerCourt = null;
+	protected ?string $website = null;
+	protected ?string $footerText = null;
+	protected ?string $logoPosition = null;
+	protected ?string $infoHidden = null;
 	protected ?int $logoFileId = null;
 	protected ?string $accentColor = null;
 	protected ?string $numberFormat = null;
@@ -166,6 +197,8 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?int $girocodeEnabled = null;
 	protected ?int $smallBusiness = null;
 	protected ?string $smallBusinessNote = null;
+	protected ?string $exemptDomesticReasonDefault = null;
+	protected ?string $taxRates = null;
 	protected ?int $defaultTaxRateBp = null;
 	protected ?int $defaultPaymentTermDays = null;
 	protected ?string $datevUploadMail = null;
@@ -203,6 +236,13 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('contactPerson', Types::STRING);
 		$this->addType('contactPhone', Types::STRING);
 		$this->addType('contactEmail', Types::STRING);
+		$this->addType('management', Types::STRING);
+		$this->addType('registeredOffice', Types::STRING);
+		$this->addType('registerCourt', Types::STRING);
+		$this->addType('website', Types::STRING);
+		$this->addType('footerText', Types::TEXT);
+		$this->addType('logoPosition', Types::STRING);
+		$this->addType('infoHidden', Types::TEXT);
 		$this->addType('logoFileId', Types::INTEGER);
 		$this->addType('accentColor', Types::STRING);
 		$this->addType('numberFormat', Types::STRING);
@@ -220,6 +260,8 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('girocodeEnabled', Types::SMALLINT);
 		$this->addType('smallBusiness', Types::SMALLINT);
 		$this->addType('smallBusinessNote', Types::TEXT);
+		$this->addType('exemptDomesticReasonDefault', Types::TEXT);
+		$this->addType('taxRates', Types::TEXT);
 		$this->addType('defaultTaxRateBp', Types::INTEGER);
 		$this->addType('defaultPaymentTermDays', Types::INTEGER);
 		$this->addType('datevUploadMail', Types::STRING);
@@ -259,6 +301,13 @@ class Settings extends Entity implements JsonSerializable {
 			'contactPerson' => $this->getContactPerson(),
 			'contactPhone' => $this->getContactPhone(),
 			'contactEmail' => $this->getContactEmail(),
+			'management' => $this->getManagement(),
+			'registeredOffice' => $this->getRegisteredOffice(),
+			'registerCourt' => $this->getRegisterCourt(),
+			'website' => $this->getWebsite(),
+			'footerText' => $this->getFooterText(),
+			'logoPosition' => $this->effectiveLogoPosition(),
+			'infoHidden' => $this->infoHiddenList(),
 			'logoFileId' => $this->getLogoFileId(),
 			'accentColor' => $this->getAccentColor(),
 			'numberFormat' => $this->getNumberFormat(),
@@ -276,6 +325,8 @@ class Settings extends Entity implements JsonSerializable {
 			'girocodeEnabled' => (bool)$this->getGirocodeEnabled(),
 			'smallBusiness' => (bool)$this->getSmallBusiness(),
 			'smallBusinessNote' => $this->getSmallBusinessNote(),
+			'exemptDomesticReasonDefault' => $this->getExemptDomesticReasonDefault(),
+			'taxRates' => $this->taxRatesList(),
 			'defaultTaxRateBp' => $this->getDefaultTaxRateBp(),
 			'defaultPaymentTermDays' => $this->getDefaultPaymentTermDays(),
 			'datevUploadMail' => $this->getDatevUploadMail(),
@@ -298,5 +349,54 @@ class Settings extends Entity implements JsonSerializable {
 			'introDefault' => $this->getIntroDefault(),
 			'closingDefault' => $this->getClosingDefault(),
 		];
+	}
+
+	public function effectiveLogoPosition(): string {
+		$pos = (string)$this->getLogoPosition();
+		return in_array($pos, self::LOGO_POSITIONS, true) ? $pos : self::DEFAULT_LOGO_POSITION;
+	}
+
+	/** @return list<string> */
+	public function infoHiddenList(): array {
+		$list = json_decode((string)$this->getInfoHidden(), true);
+		if (!is_array($list)) {
+			return [];
+		}
+		return array_values(array_intersect(self::INFO_FIELDS, $list));
+	}
+
+	/** Fallback list while no tax rates are configured. */
+	public const DEFAULT_TAX_RATES = [
+		['rateBp' => 1900, 'label' => null],
+		['rateBp' => 700, 'label' => null],
+		['rateBp' => 0, 'label' => null],
+	];
+
+	/**
+	 * Configured tax rates as list of {rateBp, label}; invalid or missing
+	 * configuration falls back to the historical default list (19/7/0 %).
+	 *
+	 * @return list<array{rateBp: int, label: ?string}>
+	 */
+	public function taxRatesList(): array {
+		$decoded = json_decode((string)$this->getTaxRates(), true);
+		if (!is_array($decoded) || $decoded === []) {
+			return self::DEFAULT_TAX_RATES;
+		}
+		$list = [];
+		foreach ($decoded as $entry) {
+			if (!is_array($entry) || !isset($entry['rateBp']) || !is_numeric($entry['rateBp'])) {
+				continue;
+			}
+			$rateBp = (int)$entry['rateBp'];
+			if ($rateBp < 0 || $rateBp > 9990 || $rateBp % 10 !== 0) {
+				continue;
+			}
+			$label = isset($entry['label']) && is_string($entry['label']) && trim($entry['label']) !== ''
+				? trim($entry['label'])
+				: null;
+			$list[] = ['rateBp' => $rateBp, 'label' => $label];
+		}
+		return $list === [] ? self::DEFAULT_TAX_RATES : $list;
 	}
 }

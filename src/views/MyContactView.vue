@@ -35,6 +35,11 @@
 						</NcButton>
 					</div>
 				</section>
+
+				<section v-show="activeSection === 'ki'" class="rw-section">
+					<h3>{{ t('rechnungswerk', 'KI-Zugriff') }}</h3>
+					<McpKeysSettings />
+				</section>
 			</div>
 		</div>
 	</div>
@@ -48,7 +53,9 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import ContentSaveIcon from 'vue-material-design-icons/ContentSave.vue'
 import AccountIcon from 'vue-material-design-icons/Account.vue'
 import CardAccountDetailsIcon from 'vue-material-design-icons/CardAccountDetails.vue'
+import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
 import RwSettingsNav, { type SettingsGroup } from '@/components/RwSettingsNav.vue'
+import McpKeysSettings from '@/components/McpKeysSettings.vue'
 import type { MeContactDefaults } from '@/types/api'
 import { getMyContact, saveMyContact } from '@/api/me'
 import { getMyContactDefaults } from '@/api/contacts'
@@ -60,7 +67,10 @@ const saving = ref(false)
 const activeSection = ref('ansprechpartner')
 const navGroups: SettingsGroup[] = [{
 	label: t('rechnungswerk', 'Persönlich'),
-	items: [{ key: 'ansprechpartner', label: t('rechnungswerk', 'Ansprechpartner'), icon: CardAccountDetailsIcon }],
+	items: [
+		{ key: 'ansprechpartner', label: t('rechnungswerk', 'Ansprechpartner'), icon: CardAccountDetailsIcon },
+		{ key: 'ki', label: t('rechnungswerk', 'KI-Zugriff'), icon: RobotOutlineIcon },
+	],
 }]
 
 onMounted(async () => {

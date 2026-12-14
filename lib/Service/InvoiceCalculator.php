@@ -48,13 +48,15 @@ final class InvoiceCalculator {
 	 * net grouping is preserved for display.
 	 *
 	 * @param list<array{taxRateBp: int, lineTotalCents: int}> $lines
+	 * @param int $roundingAdjustmentCents signed cent adjustment (BT-114) added to the gross total
 	 * @return array{
 	 *     subtotalCents: int,
 	 *     taxBreakdown: list<array{rateBp: int, netCents: int, taxCents: int}>,
-	 *     totalCents: int
+	 *     totalCents: int,
+	 *     roundingAdjustmentCents: int
 	 * }
 	 */
-	public static function computeTotals(array $lines, bool $taxExempt = false): array {
+	public static function computeTotals(array $lines, bool $taxExempt = false, int $roundingAdjustmentCents = 0): array {
 		/** @var array<int, int> $netByRate */
 		$netByRate = [];
 		$subtotal = 0;
@@ -81,7 +83,8 @@ final class InvoiceCalculator {
 		return [
 			'subtotalCents' => $subtotal,
 			'taxBreakdown' => $breakdown,
-			'totalCents' => $subtotal + $totalTax,
+			'totalCents' => $subtotal + $totalTax + $roundingAdjustmentCents,
+			'roundingAdjustmentCents' => $roundingAdjustmentCents,
 		];
 	}
 

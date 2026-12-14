@@ -30,6 +30,7 @@ class DatevConfirmationService {
 
 	private const DATEV_SENDER = 'uploadmail.datev.de';
 	private const SUCCESS_MARKER = 'erfolgreich hochgeladen';
+	private const CLOCK_SKEW_SECONDS = 120;
 
 	public function __construct(
 		private readonly SettingsService $settingsService,
@@ -111,7 +112,7 @@ class DatevConfirmationService {
 					}
 					$seen++;
 					$parsed = MimeMessage::parse($raw);
-					$invoice = self::resolve($parsed['inReplyTo'], $parsed['subject'], $parsed['text'], $byMsgId, $byNumber);
+					$invoice = self::resolve($parsed['inReplyTo'], $parsed['subject'], $parsed['text'], $byMsgId, $byNumber, $parsed['date']);
 					if ($invoice === null) {
 						continue;
 					}
@@ -160,21 +161,40 @@ class DatevConfirmationService {
 	 * invoice number found in subject/body (fallback). Static + side-effect free
 	 * so it is unit-testable without an IMAP connection.
 	 *
+	 * The fallback ignores replies dated before the current hand-off, so a
+	 * reply to an earlier send cannot settle a resend.
+	 *
 	 * @param array<string, Invoice> $byMsgId  normalized message-id → invoice
 	 * @param array<string, Invoice> $byNumber invoice number → invoice
 	 */
-	public static function resolve(string $inReplyTo, string $subject, string $body, array $byMsgId, array $byNumber): ?Invoice {
+	public static function resolve(string $inReplyTo, string $subject, string $body, array $byMsgId, array $byNumber, ?\DateTimeInterface $repliedAt = null): ?Invoice {
 		$norm = self::normalizeId($inReplyTo);
 		if ($norm !== '' && isset($byMsgId[$norm])) {
 			return $byMsgId[$norm];
 		}
 		$haystack = $subject . "\n" . $body;
 		foreach ($byNumber as $number => $invoice) {
-			if ((string)$number !== '' && str_contains($haystack, (string)$number)) {
-				return $invoice;
+			if ((string)$number === '' || !str_contains($haystack, (string)$number)) {
+				continue;
 			}
+			if (self::predatesHandOff($invoice, $repliedAt)) {
+				continue;
+			}
+			return $invoice;
 		}
 		return null;
+	}
+
+	private static function predatesHandOff(Invoice $invoice, ?\DateTimeInterface $repliedAt): bool {
+		$sentAt = $invoice->getDatevStatusAt();
+		if ($sentAt === null) {
+			return false;
+		}
+		if ($repliedAt === null) {
+			// Undated replies are only trusted while no Message-ID could pin the send.
+			return self::normalizeId($invoice->getDatevMessageId()) !== '';
+		}
+		return $repliedAt->getTimestamp() < $sentAt->getTimestamp() - self::CLOCK_SKEW_SECONDS;
 	}
 
 	/** Whether a confirmation body reports a successful upload. */

@@ -105,9 +105,17 @@ class ReportService {
 			}
 			$net = (int)$invoice->getSubtotalCents();
 			$gross = (int)$invoice->getTotalCents();
-			$tax = $gross - $net;
+			// BT-114 ist weder Netto noch Steuer: USt kommt aus der Aufschluesselung, brutto bleibt der Zahlbetrag (BT-115).
+			$adjustment = (int)$invoice->getRoundingAdjustmentCents();
 			$category = $this->taxCategory($invoice);
 			$breakdown = $category === self::TAX_STANDARD ? $this->breakdownOf($invoice) : [];
+			$tax = 0;
+			foreach ($breakdown as $part) {
+				$tax += (int)$part['taxCents'];
+			}
+			if ($breakdown === []) {
+				$tax = $gross - $net - $adjustment;
+			}
 
 			$rows[] = [
 				'id' => (int)$invoice->getId(),
@@ -168,6 +176,7 @@ class ReportService {
 			Invoice::SPECIAL_TAX_REVERSE_CHARGE,
 			Invoice::SPECIAL_TAX_INTRA_COMMUNITY,
 			Invoice::SPECIAL_TAX_EXPORT,
+			Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC,
 		]);
 		$groups = array_values($groups);
 		usort($groups, static fn (array $a, array $b): int
@@ -382,6 +391,7 @@ class ReportService {
 			Invoice::SPECIAL_TAX_REVERSE_CHARGE => $this->l10n->t('Reverse Charge (§ 13b UStG)'),
 			Invoice::SPECIAL_TAX_INTRA_COMMUNITY => $this->l10n->t('Innergemeinschaftliche Lieferung'),
 			Invoice::SPECIAL_TAX_EXPORT => $this->l10n->t('Ausfuhrlieferung'),
+			Invoice::SPECIAL_TAX_EXEMPT_DOMESTIC => $this->l10n->t('Steuerfrei (Inland)'),
 			default => $category,
 		};
 	}

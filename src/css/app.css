@@ -449,6 +449,12 @@
 .rw-sicon--datev-failed {
 	color: #cc4b42;
 }
+.rw-sicon--datev-send_failed {
+	color: #cc4b42;
+}
+.rw-sicon--datev-sending {
+	color: #d9822b;
+}
 /* "Status" column header gets a quiet ⓘ that opens the legend as a popover —
    no permanent legend bar, stays put even on long lists. */
 .rw-th-info {
@@ -501,6 +507,7 @@
 	font-size: 13px;
 	font-weight: 600;
 	color: var(--color-main-text);
+	white-space: nowrap;
 }
 
 /* ---- Sticky action bar ---- */

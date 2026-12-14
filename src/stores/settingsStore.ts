@@ -4,14 +4,23 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import type { Settings } from '@/types/api'
+import { computed, ref } from 'vue'
+import { TAX_RATES_BP, type Settings, type TaxRateOption } from '@/types/api'
 import { getSettings as apiGet, saveSettings as apiSave, type SettingsSave } from '@/api/settings'
 
 export const useSettingsStore = defineStore('settings', () => {
 	const settings = ref<Settings | null>(null)
 	const loading = ref(false)
 	const saving = ref(false)
+
+	/** Configured tax rates; the historical default list while unset. */
+	const taxRateOptions = computed<TaxRateOption[]>(() => {
+		const list = settings.value?.taxRates
+		if (Array.isArray(list) && list.length > 0) {
+			return list
+		}
+		return TAX_RATES_BP.map((bp) => ({ rateBp: bp, label: null }))
+	})
 
 	async function fetch(): Promise<void> {
 		loading.value = true
@@ -32,5 +41,14 @@ export const useSettingsStore = defineStore('settings', () => {
 		}
 	}
 
-	return { settings, loading, saving, fetch, save }
+	/** Configured rates plus `current` when it is no longer in the list. */
+	function rateOptions(current: number | null): TaxRateOption[] {
+		const options = taxRateOptions.value
+		if (current === null || options.some((opt) => opt.rateBp === current)) {
+			return options
+		}
+		return [...options, { rateBp: current, label: null }]
+	}
+
+	return { settings, loading, saving, taxRateOptions, rateOptions, fetch, save }
 })
