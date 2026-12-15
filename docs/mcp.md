@@ -13,6 +13,8 @@ Lesen:
 - `list_invoices`, `get_invoice`, `list_open_items`
 - `list_customers`, `get_customer` (ohne Bankdaten)
 - `list_products`
+- `list_invoice_attachments`: Anhänge einer Rechnung oder Stornorechnung mit Name, Größe und Typ, dazu
+  die Grenzen für das Hochladen
 
 Schreiben:
 
@@ -24,12 +26,21 @@ Schreiben:
   steht. Eine andere Adresse kann die KI nicht wählen; dafür gibt es den Versand in RechnungsWerk.
   Die KI muss `confirm_send` ausdrücklich setzen. Auf Entwürfen kann die KI die Empfängeradresse
   setzen; vor dem Festschreiben sollte die Person sie daher prüfen. Alle in RechnungsWerk an dem
-  Beleg hinterlegten Anhänge („Anhänge für den Kundenversand") gehen automatisch mit; anlegen oder
-  auflisten kann die KI sie noch nicht. Ist ein Anhang nicht lesbar, wird nichts versendet.
+  Beleg hinterlegten Anhänge („Anhänge für den Kundenversand") gehen automatisch mit. Ist ein Anhang
+  nicht lesbar, wird nichts versendet. Die Antwort nennt die mitgesendeten Anhänge
+  (`attachments` mit den Namen, `attachment_count` mit der Anzahl; ohne Anhänge leer bzw. 0).
 - `mark_invoice_paid`: Zahlungseingang erfassen.
+- `upload_invoice_attachment`: eine Datei als Anhang an eine Rechnung oder Stornorechnung hängen
+  (Dateiname und Inhalt als Base64). Es gelten dieselben Regeln wie in der Oberfläche: höchstens 10
+  Anhänge und 20 MB je Beleg, nur die erlaubten Dateitypen, Office-Dateien ohne Makros, kein zweiter
+  Anhang mit gleichem Namen (ohne Rücksicht auf Groß- und Kleinschreibung). Weil eine MCP-Anfrage
+  höchstens 1 MB groß sein darf, nimmt das Werkzeug Dateien bis 774 144 Byte (rund 756 KB) an. Das
+  gilt für Base64 ohne Zeilenumbrüche; bei umgebrochenem Base64 etwas weniger. Größere Dateien lädt die
+  Person in RechnungsWerk hoch. Die KI soll der Person nach dem Hochladen sagen, dass die Datei ab
+  jetzt bei jedem Versand der Rechnung mitgeht.
 
-Löschen, Anhänge verwalten, Kunden und Produkte anlegen oder ändern, Angebote, Einstellungen und Berechtigungen gibt
-es über MCP nicht.
+Löschen (auch von Anhängen), Kunden und Produkte anlegen oder ändern, Angebote samt ihren Anhängen,
+Einstellungen und Berechtigungen gibt es über MCP nicht.
 
 ## Einrichten mit Schlüssel
 
@@ -99,7 +110,7 @@ Verbinden kann jedes aktive Konto mit Zugriff auf RechnungsWerk. Jede Änderung 
 Audit-Log als `RechnungsWerk MCP: <werkzeug> by <konto> on invoice <id> via client <client-id>`,
 ohne Inhalte. In der Belegchronik von RechnungsWerk erscheint die Person, nicht der Schlüssel.
 
-Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Entwürfen und Zahlungen,
+Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Entwürfen, Zahlungen und Anhängen,
 20 Festschreibungen oder Stornos, 20 E-Mail-Versände.
 
 ## Für Entwickler

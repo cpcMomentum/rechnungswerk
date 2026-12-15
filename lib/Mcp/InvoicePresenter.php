@@ -116,6 +116,19 @@ class InvoicePresenter {
 		];
 	}
 
+	/**
+	 * @param array{name: string, size: int, mime: string, uploadedAt: int} $entry
+	 * @return array<string, mixed>
+	 */
+	public function attachment(array $entry): array {
+		return [
+			'name' => $entry['name'],
+			'size_bytes' => $entry['size'],
+			'mime' => $entry['mime'],
+			'uploaded_at' => gmdate(DATE_ATOM, $entry['uploadedAt']),
+		];
+	}
+
 	public static function cents(int $cents): string {
 		$sign = $cents < 0 ? '-' : '';
 		$cents = abs($cents);
