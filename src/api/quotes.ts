@@ -63,5 +63,5 @@ export const downloadQuotePdf = (id: number): void => {
 	a.remove()
 }
 
-export const sendQuote = (id: number, data: InvoiceSendInput): Promise<{ sent: boolean }> =>
-	apiPost<{ sent: boolean }, InvoiceSendInput>(`/quotes/${id}/send`, data)
+export const sendQuote = (id: number, data: InvoiceSendInput): Promise<{ sent: boolean, attachments?: string[] }> =>
+	apiPost<{ sent: boolean, attachments?: string[] }, InvoiceSendInput>(`/quotes/${id}/send`, data)

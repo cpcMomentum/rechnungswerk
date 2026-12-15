@@ -17,6 +17,7 @@ use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
+use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\ArchiveService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
@@ -76,6 +77,7 @@ class InvoiceServiceApiKeyDeleteTest extends TestCase {
 			$this->l10nStub(),
 			$this->audit,
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
 		);
 	}
 
@@ -194,6 +196,7 @@ class InvoiceServiceApiKeyDeleteTest extends TestCase {
 			$this->l10nStub(),
 			$this->audit,
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
 		);
 	}
 

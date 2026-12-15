@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Exception\AttachmentReadException;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
@@ -236,14 +237,17 @@ class QuoteController extends Controller {
 			return $r;
 		}
 		try {
-			$this->invoiceService->sendQuoteToCustomer($id, $to, $subject, $body);
-			return new DataResponse(['sent' => true]);
+			$attachments = $this->invoiceService->sendQuoteToCustomer($id, $to, $subject, $body);
+			return new DataResponse(['sent' => true, 'attachments' => $attachments]);
 		} catch (NotFoundException $e) {
 			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
 			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
 		} catch (ValidationException $e) {
 			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		} catch (AttachmentReadException $e) {
+			// Ein Anhang war nicht lesbar — es wurde bewusst nichts versendet.
+			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: quote mail failed', ['exception' => $e, 'quote' => $id]);
 			return new DataResponse(['error' => 'Der Versand ist fehlgeschlagen.'], Http::STATUS_INTERNAL_SERVER_ERROR);

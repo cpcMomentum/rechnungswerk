@@ -285,6 +285,13 @@
 				: t('rechnungswerk', 'Erscheint als Freitext auf der Rechnung und in der E-Rechnung (Notiz, BT-22) – kein strukturiertes Datenfeld.') }}</p>
 		</section>
 
+		<!-- Anhänge für den Kundenversand -->
+		<section class="rw-section">
+			<h3>{{ t('rechnungswerk', 'Anhänge für den Kundenversand') }}</h3>
+			<DocumentAttachments v-if="invoice" :kind="isQuote ? 'quote' : 'invoice'" :documentId="invoice.id" />
+			<p v-else class="rw-hint">{{ t('rechnungswerk', 'Anhänge lassen sich nach dem ersten Speichern hinzufügen.') }}</p>
+		</section>
+
 		<section v-if="invoice" class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Verlauf') }}</h3>
 			<AuditTrail :documentId="invoice.id" :refreshKey="auditRefresh" />
@@ -434,6 +441,7 @@ import CustomerPicker from '@/components/CustomerPicker.vue'
 import InvoiceItemsTable from '@/components/InvoiceItemsTable.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
+import DocumentAttachments from '@/components/DocumentAttachments.vue'
 import { customerMailFallbackBody } from '@/utils/customerMail'
 import { canSendToDatev } from '@/utils/datev'
 import AuditTrail from '@/components/AuditTrail.vue'
@@ -1148,17 +1156,12 @@ async function doSend(data: { to: string, subject: string, body: string }) {
 	sending.value = true
 	error.value = ''
 	try {
-		if (isQuote.value) {
-			await sendQuote(invoice.value.id, data)
-			auditRefresh.value++
-			sendDialogOpen.value = false
-			notice.value = t('rechnungswerk', 'Angebot an {to} gesendet.', { to: data.to })
-		} else {
-			await sendInvoice(invoice.value.id, data)
-			auditRefresh.value++
-			sendDialogOpen.value = false
-			notice.value = t('rechnungswerk', 'Rechnung an {to} gesendet.', { to: data.to })
-		}
+		const result = isQuote.value
+			? await sendQuote(invoice.value.id, data)
+			: await sendInvoice(invoice.value.id, data)
+		auditRefresh.value++
+		sendDialogOpen.value = false
+		notice.value = sendNotice(isQuote.value, data.to, result.attachments?.length ?? 0)
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Versand fehlgeschlagen'))
 	} finally {

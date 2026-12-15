@@ -46,6 +46,7 @@ class SendInvoice extends InvoiceWriteTool {
 
 	public function description(): string {
 		return 'Sends a committed invoice as PDF with embedded e-invoice by e-mail to the recipient e-mail stored on the invoice. '
+			. 'All attachments stored on the invoice in RechnungsWerk are sent along; tell the user. '
 			. 'Other addresses are not possible; the user sends to them from RechnungsWerk. '
 			. 'Show the user the address from get_invoice, the subject and the text first and set confirm_send to true only after they agreed.';
 	}

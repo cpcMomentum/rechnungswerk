@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Exception\AttachmentReadException;
 use OCA\Rechnungswerk\Exception\CodedException;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
@@ -199,14 +200,17 @@ class InvoiceController extends Controller {
 			return $r;
 		}
 		try {
-			$this->invoiceService->sendToCustomer($id, $to, $subject, $body);
-			return new DataResponse(['sent' => true]);
+			$attachments = $this->invoiceService->sendToCustomer($id, $to, $subject, $body);
+			return new DataResponse(['sent' => true, 'attachments' => $attachments]);
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_STATE_INVALID, Http::STATUS_CONFLICT);
 		} catch (ValidationException $e) {
 			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
+		} catch (AttachmentReadException $e) {
+			// Ein Anhang war nicht lesbar — es wurde bewusst nichts versendet.
+			return $this->fail($e, ErrorCode::MAIL_SEND_FAILED, Http::STATUS_INTERNAL_SERVER_ERROR);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: invoice mail failed', ['exception' => $e, 'invoice' => $id]);
 			return new DataResponse(['error' => 'Der Versand ist fehlgeschlagen.', 'code' => ErrorCode::MAIL_SEND_FAILED], Http::STATUS_INTERNAL_SERVER_ERROR);

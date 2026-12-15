@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
 import { customerMailFallbackBody, customerMailSubject } from '@/utils/customerMail'
@@ -30,7 +30,26 @@ vi.mock('@nextcloud/vue/components/NcModal', () => ({
 	default: { name: 'NcModal', template: '<div><slot /></div>' },
 }))
 vi.mock('@nextcloud/vue/components/NcButton', () => ({
-	default: { name: 'NcButton', emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+	default: {
+		name: 'NcButton',
+		props: ['variant', 'ariaLabel', 'disabled'],
+		emits: ['click'],
+		template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
+}))
+
+// Anhang-Bereich im Sende-Dialog — Store und Kind-Komponente isoliert.
+const attachmentMocks = vi.hoisted(() => ({
+	isUploading: vi.fn(() => false),
+	attachmentsFor: vi.fn(() => [] as unknown[]),
+}))
+vi.mock('@/stores/attachmentStore', () => ({ useAttachmentStore: () => attachmentMocks }))
+vi.mock('@/components/DocumentAttachments.vue', () => ({
+	default: {
+		name: 'DocumentAttachments',
+		props: ['kind', 'documentId'],
+		template: '<div class="stub-attachments" />',
+	},
 }))
 
 function beleg(invoiceType: InvoiceType, number: string | null): InvoiceDetail {
@@ -71,5 +90,66 @@ describe('customerMail', () => {
 	it('Ersatztext ist fest deutsch', () => {
 		expect(customerMailFallbackBody(true)).toBe('anbei erhalten Sie unser Angebot als PDF.')
 		expect(customerMailFallbackBody(false)).toBe('anbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).')
+	})
+})
+
+describe('SendInvoiceDialog: Anhänge für den Kundenversand (#489)', () => {
+	beforeEach(() => {
+		attachmentMocks.isUploading.mockReturnValue(false)
+		attachmentMocks.attachmentsFor.mockReturnValue([])
+	})
+
+	function dialog(invoice: InvoiceDetail | null = null, kind?: 'invoice' | 'quote') {
+		return mount(SendInvoiceDialog, { props: { open: true, invoice, defaultBody: 'x', kind } })
+	}
+
+	function sendButton(w: ReturnType<typeof mount>): HTMLButtonElement {
+		return w.findAll('button')[1].element as HTMLButtonElement
+	}
+
+	async function fillForm(w: ReturnType<typeof mount>): Promise<void> {
+		const [toInput, subjectInput] = w.findAll('input')
+		await toInput.setValue('kunde@example.org')
+		await subjectInput.setValue('Betreff')
+	}
+
+	it('zeigt den Anhangbereich nur für gespeicherte Belege', () => {
+		expect(dialog({ id: 7 } as unknown as InvoiceDetail).find('.stub-attachments').exists()).toBe(true)
+		expect(dialog(null).find('.stub-attachments').exists()).toBe(false)
+	})
+
+	it('nennt zusätzliche Anhänge im Hinweistext', () => {
+		attachmentMocks.attachmentsFor.mockReturnValue([{ name: 'a.pdf' }, { name: 'b.pdf' }])
+		const w = dialog({ id: 7 } as unknown as InvoiceDetail, 'invoice')
+
+		expect(w.find('.send-modal__hint').text()).toContain('dazu 2 weitere Anhänge')
+	})
+
+	it('nennt einen einzelnen Anhang im Singular', () => {
+		attachmentMocks.attachmentsFor.mockReturnValue([{ name: 'a.pdf' }])
+		const w = dialog({ id: 7 } as unknown as InvoiceDetail, 'invoice')
+
+		expect(w.find('.send-modal__hint').text()).toContain('dazu 1 weiterer Anhang')
+	})
+
+	it('lässt den Hinweistext ohne Anhänge unverändert', () => {
+		const w = dialog({ id: 7 } as unknown as InvoiceDetail, 'invoice')
+
+		expect(w.find('.send-modal__hint').text()).toBe('EN:Die E-Rechnung wird als ZUGFeRD-PDF angehängt.')
+	})
+
+	it('sperrt Senden, solange ein Upload läuft', async () => {
+		attachmentMocks.isUploading.mockReturnValue(true)
+		const w = dialog({ id: 7 } as unknown as InvoiceDetail, 'invoice')
+		await fillForm(w)
+
+		expect(sendButton(w).disabled).toBe(true)
+	})
+
+	it('läuft Senden mit gültigem Formular und ohne Upload frei', async () => {
+		const w = dialog({ id: 7 } as unknown as InvoiceDetail, 'invoice')
+		await fillForm(w)
+
+		expect(sendButton(w).disabled).toBe(false)
 	})
 })
