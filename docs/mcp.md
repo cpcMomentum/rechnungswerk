@@ -36,6 +36,17 @@ Schreiben:
   die erlaubten Dateitypen, Office-Dateien ohne Makros, kein zweiter Anhang mit gleichem Namen (ohne
   Rücksicht auf Groß- und Kleinschreibung). Die KI soll der Person nach dem Hochladen sagen, dass die
   Datei ab jetzt bei jedem Versand der Rechnung mitgeht.
+- `attach_invoice_attachment_from_files`: eine Datei aus den eigenen Nextcloud-Dateien der Person an
+  eine Rechnung oder Stornorechnung hängen, per Pfad relativ zu den eigenen Dateien (etwa
+  `Dokumente/Leistungsnachweis.pdf`). Für Dateien, die schon in Nextcloud liegen, ist das der bequemere
+  Weg: Die KI muss die Datei nicht als Base64 mitschicken. RechnungsWerk legt eine Kopie an, die Datei in
+  den Nextcloud-Dateien bleibt unverändert. Es gelten dieselben Regeln wie beim Hochladen (10 MB je Datei,
+  10 Anhänge und 20 MB je Beleg, Dateitypen, Makros, Namen). Pfade außerhalb der eigenen Dateien (`..`)
+  und Dateien aus Freigaben anderer Personen sind nicht möglich, weil dort Download-Sperren gelten können;
+  solche Dateien kopiert die Person vorher in ihre eigenen Dateien. Lässt sich die Datei nicht anhängen
+  (sie fehlt, ist gesperrt, liegt in einer fremden Freigabe oder der Pfad ist nicht erlaubt), kommt immer
+  dieselbe Meldung mit `SOURCE_FILE_NOT_FOUND`. Die KI soll nur Dateien anhängen, die die Person ausdrücklich
+  genannt hat, und danach sagen, dass die Datei bei jedem Versand mitgeht.
 - `remove_invoice_attachment`: einen Anhang einer Rechnung oder Stornorechnung entfernen, mit dem
   genauen Namen aus `list_invoice_attachments`. Das Entfernen lässt sich nicht rückgängig machen; die KI
   soll es nur auf Wunsch oder nach Zustimmung der Person tun. Ein unbekannter Name ergibt den Fehler
@@ -58,10 +69,10 @@ does not exist or is not visible to you." bleibt ohne Code und ist für fehlende
 Angebots-IDs gleich. Hinweise der Werkzeuge selbst (fehlende Bestätigung, ungültige Eingabeform,
 Stundengrenze, Nur-Lese-Schlüssel) haben keinen Code. Der Code steht im Text, weil der geteilte MCP-Kern
 Fehlern keinen strukturierten Inhalt mitgibt. Die Anhang-Codes (`ATTACHMENT_EXISTS`,
-`ATTACHMENT_LIMIT_REACHED`, `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_TYPE_NOT_ALLOWED`, `ATTACHMENT_NOT_FOUND`)
-gibt es so nur hier; die REST-Schnittstelle mit API-Schlüssel kennt keine Anhänge. Die übrigen Codes
-erklärt `docs/api.md` im Abschnitt „Fehler“. Verzweigen sollte ein Client nur über den Code; der Text
-folgt der Sprache und kann sich ändern.
+`ATTACHMENT_LIMIT_REACHED`, `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_TYPE_NOT_ALLOWED`, `ATTACHMENT_NOT_FOUND`,
+`SOURCE_FILE_NOT_FOUND`) gibt es so nur hier; die REST-Schnittstelle mit API-Schlüssel kennt keine
+Anhänge. Die übrigen Codes erklärt `docs/api.md` im Abschnitt „Fehler“. Verzweigen sollte ein Client nur
+über den Code; der Text folgt der Sprache und kann sich ändern.
 
 ## Einrichten mit Schlüssel
 
@@ -132,7 +143,7 @@ Audit-Log als `RechnungsWerk MCP: <werkzeug> by <konto> on invoice <id> via clie
 ohne Inhalte. In der Belegchronik von RechnungsWerk erscheint die Person, nicht der Schlüssel.
 
 Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Entwürfen, Zahlungen und Anhängen
-(hochladen und entfernen), 20 Festschreibungen oder Stornos, 20 E-Mail-Versände.
+(hochladen, aus den Dateien anhängen und entfernen), 20 Festschreibungen oder Stornos, 20 E-Mail-Versände.
 
 Eine einzelne MCP-Anfrage darf höchstens 16 MiB groß sein, damit ein Anhang von 10 MB auch als
 umgebrochenes Base64 hineinpasst. Größere Anfragen weist der Endpunkt mit `413` ab. Davor begrenzen
