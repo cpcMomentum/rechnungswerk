@@ -7,6 +7,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Kundenversand:** Anhänge je Beleg mitversenden — bis zu 10 Dateien pro Rechnung, Storno oder
+  Angebot (je maximal 10 MB, zusammen maximal 20 MB; PDF, Bilder, Office- und OpenDocument-Formate
+  ohne Makros sowie ZIP), bei jedem Versand automatisch dabei, nie an DATEV (#489)
+
 ## [0.10.0] - 2026-12-14
 
 Eigene Steuersätze und steuerfreie Inlandsumsätze, KI-Zugriff über MCP,

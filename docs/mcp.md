@@ -23,10 +23,12 @@ Schreiben:
 - `send_invoice`: Rechnung per E-Mail an die Empfängeradresse versenden, die auf der Rechnung
   steht. Eine andere Adresse kann die KI nicht wählen; dafür gibt es den Versand in RechnungsWerk.
   Die KI muss `confirm_send` ausdrücklich setzen. Auf Entwürfen kann die KI die Empfängeradresse
-  setzen; vor dem Festschreiben sollte die Person sie daher prüfen.
+  setzen; vor dem Festschreiben sollte die Person sie daher prüfen. Alle in RechnungsWerk an dem
+  Beleg hinterlegten Anhänge („Anhänge für den Kundenversand") gehen automatisch mit; anlegen oder
+  auflisten kann die KI sie noch nicht. Ist ein Anhang nicht lesbar, wird nichts versendet.
 - `mark_invoice_paid`: Zahlungseingang erfassen.
 
-Löschen, Kunden und Produkte anlegen oder ändern, Angebote, Einstellungen und Berechtigungen gibt
+Löschen, Anhänge verwalten, Kunden und Produkte anlegen oder ändern, Angebote, Einstellungen und Berechtigungen gibt
 es über MCP nicht.
 
 ## Einrichten mit Schlüssel
