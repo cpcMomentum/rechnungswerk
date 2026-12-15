@@ -256,7 +256,7 @@ Kundendaten enthalten.
 | `INVOICE_ALREADY_COMMITTED` | 409 | Vorgang verlangt einen Entwurf |
 | `INVOICE_CANCELLED` | 409 | Vorgang auf einem stornierten Beleg |
 | `INVOICE_STATE_INVALID` | 409 | Vorgang passt aus anderem Grund nicht zum Beleg |
-| `QUOTE_STATE_INVALID` | 409 | Vorgang passt nicht zum Zustand des Angebots, z. B. schon angenommen |
+| `QUOTE_STATE_INVALID` | 409 | Vorgang passt nicht zum Zustand des Angebots, z. B. Annehmen eines Entwurfs (Annehmen eines angenommenen Angebots antwortet 200) |
 | `VALIDATION_FAILED` | 400 | Pflichtangabe fehlt oder ist unplausibel |
 | `NUMBER_FORMAT_INVALID` | 400 | Betrag oder Menge nicht lesbar |
 | `PDF_GENERATION_FAILED` | 500 | Beleg ließ sich nicht erzeugen |
