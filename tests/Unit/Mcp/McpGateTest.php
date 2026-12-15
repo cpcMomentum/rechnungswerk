@@ -19,6 +19,7 @@ use OCA\Rechnungswerk\Mcp\Core\McpEndpoint;
 use OCA\Rechnungswerk\Mcp\Core\McpRateLimiter;
 use OCA\Rechnungswerk\Mcp\Core\McpKeyStore;
 use OCA\Rechnungswerk\Mcp\Core\McpSettings;
+use OCA\Rechnungswerk\Mcp\Core\McpRequestLimit;
 use OCA\Rechnungswerk\Mcp\Core\RequestBody;
 use OCA\Rechnungswerk\Mcp\Core\SchemaValidator;
 use OCA\Rechnungswerk\Mcp\Core\ToolRegistry;
@@ -63,6 +64,7 @@ class McpGateTest extends TestCase {
 		'mcp_allowed_clients' => 'claude',
 	];
 	private bool $licensed = true;
+	private string $contentLength = '';
 	/** @var list<string> */
 	private array $flagsAsked = [];
 
@@ -148,6 +150,22 @@ class McpGateTest extends TestCase {
 		$this->assertCount(1, $status->status()['problems']);
 		$this->assertStringContainsString('refresh_expire_time', $status->status()['problems'][0]);
 		$this->assertCount(2, $status->problemTexts());
+	}
+
+	public function testTheAppRaisesTheRequestLimitForUploads(): void {
+		$app = $this->app();
+		$request = $this->createStub(IRequest::class);
+		$request->method('getHeader')->willReturnCallback(fn (string $name): string => $name === 'Content-Length' ? $this->contentLength : '');
+		$body = new RequestBody($app, $request);
+
+		$this->assertInstanceOf(McpRequestLimit::class, $app);
+		$this->assertSame(16 * 1024 * 1024, $app->maxRequestBytes());
+		$this->assertSame(16 * 1024 * 1024, $body->limit());
+		$this->assertLessThanOrEqual(RequestBody::CEILING_BYTES, $body->limit());
+		$this->contentLength = (string)(16 * 1024 * 1024);
+		$this->assertFalse($body->declaredTooLarge());
+		$this->contentLength = (string)(16 * 1024 * 1024 + 1);
+		$this->assertTrue($body->declaredTooLarge());
 	}
 
 	public function testAdminCanSwitchOnWithFlag(): void {
