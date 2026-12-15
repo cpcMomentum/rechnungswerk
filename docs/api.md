@@ -181,11 +181,11 @@ Die Liste enthält keine Lizenz- und keine Firmendaten.
 
 | Parameter | Bedeutung |
 |---|---|
-| `search` | Teiltext ohne Groß-/Kleinschreibung in Nummer, Empfängername, Kundennummer des Empfängers, Referenz und Bestellreferenz. Höchstens 100 Zeichen, längere werden gekürzt. `%` und `_` zählen als gewöhnliche Zeichen |
+| `search` | Teiltext, Groß-/Kleinschreibung egal in Nummer, Empfängername, Kundennummer des Empfängers, Referenz und Bestellreferenz. Höchstens 100 Zeichen, längere werden gekürzt. `%` und `_` zählen als gewöhnliche Zeichen |
 | `customerId` | nur Rechnungen dieses Kunden, ganze Zahl ab 1 |
 | `paymentStatus` | `paid`, `unpaid` oder `overdue`: nur festgeschriebene Rechnungen. `unpaid` ist offen und noch nicht fällig (ohne Fälligkeit zählt als nicht fällig), `overdue` offen und Fälligkeit vor dem heutigen Firmentag |
 
-`GET /invoices`, `GET /quotes` und `GET /customers` nehmen `limit` (1 bis 500) und `offset` (ab 0). Ohne beide
+`GET /invoices`, `GET /quotes` und `GET /customers` nehmen `limit` (ab 1, höchstens 500; größere Werte werden ohne Fehler gekürzt) und `offset` (ab 0). Ohne beide
 kommt der ganze Bestand. Die Antwort bleibt eine Liste; die Gesamtzahl ohne `limit`/`offset` steht im Kopf
 `X-Total-Count`. `GET /customers` nimmt außerdem `search` (Name, Kundennummer, Ort, E-Mail). Ein unlesbarer Wert
 ergibt `400`.
@@ -218,11 +218,13 @@ Dezimalstring mit Punkt (`"2"`, `"1.5"`). Der deutsche Text mit Komma gilt aussc
 | `GET /invoices/{id}/pdf` | festgeschriebenen Beleg als PDF |
 | `POST /invoices/{id}/pay` | als bezahlt markieren, optional `date` (`JJJJ-MM-TT`, sonst heute) |
 | `POST /invoices/{id}/unpay` | Zahlung zurücknehmen |
-| `GET /quotes`, `GET /quotes/{id}`, `GET /quotes/{id}/pdf` | Angebote; `quoteStatus` ist abgeleitet (`draft`, `open`, `expired`, `accepted`, `rejected`, `converted`) |
+| `GET /quotes`, `GET /quotes/{id}`, `GET /quotes/{id}/pdf` | Angebote; `quoteStatus` ist abgeleitet (`draft`, `open`, `expired`, `accepted`, `rejected`, `converted`, `superseded`); ein Klient behandelt unbekannte Werte als undurchsichtig |
 | `POST /quotes/{id}/accept` | Angebot annehmen |
 | `GET /customers`, `GET /customers/{id}` | Kundenliste und Detail |
 
-Fehler von Angeboten und Kunden tragen nur `error` (Text), noch kein `code`.
+Fehler von Angeboten und Kunden tragen nur `error` (Text), mit einer Ausnahme: ein unlesbarer Wert in den Listen
+(`400`) trägt zusätzlich `VALIDATION_FAILED`. Bei der Suche ohne Groß-/Kleinschreibung faltet SQLite nur ASCII
+(MySQL und PostgreSQL auch Umlaute).
 
 ## Fehler
 

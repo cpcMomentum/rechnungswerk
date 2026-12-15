@@ -67,6 +67,7 @@ class ListControllersTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame('limit unlesbar', $response->getData()['error']);
+		$this->assertSame('VALIDATION_FAILED', $response->getData()['code']);
 	}
 
 	public function testCustomerListStillNeedsLogin(): void {
@@ -94,5 +95,6 @@ class ListControllersTest extends TestCase {
 		$response = $this->quotes($service)->index();
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame('VALIDATION_FAILED', $response->getData()['code']);
 	}
 }

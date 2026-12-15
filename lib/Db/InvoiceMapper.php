@@ -133,25 +133,39 @@ class InvoiceMapper extends QBMapper {
 	 * @return array{openCount: int, openTotalCents: int, overdueCount: int, overdueTotalCents: int}
 	 */
 	public function openTotals(\DateTime $today, ?int $customerId = null): array {
-		$totals = [];
-		foreach (['open' => Invoice::PAYMENT_UNPAID, 'overdue' => Invoice::PAYMENT_OVERDUE] as $prefix => $status) {
-			$qb = $this->db->getQueryBuilder();
-			$qb->select($qb->func()->count('id', 'cnt'))->selectAlias($qb->func()->sum('total_cents'), 'sum_cents')->from($this->tableName);
-			$this->applyFilter($qb, ['paymentStatus' => $status, 'today' => $today] + ($customerId !== null ? ['customerId' => $customerId] : []), $prefix === 'open');
-			$result = $qb->executeQuery();
-			$row = $result->fetch() ?: [];
-			$result->closeCursor();
-			$totals[$prefix . 'Count'] = (int)($row['cnt'] ?? 0);
-			$totals[$prefix . 'TotalCents'] = (int)($row['sum_cents'] ?? 0);
-		}
-		return $totals;
+		$open = $this->sumOpen($today, $customerId, overdueOnly: false);
+		$overdue = $this->sumOpen($today, $customerId, overdueOnly: true);
+		return [
+			'openCount' => $open['count'],
+			'openTotalCents' => $open['cents'],
+			'overdueCount' => $overdue['count'],
+			'overdueTotalCents' => $overdue['cents'],
+		];
 	}
 
-	/**
-	 * @param array<string, mixed> $filter
-	 * @param bool $includeOverdue bei paymentStatus=unpaid auch die ueberfaelligen (alles Offene)
-	 */
-	private function applyFilter(IQueryBuilder $qb, array $filter, bool $includeOverdue = false): void {
+	/** @return array{count: int, cents: int} */
+	private function sumOpen(\DateTime $today, ?int $customerId, bool $overdueOnly): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('id', 'cnt'))
+			->selectAlias($qb->func()->sum('total_cents'), 'sum_cents')
+			->from($this->tableName)
+			->where($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
+			->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
+			->andWhere($qb->expr()->isNull('paid_at'));
+		if ($overdueOnly) {
+			$qb->andWhere($qb->expr()->lt('due_date', $qb->createNamedParameter($today, IQueryBuilder::PARAM_DATE_MUTABLE)));
+		}
+		if ($customerId !== null) {
+			$qb->andWhere($qb->expr()->eq('customer_id', $qb->createNamedParameter($customerId, IQueryBuilder::PARAM_INT)));
+		}
+		$result = $qb->executeQuery();
+		$row = $result->fetch() ?: [];
+		$result->closeCursor();
+		return ['count' => (int)($row['cnt'] ?? 0), 'cents' => (int)($row['sum_cents'] ?? 0)];
+	}
+
+	/** @param array<string, mixed> $filter */
+	private function applyFilter(IQueryBuilder $qb, array $filter): void {
 		$qb->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)));
 		if (isset($filter['orderNumber'])) {
 			$qb->andWhere($qb->expr()->eq('order_number', $qb->createNamedParameter($filter['orderNumber'])));
@@ -173,20 +187,7 @@ class InvoiceMapper extends QBMapper {
 			));
 		}
 		if (isset($filter['paymentStatus'], $filter['today'])) {
-			$today = $qb->createNamedParameter($filter['today'], IQueryBuilder::PARAM_DATE_MUTABLE);
-			$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
-				->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)));
-			if ($filter['paymentStatus'] === Invoice::PAYMENT_PAID) {
-				$qb->andWhere($qb->expr()->isNotNull('paid_at'));
-			} elseif ($filter['paymentStatus'] === Invoice::PAYMENT_OVERDUE) {
-				$qb->andWhere($qb->expr()->isNull('paid_at'))
-					->andWhere($qb->expr()->lt('due_date', $today));
-			} else {
-				$qb->andWhere($qb->expr()->isNull('paid_at'));
-				if (!$includeOverdue) {
-					$qb->andWhere($qb->expr()->orX($qb->expr()->isNull('due_date'), $qb->expr()->gte('due_date', $today)));
-				}
-			}
+			$this->applyPaymentStatus($qb, $filter['paymentStatus'], $filter['today']);
 		}
 		if (isset($filter['status'])) {
 			$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($filter['status'])));
@@ -196,6 +197,23 @@ class InvoiceMapper extends QBMapper {
 		}
 		if (isset($filter['to'])) {
 			$qb->andWhere($qb->expr()->lte('issue_date', $qb->createNamedParameter($filter['to'], IQueryBuilder::PARAM_DATE_MUTABLE)));
+		}
+	}
+
+	/** Spiegel von InvoiceService::derivePaymentStatus(): nur festgeschriebene Rechnungen haben einen Zahlungsstatus. */
+	private function applyPaymentStatus(IQueryBuilder $qb, string $status, \DateTime $today): void {
+		$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
+			->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)));
+		if ($status === Invoice::PAYMENT_PAID) {
+			$qb->andWhere($qb->expr()->isNotNull('paid_at'));
+			return;
+		}
+		$due = $qb->createNamedParameter($today, IQueryBuilder::PARAM_DATE_MUTABLE);
+		$qb->andWhere($qb->expr()->isNull('paid_at'));
+		if ($status === Invoice::PAYMENT_OVERDUE) {
+			$qb->andWhere($qb->expr()->lt('due_date', $due));
+		} else {
+			$qb->andWhere($qb->expr()->orX($qb->expr()->isNull('due_date'), $qb->expr()->gte('due_date', $due)));
 		}
 	}
 
