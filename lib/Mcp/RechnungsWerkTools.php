@@ -15,6 +15,7 @@ use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\GetCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\GetInvoice;
+use OCA\Rechnungswerk\Mcp\Tools\ListInvoiceAttachments;
 use OCA\Rechnungswerk\Mcp\Tools\ListCustomers;
 use OCA\Rechnungswerk\Mcp\Tools\ListInvoices;
 use OCA\Rechnungswerk\Mcp\Tools\ListOpenItems;
@@ -22,8 +23,9 @@ use OCA\Rechnungswerk\Mcp\Tools\ListProducts;
 use OCA\Rechnungswerk\Mcp\Tools\MarkInvoicePaid;
 use OCA\Rechnungswerk\Mcp\Tools\SendInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\UpdateInvoiceDraft;
+use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
 
-/** Bewusst ohne Löschen, Angebote, Kunden- und Produktpflege, Einstellungen und Berechtigungen. */
+/** Bewusst ohne Löschen (auch von Anhängen), Angebote, Kunden- und Produktpflege, Einstellungen und Berechtigungen. */
 class RechnungsWerkTools implements ToolProvider {
 
 	public function __construct(
@@ -39,6 +41,8 @@ class RechnungsWerkTools implements ToolProvider {
 		private CancelInvoice $cancelInvoice,
 		private SendInvoice $sendInvoice,
 		private MarkInvoicePaid $markInvoicePaid,
+		private ListInvoiceAttachments $listInvoiceAttachments,
+		private UploadInvoiceAttachment $uploadInvoiceAttachment,
 	) {
 	}
 
@@ -56,6 +60,8 @@ class RechnungsWerkTools implements ToolProvider {
 			$this->cancelInvoice,
 			$this->sendInvoice,
 			$this->markInvoicePaid,
+			$this->listInvoiceAttachments,
+			$this->uploadInvoiceAttachment,
 		];
 	}
 }

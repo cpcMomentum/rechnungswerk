@@ -29,6 +29,7 @@ use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\GetCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\GetInvoice;
+use OCA\Rechnungswerk\Mcp\Tools\ListInvoiceAttachments;
 use OCA\Rechnungswerk\Mcp\Tools\ListCustomers;
 use OCA\Rechnungswerk\Mcp\Tools\ListInvoices;
 use OCA\Rechnungswerk\Mcp\Tools\ListOpenItems;
@@ -36,13 +37,16 @@ use OCA\Rechnungswerk\Mcp\Tools\ListProducts;
 use OCA\Rechnungswerk\Mcp\Tools\MarkInvoicePaid;
 use OCA\Rechnungswerk\Mcp\Tools\SendInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\UpdateInvoiceDraft;
+use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
 use OCA\Rechnungswerk\Service\ApiKeyService;
+use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\AuthContext;
 use OCA\Rechnungswerk\Service\CustomerService;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCA\Rechnungswerk\Service\ProductService;
 use OCP\IRequest;
+use OCP\ITempManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -52,6 +56,7 @@ class McpToolsTest extends TestCase {
 	private InvoiceService&MockObject $invoices;
 	private CustomerService&MockObject $customers;
 	private ProductService&MockObject $products;
+	private AttachmentService&MockObject $attachments;
 	private McpAudit&MockObject $audit;
 	private McpRateLimiter&MockObject $limiter;
 	private LoggerInterface&MockObject $logger;
@@ -65,6 +70,7 @@ class McpToolsTest extends TestCase {
 		$this->invoices = $this->createMock(InvoiceService::class);
 		$this->customers = $this->createMock(CustomerService::class);
 		$this->products = $this->createMock(ProductService::class);
+		$this->attachments = $this->createMock(AttachmentService::class);
 		$this->audit = $this->createMock(McpAudit::class);
 		$this->limiter = $this->createMock(McpRateLimiter::class);
 		$this->limiter->method('allowWrite')->willReturn(true);
@@ -81,7 +87,7 @@ class McpToolsTest extends TestCase {
 		$apiKeys->expects($this->never())->method('authenticate');
 		$this->authContext = new AuthContext($request, $apiKeys, null);
 
-		$this->access = new InvoiceAccess($this->invoices, $this->customers, $this->products, $permissions, $this->authContext);
+		$this->access = new InvoiceAccess($this->invoices, $this->customers, $this->products, $permissions, $this->authContext, $this->attachments);
 		$this->presenter = new InvoicePresenter();
 	}
 
@@ -337,6 +343,7 @@ class McpToolsTest extends TestCase {
 		foreach (['create', 'updateInvoice', 'commit', 'cancel', 'sendToCustomer', 'markPaid'] as $method) {
 			$this->invoices->expects($this->never())->method($method);
 		}
+		$this->attachments->expects($this->never())->method('add');
 		$this->audit->expects($this->never())->method('record');
 
 		foreach ($this->writeCalls() as [$tool, $arguments]) {
@@ -352,6 +359,7 @@ class McpToolsTest extends TestCase {
 		foreach (['create', 'updateInvoice', 'commit', 'cancel', 'sendToCustomer', 'markPaid'] as $method) {
 			$this->invoices->expects($this->never())->method($method);
 		}
+		$this->attachments->expects($this->never())->method('add');
 
 		foreach ($this->writeCalls() as [$tool, $arguments]) {
 			$this->assertStringContainsString('Limit', $this->call($tool, $arguments)->text(), $tool->name());
@@ -415,13 +423,26 @@ class McpToolsTest extends TestCase {
 		$this->assertArrayNotHasKey('to', $this->tool(SendInvoice::class)->inputSchema()['properties']);
 
 		$this->invoices->method('get')->with(5)->willReturn($this->row(['id' => 5]));
-		$this->invoices->expects($this->once())->method('sendToCustomer')->with(5, 'kunde@example.com', 'Ihre Rechnung RE-2026-0001', 'Hallo');
+		$this->invoices->expects($this->once())->method('sendToCustomer')->with(5, 'kunde@example.com', 'Ihre Rechnung RE-2026-0001', 'Hallo')
+			->willReturn(['Leistungsnachweis.pdf', 'Stundenzettel.pdf']);
 		$this->audit->expects($this->once())->method('record')->with($this->anything(), 'send_invoice', 'invoice 5');
 
 		$result = $this->call($this->tool(SendInvoice::class), ['invoice_id' => 5, 'confirm_send' => true, 'subject' => 'Ihre Rechnung RE-2026-0001', 'body' => 'Hallo']);
 
 		$this->assertFalse($result->isError(), $result->text());
 		$this->assertSame('kunde@example.com', $result->structured()['sent_to']);
+		$this->assertSame(2, $result->structured()['attachment_count']);
+		$this->assertSame(['Leistungsnachweis.pdf', 'Stundenzettel.pdf'], $result->structured()['attachments']);
+	}
+
+	public function testSendWithoutAttachmentsReportsAnEmptyList(): void {
+		$this->invoices->method('get')->willReturn($this->row(['id' => 5]));
+		$this->invoices->method('sendToCustomer')->willReturn([]);
+
+		$result = $this->call($this->tool(SendInvoice::class), ['invoice_id' => 5, 'confirm_send' => true, 'subject' => 'S', 'body' => 'B'])->structured();
+
+		$this->assertSame(0, $result['attachment_count']);
+		$this->assertSame([], $result['attachments']);
 	}
 
 	public function testSendWithoutAnyAddressIsRefused(): void {
@@ -479,6 +500,14 @@ class McpToolsTest extends TestCase {
 		$this->assertStringContainsString('festgeschriebene', $result->text());
 	}
 
+	public function testSendKeepsItsSignatureNextToTheAttachmentTools(): void {
+		$schema = $this->tool(SendInvoice::class)->inputSchema();
+
+		$this->assertSame(['invoice_id', 'confirm_send', 'subject', 'body'], array_keys($schema['properties']));
+		$this->assertSame(['invoice_id', 'confirm_send', 'subject', 'body'], $schema['required']);
+		$this->assertStringContainsString('attachments', $this->tool(SendInvoice::class)->description());
+	}
+
 	public function testSendSubjectRejectsLineBreaks(): void {
 		$this->invoices->expects($this->never())->method('sendToCustomer');
 
@@ -503,6 +532,7 @@ class McpToolsTest extends TestCase {
 		foreach (['create', 'updateInvoice', 'commit', 'cancel', 'sendToCustomer', 'markPaid'] as $method) {
 			$this->invoices->expects($this->never())->method($method);
 		}
+		$this->attachments->expects($this->never())->method('add');
 		$this->audit->expects($this->never())->method('record');
 
 		foreach ($this->writeCalls() as [$tool, $arguments]) {
@@ -662,6 +692,7 @@ class McpToolsTest extends TestCase {
 		return match ($class) {
 			CreateInvoiceDraft::class, UpdateInvoiceDraft::class => new $class($this->access, new InvoiceWriter($this->access), $this->presenter, $this->limiter, $this->audit),
 			SendInvoice::class => new SendInvoice($this->access, $this->presenter, $this->limiter, $this->audit, $this->logger),
+			UploadInvoiceAttachment::class => new UploadInvoiceAttachment($this->access, $this->presenter, $this->limiter, $this->audit, $this->createStub(ITempManager::class), $this->logger),
 			default => new $class($this->access, $this->presenter, $this->limiter, $this->audit),
 		};
 	}
@@ -672,7 +703,7 @@ class McpToolsTest extends TestCase {
 			ListInvoices::class, GetInvoice::class, ListOpenItems::class, ListCustomers::class, GetCustomer::class, ListProducts::class,
 		]);
 
-		return [...$read, ...array_column($this->writeCalls(), 0)];
+		return [...$read, new ListInvoiceAttachments($this->access, $this->presenter), ...array_column($this->writeCalls(), 0)];
 	}
 
 	/** @return list<array{0: Tool, 1: array<string, mixed>}> */
@@ -684,6 +715,7 @@ class McpToolsTest extends TestCase {
 			[$this->tool(CancelInvoice::class), ['invoice_id' => 5]],
 			[$this->tool(SendInvoice::class), ['invoice_id' => 5, 'confirm_send' => true, 'subject' => 'S', 'body' => 'B']],
 			[$this->tool(MarkInvoicePaid::class), ['invoice_id' => 5]],
+			[$this->tool(UploadInvoiceAttachment::class), ['invoice_id' => 5, 'file_name' => 'a.pdf', 'content_base64' => base64_encode('%PDF-1.4')]],
 		];
 	}
 

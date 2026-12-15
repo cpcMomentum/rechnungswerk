@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Mcp;
 use OCA\Rechnungswerk\Db\Customer;
 use OCA\Rechnungswerk\Db\Product;
 use OCA\Rechnungswerk\Exception\NotFoundException;
+use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\AuthContext;
 use OCA\Rechnungswerk\Service\CustomerService;
 use OCA\Rechnungswerk\Service\InvoiceService;
@@ -23,6 +24,8 @@ class InvoiceAccess {
 
 	public const IDEMPOTENCY_KEY_MAX = InvoiceService::IDEMPOTENCY_KEY_MAX;
 	public const REPLAYED = InvoiceService::WARNING_IDEMPOTENT_REPLAY;
+	public const ATTACHMENT_MAX_COUNT = AttachmentService::MAX_COUNT;
+	public const ATTACHMENT_MAX_TOTAL_BYTES = AttachmentService::MAX_TOTAL_BYTES;
 
 	public function __construct(
 		private InvoiceService $invoices,
@@ -30,6 +33,7 @@ class InvoiceAccess {
 		private ProductService $products,
 		private PermissionService $permissions,
 		private AuthContext $authContext,
+		private AttachmentService $attachments,
 	) {
 	}
 
@@ -122,9 +126,11 @@ class InvoiceAccess {
 		return $this->invoices->cancel($id, $userId);
 	}
 
-	public function send(string $userId, int $id, string $to, string $subject, string $body): void {
+	/** @return list<string> die Namen der mitgesendeten Anhänge */
+	public function send(string $userId, int $id, string $to, string $subject, string $body): array {
 		$this->edit($userId);
-		$this->invoices->sendToCustomer($id, $to, $subject, $body);
+
+		return array_values($this->invoices->sendToCustomer($id, $to, $subject, $body));
 	}
 
 	/** @return array<string, mixed> */
@@ -134,6 +140,38 @@ class InvoiceAccess {
 		$this->invoices->get($id);
 
 		return $this->invoices->markPaid($id, $date);
+	}
+
+	/** @return list<string> */
+	public static function attachmentExtensions(): array {
+		return array_keys(AttachmentService::TYPES);
+	}
+
+	/**
+	 * Null für fehlend, Angebot und ohne Zugriff gleichermaßen.
+	 *
+	 * @return list<array{name: string, size: int, mime: string, uploadedAt: int}>|null
+	 */
+	public function attachments(string $userId, int $id): ?array {
+		if (!$this->read($userId)) {
+			return null;
+		}
+		try {
+			return $this->attachments->list(AttachmentService::KIND_INVOICE, $id);
+		} catch (NotFoundException) {
+			return null;
+		}
+	}
+
+	/**
+	 * Nur Rechnungen und Stornos: eine Angebots-id meldet der Dienst als nicht gefunden.
+	 *
+	 * @return array{name: string, size: int, mime: string, uploadedAt: int}
+	 */
+	public function addAttachment(string $userId, int $id, string $name, string $path): array {
+		$this->edit($userId);
+
+		return $this->attachments->add(AttachmentService::KIND_INVOICE, $id, $name, $path);
 	}
 
 	private function read(string $userId): bool {
