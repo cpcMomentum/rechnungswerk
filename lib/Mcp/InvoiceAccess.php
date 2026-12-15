@@ -244,7 +244,7 @@ class InvoiceAccess {
 		try {
 			$home = $this->rootFolder->getUserFolder($userId);
 		} catch (\Exception) {
-			// Nextclouds NoUserException liegt in OC\ und lässt sich nicht beim Namen fangen.
+			// Bis Nextcloud 35 wirft das OC\User\NoUserException (nicht öffentlich), ab 36 UserNotFoundException.
 			throw new SourceFileUnavailable(SourceFileUnavailable::NO_ACCOUNT);
 		}
 		try {

@@ -116,9 +116,10 @@ class McpAttachmentToolsTest extends TestCase {
 			$this->createStub(LoggerInterface::class),
 		);
 		$this->invoices = $this->createMock(InvoiceService::class);
-		$this->userFolder = $this->createMock(Folder::class);
+		// Ab Nextcloud 36 liefert getUserFolder() ein IUserFolder (Unterart von Folder).
+		$this->userFolder = $this->createMock(interface_exists('OCP\\Files\\IUserFolder') ? 'OCP\\Files\\IUserFolder' : Folder::class);
 		$this->rootFolder = $this->createMock(IRootFolder::class);
-		$this->rootFolder->method('getUserFolder')->willReturnCallback(function (string $userId): Folder {
+		$this->rootFolder->method('getUserFolder')->willReturnCallback(function (string $userId) {
 			$this->userFoldersOpened[] = $userId;
 			if ($this->userUnknown) {
 				// Nextclouds NoUserException liegt in OC\ und ist nicht Teil der öffentlichen API.
