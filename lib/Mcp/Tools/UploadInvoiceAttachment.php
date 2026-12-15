@@ -11,11 +11,11 @@ namespace OCA\Rechnungswerk\Mcp\Tools;
 
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Exception\CodedException;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Mcp\AccessDenied;
 use OCA\Rechnungswerk\Mcp\Core\AuthenticatedCaller;
 use OCA\Rechnungswerk\Mcp\Core\McpAudit;
 use OCA\Rechnungswerk\Mcp\Core\McpRateLimiter;
-use OCA\Rechnungswerk\Mcp\Core\RequestBody;
 use OCA\Rechnungswerk\Mcp\Core\ToolResult;
 use OCA\Rechnungswerk\Mcp\InvoiceAccess;
 use OCA\Rechnungswerk\Mcp\InvoicePresenter;
@@ -26,9 +26,12 @@ use Psr\Log\LoggerInterface;
 /** Grenzen, Endungen und Makro-Prüfung kommen aus demselben Dienst wie in der Oberfläche. */
 class UploadInvoiceAttachment extends InvoiceWriteTool {
 
-	/** Der MCP-Rumpf ist auf RequestBody::MAX_BYTES begrenzt; der Rest bleibt für Umschlag und Dateinamen. */
-	public const MAX_BASE64_LENGTH = RequestBody::MAX_BYTES - 16384;
-	public const MAX_FILE_BYTES = self::MAX_BASE64_LENGTH / 4 * 3;
+	/** Dieselbe Grenze wie in der Oberfläche; die harte Prüfung macht der Dienst an der Temp-Datei. */
+	public const MAX_FILE_BYTES = InvoiceAccess::ATTACHMENT_MAX_FILE_BYTES;
+	/** Base64-Länge ohne Leerraum für MAX_FILE_BYTES, auf volle Viererblöcke aufgerundet. */
+	public const MAX_ENCODED_LENGTH = (self::MAX_FILE_BYTES + 2 - (self::MAX_FILE_BYTES + 2) % 3) / 3 * 4;
+	/** Schema-Grenze mit Luft für einen Zeilenumbruch \r\n nach je 64 Zeichen. */
+	public const MAX_BASE64_LENGTH = self::MAX_ENCODED_LENGTH + 2 * ((self::MAX_ENCODED_LENGTH + 63 - (self::MAX_ENCODED_LENGTH + 63) % 64) / 64);
 
 	private const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 	private const FAILED = 'Upload failed. Nothing was stored; the user can upload the file in RechnungsWerk.';
@@ -58,9 +61,8 @@ class UploadInvoiceAttachment extends InvoiceWriteTool {
 			. 'After uploading, tell the user that this file will be sent along with every later send_invoice of this invoice. '
 			. 'Allowed types: ' . implode(', ', InvoiceAccess::attachmentExtensions()) . '; Office files with macros are refused. '
 			. 'At most ' . InvoiceAccess::ATTACHMENT_MAX_COUNT . ' attachments and ' . intdiv(InvoiceAccess::ATTACHMENT_MAX_TOTAL_BYTES, 1048576) . ' MB in total per invoice; '
-			. 'through this tool a file may have at most ' . self::MAX_FILE_BYTES . ' bytes (base64 without line breaks; line-wrapped base64 allows slightly less), '
-			. 'larger files the user uploads in RechnungsWerk. '
-			. 'A name that already exists on the invoice (ignoring case) is refused; attachments cannot be replaced or removed here. '
+			. 'a single file may have at most ' . self::MAX_FILE_BYTES . ' bytes (' . intdiv(self::MAX_FILE_BYTES, 1048576) . ' MB), as in RechnungsWerk itself. '
+			. 'A name that already exists on the invoice (ignoring case) is refused; to replace a file, remove the old one with remove_invoice_attachment first, after the user agreed. '
 			. 'Check list_invoice_attachments first.';
 	}
 
@@ -82,11 +84,12 @@ class UploadInvoiceAttachment extends InvoiceWriteTool {
 			return 'Not stored: file_name must not be empty.';
 		}
 		$content = (string)($arguments['content_base64'] ?? '');
-		if (strlen($content) > self::MAX_BASE64_LENGTH) {
-			return 'Not stored: through this tool a file may have at most ' . self::MAX_FILE_BYTES . ' bytes. The user uploads larger files in RechnungsWerk.';
+		$compact = strlen($content) > self::MAX_BASE64_LENGTH ? null : self::compact($content);
+		if ($compact === null || strlen($compact) > self::MAX_ENCODED_LENGTH) {
+			return 'Not stored: a file may have at most ' . self::MAX_FILE_BYTES . ' bytes (' . intdiv(self::MAX_FILE_BYTES, 1048576) . ' MB). (error code: ' . ErrorCode::ATTACHMENT_TOO_LARGE . ')';
 		}
 
-		return self::isBase64(self::compact($content))
+		return self::isBase64($compact)
 			? null
 			: 'Not stored: content_base64 must be the file content as standard base64, without a data: prefix.';
 	}

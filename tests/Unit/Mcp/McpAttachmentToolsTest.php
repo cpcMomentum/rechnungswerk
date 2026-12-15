@@ -14,11 +14,11 @@ use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Mcp\Core\AuthenticatedCaller;
 use OCA\Rechnungswerk\Mcp\Core\McpAudit;
 use OCA\Rechnungswerk\Mcp\Core\McpRateLimiter;
-use OCA\Rechnungswerk\Mcp\Core\RequestBody;
 use OCA\Rechnungswerk\Mcp\Core\SchemaValidator;
 use OCA\Rechnungswerk\Mcp\Core\ToolResult;
 use OCA\Rechnungswerk\Mcp\InvoiceAccess;
 use OCA\Rechnungswerk\Mcp\InvoicePresenter;
+use OCA\Rechnungswerk\Mcp\RechnungsWerkMcp;
 use OCA\Rechnungswerk\Mcp\Tools\ListInvoiceAttachments;
 use OCA\Rechnungswerk\Mcp\Tools\RemoveInvoiceAttachment;
 use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
@@ -286,24 +286,71 @@ class McpAttachmentToolsTest extends TestCase {
 		}
 	}
 
-	public function testUploadRefusesAFileTooLargeForMcpBeforeDecoding(): void {
+	public function testUploadRefusesAFileOverTheLimitBeforeDecoding(): void {
 		$this->limiter->expects($this->never())->method('allowWrite');
 		$this->tempManager->expects($this->never())->method('getTemporaryFile');
 
-		$result = $this->upload(['invoice_id' => 5, 'file_name' => 'a.pdf', 'content_base64' => str_repeat('A', UploadInvoiceAttachment::MAX_BASE64_LENGTH + 4)]);
-
-		$this->assertTrue($result->isError());
-		$this->assertStringContainsString('RechnungsWerk', $result->text());
+		foreach ([UploadInvoiceAttachment::MAX_ENCODED_LENGTH + 4, UploadInvoiceAttachment::MAX_BASE64_LENGTH + 4] as $length) {
+			$result = $this->upload(['invoice_id' => 5, 'file_name' => 'a.pdf', 'content_base64' => str_repeat('A', $length)]);
+			$this->assertTrue($result->isError(), (string)$length);
+			$this->assertStringContainsString('10485760 bytes', $result->text());
+			$this->assertStringEndsWith('(error code: ATTACHMENT_TOO_LARGE)', $result->text());
+		}
 	}
 
-	public function testUploadLimitFitsIntoTheMcpRequest(): void {
-		$this->assertLessThan(RequestBody::MAX_BYTES, UploadInvoiceAttachment::MAX_BASE64_LENGTH);
-		$this->assertSame(0, UploadInvoiceAttachment::MAX_BASE64_LENGTH % 4);
-		$this->assertSame(intdiv(UploadInvoiceAttachment::MAX_BASE64_LENGTH, 4) * 3, UploadInvoiceAttachment::MAX_FILE_BYTES);
-		$this->assertLessThanOrEqual(AttachmentService::MAX_FILE_BYTES, UploadInvoiceAttachment::MAX_FILE_BYTES);
+	public function testUploadAcceptsExactlyTheLimitOfTheUserInterface(): void {
+		$content = '%PDF-1.4 ' . str_repeat('x', AttachmentService::MAX_FILE_BYTES - 9);
+		$this->expectStoredFile($content);
+
+		$result = $this->upload(['invoice_id' => 5, 'file_name' => 'gross.pdf', 'content_base64' => base64_encode($content)]);
+
+		$this->assertFalse($result->isError(), $result->text());
+		$this->assertSame(AttachmentService::MAX_FILE_BYTES, $result->structured()['attachment']['size_bytes']);
+	}
+
+	public function testUploadAcceptsLineWrappedBase64UpToTheLimit(): void {
+		$content = '%PDF-1.4 ' . str_repeat('y', AttachmentService::MAX_FILE_BYTES - 9);
+		$this->expectStoredFile($content);
+		$wrapped = chunk_split(base64_encode($content), 76, "\r\n");
 		$schema = $this->uploadTool()->inputSchema();
-		$this->assertSame(UploadInvoiceAttachment::MAX_BASE64_LENGTH, $schema['properties']['content_base64']['maxLength']);
-		$this->assertSame([], (new SchemaValidator())->validate($schema, ['invoice_id' => 5, 'file_name' => 'a.pdf', 'content_base64' => 'JVBERi0=']));
+
+		$this->assertSame([], (new SchemaValidator())->validate($schema, ['invoice_id' => 5, 'file_name' => 'a.pdf', 'content_base64' => $wrapped]));
+		$result = $this->upload(['invoice_id' => 5, 'file_name' => 'gross.pdf', 'content_base64' => $wrapped]);
+
+		$this->assertFalse($result->isError(), $result->text());
+	}
+
+	public function testUploadRefusesOneByteOverTheLimit(): void {
+		$this->document(5);
+		$this->appData->method('getFolder')->willReturn($this->folder);
+		$this->folder->method('getDirectoryListing')->willReturn([]);
+		$this->mimeTypeDetector->method('detectContent')->willReturn('application/pdf');
+		$this->folder->expects($this->never())->method('newFile');
+		$this->audit->expects($this->never())->method('record');
+
+		$result = $this->upload(['invoice_id' => 5, 'file_name' => 'gross.pdf', 'content_base64' => base64_encode('%PDF-1.4 ' . str_repeat('z', AttachmentService::MAX_FILE_BYTES - 8))]);
+
+		$this->assertTrue($result->isError());
+		$this->assertStringEndsWith('(error code: ATTACHMENT_TOO_LARGE)', $result->text());
+		$this->assertTempFilesRemoved();
+	}
+
+	public function testUploadLimitFollowsTheUserInterfaceAndFitsIntoTheMcpRequest(): void {
+		$this->assertSame(AttachmentService::MAX_FILE_BYTES, UploadInvoiceAttachment::MAX_FILE_BYTES);
+		$this->assertSame((int)ceil(AttachmentService::MAX_FILE_BYTES / 3) * 4, UploadInvoiceAttachment::MAX_ENCODED_LENGTH);
+		$this->assertSame(UploadInvoiceAttachment::MAX_BASE64_LENGTH, $this->uploadTool()->inputSchema()['properties']['content_base64']['maxLength']);
+		$this->assertGreaterThanOrEqual(strlen(chunk_split(str_repeat('A', UploadInvoiceAttachment::MAX_ENCODED_LENGTH), 64, "\r\n")), UploadInvoiceAttachment::MAX_BASE64_LENGTH);
+
+		// Ungünstiger Rumpf: Umbruch nach 64 Zeichen, im JSON als \r\n maskiert, und wie im Mittel jedes 64. Zeichen ein maskiertes „/“.
+		$worst = (string)json_encode([
+			'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+			'params' => ['name' => 'upload_invoice_attachment', 'arguments' => [
+				'invoice_id' => 2147483647,
+				'file_name' => str_repeat('n', 251) . '.pdf',
+				'content_base64' => chunk_split(str_repeat('/', intdiv(UploadInvoiceAttachment::MAX_ENCODED_LENGTH, 64)) . str_repeat('A', UploadInvoiceAttachment::MAX_ENCODED_LENGTH - intdiv(UploadInvoiceAttachment::MAX_ENCODED_LENGTH, 64)), 64, "\r\n"),
+			]],
+		]);
+		$this->assertLessThanOrEqual(RechnungsWerkMcp::MAX_REQUEST_BYTES, strlen($worst));
 	}
 
 	public function testUploadRefusesABlankFileName(): void {
@@ -523,7 +570,8 @@ class McpAttachmentToolsTest extends TestCase {
 		$this->assertFalse($this->uploadTool()->annotations()['destructiveHint']);
 		$this->assertStringContainsString('not quotes', $this->uploadTool()->description());
 		$this->assertStringContainsString('tell the user that this file will be sent along', $this->uploadTool()->description());
-		$this->assertStringContainsString('without line breaks', $this->uploadTool()->description());
+		$this->assertStringContainsString('10485760 bytes', $this->uploadTool()->description());
+		$this->assertStringContainsString('remove_invoice_attachment', $this->uploadTool()->description());
 	}
 
 	// --- Hilfen --------------------------------------------------------------
@@ -550,6 +598,20 @@ class McpAttachmentToolsTest extends TestCase {
 
 	private function caller(): AuthenticatedCaller {
 		return new AuthenticatedCaller('vera', 'claude');
+	}
+
+	private function expectStoredFile(string $content): void {
+		$this->document(5);
+		$this->appData->method('getFolder')->willReturn($this->folder);
+		$this->folder->method('getDirectoryListing')->willReturn([]);
+		$this->mimeTypeDetector->method('detectContent')->willReturn('application/pdf');
+		$this->folder->expects($this->once())->method('newFile')->willReturnCallback(function (string $name, $handle) use ($content): ISimpleFile {
+			$this->assertSame(hash('sha256', $content), hash('sha256', (string)stream_get_contents($handle)));
+			fclose($handle);
+
+			return $this->storedFile($name, strlen($content), 1);
+		});
+		$this->audit->expects($this->once())->method('record');
 	}
 
 	private function assertTempFilesRemoved(): void {

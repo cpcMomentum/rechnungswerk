@@ -31,13 +31,11 @@ Schreiben:
   (`attachments` mit den Namen, `attachment_count` mit der Anzahl; ohne Anhänge leer bzw. 0).
 - `mark_invoice_paid`: Zahlungseingang erfassen.
 - `upload_invoice_attachment`: eine Datei als Anhang an eine Rechnung oder Stornorechnung hängen
-  (Dateiname und Inhalt als Base64). Es gelten dieselben Regeln wie in der Oberfläche: höchstens 10
-  Anhänge und 20 MB je Beleg, nur die erlaubten Dateitypen, Office-Dateien ohne Makros, kein zweiter
-  Anhang mit gleichem Namen (ohne Rücksicht auf Groß- und Kleinschreibung). Weil eine MCP-Anfrage
-  höchstens 1 MB groß sein darf, nimmt das Werkzeug Dateien bis 774 144 Byte (rund 756 KB) an. Das
-  gilt für Base64 ohne Zeilenumbrüche; bei umgebrochenem Base64 etwas weniger. Größere Dateien lädt die
-  Person in RechnungsWerk hoch. Die KI soll der Person nach dem Hochladen sagen, dass die Datei ab
-  jetzt bei jedem Versand der Rechnung mitgeht.
+  (Dateiname und Inhalt als Base64, auch mit Zeilenumbrüchen). Es gelten dieselben Regeln wie in der
+  Oberfläche: je Datei höchstens 10 MB (10 485 760 Byte), höchstens 10 Anhänge und 20 MB je Beleg, nur
+  die erlaubten Dateitypen, Office-Dateien ohne Makros, kein zweiter Anhang mit gleichem Namen (ohne
+  Rücksicht auf Groß- und Kleinschreibung). Die KI soll der Person nach dem Hochladen sagen, dass die
+  Datei ab jetzt bei jedem Versand der Rechnung mitgeht.
 - `remove_invoice_attachment`: einen Anhang einer Rechnung oder Stornorechnung entfernen, mit dem
   genauen Namen aus `list_invoice_attachments`. Das Entfernen lässt sich nicht rückgängig machen; die KI
   soll es nur auf Wunsch oder nach Zustimmung der Person tun. Ein unbekannter Name ergibt den Fehler
@@ -134,8 +132,14 @@ Audit-Log als `RechnungsWerk MCP: <werkzeug> by <konto> on invoice <id> via clie
 ohne Inhalte. In der Belegchronik von RechnungsWerk erscheint die Person, nicht der Schlüssel.
 
 Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Entwürfen, Zahlungen und Anhängen
-(hochladen und entfernen),
-20 Festschreibungen oder Stornos, 20 E-Mail-Versände.
+(hochladen und entfernen), 20 Festschreibungen oder Stornos, 20 E-Mail-Versände.
+
+Eine einzelne MCP-Anfrage darf höchstens 16 MiB groß sein, damit ein Anhang von 10 MB auch als
+umgebrochenes Base64 hineinpasst. Größere Anfragen weist der Endpunkt mit `413` ab. Davor begrenzen
+Webserver und PHP die Anfragegröße; damit Anhänge bis 10 MB über MCP ankommen, müssen `post_max_size`,
+`client_max_body_size` (nginx), `LimitRequestBody` (Apache) und ein vorgeschalteter Proxy mindestens
+16 MiB zulassen. Ein `413` des Webservers kommt beim Client ohne JSON-RPC-Fehler an. Eine Anfrage dieser
+Größe belegt auf dem Server kurz grob 70 bis 80 MB Arbeitsspeicher.
 
 ## Für Entwickler
 

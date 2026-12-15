@@ -12,15 +12,18 @@ namespace OCA\Rechnungswerk\Mcp;
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Mcp\Core\McpApp;
 use OCA\Rechnungswerk\Mcp\Core\McpCredentials;
+use OCA\Rechnungswerk\Mcp\Core\McpRequestLimit;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\PermissionService;
 
-class RechnungsWerkMcp implements McpApp, McpCredentials {
+class RechnungsWerkMcp implements McpApp, McpCredentials, McpRequestLimit {
 
 	public const FLAG = 'rw_mcp';
 	public const KEY_PREFIX = 'rwmcp_';
 	public const KEY_TABLE = 'rechnungswerk_mcpkey';
 	public const ACCESS_TABLE = 'rechnungswerk_mcpacc';
+	/** Trägt einen Anhang von 10 MB auch als umgebrochenes Base64 (Rechnung im Kit-README). */
+	public const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
 
 	public function __construct(
 		private EntitlementService $entitlement,
@@ -62,6 +65,10 @@ class RechnungsWerkMcp implements McpApp, McpCredentials {
 
 	public function refusal(string $userId): ?string {
 		return $this->permissions->hasAccess($userId) ? null : 'kein Zugriff auf RechnungsWerk';
+	}
+
+	public function maxRequestBytes(): int {
+		return self::MAX_REQUEST_BYTES;
 	}
 
 	public function keyPrefix(): string {

@@ -25,6 +25,7 @@ class InvoiceAccess {
 	public const IDEMPOTENCY_KEY_MAX = InvoiceService::IDEMPOTENCY_KEY_MAX;
 	public const REPLAYED = InvoiceService::WARNING_IDEMPOTENT_REPLAY;
 	public const ATTACHMENT_MAX_COUNT = AttachmentService::MAX_COUNT;
+	public const ATTACHMENT_MAX_FILE_BYTES = AttachmentService::MAX_FILE_BYTES;
 	public const ATTACHMENT_MAX_TOTAL_BYTES = AttachmentService::MAX_TOTAL_BYTES;
 
 	public function __construct(

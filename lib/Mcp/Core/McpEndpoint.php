@@ -60,7 +60,7 @@ class McpEndpoint {
 			return $this->error(Http::STATUS_FORBIDDEN, $this->app->licenseMessage());
 		}
 
-		$body = $this->body->read();
+		$body = $this->body->declaredTooLarge() ? null : $this->body->read();
 		if ($body === null) {
 			return $this->error(Http::STATUS_REQUEST_ENTITY_TOO_LARGE, 'Request body too large');
 		}

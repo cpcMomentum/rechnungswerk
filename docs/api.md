@@ -120,9 +120,9 @@ Liste):
 ```
 
 Heißt ein Anhang wie der Beleg selbst, steht er in der Liste mit dem Präfix `Anlage-` drin; ohne Anhänge ist sie
-leer. Anhänge lassen sich in der Oberfläche anlegen und löschen, über MCP (`docs/mcp.md`) bei Rechnungen anlegen
-und auflisten, mit API-Schlüssel weder lesen noch schreiben. `POST /invoices/{id}/datev` sendet nie Anhänge, nur
-den Beleg.
+leer. Anhänge lassen sich in der Oberfläche anlegen und löschen, über MCP (`docs/mcp.md`) bei Rechnungen anlegen,
+auflisten und entfernen, mit API-Schlüssel weder lesen noch schreiben. `POST /invoices/{id}/datev` sendet nie
+Anhänge, nur den Beleg.
 
 Ist ein hinterlegter Anhang nicht lesbar, wird nichts versendet: `500` mit `MAIL_SEND_FAILED` und dem Text
 „Ein Anhang konnte nicht gelesen werden. Es wurde nichts versendet."
