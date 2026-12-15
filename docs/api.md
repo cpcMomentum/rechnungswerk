@@ -147,6 +147,83 @@ abgewiesen, damit der Beleg nicht doppelt ankommt. `sending` gilt 20 Minuten lan
 ebenso abgewiesen; danach ist der Versand abgebrochen und der Beleg lässt sich erneut senden. Ohne hinterlegte Upload-Adresse gibt es `400` mit
 `VALIDATION_FAILED`.
 
+## Handy-App: Zugang mit App-Passwort
+
+Die Handy-App meldet sich per Nextcloud Login Flow v2 an und ruft die Schnittstelle mit einem App-Passwort auf
+(`Authorization: Basic …`, ohne API-Schlüssel und ohne WerkPlus-Lizenz). Es gelten dieselben Berechtigungen wie in
+der Oberfläche: `hasAccess` zum Lesen, `canEdit` zum Ändern (`GET /permission-info` nennt beides). Auch hier ist der
+Kopf `OCS-APIRequest: true` Pflicht, sonst antwortet Nextcloud mit `412`. Die Scopes der API-Schlüssel gelten nur für
+Bearer-Zugriffe.
+
+Anfragen mit Körper verpacken ihre Felder wie die Oberfläche: `POST /invoices` und `POST /customers` erwarten
+`{ "data": { … } }`.
+
+### Funktionen erkennen: Capabilities
+
+`GET /ocs/v2.php/cloud/capabilities` (mit `OCS-APIRequest: true`, Format `?format=json`) nennt unter
+`ocs.data.capabilities.rechnungswerk` die App-Version und die Liste `features`. Ein Klient prüft den Schlüssel statt
+Versionen zu vergleichen. Fehlt `rechnungswerk` ganz, ist die App zu alt oder nicht aktiv; ein unbekannter Schlüssel
+darf ignoriert werden.
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `invoice_search` | `GET /invoices?search=` |
+| `invoice_payment_filter` | `GET /invoices?paymentStatus=` |
+| `invoice_customer_filter` | `GET /invoices?customerId=` |
+| `open_summary` | `GET /invoices/open-summary` |
+| `list_paging` | `limit`/`offset` und `X-Total-Count` bei Rechnungen, Angeboten und Kunden |
+
+Die Liste enthält keine Lizenz- und keine Firmendaten.
+
+### Listen: Suche, Filter, Ausschnitte
+
+`GET /invoices` nimmt zusätzlich zu den oben genannten Parametern:
+
+| Parameter | Bedeutung |
+|---|---|
+| `search` | Teiltext ohne Groß-/Kleinschreibung in Nummer, Empfängername, Kundennummer des Empfängers, Referenz und Bestellreferenz. Höchstens 100 Zeichen, längere werden gekürzt. `%` und `_` zählen als gewöhnliche Zeichen |
+| `customerId` | nur Rechnungen dieses Kunden, ganze Zahl ab 1 |
+| `paymentStatus` | `paid`, `unpaid` oder `overdue`: nur festgeschriebene Rechnungen. `unpaid` ist offen und noch nicht fällig (ohne Fälligkeit zählt als nicht fällig), `overdue` offen und Fälligkeit vor dem heutigen Firmentag |
+
+`GET /invoices`, `GET /quotes` und `GET /customers` nehmen `limit` (1 bis 500) und `offset` (ab 0). Ohne beide
+kommt der ganze Bestand. Die Antwort bleibt eine Liste; die Gesamtzahl ohne `limit`/`offset` steht im Kopf
+`X-Total-Count`. `GET /customers` nimmt außerdem `search` (Name, Kundennummer, Ort, E-Mail). Ein unlesbarer Wert
+ergibt `400`.
+
+### Offene und überfällige Posten
+
+`GET /invoices/open-summary` (optional `?customerId=`) liefert die Kennzahlen für die Übersicht:
+
+```json
+{ "openCount": 3, "openTotalCents": 714000, "overdueCount": 2, "overdueTotalCents": 476000, "asOf": "2026-12-15", "currency": "EUR" }
+```
+
+`open…` ist alles Unbezahlte, `overdue…` davon das Überfällige. Gezählt werden nur festgeschriebene, nicht stornierte
+Rechnungen, keine Stornobelege. `asOf` ist der Firmentag, auf den gerechnet wurde.
+
+### Beträge sind Zahlen
+
+Beträge in Antworten sind ganze Zahlen in Cent (`totalCents`, `subtotalCents`, `roundingAdjustmentCents`,
+`taxBreakdown[].netCents/taxCents`, `items[].lineTotalCents`); Einzelpreise als `unitPriceE4` in Zehntausendstel Euro
+(14900000 = 1.490,00 €), Steuersätze als `taxRateBp` in Basispunkten (1900 = 19 %). Nur `items[].quantity` ist ein
+Dezimalstring mit Punkt (`"2"`, `"1.5"`). Der deutsche Text mit Komma gilt ausschließlich für Eingaben (siehe oben).
+
+### Routen der Handy-App
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /permission-info` | Rechte des angemeldeten Nutzers |
+| `GET /invoices`, `GET /invoices/{id}` | Liste und Detail; `paymentStatus` ist abgeleitet |
+| `GET /invoices/open-summary` | Kennzahlen offen/überfällig |
+| `GET /invoices/{id}/pdf` | festgeschriebenen Beleg als PDF |
+| `POST /invoices/{id}/pay` | als bezahlt markieren, optional `date` (`JJJJ-MM-TT`, sonst heute) |
+| `POST /invoices/{id}/unpay` | Zahlung zurücknehmen |
+| `GET /quotes`, `GET /quotes/{id}`, `GET /quotes/{id}/pdf` | Angebote; `quoteStatus` ist abgeleitet (`draft`, `open`, `expired`, `accepted`, `rejected`, `converted`) |
+| `POST /quotes/{id}/accept` | Angebot annehmen |
+| `GET /customers`, `GET /customers/{id}` | Kundenliste und Detail |
+
+Fehler von Angeboten und Kunden tragen nur `error` (Text), noch kein `code`.
+
 ## Fehler
 
 Jeder Fehler der Rechnungs-API trägt neben dem Text einen Code:

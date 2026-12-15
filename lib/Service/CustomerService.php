@@ -26,9 +26,41 @@ class CustomerService {
 	) {
 	}
 
-	/** @return Customer[] */
-	public function list(): array {
-		return $this->mapper->findAll();
+	/**
+	 * Ohne Parameter der ganze Bestand; mit search/limit/offset ein Ausschnitt (Handy-App).
+	 *
+	 * @param array<string, mixed> $query
+	 * @return Customer[]
+	 * @throws ValidationException
+	 */
+	public function list(array $query = []): array {
+		$filter = $this->listFilter($query);
+		return $filter === [] ? $this->mapper->findAll() : $this->mapper->findFiltered($filter);
+	}
+
+	/**
+	 * Gesamtzahl zur Suche, ohne limit/offset.
+	 *
+	 * @param array<string, mixed> $query
+	 * @throws ValidationException
+	 */
+	public function count(array $query = []): int {
+		$filter = $this->listFilter($query);
+		unset($filter['limit'], $filter['offset']);
+		return $this->mapper->countFiltered($filter);
+	}
+
+	/**
+	 * @param array<string, mixed> $query
+	 * @return array{search?: string, limit?: int, offset?: int}
+	 * @throws ValidationException
+	 */
+	private function listFilter(array $query): array {
+		$filter = [];
+		if (isset($query['search']) && is_scalar($query['search']) && trim((string)$query['search']) !== '') {
+			$filter['search'] = mb_substr(trim((string)$query['search']), 0, InvoiceService::SEARCH_MAX_LENGTH);
+		}
+		return $filter + ListPaging::parse($query, $this->l10n);
 	}
 
 	/**

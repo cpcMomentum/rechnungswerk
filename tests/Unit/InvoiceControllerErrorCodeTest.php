@@ -29,6 +29,7 @@ use Psr\Log\LoggerInterface;
 class InvoiceControllerErrorCodeTest extends TestCase {
 
 	use TranslatorStub;
+	use ResponseHeaders;
 
 	private InvoiceService&MockObject $service;
 	private IRequest&MockObject $request;
@@ -133,7 +134,7 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 		$controller = $this->controller();
 		$this->request->method('getParam')->willReturnMap([['orderNumber', null, 'WP-1'], ['referenceNumber', null, 'WP-2026-000123'], ['status', null, ['draft']]]);
 		$this->service->expects($this->once())->method('list')
-			->with(['orderNumber' => 'WP-1', 'referenceNumber' => 'WP-2026-000123', 'status' => ['draft'], 'from' => null, 'to' => null, 'limit' => null, 'offset' => null])
+			->with(['orderNumber' => 'WP-1', 'referenceNumber' => 'WP-2026-000123', 'status' => ['draft'], 'from' => null, 'to' => null, 'limit' => null, 'offset' => null, 'search' => null, 'customerId' => null, 'paymentStatus' => null])
 			->willReturn([]);
 
 		$response = $controller->index();
@@ -148,6 +149,58 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame(ErrorCode::VALIDATION_FAILED, $response->getData()['code']);
+	}
+
+	public function testListAnswersTheTotalCountInAHeader(): void {
+		$controller = $this->controller();
+		$this->service->method('list')->willReturn([['id' => 1]]);
+		$this->service->expects($this->once())->method('count')->willReturn(42);
+
+		$response = $controller->index();
+
+		$this->assertSame('42', $this->ownHeaders($response)['X-Total-Count']);
+	}
+
+	public function testListPassesSearchCustomerAndPaymentStatusOn(): void {
+		$controller = $this->controller();
+		$this->request->method('getParam')->willReturnMap([['search', null, 'Muster'], ['customerId', null, '7'], ['paymentStatus', null, 'overdue']]);
+		$captured = null;
+		$this->service->method('list')->willReturnCallback(function (array $q) use (&$captured): array {
+			$captured = $q;
+			return [];
+		});
+
+		$controller->index();
+
+		$this->assertSame('Muster', $captured['search']);
+		$this->assertSame('7', $captured['customerId']);
+		$this->assertSame('overdue', $captured['paymentStatus']);
+	}
+
+	public function testOpenSummaryAnswersTheFigures(): void {
+		$controller = $this->controller();
+		$this->request->method('getParam')->willReturnMap([['customerId', null, '7']]);
+		$this->service->expects($this->once())->method('openSummary')->with(['customerId' => '7'])->willReturn(['openCount' => 2]);
+
+		$response = $controller->openSummary();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['openCount' => 2], $response->getData());
+	}
+
+	public function testOpenSummaryRefusesUnreadableCustomerWithACode(): void {
+		$controller = $this->controller();
+		$this->service->method('openSummary')->willThrowException(new ValidationException('Kunde unlesbar.'));
+
+		$response = $controller->openSummary();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(ErrorCode::VALIDATION_FAILED, $response->getData()['code']);
+	}
+
+	public function testOpenSummaryNeedsLoginAndRight(): void {
+		$this->assertSame(ErrorCode::NOT_AUTHENTICATED, $this->controller(userId: null)->openSummary()->getData()['code']);
+		$this->assertSame(ErrorCode::FORBIDDEN, $this->controller(allowed: false)->openSummary()->getData()['code']);
 	}
 
 	public function testCreatePassesTheIdempotencyKeyHeaderOn(): void {

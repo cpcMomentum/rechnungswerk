@@ -51,7 +51,19 @@ class QuoteController extends Controller {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
-		return new DataResponse($this->invoiceService->listQuotes());
+		try {
+			$query = [];
+			foreach (['limit', 'offset'] as $name) {
+				$query[$name] = $this->request->getParam($name);
+			}
+			return new DataResponse(
+				$this->invoiceService->listQuotes($query),
+				Http::STATUS_OK,
+				['X-Total-Count' => (string)$this->invoiceService->countQuotes()],
+			);
+		} catch (ValidationException $e) {
+			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
 	}
 
 	#[NoAdminRequired]

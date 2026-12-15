@@ -13,6 +13,8 @@ return [
 
 		// Invoices
 		['name' => 'invoice#index',   'url' => '/api/v1/invoices',             'verb' => 'GET'],
+		// Muss vor {id} stehen, sonst frisst {id} den Pfad.
+		['name' => 'invoice#openSummary', 'url' => '/api/v1/invoices/open-summary', 'verb' => 'GET'],
 		['name' => 'invoice#show',    'url' => '/api/v1/invoices/{id}',        'verb' => 'GET'],
 		['name' => 'invoice#create',  'url' => '/api/v1/invoices',             'verb' => 'POST'],
 		['name' => 'invoice#update',  'url' => '/api/v1/invoices/{id}',        'verb' => 'PATCH'],

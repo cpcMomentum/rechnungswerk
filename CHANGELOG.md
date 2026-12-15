@@ -9,6 +9,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Added
 
+- **Schnittstelle für die Handy-App:** Capabilities (`ICapability`), Rechnungsliste mit `search`, `customerId` und
+  `paymentStatus`, `GET /api/v1/invoices/open-summary` für offene und überfällige Posten, `limit`/`offset` mit
+  `X-Total-Count` bei Rechnungen, Angeboten und Kunden, Kundensuche; Routen und Beträge sind in `docs/api.md`
+  beschrieben
 - **Kundenversand:** Anhänge je Beleg mitversenden — bis zu 10 Dateien pro Rechnung, Storno oder
   Angebot (je maximal 10 MB, zusammen maximal 20 MB; PDF, Bilder, Office- und OpenDocument-Formate
   ohne Makros sowie ZIP), bei jedem Versand automatisch dabei, nie an DATEV (#489)
