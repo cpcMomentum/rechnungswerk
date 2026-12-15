@@ -21,11 +21,12 @@ use OCA\Rechnungswerk\Mcp\Tools\ListInvoices;
 use OCA\Rechnungswerk\Mcp\Tools\ListOpenItems;
 use OCA\Rechnungswerk\Mcp\Tools\ListProducts;
 use OCA\Rechnungswerk\Mcp\Tools\MarkInvoicePaid;
+use OCA\Rechnungswerk\Mcp\Tools\RemoveInvoiceAttachment;
 use OCA\Rechnungswerk\Mcp\Tools\SendInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\UpdateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
 
-/** Bewusst ohne Löschen (auch von Anhängen), Angebote, Kunden- und Produktpflege, Einstellungen und Berechtigungen. */
+/** Bewusst ohne Löschen von Belegen, Angebote, Kunden- und Produktpflege, Einstellungen und Berechtigungen. */
 class RechnungsWerkTools implements ToolProvider {
 
 	public function __construct(
@@ -43,6 +44,7 @@ class RechnungsWerkTools implements ToolProvider {
 		private MarkInvoicePaid $markInvoicePaid,
 		private ListInvoiceAttachments $listInvoiceAttachments,
 		private UploadInvoiceAttachment $uploadInvoiceAttachment,
+		private RemoveInvoiceAttachment $removeInvoiceAttachment,
 	) {
 	}
 
@@ -62,6 +64,7 @@ class RechnungsWerkTools implements ToolProvider {
 			$this->markInvoicePaid,
 			$this->listInvoiceAttachments,
 			$this->uploadInvoiceAttachment,
+			$this->removeInvoiceAttachment,
 		];
 	}
 }

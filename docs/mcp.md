@@ -38,9 +38,32 @@ Schreiben:
   gilt für Base64 ohne Zeilenumbrüche; bei umgebrochenem Base64 etwas weniger. Größere Dateien lädt die
   Person in RechnungsWerk hoch. Die KI soll der Person nach dem Hochladen sagen, dass die Datei ab
   jetzt bei jedem Versand der Rechnung mitgeht.
+- `remove_invoice_attachment`: einen Anhang einer Rechnung oder Stornorechnung entfernen, mit dem
+  genauen Namen aus `list_invoice_attachments`. Das Entfernen lässt sich nicht rückgängig machen; die KI
+  soll es nur auf Wunsch oder nach Zustimmung der Person tun. Ein unbekannter Name ergibt den Fehler
+  `ATTACHMENT_NOT_FOUND`.
 
-Löschen (auch von Anhängen), Kunden und Produkte anlegen oder ändern, Angebote samt ihren Anhängen,
-Einstellungen und Berechtigungen gibt es über MCP nicht.
+Belege löschen, Kunden und Produkte anlegen oder ändern, Angebote samt ihren Anhängen, Einstellungen
+und Berechtigungen gibt es über MCP nicht.
+
+## Fehlercodes
+
+Fehler aus der Fachlogik von RechnungsWerk nennen am Ende der Meldung einen Fehlercode, zum Beispiel:
+
+```text
+Ein Anhang mit diesem Namen ist bereits vorhanden. Bitte den vorhandenen zuerst entfernen. (error code: ATTACHMENT_EXISTS)
+```
+
+Fehlt der Code an der Fehlerstelle, steht der allgemeine ein: `VALIDATION_FAILED` für ungültige
+Eingaben, `INVOICE_STATE_INVALID` für einen unpassenden Belegzustand. Die Meldung „Not found. The item
+does not exist or is not visible to you." bleibt ohne Code und ist für fehlende, fremde und
+Angebots-IDs gleich. Hinweise der Werkzeuge selbst (fehlende Bestätigung, ungültige Eingabeform,
+Stundengrenze, Nur-Lese-Schlüssel) haben keinen Code. Der Code steht im Text, weil der geteilte MCP-Kern
+Fehlern keinen strukturierten Inhalt mitgibt. Die Anhang-Codes (`ATTACHMENT_EXISTS`,
+`ATTACHMENT_LIMIT_REACHED`, `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_TYPE_NOT_ALLOWED`, `ATTACHMENT_NOT_FOUND`)
+gibt es so nur hier; die REST-Schnittstelle mit API-Schlüssel kennt keine Anhänge. Die übrigen Codes
+erklärt `docs/api.md` im Abschnitt „Fehler“. Verzweigen sollte ein Client nur über den Code; der Text
+folgt der Sprache und kann sich ändern.
 
 ## Einrichten mit Schlüssel
 
@@ -110,7 +133,8 @@ Verbinden kann jedes aktive Konto mit Zugriff auf RechnungsWerk. Jede Änderung 
 Audit-Log als `RechnungsWerk MCP: <werkzeug> by <konto> on invoice <id> via client <client-id>`,
 ohne Inhalte. In der Belegchronik von RechnungsWerk erscheint die Person, nicht der Schlüssel.
 
-Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Entwürfen, Zahlungen und Anhängen,
+Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Entwürfen, Zahlungen und Anhängen
+(hochladen und entfernen),
 20 Festschreibungen oder Stornos, 20 E-Mail-Versände.
 
 ## Für Entwickler

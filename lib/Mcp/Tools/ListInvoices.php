@@ -15,6 +15,7 @@ use OCA\Rechnungswerk\Mcp\Core\Tool;
 use OCA\Rechnungswerk\Mcp\Core\ToolResult;
 use OCA\Rechnungswerk\Mcp\InvoiceAccess;
 use OCA\Rechnungswerk\Mcp\InvoicePresenter;
+use OCA\Rechnungswerk\Mcp\ToolError;
 use OCA\Rechnungswerk\Exception\ValidationException;
 
 class ListInvoices implements Tool {
@@ -69,7 +70,7 @@ class ListInvoices implements Tool {
 		try {
 			$rows = $this->access->invoices($caller->userId, array_intersect_key($arguments, ['status' => 1, 'from' => 1, 'to' => 1]));
 		} catch (ValidationException $e) {
-			return ToolResult::error($e->getMessage());
+			return ToolError::coded($e);
 		}
 		$rows = array_values(array_filter($rows, static fn (array $row): bool => self::matches($row, $arguments)));
 

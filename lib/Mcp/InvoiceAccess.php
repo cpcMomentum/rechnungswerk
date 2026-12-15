@@ -174,6 +174,12 @@ class InvoiceAccess {
 		return $this->attachments->add(AttachmentService::KIND_INVOICE, $id, $name, $path);
 	}
 
+	/** Nur Rechnungen und Stornos: eine Angebots-id meldet der Dienst als nicht gefunden. */
+	public function removeAttachment(string $userId, int $id, string $name): void {
+		$this->edit($userId);
+		$this->attachments->remove(AttachmentService::KIND_INVOICE, $id, $name);
+	}
+
 	private function read(string $userId): bool {
 		if (!$this->permissions->hasAccess($userId)) {
 			return false;
