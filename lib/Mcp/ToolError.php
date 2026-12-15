@@ -24,7 +24,7 @@ final class ToolError {
 		return self::withCode($e->getMessage() . $suffix, $e->getErrorCode() ?? self::defaultCode($e));
 	}
 
-	private static function withCode(string $message, string $code): ToolResult {
+	public static function withCode(string $message, string $code): ToolResult {
 		return ToolResult::error($message . ' (error code: ' . $code . ')');
 	}
 

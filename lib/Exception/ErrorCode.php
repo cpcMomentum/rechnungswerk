@@ -33,6 +33,7 @@ final class ErrorCode {
 	public const ATTACHMENT_LIMIT_REACHED = 'ATTACHMENT_LIMIT_REACHED';
 	public const ATTACHMENT_TOO_LARGE = 'ATTACHMENT_TOO_LARGE';
 	public const ATTACHMENT_TYPE_NOT_ALLOWED = 'ATTACHMENT_TYPE_NOT_ALLOWED';
+	public const SOURCE_FILE_NOT_FOUND = 'SOURCE_FILE_NOT_FOUND';
 
 	private function __construct() {
 	}

@@ -17,6 +17,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Angebote bleiben außen vor. Die Antwort von `send_invoice` nennt jetzt die mitgesendeten Anhänge (#490, #502)
 - **KI-Zugriff über MCP:** Anhänge einer Rechnung entfernen (`remove_invoice_attachment`), damit sich
   zum Beispiel ein doppelter Dateiname auflösen lässt (#500)
+- **KI-Zugriff über MCP:** Eine Datei aus den eigenen Nextcloud-Dateien per Pfad an eine Rechnung hängen
+  (`attach_invoice_attachment_from_files`), ohne sie als Base64 mitzuschicken. Die Datei in Nextcloud bleibt
+  unverändert; Freigaben anderer Personen sind ausgenommen (#505)
 
 ### Changed
 

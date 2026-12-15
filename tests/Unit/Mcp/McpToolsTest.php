@@ -25,6 +25,7 @@ use OCA\Rechnungswerk\Mcp\Core\ToolResult;
 use OCA\Rechnungswerk\Mcp\InvoiceAccess;
 use OCA\Rechnungswerk\Mcp\InvoicePresenter;
 use OCA\Rechnungswerk\Mcp\InvoiceWriter;
+use OCA\Rechnungswerk\Mcp\Tools\AttachInvoiceAttachmentFromFiles;
 use OCA\Rechnungswerk\Mcp\Tools\CancelInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
@@ -47,6 +48,7 @@ use OCA\Rechnungswerk\Service\CustomerService;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCA\Rechnungswerk\Service\ProductService;
+use OCP\Files\IRootFolder;
 use OCP\IRequest;
 use OCP\ITempManager;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -89,7 +91,7 @@ class McpToolsTest extends TestCase {
 		$apiKeys->expects($this->never())->method('authenticate');
 		$this->authContext = new AuthContext($request, $apiKeys, null);
 
-		$this->access = new InvoiceAccess($this->invoices, $this->customers, $this->products, $permissions, $this->authContext, $this->attachments);
+		$this->access = new InvoiceAccess($this->invoices, $this->customers, $this->products, $permissions, $this->authContext, $this->attachments, $this->createStub(IRootFolder::class), $this->createStub(ITempManager::class));
 		$this->presenter = new InvoicePresenter();
 	}
 
@@ -734,6 +736,7 @@ class McpToolsTest extends TestCase {
 		return match ($class) {
 			CreateInvoiceDraft::class, UpdateInvoiceDraft::class => new $class($this->access, new InvoiceWriter($this->access), $this->presenter, $this->limiter, $this->audit),
 			SendInvoice::class => new SendInvoice($this->access, $this->presenter, $this->limiter, $this->audit, $this->logger),
+			AttachInvoiceAttachmentFromFiles::class => new AttachInvoiceAttachmentFromFiles($this->access, $this->presenter, $this->limiter, $this->audit, $this->logger),
 			RemoveInvoiceAttachment::class => new RemoveInvoiceAttachment($this->access, $this->presenter, $this->limiter, $this->audit, $this->logger),
 			UploadInvoiceAttachment::class => new UploadInvoiceAttachment($this->access, $this->presenter, $this->limiter, $this->audit, $this->createStub(ITempManager::class), $this->logger),
 			default => new $class($this->access, $this->presenter, $this->limiter, $this->audit),
@@ -760,6 +763,7 @@ class McpToolsTest extends TestCase {
 			[$this->tool(MarkInvoicePaid::class), ['invoice_id' => 5]],
 			[$this->tool(UploadInvoiceAttachment::class), ['invoice_id' => 5, 'file_name' => 'a.pdf', 'content_base64' => base64_encode('%PDF-1.4')]],
 			[$this->tool(RemoveInvoiceAttachment::class), ['invoice_id' => 5, 'file_name' => 'a.pdf']],
+			[$this->tool(AttachInvoiceAttachmentFromFiles::class), ['invoice_id' => 5, 'path' => 'Dokumente/a.pdf']],
 		];
 	}
 
