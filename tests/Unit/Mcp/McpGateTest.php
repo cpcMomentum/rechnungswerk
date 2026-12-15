@@ -34,6 +34,7 @@ use OCA\Rechnungswerk\Mcp\Tools\ListInvoices;
 use OCA\Rechnungswerk\Mcp\Tools\ListOpenItems;
 use OCA\Rechnungswerk\Mcp\Tools\ListProducts;
 use OCA\Rechnungswerk\Mcp\Tools\MarkInvoicePaid;
+use OCA\Rechnungswerk\Mcp\Tools\RemoveInvoiceAttachment;
 use OCA\Rechnungswerk\Mcp\Tools\SendInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\UpdateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
@@ -78,12 +79,12 @@ class McpGateTest extends TestCase {
 		$this->assertSame(['rw_mcp'], array_values(array_unique($this->flagsAsked)));
 	}
 
-	public function testWithFlagTheEndpointAnswersAndOffersExactlyTheFourteenTools(): void {
+	public function testWithFlagTheEndpointAnswersAndOffersExactlyTheFifteenTools(): void {
 		$response = $this->post('tools/list');
 
 		$this->assertSame(200, $response->getStatus());
 		$names = array_column(json_decode((string)json_encode($response->getData()['result']), true)['tools'], 'name');
-		$this->assertSame(['cancel_invoice', 'commit_invoice', 'create_invoice_draft', 'get_customer', 'get_invoice', 'list_customers', 'list_invoice_attachments', 'list_invoices', 'list_open_items', 'list_products', 'mark_invoice_paid', 'send_invoice', 'update_invoice_draft', 'upload_invoice_attachment'], $names);
+		$this->assertSame(['cancel_invoice', 'commit_invoice', 'create_invoice_draft', 'get_customer', 'get_invoice', 'list_customers', 'list_invoice_attachments', 'list_invoices', 'list_open_items', 'list_products', 'mark_invoice_paid', 'remove_invoice_attachment', 'send_invoice', 'update_invoice_draft', 'upload_invoice_attachment'], $names);
 		foreach ($names as $name) {
 			$this->assertDoesNotMatchRegularExpression('/delete|destroy|quote|customer_(create|update)|setting|permission|key/', $name);
 		}
@@ -226,6 +227,7 @@ class McpGateTest extends TestCase {
 			$tool(MarkInvoicePaid::class, 'mark_invoice_paid'),
 			$tool(ListInvoiceAttachments::class, 'list_invoice_attachments'),
 			$tool(UploadInvoiceAttachment::class, 'upload_invoice_attachment'),
+			$tool(RemoveInvoiceAttachment::class, 'remove_invoice_attachment'),
 		);
 	}
 

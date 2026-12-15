@@ -16,6 +16,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   (`list_invoice_attachments`), mit denselben Grenzen wie in der Oberfläche; je Datei höchstens rund 756 KB,
   weil eine MCP-Anfrage auf 1 MB begrenzt ist. Angebote bleiben außen vor. Die Antwort von `send_invoice`
   nennt jetzt die mitgesendeten Anhänge (#490)
+- **KI-Zugriff über MCP:** Anhänge einer Rechnung entfernen (`remove_invoice_attachment`), damit sich
+  zum Beispiel ein doppelter Dateiname auflösen lässt (#500)
+
+### Changed
+
+- **KI-Zugriff über MCP:** Fachliche Fehler der Werkzeuge nennen zusätzlich den Fehlercode der
+  REST-Schnittstelle, etwa `(error code: ATTACHMENT_EXISTS)` (#500)
 
 ## [0.10.0] - 2026-12-14
 

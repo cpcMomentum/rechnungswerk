@@ -20,6 +20,7 @@ use OCA\Rechnungswerk\Mcp\Core\ToolResult;
 use OCA\Rechnungswerk\Mcp\InvoiceAccess;
 use OCA\Rechnungswerk\Mcp\InvoicePresenter;
 use OCA\Rechnungswerk\Mcp\Tools\ListInvoiceAttachments;
+use OCA\Rechnungswerk\Mcp\Tools\RemoveInvoiceAttachment;
 use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
 use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\AttachmentService;
@@ -173,6 +174,7 @@ class McpAttachmentToolsTest extends TestCase {
 
 		$this->assertTrue($result->isError());
 		$this->assertStringContainsString('bereits vorhanden', $result->text());
+		$this->assertStringEndsWith('(error code: ATTACHMENT_EXISTS)', $result->text());
 		$this->assertTempFilesRemoved();
 	}
 
@@ -192,6 +194,7 @@ class McpAttachmentToolsTest extends TestCase {
 
 		$this->assertTrue($result->isError());
 		$this->assertStringContainsString('höchstens 10 Anhänge', $result->text());
+		$this->assertStringEndsWith('(error code: ATTACHMENT_LIMIT_REACHED)', $result->text());
 	}
 
 	public function testUploadRefusesTheTotalSizeLimit(): void {
@@ -205,6 +208,7 @@ class McpAttachmentToolsTest extends TestCase {
 
 		$this->assertTrue($result->isError());
 		$this->assertStringContainsString('Gesamtgröße', $result->text());
+		$this->assertStringEndsWith('(error code: ATTACHMENT_LIMIT_REACHED)', $result->text());
 	}
 
 	public function testUploadRefusesAnExtensionOffTheWhitelist(): void {
@@ -215,6 +219,7 @@ class McpAttachmentToolsTest extends TestCase {
 
 		$this->assertTrue($result->isError());
 		$this->assertStringContainsString('Dateityp ist nicht erlaubt', $result->text());
+		$this->assertStringEndsWith('(error code: ATTACHMENT_TYPE_NOT_ALLOWED)', $result->text());
 		$this->assertTempFilesRemoved();
 	}
 
@@ -237,6 +242,7 @@ class McpAttachmentToolsTest extends TestCase {
 
 		$this->assertTrue($result->isError());
 		$this->assertStringContainsString('Makros', $result->text());
+		$this->assertStringEndsWith('(error code: ATTACHMENT_TYPE_NOT_ALLOWED)', $result->text());
 	}
 
 	public function testUploadToAnUnknownInvoiceIsNotFound(): void {
@@ -364,6 +370,107 @@ class McpAttachmentToolsTest extends TestCase {
 		$this->assertTrue($this->upload(['invoice_id' => 5, 'file_name' => 'a.pdf', 'content_base64' => base64_encode('%PDF-1.4')])->isError());
 	}
 
+	// --- Entfernen -----------------------------------------------------------
+
+	public function testRemoveDeletesTheFileAndIsAudited(): void {
+		$this->document(5);
+		$this->appData->method('getFolder')->willReturn($this->folder);
+		$this->folder->method('fileExists')->with('Nachweis.pdf')->willReturn(true);
+		$file = $this->createMock(ISimpleFile::class);
+		$file->expects($this->once())->method('delete');
+		$this->folder->method('getFile')->with('Nachweis.pdf')->willReturn($file);
+		$this->audit->expects($this->once())->method('record')->with($this->anything(), 'remove_invoice_attachment', 'invoice 5');
+
+		$result = $this->remove(['invoice_id' => 5, 'file_name' => 'Nachweis.pdf']);
+
+		$this->assertFalse($result->isError(), $result->text());
+		$this->assertSame(['invoice_id' => 5, 'removed' => 'Nachweis.pdf'], $result->structured());
+	}
+
+	public function testRemoveOfAMissingNameIsAnAttachmentError(): void {
+		$this->document(5);
+		$this->appData->method('getFolder')->willReturn($this->folder);
+		$this->folder->method('fileExists')->willReturn(false);
+		$this->folder->expects($this->never())->method('getFile');
+		$this->audit->expects($this->never())->method('record');
+
+		$result = $this->remove(['invoice_id' => 5, 'file_name' => 'fehlt.pdf']);
+
+		$this->assertTrue($result->isError());
+		$this->assertNotSame(ToolResult::NOT_FOUND, $result->text());
+		$this->assertStringContainsString('Anhang nicht gefunden', $result->text());
+		$this->assertStringContainsString('list_invoice_attachments', $result->text());
+		$this->assertStringEndsWith('(error code: ATTACHMENT_NOT_FOUND)', $result->text());
+	}
+
+	public function testRemoveNeverReachesTheFileTreeWithAPathName(): void {
+		$this->invoiceMapper->expects($this->never())->method('findOneForUpdate');
+		$this->appData->expects($this->never())->method('getFolder');
+
+		foreach (['../5/Nachweis.pdf', 'a/b.pdf', '..', "Nachweis.pdf\0.png"] as $name) {
+			$result = $this->remove(['invoice_id' => 5, 'file_name' => $name]);
+			$this->assertStringEndsWith('(error code: ATTACHMENT_NOT_FOUND)', $result->text(), $name);
+		}
+	}
+
+	public function testRemoveReportsAnUnexpectedFailureWithoutDetails(): void {
+		$this->document(5);
+		$this->appData->method('getFolder')->willReturn($this->folder);
+		$this->folder->method('fileExists')->willReturn(true);
+		// Zwischen fileExists und getFile verschwunden: der Dateibaum wirft seine eigene Ausnahme.
+		$this->folder->method('getFile')->willThrowException(new \RuntimeException('/var/www/data/appdata_x/attachments/5 gone'));
+		$this->logger->expects($this->once())->method('error');
+		$this->audit->expects($this->never())->method('record');
+
+		$result = $this->remove(['invoice_id' => 5, 'file_name' => 'Nachweis.pdf']);
+
+		$this->assertTrue($result->isError());
+		$this->assertSame('Removal failed. The user can remove the attachment in RechnungsWerk.', $result->text());
+	}
+
+	public function testRemoveOnAnUnknownInvoiceAndOnAQuoteLooksTheSame(): void {
+		$this->invoiceMapper->method('findOneForUpdate')->willReturnCallback(function (int $id): Invoice {
+			if ($id !== 56) {
+				throw new DoesNotExistException('x');
+			}
+
+			return $this->invoice(56, Invoice::TYPE_QUOTE);
+		});
+		$this->folder->expects($this->never())->method('getFile');
+		$this->audit->expects($this->never())->method('record');
+
+		$unknown = $this->remove(['invoice_id' => 999999, 'file_name' => 'a.pdf']);
+		$quote = $this->remove(['invoice_id' => 56, 'file_name' => 'a.pdf']);
+
+		$this->assertSame(ToolResult::NOT_FOUND, $unknown->text());
+		$this->assertSame($unknown->text(), $quote->text());
+	}
+
+	public function testRemoveNeedsWriteAccess(): void {
+		$this->folder->expects($this->never())->method('getFile');
+		$this->audit->expects($this->never())->method('record');
+
+		$readOnly = $this->removeTool()->call(new AuthenticatedCaller('vera', 'claude', AuthenticatedCaller::VIA_KEY, true), ['invoice_id' => 5, 'file_name' => 'a.pdf']);
+		$this->canEdit = false;
+		$noRight = $this->remove(['invoice_id' => 5, 'file_name' => 'a.pdf']);
+
+		$this->assertTrue($readOnly->isError());
+		$this->assertTrue($noRight->isError());
+	}
+
+	public function testRemoveIsDestructiveAndNeedsTheExactName(): void {
+		$tool = $this->removeTool();
+		$schema = $tool->inputSchema();
+
+		$this->assertFalse($tool->annotations()['readOnlyHint']);
+		$this->assertTrue($tool->annotations()['destructiveHint']);
+		$this->assertSame(['invoice_id', 'file_name'], $schema['required']);
+		$this->assertSame([], (new SchemaValidator())->validate($schema, ['invoice_id' => 5, 'file_name' => 'a.pdf']));
+		$this->assertNotSame([], (new SchemaValidator())->validate($schema, ['invoice_id' => 5, 'file_name' => '']));
+		$this->assertStringContainsString('not quotes', $tool->description());
+		$this->assertStringContainsString('list_invoice_attachments', $tool->description());
+	}
+
 	// --- Auflisten -----------------------------------------------------------
 
 	public function testListWithoutAttachmentsIsEmpty(): void {
@@ -429,6 +536,14 @@ class McpAttachmentToolsTest extends TestCase {
 		return new UploadInvoiceAttachment($this->access, new InvoicePresenter(), $this->limiter, $this->audit, $this->tempManager, $this->logger);
 	}
 
+	private function remove(array $arguments): ToolResult {
+		return $this->removeTool()->call($this->caller(), $arguments);
+	}
+
+	private function removeTool(): RemoveInvoiceAttachment {
+		return new RemoveInvoiceAttachment($this->access, new InvoicePresenter(), $this->limiter, $this->audit, $this->logger);
+	}
+
 	private function listTool(): ListInvoiceAttachments {
 		return new ListInvoiceAttachments($this->access, new InvoicePresenter());
 	}
@@ -445,12 +560,18 @@ class McpAttachmentToolsTest extends TestCase {
 	}
 
 	private function document(int $id, string $type = Invoice::TYPE_INVOICE): void {
+		$invoice = $this->invoice($id, $type);
+		$this->invoiceMapper->method('findOne')->willReturn($invoice);
+		$this->invoiceMapper->method('findOneForUpdate')->willReturn($invoice);
+	}
+
+	private function invoice(int $id, string $type = Invoice::TYPE_INVOICE): Invoice {
 		$invoice = new Invoice();
 		$invoice->setId($id);
 		$invoice->setInvoiceType($type);
 		$invoice->setStatus(Invoice::STATUS_COMMITTED);
-		$this->invoiceMapper->method('findOne')->willReturn($invoice);
-		$this->invoiceMapper->method('findOneForUpdate')->willReturn($invoice);
+
+		return $invoice;
 	}
 
 	private function storedFile(string $name, int $size, int $mtime): ISimpleFile {

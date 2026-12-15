@@ -54,7 +54,9 @@ abstract class InvoiceWriteTool implements Tool {
 			[$result, $invoiceId] = $this->perform($caller, $arguments);
 		} catch (NotFoundException) {
 			return ToolResult::notFound();
-		} catch (ValidationException|IllegalStateException|AccessDenied $e) {
+		} catch (ValidationException|IllegalStateException $e) {
+			return ToolError::coded($e);
+		} catch (AccessDenied $e) {
 			return ToolResult::error($e->getMessage());
 		}
 		if ($invoiceId !== null) {

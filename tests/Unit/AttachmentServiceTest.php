@@ -627,6 +627,20 @@ class AttachmentServiceTest extends TestCase {
 		}
 	}
 
+	public function testRemoveRejectsNamesWithControlCharacters(): void {
+		$this->invoiceMapper->expects($this->never())->method('findOneForUpdate');
+		$this->appData->expects($this->never())->method('getFolder');
+
+		foreach (["beleg.pdf\0.png", "beleg\0.pdf", "beleg\n.pdf", "beleg\x7f.pdf"] as $name) {
+			try {
+				$this->service->remove(AttachmentService::KIND_INVOICE, 7, $name);
+				$this->fail('Steuerzeichen im Namen wurde nicht abgelehnt: ' . bin2hex($name));
+			} catch (NotFoundException $e) {
+				$this->assertSame(ErrorCode::ATTACHMENT_NOT_FOUND, $e->getErrorCode());
+			}
+		}
+	}
+
 	public function testRemoveRejectsNamesWithSeparators(): void {
 		$this->document(7);
 		$this->folder->expects($this->never())->method('getFile');

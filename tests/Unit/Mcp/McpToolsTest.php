@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Tests\Unit\Mcp;
 use OCA\Rechnungswerk\Db\Customer;
 use OCA\Rechnungswerk\Db\Product;
 use OCA\Rechnungswerk\Exception\AttachmentReadException;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
@@ -35,6 +36,7 @@ use OCA\Rechnungswerk\Mcp\Tools\ListInvoices;
 use OCA\Rechnungswerk\Mcp\Tools\ListOpenItems;
 use OCA\Rechnungswerk\Mcp\Tools\ListProducts;
 use OCA\Rechnungswerk\Mcp\Tools\MarkInvoicePaid;
+use OCA\Rechnungswerk\Mcp\Tools\RemoveInvoiceAttachment;
 use OCA\Rechnungswerk\Mcp\Tools\SendInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\UpdateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
@@ -141,6 +143,7 @@ class McpToolsTest extends TestCase {
 
 		$this->assertTrue($result->isError());
 		$this->assertStringContainsString('2026-02-30', $result->text());
+		$this->assertStringEndsWith('(error code: VALIDATION_FAILED)', $result->text());
 	}
 
 	public function testGetInvoiceTreatsQuotesAndMissingAlike(): void {
@@ -344,6 +347,7 @@ class McpToolsTest extends TestCase {
 			$this->invoices->expects($this->never())->method($method);
 		}
 		$this->attachments->expects($this->never())->method('add');
+		$this->attachments->expects($this->never())->method('remove');
 		$this->audit->expects($this->never())->method('record');
 
 		foreach ($this->writeCalls() as [$tool, $arguments]) {
@@ -360,6 +364,7 @@ class McpToolsTest extends TestCase {
 			$this->invoices->expects($this->never())->method($method);
 		}
 		$this->attachments->expects($this->never())->method('add');
+		$this->attachments->expects($this->never())->method('remove');
 
 		foreach ($this->writeCalls() as [$tool, $arguments]) {
 			$this->assertStringContainsString('Limit', $this->call($tool, $arguments)->text(), $tool->name());
@@ -383,6 +388,42 @@ class McpToolsTest extends TestCase {
 
 		$this->assertTrue($result->isError());
 		$this->assertStringContainsString('nicht mehr geändert', $result->text());
+	}
+
+	public function testServiceErrorsCarryTheirErrorCode(): void {
+		$this->invoices->method('updateInvoice')->willThrowException(
+			(new IllegalStateException('Festgeschriebene oder stornierte Rechnungen können nicht mehr geändert werden.'))->withErrorCode(ErrorCode::INVOICE_ALREADY_COMMITTED)
+		);
+		$this->audit->expects($this->never())->method('record');
+
+		$result = $this->call($this->tool(UpdateInvoiceDraft::class), ['invoice_id' => 5, 'order_number' => 'B-1']);
+
+		$this->assertTrue($result->isError());
+		$this->assertSame('Festgeschriebene oder stornierte Rechnungen können nicht mehr geändert werden. (error code: INVOICE_ALREADY_COMMITTED)', $result->text());
+	}
+
+	public function testServiceErrorsWithoutACodeGetTheDefaultOfTheirKind(): void {
+		$this->invoices->method('commit')->willThrowException(new IllegalStateException('Nur Entwürfe können festgeschrieben werden.'));
+		$this->invoices->method('create')->willThrowException(new ValidationException('Der Preis hat zu viele Nachkommastellen.'));
+
+		$commit = $this->call($this->tool(CommitInvoice::class), ['invoice_id' => 5]);
+		$create = $this->call($this->createTool(), ['recipient_name' => 'X', 'items' => [$this->item()]]);
+
+		$this->assertStringEndsWith('(error code: ' . ErrorCode::INVOICE_STATE_INVALID . ')', $commit->text());
+		$this->assertStringEndsWith('(error code: ' . ErrorCode::VALIDATION_FAILED . ')', $create->text());
+	}
+
+	public function testNotFoundStaysTheSameWithoutACode(): void {
+		$this->invoices->method('commit')->willThrowException((new NotFoundException('Rechnung nicht gefunden.'))->withErrorCode(ErrorCode::INVOICE_NOT_FOUND));
+
+		$this->assertSame(ToolResult::NOT_FOUND, $this->call($this->tool(CommitInvoice::class), ['invoice_id' => 5])->text());
+	}
+
+	public function testRemoveAttachmentAsksTheServiceForAnInvoiceOnly(): void {
+		$this->attachments->expects($this->once())->method('remove')->with(AttachmentService::KIND_INVOICE, 5, 'a.pdf');
+		$this->audit->expects($this->once())->method('record')->with($this->anything(), 'remove_invoice_attachment', 'invoice 5');
+
+		$this->assertFalse($this->call($this->tool(RemoveInvoiceAttachment::class), ['invoice_id' => 5, 'file_name' => 'a.pdf'])->isError());
 	}
 
 	public function testUpdateWithNothingToChangeIsRefused(): void {
@@ -533,6 +574,7 @@ class McpToolsTest extends TestCase {
 			$this->invoices->expects($this->never())->method($method);
 		}
 		$this->attachments->expects($this->never())->method('add');
+		$this->attachments->expects($this->never())->method('remove');
 		$this->audit->expects($this->never())->method('record');
 
 		foreach ($this->writeCalls() as [$tool, $arguments]) {
@@ -660,7 +702,7 @@ class McpToolsTest extends TestCase {
 			$annotations = $tool->annotations();
 			$write = !str_starts_with($tool->name(), 'list_') && !str_starts_with($tool->name(), 'get_');
 			$this->assertSame(!$write, $annotations['readOnlyHint'], $tool->name());
-			if (in_array($tool->name(), ['commit_invoice', 'cancel_invoice', 'send_invoice'], true)) {
+			if (in_array($tool->name(), ['commit_invoice', 'cancel_invoice', 'send_invoice', 'remove_invoice_attachment'], true)) {
 				$this->assertTrue($annotations['destructiveHint'], $tool->name());
 			}
 		}
@@ -692,6 +734,7 @@ class McpToolsTest extends TestCase {
 		return match ($class) {
 			CreateInvoiceDraft::class, UpdateInvoiceDraft::class => new $class($this->access, new InvoiceWriter($this->access), $this->presenter, $this->limiter, $this->audit),
 			SendInvoice::class => new SendInvoice($this->access, $this->presenter, $this->limiter, $this->audit, $this->logger),
+			RemoveInvoiceAttachment::class => new RemoveInvoiceAttachment($this->access, $this->presenter, $this->limiter, $this->audit, $this->logger),
 			UploadInvoiceAttachment::class => new UploadInvoiceAttachment($this->access, $this->presenter, $this->limiter, $this->audit, $this->createStub(ITempManager::class), $this->logger),
 			default => new $class($this->access, $this->presenter, $this->limiter, $this->audit),
 		};
@@ -716,6 +759,7 @@ class McpToolsTest extends TestCase {
 			[$this->tool(SendInvoice::class), ['invoice_id' => 5, 'confirm_send' => true, 'subject' => 'S', 'body' => 'B']],
 			[$this->tool(MarkInvoicePaid::class), ['invoice_id' => 5]],
 			[$this->tool(UploadInvoiceAttachment::class), ['invoice_id' => 5, 'file_name' => 'a.pdf', 'content_base64' => base64_encode('%PDF-1.4')]],
+			[$this->tool(RemoveInvoiceAttachment::class), ['invoice_id' => 5, 'file_name' => 'a.pdf']],
 		];
 	}
 
