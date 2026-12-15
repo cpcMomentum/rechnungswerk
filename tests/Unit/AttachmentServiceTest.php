@@ -235,6 +235,8 @@ class AttachmentServiceTest extends TestCase {
 		$this->folder->method('getDirectoryListing')->willReturn([$this->storedFile('nachweis.pdf', 10, 1)]);
 		$this->mimeTypeDetector->method('detectContent')->willReturn('application/pdf');
 		$this->folder->expects($this->never())->method('newFile');
+		// Regression: der 409-Pfad darf KEINE vorhandene Datei löschen.
+		$this->folder->expects($this->never())->method('getFile');
 		$this->db->expects($this->once())->method('rollBack');
 
 		try {
@@ -518,6 +520,38 @@ class AttachmentServiceTest extends TestCase {
 
 		$this->expectException(\RuntimeException::class);
 		$this->service->add(AttachmentService::KIND_INVOICE, 7, 'kaputt.pdf', $this->tmpFile('daten'));
+	}
+
+	public function testAddRemovesAPartialFileWhenTheWriteFails(): void {
+		$this->document(7);
+		$this->folder->method('getDirectoryListing')->willReturn([]);
+		$this->mimeTypeDetector->method('detectContent')->willReturn('application/pdf');
+		$partial = $this->createMock(ISimpleFile::class);
+		$partial->expects($this->once())->method('delete');
+		$this->folder->method('fileExists')->with('kaputt.pdf')->willReturn(true);
+		$this->folder->method('getFile')->with('kaputt.pdf')->willReturn($partial);
+		$this->folder->method('newFile')->willThrowException(new \RuntimeException('storage down'));
+		$this->db->expects($this->once())->method('rollBack');
+
+		$this->expectException(\RuntimeException::class);
+		$this->service->add(AttachmentService::KIND_INVOICE, 7, 'kaputt.pdf', $this->tmpFile('daten'));
+	}
+
+	public function testAddLogsWhenCleanupFailsAndKeepsTheOriginalError(): void {
+		$this->document(7);
+		$this->folder->method('getDirectoryListing')->willReturn([]);
+		$this->mimeTypeDetector->method('detectContent')->willReturn('application/pdf');
+		$this->folder->method('newFile')->willThrowException(new \RuntimeException('storage down'));
+		$this->folder->method('fileExists')->willThrowException(new \RuntimeException('cleanup down'));
+		$this->logger->expects($this->once())->method('warning');
+		$this->db->expects($this->once())->method('rollBack');
+
+		try {
+			$this->service->add(AttachmentService::KIND_INVOICE, 7, 'kaputt.pdf', $this->tmpFile('daten'));
+			$this->fail('Der ursprüngliche Fehler ging verloren');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('storage down', $e->getMessage());
+		}
 	}
 
 	// --- sanitizeName ---------------------------------------------------------

@@ -130,6 +130,8 @@ class AttachmentService {
 		$mime = $this->typeFor($extension, $tmpPath);
 		$this->assertNoMacroContent($extension, $tmpPath);
 
+		$folder = null;
+		$writeAttempted = false;
 		$this->db->beginTransaction();
 		try {
 			$document = $this->document($kind, $id, true);
@@ -165,6 +167,7 @@ class AttachmentService {
 					->withErrorCode(ErrorCode::VALIDATION_FAILED);
 			}
 			try {
+				$writeAttempted = true;
 				$file = $folder->newFile($name, $handle);
 			} finally {
 				// NCs View::file_put_contents konsumiert und schließt den
@@ -177,6 +180,19 @@ class AttachmentService {
 			$this->db->commit();
 		} catch (\Throwable $e) {
 			$this->db->rollBack();
+			// Nur die eigene Teildatei aufräumen: der 409-Pfad würde sonst eine vorhandene Datei löschen.
+			if ($folder !== null && $writeAttempted) {
+				try {
+					if ($folder->fileExists($name)) {
+						$folder->getFile($name)->delete();
+					}
+				} catch (\Throwable $cleanupError) {
+					$this->logger->warning('Rechnungswerk: Aufräumen der Teildatei fehlgeschlagen', [
+						'document' => $id,
+						'exception' => $cleanupError,
+					]);
+				}
+			}
 			throw $e;
 		}
 		return $this->entry($file);

@@ -881,7 +881,10 @@
 		"Der Inhalt der Datei passt nicht zur Dateiendung.": "Le contenu du fichier ne correspond pas à son extension.",
 		"Dateien mit Makros sind nicht erlaubt.": "Les fichiers contenant des macros ne sont pas autorisés.",
 		"Das Angebot wird als PDF angehängt, dazu 1 weiterer Anhang.": "Le devis est joint en PDF, ainsi qu'une autre pièce jointe.",
-		"Die E-Rechnung wird als ZUGFeRD-PDF angehängt, dazu 1 weiterer Anhang.": "La e-facture est jointe en PDF ZUGFeRD, ainsi qu'une autre pièce jointe."
+		"Die E-Rechnung wird als ZUGFeRD-PDF angehängt, dazu 1 weiterer Anhang.": "La e-facture est jointe en PDF ZUGFeRD, ainsi qu'une autre pièce jointe.",
+		"Die Anhänge konnten nicht geladen werden.": "Les pièces jointes n'ont pas pu être chargées.",
+		"Das Hochladen ist fehlgeschlagen.": "Le téléversement a échoué.",
+		"Das Löschen ist fehlgeschlagen.": "La suppression a échoué."
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

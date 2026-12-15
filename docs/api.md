@@ -106,6 +106,26 @@ Idempotency-Key: bestellung-4711
 Wer keinen Schlüssel mitschickt, sucht nach einer Zeitüberschreitung zuerst mit `?referenceNumber=…` und legt nur
 dann erneut an, wenn die Liste leer ist.
 
+## Versand an den Kunden
+
+`POST /invoices/{id}/send` hängt neben dem festgeschriebenen Beleg alle Anhänge an, die in RechnungsWerk an dem
+Beleg hinterlegt sind (höchstens 10, zusammen höchstens 20 MB; verwaltet wird die Ablage in der Oberfläche unter
+„Anhänge für den Kundenversand"). Das gilt für jeden Versand, auch mit API-Schlüssel.
+
+Die Antwort nennt die Namen der mitgesendeten Anhänge (alphabetisch sortiert; der Beleg selbst steht nicht in der
+Liste):
+
+```json
+{ "sent": true, "attachments": ["Leistungsnachweis.pdf"] }
+```
+
+Heißt ein Anhang wie der Beleg selbst, steht er in der Liste mit dem Präfix `Anlage-` drin; ohne Anhänge ist sie
+leer. Anhänge lassen sich derzeit nur in der Oberfläche anlegen und löschen, mit API-Schlüssel weder lesen noch
+schreiben. `POST /invoices/{id}/datev` sendet nie Anhänge, nur den Beleg.
+
+Ist ein hinterlegter Anhang nicht lesbar, wird nichts versendet: `500` mit `MAIL_SEND_FAILED` und dem Text
+„Ein Anhang konnte nicht gelesen werden. Es wurde nichts versendet."
+
 ## DATEV-Übergabe
 
 Festgeschriebene Belege gehen optional per Upload-Mail an DATEV (Schalter und Adresse in der Verwaltung).
@@ -158,7 +178,8 @@ Kundendaten enthalten.
 | `VALIDATION_FAILED` | 400 | Pflichtangabe fehlt oder ist unplausibel |
 | `NUMBER_FORMAT_INVALID` | 400 | Betrag oder Menge nicht lesbar |
 | `PDF_GENERATION_FAILED` | 500 | Beleg ließ sich nicht erzeugen |
-| `MAIL_SEND_FAILED` | 500 | Versand gescheitert |
+| `MAIL_SEND_FAILED` | 500 | Versand gescheitert; auch wenn ein hinterlegter Anhang nicht lesbar war (dann wurde nichts versendet) |
 
 Wiederholen lohnt bei Verbindungsfehlern, `429` und `5xx`. Bei `400`, `404` und `409` ändert eine Wiederholung
-nichts.
+nichts. Ein `MAIL_SEND_FAILED` wegen eines unlesbaren Anhangs behebt keine Wiederholung; die Anhänge sind in der
+Oberfläche zu prüfen.

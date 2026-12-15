@@ -881,7 +881,10 @@
 		"Der Inhalt der Datei passt nicht zur Dateiendung.": "Der Inhalt der Datei passt nicht zur Dateiendung.",
 		"Dateien mit Makros sind nicht erlaubt.": "Dateien mit Makros sind nicht erlaubt.",
 		"Das Angebot wird als PDF angehängt, dazu 1 weiterer Anhang.": "Das Angebot wird als PDF angehängt, dazu 1 weiterer Anhang.",
-		"Die E-Rechnung wird als ZUGFeRD-PDF angehängt, dazu 1 weiterer Anhang.": "Die E-Rechnung wird als ZUGFeRD-PDF angehängt, dazu 1 weiterer Anhang."
+		"Die E-Rechnung wird als ZUGFeRD-PDF angehängt, dazu 1 weiterer Anhang.": "Die E-Rechnung wird als ZUGFeRD-PDF angehängt, dazu 1 weiterer Anhang.",
+		"Die Anhänge konnten nicht geladen werden.": "Die Anhänge konnten nicht geladen werden.",
+		"Das Hochladen ist fehlgeschlagen.": "Das Hochladen ist fehlgeschlagen.",
+		"Das Löschen ist fehlgeschlagen.": "Das Löschen ist fehlgeschlagen."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

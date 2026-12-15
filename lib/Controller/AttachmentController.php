@@ -103,7 +103,7 @@ class AttachmentController extends Controller {
 			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: Anhang-Liste fehlgeschlagen', ['document' => $id, 'exception' => $e]);
-			return new DataResponse(['error' => 'Die Anhänge konnten nicht geladen werden.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new DataResponse(['error' => $this->l10n->t('Die Anhänge konnten nicht geladen werden.')], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -152,7 +152,7 @@ class AttachmentController extends Controller {
 			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: Anhang-Upload fehlgeschlagen', ['document' => $id, 'exception' => $e]);
-			return new DataResponse(['error' => 'Das Hochladen ist fehlgeschlagen.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new DataResponse(['error' => $this->l10n->t('Das Hochladen ist fehlgeschlagen.')], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -170,7 +170,7 @@ class AttachmentController extends Controller {
 			return $this->fail($e, ErrorCode::ATTACHMENT_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: Anhang-Löschen fehlgeschlagen', ['document' => $id, 'exception' => $e]);
-			return new DataResponse(['error' => 'Das Löschen ist fehlgeschlagen.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new DataResponse(['error' => $this->l10n->t('Das Löschen ist fehlgeschlagen.')], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 

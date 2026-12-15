@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Mcp\Tools;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Exception\AttachmentReadException;
 use OCA\Rechnungswerk\Exception\CodedException;
 use OCA\Rechnungswerk\Mcp\AccessDenied;
 use OCA\Rechnungswerk\Mcp\Core\AuthenticatedCaller;
@@ -99,6 +100,9 @@ class SendInvoice extends InvoiceWriteTool {
 		}
 		try {
 			$this->access->send($caller->userId, $id, $to, $arguments['subject'], $arguments['body']);
+		} catch (AttachmentReadException $e) {
+			// Fail closed: eine Mail ohne die erwarteten Anhänge wäre still falsch.
+			return [ToolResult::error('Not sent: an attachment stored on the invoice could not be read. Nothing was sent; the user can check the attachments in RechnungsWerk.'), null];
 		} catch (CodedException|AccessDenied $e) {
 			throw $e;
 		} catch (\Throwable $e) {

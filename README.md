@@ -10,7 +10,7 @@ für deutsche Unternehmen — mit frei wählbarem Empfänger pro Rechnung und au
 - ZUGFeRD-Erzeugung (PDF/A-3 + eingebettetes EN16931-CII-XML)
 - GoBD-konforme Festschreibung (Entwurf → festgeschrieben → Storno/Gutschrift)
 - Automatische DATEV-Übergabe per Upload Mail beim Festschreiben
-- Kundenversand: PDF-Download und In-App-Versand (Empfänger aus Nextcloud-Kontakten)
+- Kundenversand: PDF-Download und In-App-Versand (Empfänger aus Nextcloud-Kontakten), auf Wunsch mit weiteren Anhängen je Beleg
 - Produktkatalog für wiederkehrende Leistungen
 - Umsatzbericht für Jahr, Quartal, Monat oder Woche — nach Rechnungsdatum oder Zahlungseingang, mit Export als CSV und PDF
 - Stammdaten/Einstellungen (Nummernformat, Firmendaten, Logo, Standardtexte, §19)

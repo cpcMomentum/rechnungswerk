@@ -881,7 +881,10 @@
 		"Der Inhalt der Datei passt nicht zur Dateiendung.": "The file content does not match the file extension.",
 		"Dateien mit Makros sind nicht erlaubt.": "Files with macros are not allowed.",
 		"Das Angebot wird als PDF angehängt, dazu 1 weiterer Anhang.": "The quote is attached as a PDF, plus 1 more attachment.",
-		"Die E-Rechnung wird als ZUGFeRD-PDF angehängt, dazu 1 weiterer Anhang.": "The e-invoice is attached as a ZUGFeRD PDF, plus 1 more attachment."
+		"Die E-Rechnung wird als ZUGFeRD-PDF angehängt, dazu 1 weiterer Anhang.": "The e-invoice is attached as a ZUGFeRD PDF, plus 1 more attachment.",
+		"Die Anhänge konnten nicht geladen werden.": "The attachments could not be loaded.",
+		"Das Hochladen ist fehlgeschlagen.": "The upload failed.",
+		"Das Löschen ist fehlgeschlagen.": "The deletion failed."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -151,8 +151,8 @@ class MailService {
 		}
 		$fromName = (string)$settings->getSmtpFromName();
 
-		$mail = $this->composePhpMailer($to, $subject, $body, $pdfContent, $pdfFilename, $fromEmail, $fromName, $attachments, $cfg);
 		try {
+			$mail = $this->composePhpMailer($to, $subject, $body, $pdfContent, $pdfFilename, $fromEmail, $fromName, $attachments, $cfg);
 			$mail->send();
 			// Message-ID of the sent mail (e.g. "<id@host>"); the DATEV confirmation
 			// references it via In-Reply-To, so we persist it for matching.
