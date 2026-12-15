@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Tests\Unit\Mcp;
 
 use OCA\Rechnungswerk\Db\Customer;
 use OCA\Rechnungswerk\Db\Product;
+use OCA\Rechnungswerk\Exception\AttachmentReadException;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
@@ -442,6 +443,21 @@ class McpToolsTest extends TestCase {
 		$result = $this->call($this->tool(SendInvoice::class), ['invoice_id' => 5, 'confirm_send' => true, 'subject' => 'S', 'body' => 'B']);
 
 		$this->assertTrue($result->isError());
+		$this->assertStringContainsString('Nothing was sent', $result->text());
+	}
+
+	public function testSendWithAnUnreadableAttachmentIsRefusedWithoutLogging(): void {
+		$this->invoices->method('get')->willReturn($this->row(['id' => 5]));
+		$this->invoices->method('sendToCustomer')->willThrowException(
+			new AttachmentReadException('Ein Anhang konnte nicht gelesen werden. Es wurde nichts versendet.')
+		);
+		$this->logger->expects($this->never())->method('error');
+		$this->audit->expects($this->never())->method('record');
+
+		$result = $this->call($this->tool(SendInvoice::class), ['invoice_id' => 5, 'confirm_send' => true, 'subject' => 'S', 'body' => 'B']);
+
+		$this->assertTrue($result->isError());
+		$this->assertStringContainsString('attachment', $result->text());
 		$this->assertStringContainsString('Nothing was sent', $result->text());
 	}
 
