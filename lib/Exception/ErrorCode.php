@@ -22,6 +22,11 @@ final class ErrorCode {
 	/** Der Vorgang passt nicht zum Beleg, ohne dass einer der drei Codes darueber zutrifft. */
 	public const INVOICE_STATE_INVALID = 'INVOICE_STATE_INVALID';
 
+	public const QUOTE_NOT_FOUND = 'QUOTE_NOT_FOUND';
+	/** Das Angebot ist in einem Zustand, der den Vorgang nicht erlaubt (z. B. schon angenommen). */
+	public const QUOTE_STATE_INVALID = 'QUOTE_STATE_INVALID';
+	public const CUSTOMER_NOT_FOUND = 'CUSTOMER_NOT_FOUND';
+
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';
 	public const NUMBER_FORMAT_INVALID = 'NUMBER_FORMAT_INVALID';
 

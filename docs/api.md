@@ -250,10 +250,13 @@ Kundendaten enthalten.
 | `FORBIDDEN` | 403 | angemeldeter Nutzer ohne Berechtigung |
 | `RATE_LIMITED` | 429 | zu viele Aufrufe, Wartezeit im Kopf `Retry-After` |
 | `INVOICE_NOT_FOUND` | 404 | unbekannte ID; ebenso ein Angebot oder, beim Löschen, ein Entwurf, den der Schlüssel nicht selbst angelegt hat |
+| `QUOTE_NOT_FOUND` | 404 | unbekanntes Angebot (Angebots-Routen) |
+| `CUSTOMER_NOT_FOUND` | 404 | unbekannter Kunde (Kunden-Routen) |
 | `INVOICE_NOT_COMMITTED` | 409 | Vorgang verlangt eine festgeschriebene Rechnung |
 | `INVOICE_ALREADY_COMMITTED` | 409 | Vorgang verlangt einen Entwurf |
 | `INVOICE_CANCELLED` | 409 | Vorgang auf einem stornierten Beleg |
 | `INVOICE_STATE_INVALID` | 409 | Vorgang passt aus anderem Grund nicht zum Beleg |
+| `QUOTE_STATE_INVALID` | 409 | Vorgang passt nicht zum Zustand des Angebots, z. B. schon angenommen |
 | `VALIDATION_FAILED` | 400 | Pflichtangabe fehlt oder ist unplausibel |
 | `NUMBER_FORMAT_INVALID` | 400 | Betrag oder Menge nicht lesbar |
 | `PDF_GENERATION_FAILED` | 500 | Beleg ließ sich nicht erzeugen |
