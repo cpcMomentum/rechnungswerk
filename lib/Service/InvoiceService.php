@@ -52,6 +52,7 @@ class InvoiceService {
 		private readonly IL10N $l10n,
 		private readonly AuditService $auditService,
 		private readonly CompanyClock $clock,
+		private readonly AttachmentService $attachmentService,
 	) {
 	}
 
@@ -315,6 +316,17 @@ class InvoiceService {
 			$this->db->rollBack();
 			$this->auditService->discard();
 			throw $e;
+		}
+		// Die Anhang-Ablage mit aufräumen, damit eine wiederverwendete ID
+		// keine fremden Anhänge an einen neuen Beleg hängen kann. Ein Fehler
+		// beim Aufräumen darf das Löschen des Belegs nicht abwürgen.
+		try {
+			$this->attachmentService->removeAll($invoice);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Rechnungswerk: Anhang-Ablage konnte nicht bereinigt werden', [
+				'invoice' => $invoice->getId(),
+				'exception' => $e,
+			]);
 		}
 	}
 
@@ -651,8 +663,9 @@ class InvoiceService {
 	 * @throws NotFoundException
 	 * @throws IllegalStateException
 	 * @throws ValidationException
+	 * @return list<string> die Namen der mitversendeten Anhänge
 	 */
-	public function sendToCustomer(int $id, string $to, string $subject, string $body): void {
+	public function sendToCustomer(int $id, string $to, string $subject, string $body): array {
 		$invoice = $this->assertInvoiceType($this->findById($id));
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED) {
 			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können versendet werden.'));
@@ -665,9 +678,12 @@ class InvoiceService {
 		// zum Sendezeitpunkt neu erzeugt und konnte sich damit von dem
 		// unterscheiden, was beim Festschreiben ins Archiv ging.
 		$document = $this->documentFor($invoice);
-		$this->mailService->sendInvoicePdf($to, $subject, $body, $document['content'], $document['filename'], $settings, $this->settingsService->getSmtpConfig());
+		// Die hinterlegten Anhänge ziehen bei jedem Kundenversand mit.
+		$attachments = $this->attachmentService->forMail($invoice, $document['filename']);
+		$this->mailService->sendInvoicePdf($to, $subject, $body, $document['content'], $document['filename'], $settings, $this->settingsService->getSmtpConfig(), $attachments);
 		// The mail is out; an audit error here must not invite a second send.
 		$this->auditService->recordNow(AuditEntry::SEND, $invoice);
+		return array_map(static fn (MailAttachment $attachment): string => $attachment->name, $attachments);
 	}
 
 	/**
@@ -1998,8 +2014,9 @@ class InvoiceService {
 	 * Send a committed quote to a recipient as a PDF mail attachment.
 	 *
 	 * @throws NotFoundException|IllegalStateException|ValidationException
+	 * @return list<string> die Namen der mitversendeten Anhänge
 	 */
-	public function sendQuoteToCustomer(int $id, string $to, string $subject, string $body): void {
+	public function sendQuoteToCustomer(int $id, string $to, string $subject, string $body): array {
 		$quote = $this->assertCommittedQuote($this->findById($id));
 		if (trim($subject) === '') {
 			throw new ValidationException($this->l10n->t('Ein Betreff ist erforderlich.'));
@@ -2007,8 +2024,12 @@ class InvoiceService {
 		$settings = $this->settingsService->getCompany();
 		$items = $this->itemMapper->findByInvoice((int)$quote->getId());
 		$pdf = $this->zugferdService->generateQuotePdf($quote, $items, $settings);
-		$this->mailService->sendInvoicePdf($to, $subject, $body, $pdf, $this->quoteFileName($quote), $settings, $this->settingsService->getSmtpConfig());
+		$fileName = $this->quoteFileName($quote);
+		// Die hinterlegten Anhänge ziehen bei jedem Kundenversand mit.
+		$attachments = $this->attachmentService->forMail($quote, $fileName);
+		$this->mailService->sendInvoicePdf($to, $subject, $body, $pdf, $fileName, $settings, $this->settingsService->getSmtpConfig(), $attachments);
 		$this->auditService->recordNow(AuditEntry::SEND, $quote);
+		return array_map(static fn (MailAttachment $attachment): string => $attachment->name, $attachments);
 	}
 
 	private function quoteFileName(Invoice $quote): string {

@@ -17,6 +17,7 @@ use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\ValidationException;
+use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\ArchiveService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
@@ -92,6 +93,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
 		);
 	}
 
@@ -219,6 +221,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
 		);
 
 		// Dieselbe Datei geht auch in die Ablage — hier mitgeprueft, statt eine
@@ -407,6 +410,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
 		);
 
 		$this->assertFalse($service->freezeDocument($invoice, true));
@@ -727,6 +731,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
 		);
 	}
 

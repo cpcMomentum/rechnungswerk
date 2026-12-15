@@ -42,6 +42,15 @@ return [
 		['name' => 'quote#preview',   'url' => '/api/v1/quotes/{id}/preview',   'verb' => 'GET'],
 		['name' => 'quote#send',      'url' => '/api/v1/quotes/{id}/send',      'verb' => 'POST'],
 
+		// Anhänge für den Kundenversand — nur mit Sitzung, kein Maschinenzugang.
+		// Löschen per ?name=: Endungen wie .png würden sonst von statische-Datei-Regeln abgefangen.
+		['name' => 'attachment#indexInvoice',   'url' => '/api/v1/invoices/{id}/attachments', 'verb' => 'GET'],
+		['name' => 'attachment#uploadInvoice',  'url' => '/api/v1/invoices/{id}/attachments', 'verb' => 'POST'],
+		['name' => 'attachment#destroyInvoice', 'url' => '/api/v1/invoices/{id}/attachments', 'verb' => 'DELETE'],
+		['name' => 'attachment#indexQuote',     'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'GET'],
+		['name' => 'attachment#uploadQuote',    'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'POST'],
+		['name' => 'attachment#destroyQuote',   'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'DELETE'],
+
 		// Umsatzbericht (Jahr/Quartal/Monat/Woche), Anzeige und Export
 		['name' => 'report#show', 'url' => '/api/v1/reports',     'verb' => 'GET'],
 		['name' => 'report#csv',  'url' => '/api/v1/reports/csv', 'verb' => 'GET'],

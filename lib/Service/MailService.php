@@ -16,7 +16,7 @@ use OCP\Mail\IMailer;
 use PHPMailer\PHPMailer\PHPMailer;
 
 /**
- * Sends invoice PDFs by email.
+ * Sends a document PDF plus optional attachments by email.
  *
  * If a dedicated SMTP account is configured (It. 6 / #29) the mail goes through
  * that account via PHPMailer — this lets invoices be sent from an address the
@@ -35,6 +35,7 @@ class MailService {
 	/**
 	 * Send a single invoice PDF as a mail attachment.
 	 *
+	 * @param list<MailAttachment> $attachments weitere Anhänge nach dem Beleg-PDF
 	 * @throws ValidationException if the recipient address is invalid
 	 * @throws \RuntimeException if delivery fails
 	 */
@@ -46,16 +47,23 @@ class MailService {
 		string $pdfFilename,
 		Settings $settings,
 		?MailAccount $smtpConfig = null,
+		array $attachments = [],
 	): ?string {
+		foreach ($attachments as $attachment) {
+			if (!$attachment instanceof MailAttachment) {
+				throw new \InvalidArgumentException('Unerwarteter Anhang-Typ in $attachments.');
+			}
+		}
+
 		if (!$this->mailer->validateMailAddress($to)) {
 			throw new ValidationException($this->l10n->t('Die Empfängeradresse ist ungültig.'));
 		}
 
 		if ($smtpConfig !== null) {
-			return $this->sendViaPhpMailer($to, $subject, $body, $pdfContent, $pdfFilename, $settings, $smtpConfig);
+			return $this->sendViaPhpMailer($to, $subject, $body, $pdfContent, $pdfFilename, $settings, $smtpConfig, $attachments);
 		}
 
-		return $this->sendViaNextcloud($to, $subject, $body, $pdfContent, $pdfFilename, $settings);
+		return $this->sendViaNextcloud($to, $subject, $body, $pdfContent, $pdfFilename, $settings, $attachments);
 	}
 
 	/**
@@ -85,6 +93,7 @@ class MailService {
 		string $pdfContent,
 		string $pdfFilename,
 		Settings $settings,
+		array $attachments = [],
 	): ?string {
 		$message = $this->mailer->createMessage();
 		$message->setTo([$to]);
@@ -96,6 +105,9 @@ class MailService {
 		$message->setSubject($subject);
 		$message->setPlainBody($body);
 		$message->attach($this->mailer->createAttachment($pdfContent, $pdfFilename, 'application/pdf'));
+		foreach ($attachments as $attachment) {
+			$message->attach($this->mailer->createAttachment($attachment->content, $attachment->name, $attachment->mime));
+		}
 
 		$failed = $this->mailer->send($message);
 		if (count($failed) > 0) {
@@ -128,6 +140,7 @@ class MailService {
 		string $pdfFilename,
 		Settings $settings,
 		MailAccount $cfg,
+		array $attachments = [],
 	): ?string {
 		$fromEmail = trim((string)$settings->getSmtpFromEmail());
 		if ($fromEmail === '') {
@@ -138,15 +151,8 @@ class MailService {
 		}
 		$fromName = (string)$settings->getSmtpFromName();
 
-		$mail = $this->buildPhpMailer($cfg);
+		$mail = $this->composePhpMailer($to, $subject, $body, $pdfContent, $pdfFilename, $fromEmail, $fromName, $attachments, $cfg);
 		try {
-			$mail->setFrom($fromEmail, $fromName);
-			$mail->addReplyTo($fromEmail, $fromName);
-			$mail->addAddress($to);
-			$mail->Subject = $subject;
-			$mail->isHTML(false);
-			$mail->Body = $body;
-			$mail->addStringAttachment($pdfContent, $pdfFilename, PHPMailer::ENCODING_BASE64, 'application/pdf');
 			$mail->send();
 			// Message-ID of the sent mail (e.g. "<id@host>"); the DATEV confirmation
 			// references it via In-Reply-To, so we persist it for matching.
@@ -154,6 +160,37 @@ class MailService {
 		} catch (\PHPMailer\PHPMailer\Exception $e) {
 			throw new \RuntimeException('Der SMTP-Versand ist fehlgeschlagen: ' . $e->getMessage(), 0, $e);
 		}
+	}
+
+	/**
+	 * Baut die PHPMailer-Nachricht (Beleg-PDF plus Anhänge) ohne Versand,
+	 * damit der Aufbau im Unit-Test über getAttachments() prüfbar ist.
+	 *
+	 * @param list<MailAttachment> $attachments
+	 */
+	private function composePhpMailer(
+		string $to,
+		string $subject,
+		string $body,
+		string $pdfContent,
+		string $pdfFilename,
+		string $fromEmail,
+		string $fromName,
+		array $attachments,
+		MailAccount $cfg,
+	): PHPMailer {
+		$mail = $this->buildPhpMailer($cfg);
+		$mail->setFrom($fromEmail, $fromName);
+		$mail->addReplyTo($fromEmail, $fromName);
+		$mail->addAddress($to);
+		$mail->Subject = $subject;
+		$mail->isHTML(false);
+		$mail->Body = $body;
+		$mail->addStringAttachment($pdfContent, $pdfFilename, PHPMailer::ENCODING_BASE64, 'application/pdf');
+		foreach ($attachments as $attachment) {
+			$mail->addStringAttachment($attachment->content, $attachment->name, PHPMailer::ENCODING_BASE64, $attachment->mime);
+		}
+		return $mail;
 	}
 
 	private function buildPhpMailer(MailAccount $cfg): PHPMailer {

@@ -70,3 +70,24 @@ export async function apiDelete<T = void>(path: string): Promise<T> {
 		throw wrapError(e)
 	}
 }
+
+/**
+ * Multipart-Upload: kein eigener Content-Type (axios setzt die FormData-Boundary),
+ * Fortschritt über onUploadProgress.
+ */
+export async function apiUpload<T>(path: string, file: File, onProgress?: (percent: number) => void): Promise<T> {
+	try {
+		const form = new FormData()
+		form.append('file', file)
+		const { data } = await axios.post<T>(apiUrl(path), form, {
+			onUploadProgress: (event) => {
+				if (onProgress !== undefined && event.total !== undefined && event.total > 0) {
+					onProgress(Math.round((event.loaded / event.total) * 100))
+				}
+			},
+		})
+		return data
+	} catch (e) {
+		throw wrapError(e)
+	}
+}
