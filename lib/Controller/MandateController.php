@@ -16,7 +16,9 @@ use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\ApiGuard;
+use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\AuthContext;
+use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\MandateService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCP\AppFramework\Controller;
@@ -24,9 +26,10 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 
-/** SEPA mandates for session users and API keys with the mandates:* scopes; no response carries a full IBAN. */
+/** SEPA mandates for session users and API keys with the mandates:* scopes, only with the WerkPlus flag sepa_export; no response carries a full IBAN. */
 class MandateController extends Controller {
 
 	private readonly ApiGuard $guard;
@@ -36,6 +39,8 @@ class MandateController extends Controller {
 		private readonly AuthContext $authContext,
 		private readonly MandateService $mandateService,
 		PermissionService $permissionService,
+		private readonly EntitlementService $entitlementService,
+		private readonly IL10N $l10n,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 		$this->guard = new ApiGuard($authContext, $permissionService);
@@ -44,7 +49,7 @@ class MandateController extends Controller {
 	#[PublicPage]
 	#[NoAdminRequired]
 	public function index(): DataResponse {
-		if (($r = $this->guard->access('mandates:read')) !== null) {
+		if (($r = $this->guard->access('mandates:read') ?? $this->licenseGate()) !== null) {
 			return $r;
 		}
 		try {
@@ -62,7 +67,7 @@ class MandateController extends Controller {
 	#[PublicPage]
 	#[NoAdminRequired]
 	public function show(int $id): DataResponse {
-		if (($r = $this->guard->access('mandates:read')) !== null) {
+		if (($r = $this->guard->access('mandates:read') ?? $this->licenseGate()) !== null) {
 			return $r;
 		}
 		try {
@@ -75,7 +80,7 @@ class MandateController extends Controller {
 	#[PublicPage]
 	#[NoAdminRequired]
 	public function create(array $data = []): DataResponse {
-		if (($r = $this->guard->edit('mandates:create')) !== null) {
+		if (($r = $this->guard->edit('mandates:create') ?? $this->licenseGate()) !== null) {
 			return $r;
 		}
 		try {
@@ -91,7 +96,7 @@ class MandateController extends Controller {
 	#[PublicPage]
 	#[NoAdminRequired]
 	public function revoke(int $id): DataResponse {
-		if (($r = $this->guard->edit('mandates:revoke')) !== null) {
+		if (($r = $this->guard->edit('mandates:revoke') ?? $this->licenseGate()) !== null) {
 			return $r;
 		}
 		try {
@@ -100,6 +105,22 @@ class MandateController extends Controller {
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::MANDATE_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		}
+	}
+
+	/** After authentication, so an unknown caller still gets 401 and learns nothing about the license. */
+	private function licenseGate(): ?DataResponse {
+		if ($this->entitlementService->hasFeature('sepa_export')) {
+			return null;
+		}
+		return new DataResponse(
+			[
+				'error' => $this->l10n->t('SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz.'),
+				'code' => ApiKeyService::ERR_KEY_GATE_CLOSED,
+				'feature' => 'sepa_export',
+				'werkplusLimit' => true,
+			],
+			Http::STATUS_FORBIDDEN
+		);
 	}
 
 	private function fail(CodedException $e, string $defaultCode, int $status): DataResponse {

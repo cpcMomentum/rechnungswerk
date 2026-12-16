@@ -36,7 +36,7 @@ class WerkPlusWiringTest extends TestCase {
 			$provided[$key] = $value;
 		});
 
-		(new PageController($this->createMock(IRequest::class), $initialState))->index();
+		(new PageController($this->createMock(IRequest::class), $initialState, $this->createMock(ApiKeyService::class), $this->createMock(EntitlementService::class)))->index();
 
 		$this->assertSame(WerkPlusLinks::all(), $provided['werkplusLinks']);
 	}

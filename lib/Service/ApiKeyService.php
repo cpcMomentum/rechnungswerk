@@ -24,6 +24,13 @@ class ApiKeyService {
 		'mandates:create', 'mandates:read', 'mandates:revoke',
 	];
 
+	/** Scopes that a WerkPlus flag unlocks; issued keys keep them, only granting new ones needs the flag. */
+	public const SCOPE_FEATURES = [
+		'mandates:create' => 'sepa_export',
+		'mandates:read' => 'sepa_export',
+		'mandates:revoke' => 'sepa_export',
+	];
+
 	public const RATE_LIMIT_DEFAULT = 60;
 	public const RATE_LIMIT_MAX = 10000;
 	public const RATE_WINDOW = 60;
@@ -86,6 +93,25 @@ class ApiKeyService {
 		$this->mapper->insert($key);
 
 		return ['key' => $key, 'plaintext' => $plaintext];
+	}
+
+	/** @return string[] the scopes this instance's license allows to grant */
+	public function grantableScopes(): array {
+		return array_values(array_filter(self::SCOPES, fn (string $scope): bool => $this->lockedScopes([$scope]) === []));
+	}
+
+	/**
+	 * @param array<mixed> $scopes
+	 * @return string[] requested scopes whose WerkPlus flag is not active
+	 */
+	public function lockedScopes(array $scopes): array {
+		$locked = [];
+		foreach ($scopes as $scope) {
+			if (is_string($scope) && isset(self::SCOPE_FEATURES[$scope]) && !$this->entitlementService->hasFeature(self::SCOPE_FEATURES[$scope])) {
+				$locked[] = $scope;
+			}
+		}
+		return array_values(array_unique($locked));
 	}
 
 	/** Checks a bearer token and books a rate-limit hit on success; @return array{key: ?ApiKey, error: ?string, retryAfter: int} */

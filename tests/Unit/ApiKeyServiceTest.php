@@ -316,4 +316,51 @@ class ApiKeyServiceTest extends TestCase {
 		$key->setRlHits(0);
 		return $key;
 	}
+
+	/** @param array<string, bool> $features */
+	private function serviceWithFeatures(array $features, ?ApiKeyMapper $mapper = null): ApiKeyService {
+		$entitlements = $this->createMock(EntitlementService::class);
+		$entitlements->method('hasFeature')->willReturnCallback(static fn (string $flag) => $features[$flag] ?? false);
+		$permissions = $this->createMock(PermissionService::class);
+		$permissions->method('hasAccess')->willReturn(true);
+		return new ApiKeyService($mapper ?? $this->mapper(), $entitlements, $permissions, $this->time(), $this->l10nStub());
+	}
+
+	public function testWithoutTheSepaLicenseMandateScopesAreNotOffered(): void {
+		$grantable = $this->serviceWithFeatures(['api_keys' => true])->grantableScopes();
+
+		$this->assertNotContains('mandates:create', $grantable);
+		$this->assertNotContains('mandates:read', $grantable);
+		$this->assertNotContains('mandates:revoke', $grantable);
+		$this->assertContains('invoices:create', $grantable);
+	}
+
+	public function testWithTheSepaLicenseEveryScopeIsOffered(): void {
+		$this->assertSame(ApiKeyService::SCOPES, $this->serviceWithFeatures(['api_keys' => true, 'sepa_export' => true])->grantableScopes());
+	}
+
+	public function testLockedScopesNameTheMandateScopesWithoutTheLicense(): void {
+		$service = $this->serviceWithFeatures(['api_keys' => true]);
+
+		$this->assertSame(['mandates:read'], $service->lockedScopes(['invoices:read', 'mandates:read', 'unknown:x']));
+		$this->assertSame([], $service->lockedScopes(['invoices:read']));
+		$this->assertSame([], $this->serviceWithFeatures(['sepa_export' => true])->lockedScopes(['mandates:read']));
+	}
+
+	public function testAnIssuedKeyWithMandateScopesStillAuthenticatesWithoutTheSepaLicense(): void {
+		$plaintext = 'rwrk_' . str_repeat('a', 43);
+		$key = new ApiKey();
+		$key->setId(4);
+		$key->setOwnerId('alice');
+		$key->setKeyHash(hash('sha256', $plaintext));
+		$key->setScopes('["invoices:read","mandates:read"]');
+		$key->setRlHits(0);
+		$mapper = $this->mapper();
+		$mapper->method('findByPrefix')->willReturn([$key]);
+
+		$result = $this->serviceWithFeatures(['api_keys' => true], $mapper)->authenticate($plaintext);
+
+		$this->assertNull($result['error']);
+		$this->assertSame(['invoices:read', 'mandates:read'], $result['key']->scopeList());
+	}
 }
