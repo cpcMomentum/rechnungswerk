@@ -132,4 +132,41 @@ class SepaBatchControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller(access: false, edit: false)->due('')->getStatus());
 		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller(access: false, edit: false)->xml(40)->getStatus());
 	}
+
+	public function testAReturnIsRecordedWithTheReason(): void {
+		$this->service->expects($this->once())->method('recordReturn')->with(7, 'AC04', 'alice')->willReturn(['invoiceId' => 7]);
+
+		$this->assertSame(Http::STATUS_OK, $this->controller()->returnDebit(7, ['reason' => 'AC04'])->getStatus());
+	}
+
+	public function testAReturnWithoutReasonPassesNull(): void {
+		$this->service->expects($this->once())->method('recordReturn')->with(7, null, 'alice')->willReturn(['invoiceId' => 7]);
+
+		$this->controller()->returnDebit(7);
+	}
+
+	/** @return array<string, array{\Throwable, int, string}> */
+	public static function returnFailures(): array {
+		return [
+			'not submitted' => [(new IllegalStateException('x'))->withErrorCode(ErrorCode::DIRECT_DEBIT_NOT_SUBMITTED), Http::STATUS_CONFLICT, ErrorCode::DIRECT_DEBIT_NOT_SUBMITTED],
+			'unknown invoice' => [(new NotFoundException('x'))->withErrorCode(ErrorCode::INVOICE_NOT_FOUND), Http::STATUS_NOT_FOUND, ErrorCode::INVOICE_NOT_FOUND],
+			'bad reason' => [(new ValidationException('x'))->withErrorCode(ErrorCode::VALIDATION_FAILED), Http::STATUS_BAD_REQUEST, ErrorCode::VALIDATION_FAILED],
+		];
+	}
+
+	#[DataProvider('returnFailures')]
+	public function testReturnFailures(\Throwable $error, int $status, string $code): void {
+		$this->service->method('recordReturn')->willThrowException($error);
+
+		$response = $this->controller()->returnDebit(7, ['reason' => 'x']);
+
+		$this->assertSame($status, $response->getStatus());
+		$this->assertSame($code, $response->getData()['code']);
+	}
+
+	public function testReadersCannotRecordReturns(): void {
+		$this->service->expects($this->never())->method('recordReturn');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller(edit: false)->returnDebit(7)->getStatus());
+	}
 }

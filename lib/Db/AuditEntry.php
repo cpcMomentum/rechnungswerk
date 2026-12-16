@@ -37,6 +37,7 @@ class AuditEntry extends Entity {
 	public const DEBIT_SCHEDULED = 'debit_scheduled';
 	public const DEBIT_SUBMITTED = 'debit_submitted';
 	public const DEBIT_DISCARDED = 'debit_discarded';
+	public const DEBIT_RETURNED = 'debit_returned';
 
 	protected ?int $createdAt = null;
 	protected ?string $userId = null;

@@ -57,19 +57,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 							</tr>
 						</thead>
 						<tbody class="rw-due">
-							<tr v-for="item in visibleItems" :key="item.invoiceId" :class="{ 'rw-row--muted': item.problem }">
+							<tr v-for="item in visibleItems" :key="item.invoiceId">
 								<td class="rw-col-check">
 									<input type="checkbox"
 										:checked="selected.has(item.invoiceId)"
-										:disabled="item.problem !== null || !canEdit"
+										:disabled="!canEdit"
 										:aria-label="t('rechnungswerk', 'Rechnung {number} einziehen', { number: item.number ?? '' })"
 										@change="toggle(item.invoiceId, ($event.target as HTMLInputElement).checked)">
 								</td>
 								<td class="rw-nowrap">{{ item.number }}</td>
-								<td>
-									{{ item.recipientName ?? '—' }}
-									<div v-if="item.problem" class="rw-subline rw-subline--overdue">{{ item.problem.message }}</div>
-								</td>
+								<td>{{ item.recipientName ?? '—' }}</td>
 								<td class="rw-nowrap">
 									{{ item.mandateReference ?? '—' }}
 									<div v-if="item.sequenceType && item.sequenceType !== 'RCUR'" class="rw-subline">{{ sequenceLabel(item.sequenceType) }}</div>
@@ -98,6 +95,37 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 					</NcButton>
 				</div>
 			</section>
+
+			<section v-if="problems.length > 0" class="rw-section">
+				<h3>{{ t('rechnungswerk', 'Probleme') }}</h3>
+				<p class="rw-hint">{{ t('rechnungswerk', 'Diese fälligen Lastschrift-Rechnungen können derzeit nicht eingezogen werden. Der Grund steht in der Zeile.') }}</p>
+				<div class="rw-table-wrap">
+					<table class="rw-table">
+						<thead>
+							<tr>
+								<th>{{ t('rechnungswerk', 'Nummer') }}</th>
+								<th>{{ t('rechnungswerk', 'Empfänger') }}</th>
+								<th>{{ t('rechnungswerk', 'Mandat') }}</th>
+								<th>{{ t('rechnungswerk', 'Fällig') }}</th>
+								<th>{{ t('rechnungswerk', 'Grund') }}</th>
+								<th class="num">{{ t('rechnungswerk', 'Betrag') }}</th>
+							</tr>
+						</thead>
+						<tbody class="rw-problems">
+							<tr v-for="item in problems" :key="item.invoiceId">
+								<td class="rw-nowrap">
+									<router-link class="rw-doc-link" :to="{ name: 'invoice-detail', params: { id: String(item.invoiceId) } }">{{ item.number }}</router-link>
+								</td>
+								<td>{{ item.recipientName ?? '—' }}</td>
+								<td class="rw-nowrap">{{ item.mandateReference ?? '—' }}</td>
+								<td class="rw-nowrap">{{ formatDate(item.dueDate) }}</td>
+								<td class="rw-problem-reason">{{ item.problem?.message }}</td>
+								<td class="num">{{ formatCents(item.totalCents) }}</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
 		</template>
 
 		<section class="rw-section">
@@ -117,7 +145,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 						</tr>
 					</thead>
 					<tbody class="rw-batches">
-						<tr v-for="b in batches" :key="b.id">
+						<template v-for="b in batches" :key="b.id">
+						<tr class="rw-batch">
 							<td class="rw-nowrap">
 								{{ formatTimestamp(b.createdAt) }}
 								<div class="rw-subline">{{ b.msgId }}</div>
@@ -126,9 +155,19 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 							<td class="rw-nowrap">{{ dateRange(b) }}</td>
 							<td class="num">{{ b.txCount }}</td>
 							<td class="num">{{ formatCents(b.totalCents) }}</td>
-							<td>{{ statusLabel(b.status) }}</td>
+							<td>
+								{{ statusLabel(b.status) }}
+								<div v-if="statusDetail(b)" class="rw-subline">{{ statusDetail(b) }}</div>
+							</td>
 							<td class="rw-col-actions">
 								<div class="rw-actions">
+									<NcButton class="rw-positions" variant="tertiary"
+										:aria-expanded="expanded === b.id ? 'true' : 'false'"
+										:aria-label="expanded === b.id ? t('rechnungswerk', 'Positionen ausblenden') : t('rechnungswerk', 'Positionen')"
+										:title="expanded === b.id ? t('rechnungswerk', 'Positionen ausblenden') : t('rechnungswerk', 'Positionen')"
+										@click="togglePositions(b)">
+										<template #icon><ChevronUpIcon v-if="expanded === b.id" :size="20" /><ChevronDownIcon v-else :size="20" /></template>
+									</NcButton>
 									<NcButton v-if="b.status !== 'discarded'" class="rw-download" variant="tertiary"
 										:aria-label="t('rechnungswerk', 'Herunterladen')"
 										:title="t('rechnungswerk', 'Herunterladen')"
@@ -149,6 +188,48 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 								</div>
 							</td>
 						</tr>
+						<tr v-if="expanded === b.id" class="rw-batch-items">
+							<td colspan="7">
+								<NcLoadingIcon v-if="positionsLoading" :size="24" />
+								<table v-else class="rw-table rw-table--nested">
+									<thead>
+										<tr>
+											<th>{{ t('rechnungswerk', 'Rechnung') }}</th>
+											<th>{{ t('rechnungswerk', 'Zahler') }}</th>
+											<th>{{ t('rechnungswerk', 'Mandat') }}</th>
+											<th class="num">{{ t('rechnungswerk', 'Betrag') }}</th>
+											<th>{{ t('rechnungswerk', 'Stand') }}</th>
+											<th class="rw-col-actions"></th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr v-for="item in positions" :key="item.id" class="rw-item">
+											<td class="rw-nowrap">
+												<router-link class="rw-doc-link" :to="{ name: 'invoice-detail', params: { id: String(item.invoiceId) } }">{{ item.invoiceNumber }}</router-link>
+											</td>
+											<td>{{ item.debtorName ?? '—' }}</td>
+											<td class="rw-nowrap">{{ item.mandateReference }}</td>
+											<td class="num">{{ formatCents(item.amountCents) }}</td>
+											<td>
+												<template v-if="item.status === 'returned'">
+													{{ t('rechnungswerk', 'Zurückgegeben') }}
+													<div class="rw-subline">{{ returnDetail(item) }}</div>
+												</template>
+												<template v-else>{{ b.status === 'submitted' ? t('rechnungswerk', 'Eingereicht') : t('rechnungswerk', 'In der Datei') }}</template>
+											</td>
+											<td class="rw-col-actions">
+												<NcButton v-if="canEdit && b.status === 'submitted' && item.status === 'included'"
+													class="rw-return" variant="tertiary" :disabled="busy"
+													@click="returnTarget = { invoiceId: item.invoiceId, number: item.invoiceNumber, sequenceType: item.sequenceType }">
+													{{ t('rechnungswerk', 'Als Rücklastschrift erfassen') }}
+												</NcButton>
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</td>
+						</tr>
+						</template>
 					</tbody>
 				</table>
 			</div>
@@ -161,6 +242,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 			:destructive="dialog?.kind === 'discard'"
 			@close="dialog = null"
 			@confirm="confirm" />
+		<DebitReturnDialog :open="returnTarget !== null"
+			:number="returnTarget?.number ?? null"
+			:sequenceType="returnTarget?.sequenceType ?? null"
+			@close="returnTarget = null"
+			@confirm="confirmReturn" />
 	</div>
 </template>
 
@@ -173,12 +259,16 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'
+import ChevronDownIcon from 'vue-material-design-icons/ChevronDown.vue'
+import ChevronUpIcon from 'vue-material-design-icons/ChevronUp.vue'
 import BankCheckIcon from 'vue-material-design-icons/BankCheck.vue'
 import DeleteOutlineIcon from 'vue-material-design-icons/DeleteOutline.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import DebitReturnDialog from '@/components/DebitReturnDialog.vue'
+import { submitDebitReturn } from '@/utils/debitReturn'
 import {
-	createSepaBatch, discardSepaBatch, downloadSepaBatch, fetchDueDebits, listSepaBatches, submitSepaBatch,
-	type DebitScheme, type DueDebits, type SepaBatch, type SkippedDebit,
+	createSepaBatch, discardSepaBatch, downloadSepaBatch, fetchDueDebits, getSepaBatch, listSepaBatches, submitSepaBatch,
+	type DebitScheme, type DueDebits, type SepaBatch, type SepaBatchItem, type SkippedDebit,
 } from '@/api/sepaBatches'
 import { usePermissionStore } from '@/stores/permissionStore'
 import { formatIsoDate, formatTimestamp } from '@/utils/dateFormat'
@@ -205,7 +295,12 @@ const notice = ref('')
 const skipped = ref<SkippedDebit[]>([])
 const dialog = ref<Dialog | null>(null)
 
-const visibleItems = computed(() => (due.value?.items ?? []).filter((i) => i.scheme === scheme.value))
+const visibleItems = computed(() => (due.value?.items ?? []).filter((i) => i.problem === null && i.scheme === scheme.value))
+const problems = computed(() => (due.value?.items ?? []).filter((i) => i.problem !== null))
+const expanded = ref<number | null>(null)
+const positions = ref<SepaBatchItem[]>([])
+const positionsLoading = ref(false)
+const returnTarget = ref<{ invoiceId: number, number: string | null, sequenceType: string | null } | null>(null)
 const selectedIds = computed(() => visibleItems.value.filter((i) => selected.value.has(i.invoiceId)).map((i) => i.invoiceId))
 const selectedCents = computed(() => visibleItems.value
 	.filter((i) => selected.value.has(i.invoiceId))
@@ -230,6 +325,71 @@ function statusLabel(s: SepaBatch['status']): string {
 }
 
 const formatDate = formatIsoDate
+
+function statusDetail(b: SepaBatch): string {
+	if (b.status === 'submitted' && b.submittedAt !== null) {
+		return t('rechnungswerk', 'am {date} von {user}', { date: formatTimestamp(b.submittedAt), user: b.submittedByName ?? b.submittedBy ?? '—' })
+	}
+	if (b.status === 'discarded' && b.discardedAt !== null) {
+		return t('rechnungswerk', 'am {date} von {user}', { date: formatTimestamp(b.discardedAt), user: b.discardedByName ?? b.discardedBy ?? '—' })
+	}
+	return ''
+}
+
+function returnDetail(item: SepaBatchItem): string {
+	const when = item.returnedAt !== null ? formatTimestamp(item.returnedAt) : '—'
+	return item.returnReason
+		? t('rechnungswerk', '{reason}, erfasst am {date}', { reason: item.returnReason, date: when })
+		: t('rechnungswerk', 'erfasst am {date}', { date: when })
+}
+
+async function loadPositions(id: number) {
+	positionsLoading.value = true
+	try {
+		const items = (await getSepaBatch(id)).items
+		// Another file may have been opened meanwhile; its answer wins.
+		if (expanded.value === id) {
+			positions.value = items
+		}
+	} catch (e) {
+		if (expanded.value === id) {
+			failed(e, t('rechnungswerk', 'Laden fehlgeschlagen'))
+			positions.value = []
+		}
+	} finally {
+		if (expanded.value === id) {
+			positionsLoading.value = false
+		}
+	}
+}
+
+async function togglePositions(b: SepaBatch) {
+	if (expanded.value === b.id) {
+		expanded.value = null
+		return
+	}
+	expanded.value = b.id
+	await loadPositions(b.id)
+}
+
+async function confirmReturn(reason: string) {
+	const target = returnTarget.value
+	returnTarget.value = null
+	if (target === null) {
+		return
+	}
+	busy.value = true
+	error.value = ''
+	notice.value = ''
+	try {
+		notice.value = await submitDebitReturn(target.invoiceId, target.number, reason)
+	} catch (e) {
+		failed(e, t('rechnungswerk', 'Aktion fehlgeschlagen'))
+	} finally {
+		busy.value = false
+	}
+	await reloadAll()
+}
 
 function dateRange(b: SepaBatch): string {
 	const from = formatDate(b.collectionDateMin)
@@ -332,7 +492,14 @@ async function confirm() {
 	} finally {
 		busy.value = false
 	}
+	await reloadAll()
+}
+
+async function reloadAll() {
 	await Promise.all(enabled ? [loadDue(), loadBatches()] : [loadBatches()])
+	if (expanded.value !== null) {
+		await loadPositions(expanded.value)
+	}
 }
 
 onMounted(async () => {
@@ -365,6 +532,30 @@ onMounted(async () => {
 	gap: 12px;
 	margin-top: 12px;
 	flex-wrap: wrap;
+}
+
+.rw-doc-link {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+
+.rw-doc-link:hover,
+.rw-doc-link:focus-visible {
+	color: var(--color-primary-element);
+	text-decoration-style: solid;
+}
+
+.rw-table--nested {
+	width: 100%;
+	margin: 4px 0 8px;
+}
+
+.rw-table--nested .rw-subline {
+	white-space: normal;
+}
+
+.rw-return-field {
+	margin-top: 12px;
 }
 
 .rw-skipped {

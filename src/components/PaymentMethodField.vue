@@ -18,6 +18,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 				<template v-if="method === 'sepa_dd' && directDebit?.status">
 					<br>
 					<span class="rw-payment-method__status">{{ debitStatusLabel(directDebit.status) }}</span>
+					<NcButton v-if="canRecordReturn && directDebit.status === 'submitted'" class="rw-return" variant="tertiary"
+						@click="emit('recordReturn')">
+						{{ t('rechnungswerk', 'Als Rücklastschrift erfassen') }}
+					</NcButton>
 				</template>
 			</p>
 		</template>
@@ -52,6 +56,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { translate as t } from '@nextcloud/l10n'
+import NcButton from '@nextcloud/vue/components/NcButton'
 import { listUsableMandates, USABLE_MANDATES_LIMIT, type Mandate } from '@/api/mandates'
 import type { DirectDebitInfo, PaymentMethod } from '@/types/api'
 import { sepaEnabled } from '@/werkplusFeatures'
@@ -64,6 +69,7 @@ const props = defineProps<{
 	prenoticeDays: number
 	readonly: boolean
 	directDebit: DirectDebitInfo | null
+	canRecordReturn?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -71,6 +77,7 @@ const emit = defineEmits<{
 	'update:mandateId': [value: number | null]
 	'update:paymentTermDays': [value: number]
 	'update:discountTerms': [value: string]
+	recordReturn: []
 }>()
 
 const mandates = ref<Mandate[]>([])

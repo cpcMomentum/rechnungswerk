@@ -310,6 +310,7 @@ Nutzer, die Rechnungen bearbeiten dürfen.
 | `GET /sepa-batches/{id}/xml` | die eingefrorene Datei herunterladen |
 | `POST /sepa-batches/{id}/submit` | als bei der Bank eingereicht markieren |
 | `POST /sepa-batches/{id}/discard` | verwerfen, die Rechnungen werden wieder fällig |
+| `POST /invoices/{id}/debit-return` | Rücklastschrift erfassen: `{ "data": { "reason": "AC04" } }`, Grund optional |
 
 - **Fällig** sind festgeschriebene, unbezahlte Lastschrift-Rechnungen mit positivem Betrag, die in keiner offenen
   oder eingereichten Datei stecken, mit Fälligkeit bis `until` (Standard heute plus 14 Tage, weil eine Lastschrift
@@ -339,6 +340,26 @@ Nutzer, die Rechnungen bearbeiten dürfen.
   Erzeugen widerrufen worden, meldet die Antwort sie unter `warnings.revokedMandates`.
 - **Storno und Zahlungseingang:** Eine Rechnung in einer offenen Datei lässt sich weder stornieren noch als bezahlt
   markieren (`409`, `DIRECT_DEBIT_SCHEDULED`), bis die Datei eingereicht oder verworfen ist. Nach dem Einreichen ist Storno wie sonst möglich.
+- **Rücklastschrift:** Kommt eine eingereichte Lastschrift zurück, wird sie von Hand erfasst (Grund optional, höchstens
+  140 Zeichen, etwa der Rückgabecode der Bank). Die Rechnung steht dann auf `returned` und ist wieder fällig; die
+  nächste Sammeldatei zieht sie erneut ein. Ein erfasster Zahlungseingang wird zurückgenommen (Protokoll: „Als
+  unbezahlt markiert“ und „Rücklastschrift erfasst“). Das Mandat wird nicht verändert, widerrufen kann nur der Zahler;
+  der zurückgegebene Einzug zählt für den 36-Monats-Verfall weiter als vorgelegt. Erfassen lässt sich das nur für eine
+  Lastschrift in einer eingereichten Datei, die noch nicht zurückgekommen ist, sonst `409` mit
+  `DIRECT_DEBIT_NOT_SUBMITTED`; eine unbekannte ID, ein Stornobeleg oder ein Angebot ergeben `404` mit
+  `INVOICE_NOT_FOUND`. Leerraum wie Tabulator oder Zeilenumbruch im Grund wird zu einem Leerzeichen zusammengefasst;
+  andere Steuer- oder Formatzeichen (Unicode-Klassen Cc und Cf, etwa NUL oder Richtungsumkehr) und ungültiges UTF-8
+  ergeben `400`. Wie das Einreichen braucht es
+  keine WerkPlus-Freischaltung.
+  Antwort: `{ "invoiceId": 7, "number": "RE-2026-0007", "debitStatus": "returned", "paymentCleared": true,
+  "cancelled": false }`. `paymentCleared` sagt, ob ein Zahlungseingang zurückgenommen wurde.
+- **Stornierte Rechnung:** Eine Rücklastschrift lässt sich auch dann erfassen; der Zahlungseingang bleibt aber stehen,
+  weil die Rückzahlung über den Storno läuft, und die Rechnung wird nicht wieder fällig (`cancelled: true`).
+- **Einmaliges oder letztmaliges Mandat:** Nach dem Einreichen ist es beendet. Kommt dieser Einzug zurück, kann er nicht
+  erneut eingezogen werden; die Rechnung erscheint unter den Problemen (`MANDATE_COMPLETED`), es bleiben eine
+  Überweisung durch den Kunden oder der Storno.
+- **Zahlungseingang:** In einer offenen Datei gesperrt (siehe oben). Nach dem Einreichen und nach einer Rücklastschrift
+  lässt sich eine Rechnung wie jede andere als bezahlt markieren, etwa wenn der Kunde stattdessen überweist.
 - Die Rechnung zeigt den Stand unter `directDebit.status`: `scheduled`, `submitted`, `returned` oder `null`.
 
 ## Fehler
@@ -373,6 +394,7 @@ Kundendaten enthalten.
 | `INVOICE_STATE_INVALID` | 409 | Vorgang passt aus anderem Grund nicht zum Beleg |
 | `DIRECT_DEBIT_NOT_READY` | 409 | Lastschrift-Rechnung ohne gültige Gläubiger-ID, ohne verwendbares Mandat oder mit zu kurzer Vorabankündigung |
 | `DIRECT_DEBIT_SCHEDULED` | 409 | Storno oder Zahlungseingang einer Rechnung, die in einer offenen Sammeldatei steckt |
+| `DIRECT_DEBIT_NOT_SUBMITTED` | 409 | Rücklastschrift für eine Lastschrift, die nicht eingereicht oder schon zurückgekommen ist |
 | `SEPA_BATCH_NOT_FOUND` | 404 | unbekannte Sammeldatei |
 | `SEPA_BATCH_STATE_INVALID` | 409 | Sammeldatei ist schon eingereicht oder verworfen; auch der Download einer verworfenen Datei |
 | `SEPA_FILE_INTEGRITY` | 500 | gespeicherte Sammeldatei passt nicht mehr zu ihrer Prüfsumme |

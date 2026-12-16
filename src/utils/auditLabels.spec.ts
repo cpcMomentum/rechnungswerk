@@ -11,6 +11,7 @@ describe('auditActionLabel', () => {
 		expect(auditActionLabel('debit_scheduled')).toBe('In Lastschrift-Sammeldatei eingeplant')
 		expect(auditActionLabel('debit_submitted')).toBe('Lastschrift bei der Bank eingereicht')
 		expect(auditActionLabel('debit_discarded')).toBe('Lastschrift-Sammeldatei verworfen')
+		expect(auditActionLabel('debit_returned')).toBe('Rücklastschrift erfasst')
 	})
 
 	it('zeigt unbekannte Aktionen unverändert', () => {

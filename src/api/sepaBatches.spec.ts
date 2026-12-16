@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import axios from '@nextcloud/axios'
-import { createSepaBatch, discardSepaBatch, downloadSepaBatch, fetchDueDebits, getSepaBatch, listSepaBatches, submitSepaBatch } from '@/api/sepaBatches'
+import { createSepaBatch, discardSepaBatch, recordDebitReturn, downloadSepaBatch, fetchDueDebits, getSepaBatch, listSepaBatches, submitSepaBatch } from '@/api/sepaBatches'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path: string) => path }))
@@ -49,5 +49,13 @@ describe('sepa batch api', () => {
 		expect(click).toHaveBeenCalledOnce()
 		expect(click.mock.contexts[0]).toMatchObject({ href: expect.stringContaining(`${BASE}/sepa-batches/40/xml`) })
 		expect(document.querySelector('a[download]')).toBeNull()
+	})
+
+	it('records a returned direct debit at the invoice', async () => {
+		await recordDebitReturn(7, 'AC04')
+		await recordDebitReturn(8, '')
+
+		expect(axios.post).toHaveBeenNthCalledWith(1, `${BASE}/invoices/7/debit-return`, { data: { reason: 'AC04' } })
+		expect(axios.post).toHaveBeenNthCalledWith(2, `${BASE}/invoices/8/debit-return`, { data: { reason: null } })
 	})
 })

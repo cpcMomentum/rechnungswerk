@@ -17,6 +17,10 @@ vi.mock('@/werkplusFeatures', () => ({
 	sepaEnabled: () => sepa(),
 }))
 
+vi.mock('@nextcloud/vue/components/NcButton', () => ({
+	default: { name: 'NcButton', props: ['variant'], emits: ['click'], template: '<button class="stub-button" @click="$emit(\'click\')"><slot /></button>' },
+}))
+
 import PaymentMethodField from './PaymentMethodField.vue'
 
 const MANDATE: Mandate = {
@@ -230,5 +234,18 @@ describe('PaymentMethodField', () => {
 		expect(status('submitted')).toContain('Bei der Bank eingereicht')
 		expect(status('returned')).toContain('Zurückgegeben')
 		expect(status(null)).not.toContain('Sammeldatei')
+	})
+
+	it('bietet an einer eingereichten Lastschrift das Erfassen einer Rücklastschrift an', async () => {
+		const info = { mandateReference: 'M-1', ibanMasked: 'DE89 •••• 3000', creditorId: 'DE98ZZZ09999999999', scheme: 'CORE' as const }
+		const submitted = mount(PaymentMethodField, { props: { ...base, method: 'sepa_dd', readonly: true, canRecordReturn: true, directDebit: { ...info, status: 'submitted' } } })
+
+		await submitted.find('button.rw-return').trigger('click')
+		expect(submitted.emitted('recordReturn')).toHaveLength(1)
+
+		const scheduled = mount(PaymentMethodField, { props: { ...base, method: 'sepa_dd', readonly: true, canRecordReturn: true, directDebit: { ...info, status: 'scheduled' } } })
+		expect(scheduled.find('button.rw-return').exists()).toBe(false)
+		const reader = mount(PaymentMethodField, { props: { ...base, method: 'sepa_dd', readonly: true, canRecordReturn: false, directDebit: { ...info, status: 'submitted' } } })
+		expect(reader.find('button.rw-return').exists()).toBe(false)
 	})
 })

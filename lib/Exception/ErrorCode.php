@@ -25,6 +25,8 @@ final class ErrorCode {
 	public const DIRECT_DEBIT_NOT_READY = 'DIRECT_DEBIT_NOT_READY';
 	/** Die Rechnung liegt in einer offenen Sammeldatei; erst verwerfen, dann stornieren. */
 	public const DIRECT_DEBIT_SCHEDULED = 'DIRECT_DEBIT_SCHEDULED';
+	/** Rücklastschrift nur für eine Lastschrift, die eingereicht und noch nicht zurückgekommen ist. */
+	public const DIRECT_DEBIT_NOT_SUBMITTED = 'DIRECT_DEBIT_NOT_SUBMITTED';
 
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';
 	public const NUMBER_FORMAT_INVALID = 'NUMBER_FORMAT_INVALID';

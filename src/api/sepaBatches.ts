@@ -43,6 +43,9 @@ export interface SepaBatch {
 	submittedBy: string | null
 	discardedAt: number | null
 	discardedBy: string | null
+	createdByName?: string | null
+	submittedByName?: string | null
+	discardedByName?: string | null
 }
 
 export interface SepaBatchItem {
@@ -55,6 +58,10 @@ export interface SepaBatchItem {
 	sequenceType: string
 	collectionDate: string
 	mandateUsable: boolean
+	status: 'included' | 'returned'
+	returnReason: string | null
+	returnedAt: number | null
+	returnedBy: string | null
 }
 
 export interface SkippedDebit {
@@ -92,3 +99,15 @@ export const downloadSepaBatch = (id: number): void => {
 	a.click()
 	a.remove()
 }
+
+export interface DebitReturnResult {
+	invoiceId: number
+	number: string | null
+	debitStatus: 'returned'
+	paymentCleared: boolean
+	cancelled: boolean
+}
+
+export const recordDebitReturn = (invoiceId: number, reason: string): Promise<DebitReturnResult> =>
+	apiPost<DebitReturnResult, { data: { reason: string | null } }>(
+		`/invoices/${invoiceId}/debit-return`, { data: { reason: reason.trim() === '' ? null : reason.trim() } })

@@ -105,6 +105,15 @@ class SepaBatchController extends Controller {
 		return $this->run(fn () => new DataResponse($this->service->discard($id, (string)$this->userId)));
 	}
 
+	/** @param array<string, mixed> $data */
+	#[NoAdminRequired]
+	public function returnDebit(int $id, array $data = []): DataResponse {
+		if (($r = $this->guard(true)) !== null) {
+			return $r;
+		}
+		return $this->run(fn () => new DataResponse($this->service->recordReturn($id, $data['reason'] ?? null, (string)$this->userId)));
+	}
+
 	private function guard(bool $edit): ?DataResponse {
 		if ($this->userId === null) {
 			return new DataResponse(['error' => 'Not authenticated', 'code' => ErrorCode::NOT_AUTHENTICATED], Http::STATUS_UNAUTHORIZED);
