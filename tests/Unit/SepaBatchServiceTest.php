@@ -42,6 +42,7 @@ use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
 class SepaBatchServiceTest extends TestCase {
@@ -79,6 +80,7 @@ class SepaBatchServiceTest extends TestCase {
 	/** @var list<string> lock order across invoices and mandates */
 	private array $locks = [];
 	private bool $failRollback = false;
+	private int $rollbacks = 0;
 	/** @var list<string> */
 	private array $mandateReads = [];
 
@@ -129,6 +131,18 @@ class SepaBatchServiceTest extends TestCase {
 			return $item;
 		});
 		$this->items->method('findByBatch')->willReturnCallback(fn () => $this->insertedItems);
+		$this->items->method('findSubmittedForInvoice')->willReturnCallback(function (int $invoiceId): ?SepaItem {
+			if ($this->insertedBatch?->getStatus() !== SepaBatch::STATUS_SUBMITTED) {
+				return null;
+			}
+			foreach (array_reverse($this->insertedItems) as $item) {
+				if ($item->getInvoiceId() === $invoiceId && $item->getStatus() === SepaItem::STATUS_INCLUDED) {
+					return $item;
+				}
+			}
+			return null;
+		});
+		$this->items->method('update')->willReturnArgument(0);
 		$this->batches->method('insert')->willReturnCallback(function (SepaBatch $batch): SepaBatch {
 			$batch->setId(40);
 			$this->insertedBatch = $batch;
@@ -168,13 +182,20 @@ class SepaBatchServiceTest extends TestCase {
 		return new SepaBatchService(
 			$this->invoices, $this->mandateMapper, $this->batches, $this->items, $settingsService, $crypto,
 			$this->companyClock($now, 'Europe/Berlin'), new TargetCalendar(), new Pain008Builder(), $this->store,
-			$entitlement, $this->audit, $this->db(), $random, $time, $this->l10nStub(), $this->createMock(LoggerInterface::class),
+			$entitlement, $this->audit, $this->db(), $random, $time, $this->l10nStub(), $this->createMock(LoggerInterface::class), $this->users(),
 		);
+	}
+
+	private function users(): IUserManager {
+		$users = $this->createMock(IUserManager::class);
+		$users->method('getDisplayName')->willReturnCallback(static fn (string $uid) => ['alice' => 'Alice Adler', 'bob' => 'Bob Berg'][$uid] ?? null);
+		return $users;
 	}
 
 	private function db(): IDBConnection {
 		$db = $this->createMock(IDBConnection::class);
 		$db->method('rollBack')->willReturnCallback(function (): void {
+			$this->rollbacks++;
 			if ($this->failRollback) {
 				throw new \RuntimeException('rollback failed');
 			}
@@ -808,5 +829,264 @@ class SepaBatchServiceTest extends TestCase {
 			$this->assertSame('database gone', $e->getMessage());
 		}
 		$this->assertCount(1, $this->deleted);
+	}
+
+	// --- 2c: returned direct debits --------------------------------------------
+
+	private function submitted(int $invoiceId = 1, ?string $paidAt = null): Invoice {
+		$this->mandate(5);
+		$invoice = $this->invoice($invoiceId, 5);
+		$this->service()->create([$invoiceId], 'CORE', 'alice');
+		$this->service()->submit(40, 'bob');
+		if ($paidAt !== null) {
+			$invoice->setPaidAt(new DateTime($paidAt));
+		}
+		return $invoice;
+	}
+
+	public function testAReturnMakesTheInvoiceDueAgainAndKeepsTheMandate(): void {
+		$invoice = $this->submitted();
+		$lastCollected = $this->mandateRows[5]->getLastCollectedAt()?->format('Y-m-d');
+		$this->audit->expects($this->once())->method('record')->with(AuditEntry::DEBIT_RETURNED, $invoice);
+
+		$result = $this->service()->recordReturn(1, '  AC04 Konto erloschen ', 'carol');
+
+		$this->assertSame('returned', $invoice->getDebitStatus());
+		$this->assertSame(['invoiceId' => 1, 'number' => 'RE-2026-0001', 'debitStatus' => 'returned', 'paymentCleared' => false, 'cancelled' => false], $result);
+		$item = $this->insertedItems[0];
+		$this->assertSame(SepaItem::STATUS_RETURNED, $item->getStatus());
+		$this->assertSame('AC04 Konto erloschen', $item->getReturnReason());
+		$this->assertSame('carol', $item->getReturnedBy());
+		$this->assertSame(1797415200, $item->getReturnedAt());
+		$this->assertSame('active', $this->mandateRows[5]->getStatus(), 'the debtor revokes, not the app');
+		$this->assertSame($lastCollected, $this->mandateRows[5]->getLastCollectedAt()?->format('Y-m-d'), 'a returned collection still counts as presented');
+	}
+
+	public function testAReturnUndoesARecordedPayment(): void {
+		$invoice = $this->submitted(paidAt: '2026-12-30');
+		$actions = [];
+		$this->audit->method('record')->willReturnCallback(function (string $action) use (&$actions): void {
+			$actions[] = $action;
+		});
+
+		$result = $this->service()->recordReturn(1, null, 'carol');
+
+		$this->assertTrue($result['paymentCleared']);
+		$this->assertNull($invoice->getPaidAt());
+		$this->assertSame([AuditEntry::UNPAY, AuditEntry::DEBIT_RETURNED], $actions);
+		$this->assertNull($this->insertedItems[0]->getReturnReason());
+	}
+
+	/** @return array<string, array{?string}> */
+	public static function notReturnable(): array {
+		return ['never in a file' => [null], 'still scheduled' => ['scheduled'], 'already returned' => ['returned']];
+	}
+
+	#[DataProvider('notReturnable')]
+	public function testOnlyASubmittedCollectionCanBeReturned(?string $debitStatus): void {
+		$this->mandate(5);
+		$this->invoice(1, 5, debit: $debitStatus);
+
+		try {
+			$this->service()->recordReturn(1, null, 'carol');
+			$this->fail('Erwartete IllegalStateException');
+		} catch (IllegalStateException $e) {
+			$this->assertSame(ErrorCode::DIRECT_DEBIT_NOT_SUBMITTED, $e->getErrorCode());
+		}
+	}
+
+	public function testRecordingTheSameReturnTwiceFails(): void {
+		$this->submitted();
+		$this->service()->recordReturn(1, null, 'carol');
+
+		try {
+			$this->service()->recordReturn(1, null, 'carol');
+			$this->fail('Erwartete IllegalStateException');
+		} catch (IllegalStateException $e) {
+			$this->assertSame(ErrorCode::DIRECT_DEBIT_NOT_SUBMITTED, $e->getErrorCode());
+		}
+	}
+
+	public function testAReturnOfAnUnknownInvoiceIsNotFound(): void {
+		$this->expectException(NotFoundException::class);
+		$this->service()->recordReturn(99, null, 'carol');
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function badReasons(): array {
+		return ['too long' => [str_repeat('x', 141)], 'not text' => [['AC04']], 'invalid UTF-8' => ["AC04\xC3"]];
+	}
+
+	#[DataProvider('badReasons')]
+	public function testTheReasonIsShortText(mixed $reason): void {
+		$this->submitted();
+
+		$this->expectException(ValidationException::class);
+		$this->service()->recordReturn(1, $reason, 'carol');
+	}
+
+	public function testAReturnNeedsNoLicense(): void {
+		$invoice = $this->submitted();
+		$this->sepa = false;
+
+		$this->service()->recordReturn(1, null, 'carol');
+
+		$this->assertSame('returned', $invoice->getDebitStatus());
+	}
+
+	public function testAReturnedInvoiceCanBeCollectedAgain(): void {
+		$invoice = $this->submitted();
+		$this->service()->recordReturn(1, null, 'carol');
+		$this->insertedItems = [];
+		$this->insertedBatch = null;
+
+		$this->service()->create([1], 'CORE', 'alice');
+
+		$this->assertSame('scheduled', $invoice->getDebitStatus());
+	}
+
+	public function testTheBatchShowsReturnedItems(): void {
+		$this->submitted();
+		$this->service()->recordReturn(1, 'AC04', 'carol');
+
+		$item = $this->service()->get(40)['items'][0];
+
+		$this->assertSame('returned', $item['status']);
+		$this->assertSame('AC04', $item['returnReason']);
+	}
+
+	// --- 2c review round ------------------------------------------------------
+
+	public function testAReturnOnACancelledInvoiceKeepsItsPayment(): void {
+		$invoice = $this->submitted(paidAt: '2026-12-30');
+		$invoice->setStatus(Invoice::STATUS_CANCELLED);
+		$actions = [];
+		$this->audit->method('record')->willReturnCallback(function (string $action) use (&$actions): void {
+			$actions[] = $action;
+		});
+
+		$result = $this->service()->recordReturn(1, null, 'carol');
+
+		$this->assertFalse($result['paymentCleared']);
+		$this->assertTrue($result['cancelled']);
+		$this->assertSame('2026-12-30', $invoice->getPaidAt()?->format('Y-m-d'));
+		$this->assertSame([AuditEntry::DEBIT_RETURNED], $actions);
+		$this->assertSame('returned', $invoice->getDebitStatus());
+	}
+
+	public function testUndoingAPaymentTouchesTheInvoice(): void {
+		$invoice = $this->submitted(paidAt: '2026-12-30');
+		$invoice->setUpdatedAt(new DateTime('2026-01-01'));
+
+		$this->service()->recordReturn(1, null, 'carol');
+
+		$this->assertGreaterThan('2026-01-01', $invoice->getUpdatedAt()?->format('Y-m-d'));
+	}
+
+	/** @return array<string, array{string}> */
+	public static function controlCharacters(): array {
+		return [
+			'NUL' => ["AC04\0"],
+			'bell' => ["AC04\u{0007}"],
+			'bidi override' => ["AC04 \u{202E}rewol"],
+			'zero width space' => ["AC\u{200B}04"],
+		];
+	}
+
+	#[DataProvider('controlCharacters')]
+	public function testTheReasonRefusesControlAndFormatCharacters(string $reason): void {
+		$this->submitted();
+
+		try {
+			$this->service()->recordReturn(1, $reason, 'carol');
+			$this->fail('Erwartete ValidationException');
+		} catch (ValidationException $e) {
+			$this->assertSame(ErrorCode::VALIDATION_FAILED, $e->getErrorCode());
+		}
+	}
+
+	public function testAReasonOfOnlySpacesIsNoReason(): void {
+		$this->submitted();
+
+		$this->service()->recordReturn(1, "   \t ", 'carol');
+
+		$this->assertNull($this->insertedItems[0]->getReturnReason());
+	}
+
+	/** @return array<string, array{string}> */
+	public static function noInvoices(): array {
+		return ['cancellation document' => [Invoice::TYPE_CANCELLATION], 'quote' => [Invoice::TYPE_QUOTE]];
+	}
+
+	#[DataProvider('noInvoices')]
+	public function testOnlyInvoicesTakeAReturn(string $type): void {
+		$this->mandate(5);
+		$this->invoice(1, 5, debit: 'submitted')->setInvoiceType($type);
+
+		try {
+			$this->service()->recordReturn(1, null, 'carol');
+			$this->fail('Erwartete NotFoundException');
+		} catch (NotFoundException $e) {
+			$this->assertSame(ErrorCode::INVOICE_NOT_FOUND, $e->getErrorCode());
+		}
+	}
+
+	public function testASubmittedStatusWithoutItsItemIsRefused(): void {
+		$this->mandate(5);
+		$this->invoice(1, 5, debit: 'submitted');
+
+		try {
+			$this->service()->recordReturn(1, null, 'carol');
+			$this->fail('Erwartete IllegalStateException');
+		} catch (IllegalStateException $e) {
+			$this->assertSame(ErrorCode::DIRECT_DEBIT_NOT_SUBMITTED, $e->getErrorCode());
+		}
+	}
+
+	public function testAFailingWriteRollsTheReturnBack(): void {
+		$this->submitted();
+		$this->invoices = $this->createMock(InvoiceMapper::class);
+		$this->invoices->method('findOneForUpdate')->willReturnCallback(fn (int $id) => $this->invoiceRows[$id]);
+		$this->invoices->method('update')->willThrowException(new \RuntimeException('database gone'));
+		$this->audit->expects($this->once())->method('discard');
+		$this->audit->expects($this->never())->method('flush');
+
+		try {
+			$this->service()->recordReturn(1, null, 'carol');
+			$this->fail('Erwartete RuntimeException');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('database gone', $e->getMessage());
+		}
+		$this->assertSame(1, $this->rollbacks);
+	}
+
+	public function testAReturnedOneOffCollectionCannotBeCollectedAgain(): void {
+		$this->mandate(8, recurring: 0);
+		$this->invoice(1, 8);
+		$this->service()->create([1], 'CORE', 'alice');
+		$this->service()->submit(40, 'bob');
+		$this->service()->recordReturn(1, null, 'carol');
+
+		$problem = $this->service()->due(null)['items'][0]['problem'];
+
+		$this->assertSame('MANDATE_COMPLETED', $problem['code']);
+		$this->assertStringContainsString('Überweisung', $problem['message']);
+		$this->assertStringContainsString('Storno', $problem['message']);
+	}
+
+	public function testBatchesNameTheirUsers(): void {
+		$this->submitted();
+
+		$batch = $this->service()->list()[0];
+		$this->assertSame('Alice Adler', $batch['createdByName']);
+		$this->assertSame('Bob Berg', $batch['submittedByName']);
+		$this->assertNull($batch['discardedByName']);
+		$this->assertSame('Bob Berg', $this->service()->get(40)['submittedByName']);
+	}
+
+	public function testItemsCarryTheSequenceForTheReturnDialog(): void {
+		$this->submitted();
+
+		$this->assertSame('RCUR', $this->service()->get(40)['items'][0]['sequenceType']);
 	}
 }

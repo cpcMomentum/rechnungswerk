@@ -29,6 +29,21 @@ class SepaItemMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/** The collection of an invoice that went to the bank and has not come back yet. */
+	public function findSubmittedForInvoice(int $invoiceId): ?SepaItem {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('i.*')
+			->from($this->tableName, 'i')
+			->innerJoin('i', 'rechnungswerk_sepa_batch', 'b', $qb->expr()->eq('b.id', 'i.batch_id'))
+			->where($qb->expr()->eq('i.invoice_id', $qb->createNamedParameter($invoiceId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('i.status', $qb->createNamedParameter(SepaItem::STATUS_INCLUDED, IQueryBuilder::PARAM_STR)))
+			->andWhere($qb->expr()->eq('b.status', $qb->createNamedParameter(SepaBatch::STATUS_SUBMITTED, IQueryBuilder::PARAM_STR)))
+			->orderBy('i.id', 'DESC')
+			->setMaxResults(1);
+		$items = $this->findEntities($qb);
+		return $items[0] ?? null;
+	}
+
 	/** @return int[] those of $mandateIds that sit in a batch file not yet submitted or discarded */
 	public function findMandatesInOpenBatches(array $mandateIds): array {
 		if ($mandateIds === []) {

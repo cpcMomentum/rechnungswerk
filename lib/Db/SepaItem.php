@@ -39,6 +39,12 @@ use OCP\DB\Types;
  * @method void setEndToEndId(string $endToEndId)
  * @method string getStatus()
  * @method void setStatus(string $status)
+ * @method ?string getReturnReason()
+ * @method void setReturnReason(?string $returnReason)
+ * @method ?int getReturnedAt()
+ * @method void setReturnedAt(?int $returnedAt)
+ * @method ?string getReturnedBy()
+ * @method void setReturnedBy(?string $returnedBy)
  */
 class SepaItem extends Entity implements JsonSerializable {
 
@@ -56,6 +62,9 @@ class SepaItem extends Entity implements JsonSerializable {
 	protected ?\DateTime $collectionDate = null;
 	protected ?string $endToEndId = null;
 	protected ?string $status = null;
+	protected ?string $returnReason = null;
+	protected ?int $returnedAt = null;
+	protected ?string $returnedBy = null;
 
 	public function __construct() {
 		$this->addType('batchId', Types::INTEGER);
@@ -69,6 +78,9 @@ class SepaItem extends Entity implements JsonSerializable {
 		$this->addType('collectionDate', Types::DATE);
 		$this->addType('endToEndId', Types::STRING);
 		$this->addType('status', Types::STRING);
+		$this->addType('returnReason', Types::STRING);
+		$this->addType('returnedAt', Types::INTEGER);
+		$this->addType('returnedBy', Types::STRING);
 	}
 
 	public function jsonSerialize(): array {
@@ -85,6 +97,9 @@ class SepaItem extends Entity implements JsonSerializable {
 			'collectionDate' => $this->collectionDate?->format('Y-m-d'),
 			'endToEndId' => $this->endToEndId,
 			'status' => $this->status,
+			'returnReason' => $this->returnReason,
+			'returnedAt' => $this->returnedAt,
+			'returnedBy' => $this->returnedBy,
 		];
 	}
 }

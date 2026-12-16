@@ -133,4 +133,12 @@ class SepaMapperTest extends TestCase {
 		$this->assertSame(3, $mapper->countOpen());
 		$this->assertSame([['created', IQueryBuilder::PARAM_STR, null]], $this->params);
 	}
+
+	public function testTheSubmittedItemOfAnInvoiceIsLookedUpInSubmittedFilesOnly(): void {
+		$mapper = new SepaItemMapper($this->db());
+
+		$this->assertNull($mapper->findSubmittedForInvoice(7));
+		$this->assertSame([[7, IQueryBuilder::PARAM_INT, null], ['included', IQueryBuilder::PARAM_STR, null], ['submitted', IQueryBuilder::PARAM_STR, null]], $this->params);
+		$this->assertContains('orderBy:["i.id","DESC"]', $this->calls);
+	}
 }
