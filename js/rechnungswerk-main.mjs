@@ -1,4 +1,4 @@
-import { $ as e, $n as t, $t as n, A as r, An as i, At as a, B as o, Bn as s, Bt as c, C as l, Cn as u, Ct as d, D as f, Dn as p, Dt as m, E as h, En as g, Et as _, F as v, Fn as y, Ft as b, G as x, Gn as S, Gt as C, H as ee, Hn as te, Ht as ne, I as re, In as w, J as ie, Jn as T, Jt as E, K as D, Kn as ae, Kt as O, L as oe, Ln as se, Lt as k, Mn as ce, Mt as le, Nn as A, Nt as ue, O as de, On as fe, Ot as pe, Pn as me, Pt as he, Q as ge, Qt as j, R as M, Rn as N, S as _e, Sn as ve, St as ye, T as P, Tn as be, Tt as xe, U as Se, Un as Ce, Ut as we, V as Te, Vn as Ee, Vt as De, W as Oe, Wn as ke, Wt as Ae, X as je, Xn as Me, Xt as F, Y as Ne, Yn as Pe, Yt as Fe, Z as Ie, Zn as Le, Zt as Re, _ as ze, _n as Be, _t as I, a as Ve, an as L, ar as He, at as Ue, bn as We, bt as Ge, cn as Ke, ct as qe, dn as Je, dt as Ye, en as R, et as z, f as Xe, fn as Ze, ft as B, g as Qe, gn as $e, gt as et, h as tt, hn as nt, ht as rt, i as it, in as V, ir as at, it as ot, j as st, jt as ct, k as lt, kt as ut, ln as dt, lt as ft, m as pt, mn as mt, mt as ht, n as gt, nn as H, nr as U, nt as _t, o as vt, on as W, or as G, ot as yt, p as bt, pn as K, pt as xt, q as St, qn as Ct, qt as wt, r as Tt, rr as q, rt as Et, s as Dt, sn as Ot, st as kt, t as At, tn as J, tr as jt, tt as Mt, un as Nt, ut as Pt, v as Ft, vn as It, vt as Lt, w as Rt, wn as zt, wt as Bt, xn as Y, xt as Vt, y as Ht, yn as Ut, yt as Wt, z as Gt, zn as X, zt as Kt } from "./NcSelect-eLveeFgH.chunk.mjs";
+import { $ as e, $n as t, $t as n, A as r, An as i, At as a, B as o, Bn as s, Bt as c, C as l, Cn as u, Ct as d, D as f, Dn as p, Dt as m, E as h, En as g, Et as _, F as v, Fn as y, Ft as b, G as x, Gn as S, Gt as C, H as ee, Hn as te, Ht as ne, I as re, In as w, J as ie, Jn as T, Jt as E, K as D, Kn as ae, Kt as O, L as oe, Ln as se, Lt as k, Mn as ce, Mt as le, Nn as A, Nt as ue, O as de, On as fe, Ot as pe, Pn as me, Pt as he, Q as ge, Qt as j, R as M, Rn as N, S as _e, Sn as ve, St as ye, T as P, Tn as be, Tt as xe, U as Se, Un as Ce, Ut as we, V as Te, Vn as Ee, Vt as De, W as Oe, Wn as ke, Wt as Ae, X as je, Xn as Me, Xt as F, Y as Ne, Yn as Pe, Yt as Fe, Z as Ie, Zn as Le, Zt as Re, _ as ze, _n as Be, _t as I, a as Ve, an as L, ar as He, at as Ue, bn as We, bt as Ge, cn as Ke, ct as qe, dn as Je, dt as Ye, en as R, et as z, f as Xe, fn as Ze, ft as B, g as Qe, gn as $e, gt as et, h as tt, hn as nt, ht as rt, i as it, in as V, ir as at, it as ot, j as st, jt as ct, k as lt, kt as ut, ln as dt, lt as ft, m as pt, mn as mt, mt as ht, n as gt, nn as H, nr as U, nt as _t, o as vt, on as W, or as G, ot as yt, p as bt, pn as K, pt as xt, q as St, qn as Ct, qt as wt, r as Tt, rr as q, rt as Et, s as Dt, sn as Ot, st as kt, t as At, tn as J, tr as jt, tt as Mt, un as Nt, ut as Pt, v as Ft, vn as It, vt as Lt, w as Rt, wn as zt, wt as Bt, xn as Y, xt as Vt, y as Ht, yn as Ut, yt as Wt, z as Gt, zn as X, zt as Kt } from "./NcSelect-Bte5RCQf.chunk.mjs";
 // node_modules/pinia/dist/pinia.js
 var qt = typeof window < "u", Jt, Yt = (e) => Jt = e, Xt = Symbol();
 function Zt(e) {
@@ -137,8 +137,8 @@ function Sn(e) {
 	return !!(Ce(e) && e.effect);
 }
 function Cn(e, n, r, i) {
-	let { state: a, actions: o, getters: s } = n, c = r.state.value[e], l;
-	function u() {
+	let { state: a, actions: o, getters: s } = n, c = r.state.value[e];
+	function l() {
 		return c || 
 		/* istanbul ignore if */
 		(r.state.value[e] = a ? a() : {}), xn(t(r.state.value[e]), o, Object.keys(s || {}).reduce((t, n) => (t[n] = S(j(() => {
@@ -147,7 +147,7 @@ function Cn(e, n, r, i) {
 			return s[n].call(t, t);
 		})), t), {}));
 	}
-	return l = wn(e, u, n, r, i, !0), l;
+	return wn(e, l, n, r, i, !0);
 }
 function wn(e, t, n = {}, r, i, a) {
 	let o, c = xn({ actions: {} }, n), l = { deep: !0 }, u, d, f = /* @__PURE__ */ new Set(), p = /* @__PURE__ */ new Set(), m, h = r.state.value[e];
@@ -259,7 +259,7 @@ function Tn(e, t, n) {
 	}
 	return a.$id = e, a;
 }
-// node_modules/vue-router/dist/RouterLink-CPUnr16d.js
+// node_modules/vue-router/dist/RouterLink-dc81c628.js
 var En = typeof document < "u", Dn = /#/g, On = /&/g, kn = /\//g, An = /=/g, jn = /\?/g, Mn = /\+/g, Nn = /'/g, Pn = /%5B/g, Fn = /%5D/g, In = /%5E/g, Ln = /%60/g, Rn = /%7B/g, zn = /%7C/g, Bn = /%7D/g, Vn = /%20/g;
 function Hn(e) {
 	return e == null ? "" : encodeURI("" + e).replace(zn, "|").replace(Pn, "[").replace(Fn, "]");
@@ -440,7 +440,7 @@ function gr(e) {
 	return e ? e.aliasOf ? e.aliasOf.path : e.path : "";
 }
 var _r = (e, t, n) => e ?? t ?? n;
-// node_modules/vue-router/dist/devtools-BbgG-2Xl.js
+// node_modules/vue-router/dist/devtools-74d8a8cd.js
 function vr(e) {
 	if (!e) {
 		if (En) {
@@ -486,7 +486,8 @@ function Er() {
 	} catch {}
 }
 function Dr(e, t) {
-	return (history.state ? history.state.position - t : -1) + e;
+	let n = history.state?.position ?? window.navigation?.currentEntry?.index;
+	return (n == null ? -1 : n - t) + e;
 }
 function Or(e, t = 0) {
 	history.scrollRestoration === "manual" && (Tr[Dr(e, t)] = {
@@ -505,211 +506,7 @@ function Ar(e, t = !1) {
 	}
 	Er();
 }
-function jr(e) {
-	let t = {};
-	if (e === "" || e === "?") return t;
-	let n = (e[0] === "?" ? e.slice(1) : e).split("&");
-	for (let e = 0; e < n.length; ++e) {
-		let r = n[e].replace(Mn, " "), i = r.indexOf("="), a = Jn(i < 0 ? r : r.slice(0, i)), o = i < 0 ? null : Jn(r.slice(i + 1));
-		if (a in t) {
-			let e = t[a];
-			Ge(e) || (e = t[a] = [e]), e.push(o);
-		} else t[a] = o;
-	}
-	return t;
-}
-function Mr(e) {
-	let t = "";
-	for (let n in e) {
-		let r = e[n];
-		n = Gn(n), r == null ? r !== void 0 && (t += (t.length ? "&" : "") + n) : (Ge(r) ? r.map((e) => e && Wn(e)) : [r && Wn(r)]).forEach((e) => {
-			e !== void 0 && (t += (t.length ? "&" : "") + n, e != null && (t += "=" + e));
-		});
-	}
-	return t;
-}
-function Nr(e) {
-	let t = {};
-	for (let n in e) {
-		let r = e[n];
-		r !== void 0 && (t[n] = Ge(r) ? r.map((e) => e == null ? null : "" + e) : r == null ? r : "" + r);
-	}
-	return t;
-}
-function Pr() {
-	let e = [];
-	function t(t) {
-		return e.push(t), () => {
-			let n = e.indexOf(t);
-			n > -1 && e.splice(n, 1);
-		};
-	}
-	function n() {
-		e = [];
-	}
-	return {
-		add: t,
-		list: () => e.slice(),
-		reset: n
-	};
-}
-function Fr(e, t, n) {
-	if (Je(fe, null)) return;
-	let r = e.value;
-	if (!r) return;
-	let i = r, a = () => {
-		i[t].delete(n);
-	};
-	We(a), It(a), nt(() => {
-		let r = e.value;
-		r && (i = r), i[t].add(n);
-	}), i[t].add(n);
-}
-function Ir(e) {
-	Fr(Je(Bt, {}), "leaveGuards", e);
-}
-function Lr(e) {
-	Fr(Je(Bt, {}), "updateGuards", e);
-}
-function Rr(e, t, n, r, i, a = (e) => e()) {
-	let o = r && (r.enterCallbacks[i] = r.enterCallbacks[i] || []);
-	return () => new Promise((s, c) => {
-		let l = (e) => {
-			e === !1 ? c(Lt(4, {
-				from: n,
-				to: t
-			})) : e instanceof Error ? c(e) : cr(e) ? c(Lt(2, {
-				from: t,
-				to: e
-			})) : (o && r.enterCallbacks[i] === o && typeof e == "function" && o.push(e), s());
-		}, u = a(() => e.call(r ? r.instances[i] : void 0, t, n, l)), d = Promise.resolve(u);
-		e.length < 3 && (d = d.then(l)), d.catch((e) => c(e));
-	});
-}
-function zr(e, t) {
-	return e.__vapor ? void 0 : (e.__vccOpts || e)[t];
-}
-function Br(e, t, n, r, i = (e) => e()) {
-	let a = [];
-	for (let o of e) for (let e in o.components) {
-		let s = o.components[e];
-		if (t === "beforeRouteEnter" || o.instances[e]) {
-			if (d(s)) {
-				let c = zr(s, t);
-				c && a.push(Rr(c, n, r, o, e, i));
-			} else {
-				let c = s();
-				a.push(() => c.then((a) => {
-					if (!a) throw Error(`Couldn't resolve component "${e}" at "${o.path}"`);
-					let s = Vt(a) ? a.default : a;
-					o.mods[e] = a, o.components[e] = s;
-					let c = zr(s, t);
-					return c && Rr(c, n, r, o, e, i)();
-				}));
-			}
-		}
-	}
-	return a;
-}
-function Vr(e, t) {
-	let n = [], r = [], i = [], a = Math.max(t.matched.length, e.matched.length);
-	for (let o = 0; o < a; o++) {
-		let a = t.matched[o];
-		a && (e.matched.find((e) => tr(e, a)) ? r.push(a) : n.push(a));
-		let s = e.matched[o];
-		s && (t.matched.find((e) => tr(e, s)) || i.push(s));
-	}
-	return [
-		n,
-		r,
-		i
-	];
-}
-// node_modules/vue-router/dist/RouterView-CuTPa8eW.js
-var Hr = {
-	name: {
-		type: String,
-		default: "default"
-	},
-	route: Object
-};
-function Ur(e) {
-	let t = Je(ut), n = j(() => e.route || t.value), r = Je(ct, 0), i = j(() => {
-		let e = U(r), { matched: t } = n.value, i;
-		for (; (i = t[e]) && !i.components;) e++;
-		return e;
-	}), o = j(() => n.value.matched[i.value]);
-	ve(ct, j(() => i.value + 1)), ve(Bt, o), ve(ut, n), ve(m, sr(n));
-	let s = /* @__PURE__ */ new Set();
-	ve(a, s);
-	let c = Me(), l = or;
-	return w(() => [
-		c.value,
-		o.value,
-		e.name
-	], ([e, t, n], [r, i, a]) => {
-		t && i && i !== t && e && e === r && (t.leaveGuards.size || (t.leaveGuards = i.leaveGuards), t.updateGuards.size || (t.updateGuards = i.updateGuards)), !e || !t || i && tr(t, i) && r || (t.enterCallbacks[n] || []).forEach((t) => t(e));
-	}, { flush: "post" }), [
-		n,
-		o,
-		c,
-		(e) => {
-			if (l !== e && n.value === e) {
-				let t = l;
-				l = e;
-				for (let n of s) n(e, t);
-			}
-		}
-	];
-}
-var Wr = /*#__PURE__*/ W({
-	name: "RouterView",
-	inheritAttrs: !1,
-	props: Hr,
-	compatConfig: { MODE: 3 },
-	setup(e, { attrs: t, slots: n }) {
-		let [r, i, a, o, s] = Ur(e), { app: c } = Ot().appContext;
-		return () => {
-			let s = r.value, l = e.name, u = i.value, d = u && u.components[l];
-			if (!d) return Gr(n.default, {
-				Component: d,
-				route: s
-			});
-			let f = (e) => {
-				u.instances[l] = a.value, mt(() => {
-					for (; !e.el && e.component;) e = e.component.subTree;
-					e.el?.getRootNode() === c._container.getRootNode() && o(s);
-				});
-			}, p = u.props[l], m = p ? p === !0 ? s.params : typeof p == "function" ? p(s) : p : null, h = dt(d, I({}, m, t, {
-				onVnodeUnmounted: (e) => {
-					e.component.isUnmounted && (u.instances[l] = null);
-				},
-				onVnodeMounted: f,
-				onVnodeUpdated: f,
-				ref: a
-			}));
-			return Gr(n.default, {
-				Component: h,
-				route: s
-			}) || h;
-		};
-	}
-});
-function Gr(e, t) {
-	if (!e) return null;
-	let n = e(t);
-	return n.length === 1 ? n[0] : n;
-}
-var Kr = Wr;
-// node_modules/vue-router/dist/useApi--qCRhwkd.js
-function qr() {
-	return Je(pe);
-}
-function Jr(e) {
-	return Je(m);
-}
-// node_modules/vue-router/dist/vue-router.js
-function Yr(e, t) {
+function jr(e, t) {
 	let { pathname: n, search: r, hash: i } = t, a = e.indexOf("#");
 	if (a > -1) {
 		let t = i.includes(e.slice(a)) ? e.slice(a).length : 1, n = i.slice(t);
@@ -717,16 +514,20 @@ function Yr(e, t) {
 	}
 	return $n(n, e) + r + i;
 }
-function Xr(e, t, n, r) {
+function Mr(e, t, n, r) {
 	let i = [], a = [], o = null, s = ({ state: a }) => {
-		let s = Yr(e, location), c = n.value, l = t.value, u = 0;
+		let s = jr(e, location), c = n.value, l = t.value, u = 0;
 		if (a) {
 			if (n.value = s, t.value = a, o && o === c) {
 				o = null;
 				return;
 			}
 			u = l ? a.position - l.position : 0;
-		} else r(s);
+		} else t.value = I({}, l, {
+			back: c,
+			forward: null,
+			position: l.position + 1
+		}), r(s);
 		i.forEach((e) => {
 			e(n.value, c, {
 				delta: u,
@@ -759,7 +560,7 @@ function Xr(e, t, n, r) {
 		destroy: d
 	};
 }
-function Zr(e, t, n, r = !1) {
+function Nr(e, t, n, r = !1) {
 	return {
 		back: e,
 		current: t,
@@ -768,8 +569,8 @@ function Zr(e, t, n, r = !1) {
 		position: window.history.length
 	};
 }
-function Qr(e) {
-	let { history: t, location: n } = window, r = { value: Yr(e, n) }, i = { value: t.state };
+function Pr(e) {
+	let { history: t, location: n } = window, r = { value: jr(e, n) }, i = { value: t.state };
 	i.value || a(r.value, {
 		back: null,
 		current: r.value,
@@ -786,12 +587,12 @@ function Qr(e) {
 		}
 	}
 	function o(e, n) {
-		let o = I({}, t.state, Zr(i.value.back, e, i.value.forward, !0), n, { position: i.value.position });
+		let o = I({}, t.state, Nr(i.value.back, e, i.value.forward, !0), n, { position: i.value.position });
 		a(e, o, !0), Ar(o.position, !0), r.value = e;
 	}
 	function s(e, n) {
 		let o = I({}, i.value, t.state, { forward: e });
-		a(o.current, o, !0), Ar(o.position), Or(o.current), a(e, I({}, Zr(r.value, e, null), { position: o.position + 1 }, n), !1), r.value = e;
+		a(o.current, o, !0), Ar(o.position), Or(o.current), a(e, I({}, Nr(r.value, e, null), { position: o.position + 1 }, n), !1), r.value = e;
 	}
 	return {
 		location: r,
@@ -800,9 +601,9 @@ function Qr(e) {
 		replace: o
 	};
 }
-function $r(e) {
+function Fr(e) {
 	e = vr(e);
-	let t = Qr(e), n = Xr(e, t.state, t.location, t.replace);
+	let t = Pr(e), n = Mr(e, t.state, t.location, t.replace);
 	function r(e, t = !0) {
 		t || n.pauseListeners(), history.go(e);
 	}
@@ -820,16 +621,13 @@ function $r(e) {
 		get: () => t.state.value
 	}), i;
 }
-function ei(e) {
-	return e = location.host ? e || location.pathname + location.search : "", e.includes("#") || (e += "#"), $r(e);
-}
-var ti = {
+var Ir = {
 	type: 0,
 	value: ""
-}, ni = /[a-zA-Z0-9_]/;
-function ri(e) {
+}, Lr = /[a-zA-Z0-9_]/;
+function Rr(e) {
 	if (!e) return [[]];
-	if (e === "/") return [[ti]];
+	if (e === "/") return [[Ir]];
 	if (!Wt(e)) throw Error(`Invalid path "${e}"`);
 	function t(e) {
 		throw Error(`ERR (${n})/"${l}": ${e}`);
@@ -870,7 +668,7 @@ function ri(e) {
 			f(), n = r;
 			break;
 		case 1:
-			c === "(" ? n = 2 : ni.test(c) ? f() : (d(), n = 0, c !== "*" && c !== "?" && c !== "+" && s--);
+			c === "(" ? n = 2 : Lr.test(c) ? f() : (d(), n = 0, c !== "*" && c !== "?" && c !== "+" && s--);
 			break;
 		case 2:
 			c === ")" ? u[u.length - 1] == "\\" ? u = u.slice(0, -1) + c : n = 3 : u += c;
@@ -881,6 +679,213 @@ function ri(e) {
 		default: t("Unknown state");
 	}
 	return n === 2 && t(`Unfinished custom RegExp for param "${l}"`), d(), o(), i;
+}
+function zr(e) {
+	let t = {};
+	if (e === "" || e === "?") return t;
+	let n = (e[0] === "?" ? e.slice(1) : e).split("&");
+	for (let e = 0; e < n.length; ++e) {
+		let r = n[e].replace(Mn, " "), i = r.indexOf("="), a = Jn(i < 0 ? r : r.slice(0, i)), o = i < 0 ? null : Jn(r.slice(i + 1));
+		if (a in t) {
+			let e = t[a];
+			Ge(e) || (e = t[a] = [e]), e.push(o);
+		} else t[a] = o;
+	}
+	return t;
+}
+function Br(e) {
+	let t = "";
+	for (let n in e) {
+		let r = e[n];
+		n = Gn(n), r == null ? r !== void 0 && (t += (t.length ? "&" : "") + n) : (Ge(r) ? r.map((e) => e && Wn(e)) : [r && Wn(r)]).forEach((e) => {
+			e !== void 0 && (t += (t.length ? "&" : "") + n, e != null && (t += "=" + e));
+		});
+	}
+	return t;
+}
+function Vr(e) {
+	let t = {};
+	for (let n in e) {
+		let r = e[n];
+		r !== void 0 && (t[n] = Ge(r) ? r.map((e) => e == null ? null : "" + e) : r == null ? r : "" + r);
+	}
+	return t;
+}
+function Hr() {
+	let e = [];
+	function t(t) {
+		return e.push(t), () => {
+			let n = e.indexOf(t);
+			n > -1 && e.splice(n, 1);
+		};
+	}
+	function n() {
+		e = [];
+	}
+	return {
+		add: t,
+		list: () => e.slice(),
+		reset: n
+	};
+}
+function Ur(e, t, n) {
+	if (Je(fe, null)) return;
+	let r = e.value;
+	if (!r) return;
+	let i = r, a = () => {
+		i[t].delete(n);
+	};
+	We(a), It(a), nt(() => {
+		let r = e.value;
+		r && (i = r), i[t].add(n);
+	}), i[t].add(n);
+}
+function Wr(e) {
+	Ur(Je(Bt, {}), "leaveGuards", e);
+}
+function Gr(e) {
+	Ur(Je(Bt, {}), "updateGuards", e);
+}
+function Kr(e, t, n, r, i, a = (e) => e()) {
+	let o = r && (r.enterCallbacks[i] = r.enterCallbacks[i] || []);
+	return () => new Promise((s, c) => {
+		let l = (e) => {
+			e === !1 ? c(Lt(4, {
+				from: n,
+				to: t
+			})) : e instanceof Error ? c(e) : cr(e) ? c(Lt(2, {
+				from: t,
+				to: e
+			})) : (o && r.enterCallbacks[i] === o && typeof e == "function" && o.push(e), s());
+		}, u = a(() => e.call(r ? r.instances[i] : void 0, t, n, l)), d = Promise.resolve(u);
+		e.length < 3 && (d = d.then(l)), d.catch((e) => c(e));
+	});
+}
+function qr(e, t) {
+	return e.__vapor ? void 0 : (e.__vccOpts || e)[t];
+}
+function Jr(e, t, n, r, i = (e) => e()) {
+	let a = [];
+	for (let o of e) for (let e in o.components) {
+		let s = o.components[e];
+		if (t === "beforeRouteEnter" || o.instances[e]) {
+			if (d(s)) {
+				let c = qr(s, t);
+				c && a.push(Kr(c, n, r, o, e, i));
+			} else {
+				let c = s();
+				a.push(() => c.then((a) => {
+					if (!a) throw Error(`Couldn't resolve component "${e}" at "${o.path}"`);
+					let s = Vt(a) ? a.default : a;
+					o.mods[e] = a, o.components[e] = s;
+					let c = qr(s, t);
+					return c && Kr(c, n, r, o, e, i)();
+				}));
+			}
+		}
+	}
+	return a;
+}
+function Yr(e, t) {
+	let n = [], r = [], i = [], a = Math.max(t.matched.length, e.matched.length);
+	for (let o = 0; o < a; o++) {
+		let a = t.matched[o];
+		a && (e.matched.find((e) => tr(e, a)) ? r.push(a) : n.push(a));
+		let s = e.matched[o];
+		s && (t.matched.find((e) => tr(e, s)) || i.push(s));
+	}
+	return [
+		n,
+		r,
+		i
+	];
+}
+// node_modules/vue-router/dist/RouterView-454b8f9c.js
+var Xr = {
+	name: {
+		type: String,
+		default: "default"
+	},
+	route: Object
+};
+function Zr(e) {
+	let t = Je(ut), n = j(() => e.route || t.value), r = Je(ct, 0), i = j(() => {
+		let e = U(r), { matched: t } = n.value, i;
+		for (; (i = t[e]) && !i.components;) e++;
+		return e;
+	}), o = j(() => n.value.matched[i.value]);
+	ve(ct, j(() => i.value + 1)), ve(Bt, o), ve(ut, n), ve(m, sr(n));
+	let s = /* @__PURE__ */ new Set();
+	ve(a, s);
+	let c = Me(), l = or;
+	return w(() => [
+		c.value,
+		o.value,
+		e.name
+	], ([e, t, n], [r, i, a]) => {
+		t && i && i !== t && e && e === r && (t.leaveGuards.size || (t.leaveGuards = i.leaveGuards), t.updateGuards.size || (t.updateGuards = i.updateGuards)), !e || !t || i && tr(t, i) && r || (t.enterCallbacks[n] || []).forEach((t) => t(e));
+	}, { flush: "post" }), [
+		n,
+		o,
+		c,
+		(e) => {
+			if (l !== e && n.value === e) {
+				let t = l;
+				l = e;
+				for (let n of s) n(e, t);
+			}
+		}
+	];
+}
+var Qr = /*#__PURE__*/ W({
+	name: "RouterView",
+	inheritAttrs: !1,
+	props: Xr,
+	compatConfig: { MODE: 3 },
+	setup(e, { attrs: t, slots: n }) {
+		let [r, i, a, o, s] = Zr(e), { app: c } = Ot().appContext;
+		return () => {
+			let s = r.value, l = e.name, u = i.value, d = u && u.components[l];
+			if (!d) return $r(n.default, {
+				Component: d,
+				route: s
+			});
+			let f = (e) => {
+				u.instances[l] = a.value, mt(() => {
+					for (; !e.el && e.component;) e = e.component.subTree;
+					e.el?.getRootNode() === c._container.getRootNode() && o(s);
+				});
+			}, p = u.props[l], m = p ? p === !0 ? s.params : typeof p == "function" ? p(s) : p : null, h = dt(d, I({}, m, t, {
+				onVnodeUnmounted: (e) => {
+					e.component.isUnmounted && (u.instances[l] = null);
+				},
+				onVnodeMounted: f,
+				onVnodeUpdated: f,
+				ref: a
+			}));
+			return $r(n.default, {
+				Component: h,
+				route: s
+			}) || h;
+		};
+	}
+});
+function $r(e, t) {
+	if (!e) return null;
+	let n = e(t);
+	return n.length === 1 ? n[0] : n;
+}
+var ei = Qr;
+// node_modules/vue-router/dist/useApi-d90e6499.js
+function ti() {
+	return Je(pe);
+}
+function ni(e) {
+	return Je(m);
+}
+// node_modules/vue-router/dist/vue-router.js
+function ri(e) {
+	return e = location.host ? e || location.pathname + location.search : "", e.includes("#") || (e += "#"), Fr(e);
 }
 var ii = "[^/]+?", ai = {
 	sensitive: !1,
@@ -992,7 +997,7 @@ var di = {
 	sensitive: !1
 };
 function fi(e, t, n) {
-	let r = si(ri(e.path), n), i = I(r, {
+	let r = si(Rr(e.path), n), i = I(r, {
 		record: e,
 		parent: t,
 		children: [],
@@ -1153,7 +1158,7 @@ function Si({ record: e }) {
 	return !!(e.name || e.components && Object.keys(e.components).length || e.redirect);
 }
 function Ci(e) {
-	let t = e.matcher || pi(e.routes, e), n = e.parseQuery || jr, r = e.stringifyQuery || Mr, i = e.history, a = Pr(), o = Pr(), s = Pr(), c = Me(or), l = Me(0), u = or;
+	let t = e.matcher || pi(e.routes, e), n = e.parseQuery || zr, r = e.stringifyQuery || Br, i = e.history, a = Hr(), o = Hr(), s = Hr(), c = Me(or), l = Me(0), u = or;
 	En && e.scrollBehavior && "scrollRestoration" in history && (history.scrollRestoration = "manual");
 	let d = et.bind(null, (e) => "" + e), f = et.bind(null, (e) => e == null ? e : qn(e)), p = et.bind(null, Jn);
 	function h(e, n) {
@@ -1199,7 +1204,7 @@ function Ci(e) {
 		return I({
 			fullPath: m,
 			hash: u,
-			query: r === Mr ? Nr(e.query) : e.query || {}
+			query: r === Br ? Vr(e.query) : e.query || {}
 		}, s, {
 			redirectedFrom: void 0,
 			href: h
@@ -1263,32 +1268,32 @@ function Ci(e) {
 		return t && typeof t.runWithContext == "function" ? t.runWithContext(e) : e();
 	}
 	function T(e, t) {
-		let n, [r, i, s] = Vr(e, t);
-		n = Br(r.reverse(), "beforeRouteLeave", e, t);
+		let n, [r, i, s] = Yr(e, t);
+		n = Jr(r.reverse(), "beforeRouteLeave", e, t);
 		for (let i of r) i.leaveGuards.forEach((r) => {
-			n.push(Rr(r, e, t));
+			n.push(Kr(r, e, t));
 		});
 		let c = w.bind(null, e, t);
 		return n.push(c), ge(n).then(() => {
 			n = [];
-			for (let r of a.list()) n.push(Rr(r, e, t));
+			for (let r of a.list()) n.push(Kr(r, e, t));
 			return n.push(c), ge(n);
 		}).then(() => {
-			n = Br(i, "beforeRouteUpdate", e, t);
+			n = Jr(i, "beforeRouteUpdate", e, t);
 			for (let r of i) r.updateGuards.forEach((r) => {
-				n.push(Rr(r, e, t));
+				n.push(Kr(r, e, t));
 			});
 			return n.push(c), ge(n);
 		}).then(() => {
 			n = [];
 			for (let r of s) if (r.beforeEnter) {
-				if (Ge(r.beforeEnter)) for (let i of r.beforeEnter) n.push(Rr(i, e, t));
-				else n.push(Rr(r.beforeEnter, e, t));
+				if (Ge(r.beforeEnter)) for (let i of r.beforeEnter) n.push(Kr(i, e, t));
+				else n.push(Kr(r.beforeEnter, e, t));
 			}
 			return n.push(c), ge(n);
-		}).then(() => (e.matched.forEach((e) => e.enterCallbacks = {}), n = Br(s, "beforeRouteEnter", e, t, ie), n.push(c), ge(n))).then(() => {
+		}).then(() => (e.matched.forEach((e) => e.enterCallbacks = {}), n = Jr(s, "beforeRouteEnter", e, t, ie), n.push(c), ge(n))).then(() => {
 			n = [];
-			for (let r of o.list()) n.push(Rr(r, e, t));
+			for (let r of o.list()) n.push(Kr(r, e, t));
 			return n.push(c), ge(n);
 		}).catch((e) => ye(e, 8) ? e : Promise.reject(e));
 	}
@@ -1322,7 +1327,7 @@ function Ci(e) {
 			}).catch(_);
 		});
 	}
-	let oe = Pr(), se = Pr(), k;
+	let oe = Hr(), se = Hr(), k;
 	function ce(e, t, n) {
 		A(e);
 		let r = se.list();
@@ -1361,7 +1366,7 @@ function Ci(e) {
 		onError: se.add,
 		isReady: le,
 		install(e) {
-			e.vapor || (e.component("RouterLink", fr), e.component("RouterView", Kr)), e.config.globalProperties.$router = he, Object.defineProperty(e.config.globalProperties, "$route", {
+			e.vapor || (e.component("RouterLink", fr), e.component("RouterView", ei)), e.config.globalProperties.$router = he, Object.defineProperty(e.config.globalProperties, "$route", {
 				enumerable: !0,
 				get: () => U(c)
 			}), En && !fe && c.value === or && (fe = !0, ee(i.location).catch((e) => {})), e.provide(pe, he), e.provide(m, sr(c)), e.provide(ut, c);
@@ -3696,7 +3701,7 @@ var Ec = ["role"], Dc = { class: "notecard__content" }, Oc = {
 		this.title = e, this.multiSelect = t, this.mimeTypeFilter = n, this.directoriesAllowed = r, this.noMenu = i, this.path = o, this.filter = s, this.canPick = c, this.buttons = a, this.container = l, this.disabledNavigation = u;
 	}
 	async pickNodes() {
-		let { default: e } = await import("./FilePicker-qWi4RBGN-DIHGWjq8.chunk.mjs"), t = await Tc(e, {
+		let { default: e } = await import("./FilePicker-qWi4RBGN-CDnS2uBF.chunk.mjs"), t = await Tc(e, {
 			allowPickDirectory: this.directoriesAllowed,
 			noMenu: this.noMenu,
 			buttons: this.buttons,
@@ -4566,7 +4571,7 @@ var ud = { class: "rw-view" }, dd = { class: "rw-view__head" }, fd = { key: 2 },
 ], Gd = { class: "rw-col-actions" }, Kd = { class: "rw-actions" }, qd = 864e5, Jd = /* @__PURE__ */ W({
 	__name: "InvoicesView",
 	setup(e) {
-		let t = qr(), r = Mu(), i = Zu(), a = T(""), o = j(() => !!i.settings?.imapHost), s = j(() => r.invoices.some((e) => !!e.datevStatus)), c = j(() => o.value || s.value), l = [
+		let t = ti(), r = Mu(), i = Zu(), a = T(""), o = j(() => !!i.settings?.imapHost), s = j(() => r.invoices.some((e) => !!e.datevStatus)), c = j(() => o.value || s.value), l = [
 			{
 				key: "all",
 				label: "Alle"
@@ -5283,7 +5288,7 @@ var jf = /*#__PURE__*/ Z(Ef, [["render", Af]]), Mf = (e) => Ks(`/contacts/search
 			e.vatId
 		].filter(Boolean).join(" · ")), 1)], 40, ep))), 128))])) : J("", !0)]));
 	}
-}), [["__scopeId", "data-v-4ad9c538"]]), rp = { class: "product-picker" }, ip = ["value", "placeholder"], ap = {
+}), [["__scopeId", "data-v-32669ce5"]]), rp = { class: "product-picker" }, ip = ["value", "placeholder"], ap = {
 	key: 0,
 	class: "product-picker__panel"
 }, op = { class: "product-picker__head" }, sp = { class: "product-picker__list" }, cp = ["onMousedown"], lp = { class: "muted" }, up = /*#__PURE__*/ Z(/* @__PURE__ */ W({
@@ -5329,7 +5334,7 @@ var jf = /*#__PURE__*/ Z(Ef, [["render", Af]]), Mf = (e) => Ks(`/contacts/search
 			onMousedown: Fe((t) => h(e), ["prevent"])
 		}, [n("strong", null, G(e.name), 1), n("span", lp, G(d(e)), 1)], 40, cp))), 128))])])) : J("", !0)]));
 	}
-}), [["__scopeId", "data-v-6469714c"]]);
+}), [["__scopeId", "data-v-defbe2a7"]]);
 // src/types/editor.ts
 function dp(e = 1900) {
 	return {
@@ -5451,7 +5456,7 @@ var gp = { class: "rw-table-wrap" }, _p = { class: "rw-table rw-table--positions
 		w(() => i.smallBusiness, (e) => {
 			if (e) for (let e of t.value) e.taxRateBp = 0;
 		}, { immediate: !0 });
-		let l = qr();
+		let l = ti();
 		function d() {
 			l.push({ name: "products" });
 		}
@@ -6546,7 +6551,7 @@ var cg = Tn("textSnippet", () => {
 	__name: "InvoiceEditorView",
 	props: { id: {} },
 	setup(e) {
-		let t = e, r = Jr(), i = qr(), a = Mu(), o = Zh(), s = ng(), c = Zu(), l = cg(), d = j(() => typeof r.name == "string" && r.name.startsWith("quote")), f = j(() => d.value ? o : a), m = j(() => d.value ? "quote" : "invoice"), h = j(() => l.forSlot(m.value, "opening")), _ = j(() => l.forSlot(m.value, "closing"));
+		let t = e, r = ni(), i = ti(), a = Mu(), o = Zh(), s = ng(), c = Zu(), l = cg(), d = j(() => typeof r.name == "string" && r.name.startsWith("quote")), f = j(() => d.value ? o : a), m = j(() => d.value ? "quote" : "invoice"), h = j(() => l.forSlot(m.value, "opening")), _ = j(() => l.forSlot(m.value, "closing"));
 		function v(e) {
 			M.greeting = e.content ?? "";
 		}
@@ -6768,7 +6773,7 @@ var cg = Tn("textSnippet", () => {
 			let t = Xe;
 			Xe = null, e && t !== null && (pe = null, i.push(t));
 		}
-		Ir($e), Lr($e);
+		Wr($e), Gr($e);
 		function tt(e) {
 			Qe() && e.preventDefault();
 		}
@@ -7660,10 +7665,10 @@ var cg = Tn("textSnippet", () => {
 			]);
 		};
 	}
-}), [["__scopeId", "data-v-892bd2c0"]]), A1 = { class: "rw-view" }, j1 = { class: "rw-view__head" }, M1 = { key: 2 }, N1 = { class: "rw-filterbar" }, P1 = ["onClick"], F1 = { class: "rw-chip__n" }, I1 = { class: "rw-table-wrap" }, L1 = { class: "rw-table" }, R1 = { class: "num" }, z1 = ["onClick"], B1 = { class: "rw-status-cell" }, V1 = { class: "rw-qstatus-text" }, H1 = { class: "rw-nowrap" }, U1 = { class: "num" }, W1 = { class: "rw-col-actions" }, G1 = { class: "rw-actions" }, K1 = /*#__PURE__*/ Z(/* @__PURE__ */ W({
+}), [["__scopeId", "data-v-025ad39d"]]), A1 = { class: "rw-view" }, j1 = { class: "rw-view__head" }, M1 = { key: 2 }, N1 = { class: "rw-filterbar" }, P1 = ["onClick"], F1 = { class: "rw-chip__n" }, I1 = { class: "rw-table-wrap" }, L1 = { class: "rw-table" }, R1 = { class: "num" }, z1 = ["onClick"], B1 = { class: "rw-status-cell" }, V1 = { class: "rw-qstatus-text" }, H1 = { class: "rw-nowrap" }, U1 = { class: "num" }, W1 = { class: "rw-col-actions" }, G1 = { class: "rw-actions" }, K1 = /*#__PURE__*/ Z(/* @__PURE__ */ W({
 	__name: "QuotesView",
 	setup(e) {
-		let t = qr(), r = Zh(), i = T(""), a = [
+		let t = ti(), r = Zh(), i = T(""), a = [
 			{
 				key: "all",
 				label: "Alle"
@@ -8072,7 +8077,7 @@ var E0 = { class: "rw-view" }, D0 = { class: "rw-view__head" }, O0 = { class: "r
 		}, {
 			key: "payment",
 			label: "Nach Zahlungseingang"
-		}], i = qr(), a = Zu(), o = T(/* @__PURE__ */ new Date()), s = T("year"), c = T("issue"), l = T(S0("year", o.value)), d = T(l.value.from), p = T(l.value.to), m = T(null), h = T(!1), g = T(""), _ = j(() => s.value === "custom" ? !d.value || !p.value || d.value > p.value ? null : {
+		}], i = ti(), a = Zu(), o = T(/* @__PURE__ */ new Date()), s = T("year"), c = T("issue"), l = T(S0("year", o.value)), d = T(l.value.from), p = T(l.value.to), m = T(null), h = T(!1), g = T(""), _ = j(() => s.value === "custom" ? !d.value || !p.value || d.value > p.value ? null : {
 			from: d.value,
 			to: p.value,
 			basis: c.value
@@ -9187,7 +9192,7 @@ var qy = /*#__PURE__*/ Z(Hy, [["render", Ky]]), Jy = { class: "rw-mandates" }, Y
 			_: 1
 		}, 8, ["name"])) : J("", !0);
 	}
-}), [["__scopeId", "data-v-d575a713"]]), H2 = { class: "rw-view" }, U2 = { class: "rw-view__head" }, W2 = { class: "rw-view__actions" }, G2 = {
+}), [["__scopeId", "data-v-51384b8f"]]), H2 = { class: "rw-view" }, U2 = { class: "rw-view__head" }, W2 = { class: "rw-view__actions" }, G2 = {
 	key: 2,
 	class: "rw-table-wrap"
 }, K2 = { class: "rw-table" }, q2 = ["onClick"], J2 = { class: "rw-muted" }, Y2 = {
@@ -10013,7 +10018,7 @@ D3(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:
 function L3(e, t) {
 	z3(e) && (e = "100%");
 	var n = B3(e);
-	return e = t === 360 ? e : Math.min(t, Math.max(0, parseFloat(e))), n && (e = parseInt(String(e * t), 10) / 100), Math.abs(e - t) < 1e-6 ? 1 : (e = t === 360 ? (e < 0 ? e % t + t : e % t) / parseFloat(String(t)) : e % t / parseFloat(String(t)), e);
+	return e = t === 360 ? e : Math.min(t, Math.max(0, parseFloat(e))), n && (e = parseInt(String(e * t), 10) / 100), Math.abs(e - t) < 1e-6 ? 1 : e = t === 360 ? (e < 0 ? e % t + t : e % t) / parseFloat(String(t)) : e % t / parseFloat(String(t));
 }
 function R3(e) {
 	return Math.min(1, Math.max(0, e));
@@ -10361,52 +10366,52 @@ function c6(e) {
 		r: n[1],
 		g: n[2],
 		b: n[3]
-	} : (n = s6.rgba.exec(e), n ? {
+	} : (n = s6.rgba.exec(e)) ? {
 		r: n[1],
 		g: n[2],
 		b: n[3],
 		a: n[4]
-	} : (n = s6.hsl.exec(e), n ? {
+	} : (n = s6.hsl.exec(e)) ? {
 		h: n[1],
 		s: n[2],
 		l: n[3]
-	} : (n = s6.hsla.exec(e), n ? {
+	} : (n = s6.hsla.exec(e)) ? {
 		h: n[1],
 		s: n[2],
 		l: n[3],
 		a: n[4]
-	} : (n = s6.hsv.exec(e), n ? {
+	} : (n = s6.hsv.exec(e)) ? {
 		h: n[1],
 		s: n[2],
 		v: n[3]
-	} : (n = s6.hsva.exec(e), n ? {
+	} : (n = s6.hsva.exec(e)) ? {
 		h: n[1],
 		s: n[2],
 		v: n[3],
 		a: n[4]
-	} : (n = s6.hex8.exec(e), n ? {
+	} : (n = s6.hex8.exec(e)) ? {
 		r: e6(n[1]),
 		g: e6(n[2]),
 		b: e6(n[3]),
 		a: $3(n[4]),
 		format: t ? "name" : "hex8"
-	} : (n = s6.hex6.exec(e), n ? {
+	} : (n = s6.hex6.exec(e)) ? {
 		r: e6(n[1]),
 		g: e6(n[2]),
 		b: e6(n[3]),
 		format: t ? "name" : "hex"
-	} : (n = s6.hex4.exec(e), n ? {
+	} : (n = s6.hex4.exec(e)) ? {
 		r: e6(n[1] + n[1]),
 		g: e6(n[2] + n[2]),
 		b: e6(n[3] + n[3]),
 		a: $3(n[4] + n[4]),
 		format: t ? "name" : "hex8"
-	} : (n = s6.hex3.exec(e), n ? {
+	} : (n = s6.hex3.exec(e)) ? {
 		r: e6(n[1] + n[1]),
 		g: e6(n[2] + n[2]),
 		b: e6(n[3] + n[3]),
 		format: t ? "name" : "hex"
-	} : !1)))))))));
+	} : !1;
 }
 function l6(e) {
 	return !!s6.CSS_UNIT.exec(String(e));
@@ -12531,7 +12536,7 @@ var d5 = { class: "rw-view rw-view--narrow" }, f5 = { class: "rw-settings-title"
 }, c9 = { class: "rw-field" }, l9 = ["placeholder"], u9 = { class: "rw-hint" }, d9 = { class: "rw-section" }, f9 = { class: "rw-hint" }, p9 = { class: "rw-form-row" }, m9 = { class: "rw-field" }, h9 = { class: "rw-field rw-field--narrow" }, g9 = { class: "rw-field rw-field--narrow" }, _9 = { value: "none" }, v9 = { class: "rw-form-row" }, y9 = { class: "rw-field" }, b9 = { class: "rw-field" }, x9 = ["placeholder"], S9 = { class: "smtp-test" }, C9 = { class: "rw-section" }, w9 = { class: "rw-hint" }, T9 = { class: "rw-form-row" }, E9 = { class: "rw-field" }, D9 = { class: "rw-field rw-field--narrow" }, O9 = { class: "rw-field rw-field--narrow" }, k9 = { class: "rw-form-row" }, A9 = { class: "rw-field" }, j9 = { class: "rw-field" }, M9 = ["placeholder"], N9 = { class: "rw-section" }, P9 = { class: "rw-hint" }, F9 = { class: "rw-section" }, I9 = { class: "rw-hint rw-access-intro" }, L9 = { class: "rw-access-group" }, R9 = { class: "rw-access-label" }, z9 = { class: "rw-hint rw-access-desc" }, B9 = { class: "rw-access-group" }, V9 = { class: "rw-access-label" }, H9 = { class: "rw-hint rw-access-desc" }, U9 = { class: "rw-section" }, W9 = { class: "rw-section" }, G9 = { class: "rw-section" }, K9 = { class: "rw-action-bar" }, q9 = /*#__PURE__*/ Z(/* @__PURE__ */ W({
 	__name: "SettingsView",
 	setup(e) {
-		let t = qr(), r = Zu(), i = Sc(), a = T([]);
+		let t = ti(), r = Zu(), i = Sc(), a = T([]);
 		w(() => r.settings, () => {
 			if (r.settings === null) return;
 			let e = r.taxRateOptions;
@@ -14539,7 +14544,7 @@ var AS = { class: "rw-view" }, jS = { class: "rw-view__head" }, MS = { class: "r
 					]);
 				};
 			}
-		}), [["__scopeId", "data-v-a244136e"]])
+		}), [["__scopeId", "data-v-a997f564"]])
 	},
 	{
 		path: "/customers",
@@ -14577,7 +14582,7 @@ var AS = { class: "rw-view" }, jS = { class: "rw-view__head" }, MS = { class: "r
 		component: q9
 	}
 ], VC = Ci({
-	history: ei(),
+	history: ri(),
 	routes: BC
 });
 // src/main.js
