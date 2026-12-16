@@ -54,7 +54,7 @@ class MandateServiceTest extends TestCase {
 		$crypto = $this->createMock(ICrypto::class);
 		$crypto->method('encrypt')->willReturnCallback(static fn (string $p) => 'enc(' . strrev($p) . ')');
 		$crypto->method('decrypt')->willReturnCallback(static fn (string $c) => strrev(substr($c, 4, -1)));
-		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $m) => hash('sha512', 'k' . $m));
+		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $m) => hash('sha512', 'k' . $m, true));
 
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
@@ -105,7 +105,7 @@ class MandateServiceTest extends TestCase {
 
 		$this->assertTrue($result['created']);
 		$this->assertSame('enc(' . strrev(self::IBAN) . ')', $stored->getIbanEnc());
-		$this->assertSame(hash('sha512', 'k' . self::IBAN), $stored->getIbanHmac());
+		$this->assertSame(bin2hex(hash('sha512', 'k' . self::IBAN, true)), $stored->getIbanHmac());
 		$this->assertSame('DE89 •••• 3000', $stored->getIbanMasked());
 		$this->assertSame(Mandate::STATUS_ACTIVE, $stored->getStatus());
 		$this->assertSame(1, $stored->getRecurring());
