@@ -30,6 +30,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDBConnection;
 use OCP\IL10N;
+use OCP\IUserManager;
 use OCP\Security\ICrypto;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
@@ -40,6 +41,7 @@ class SepaBatchService {
 	/** EPC: no submission earlier than 14 calendar days before the due date. */
 	public const MAX_DAYS_AHEAD = 14;
 	public const LIST_LIMIT = 100;
+	public const RETURN_REASON_MAX = 140;
 
 	/** The EEA; other SEPA countries need the debtor's town and country in the file (EPC SDD rulebook). */
 	private const EEA = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IS', 'IT',
@@ -63,6 +65,7 @@ class SepaBatchService {
 		private readonly ITimeFactory $timeFactory,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
+		private readonly IUserManager $userManager,
 	) {
 	}
 
@@ -189,7 +192,7 @@ class SepaBatchService {
 
 	/** @return list<array<string, mixed>> newest first */
 	public function list(): array {
-		return array_map(static fn (SepaBatch $b): array => $b->jsonSerialize(), $this->batchMapper->findRecent(self::LIST_LIMIT));
+		return array_map(fn (SepaBatch $b): array => $this->presentBatch($b), $this->batchMapper->findRecent(self::LIST_LIMIT));
 	}
 
 	/** @return array<string, mixed> */
@@ -203,7 +206,7 @@ class SepaBatchService {
 				'mandateUsable' => $mandate !== null && $mandate->effectiveStatus($today) === Mandate::STATUS_ACTIVE,
 			];
 		}
-		return $batch->jsonSerialize() + ['items' => $items];
+		return $this->presentBatch($batch) + ['items' => $items];
 	}
 
 	/** @return array{filename: string, content: string} */
@@ -262,6 +265,59 @@ class SepaBatchService {
 		$this->auditService->flush();
 
 		return ['batch' => $batch->jsonSerialize(), 'warnings' => $revoked === [] ? [] : ['revokedMandates' => array_values(array_unique($revoked))]];
+	}
+
+	/**
+	 * A collection came back from the bank. The invoice is due again and a recorded payment is undone; the mandate
+	 * stays as it is, because only the debtor revokes it. Needs no license, like finishing a file.
+	 *
+	 * @return array{invoiceId: int, number: ?string, debitStatus: string, paymentCleared: bool, cancelled: bool}
+	 */
+	public function recordReturn(int $invoiceId, mixed $reason, string $userId): array {
+		$reason = $this->parseReason($reason);
+		$this->db->beginTransaction();
+		try {
+			$invoice = $this->lockInvoice($invoiceId);
+			if ($invoice === null || $invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
+				throw (new NotFoundException($this->l10n->t('Rechnung nicht gefunden.')))->withErrorCode(ErrorCode::INVOICE_NOT_FOUND);
+			}
+			$item = $invoice->getDebitStatus() === Invoice::DEBIT_SUBMITTED ? $this->itemMapper->findSubmittedForInvoice($invoiceId) : null;
+			if ($item === null) {
+				throw (new IllegalStateException($this->l10n->t('Eine Rücklastschrift lässt sich nur für eine eingereichte Lastschrift erfassen, die noch nicht zurückgekommen ist.')))
+					->withErrorCode(ErrorCode::DIRECT_DEBIT_NOT_SUBMITTED);
+			}
+			$item->setStatus(SepaItem::STATUS_RETURNED);
+			$item->setReturnReason($reason);
+			$item->setReturnedAt($this->timeFactory->getTime());
+			$item->setReturnedBy($userId);
+			$this->itemMapper->update($item);
+
+			// A cancelled invoice keeps its payment: the money goes back by the cancellation, not by reopening it.
+			$paymentCleared = $invoice->getPaidAt() !== null && $invoice->getStatus() === Invoice::STATUS_COMMITTED;
+			$invoice->setDebitStatus(Invoice::DEBIT_RETURNED);
+			if ($paymentCleared) {
+				$invoice->setPaidAt(null);
+				$invoice->setUpdatedAt(new DateTime()); // tz-ok: change timestamp, not a calendar day
+			}
+			$this->invoiceMapper->update($invoice);
+			if ($paymentCleared) {
+				$this->auditService->record(AuditEntry::UNPAY, $invoice);
+			}
+			$this->auditService->record(AuditEntry::DEBIT_RETURNED, $invoice);
+			$this->db->commit();
+		} catch (\Throwable $e) {
+			$this->rollBack($e);
+			throw $e;
+		}
+		$this->auditService->flush();
+
+		return [
+			'invoiceId' => $invoiceId,
+			'number' => $invoice->getNumber(),
+			'debitStatus' => Invoice::DEBIT_RETURNED,
+			'paymentCleared' => $paymentCleared,
+			'cancelled' => $invoice->getStatus() === Invoice::STATUS_CANCELLED,
+		];
 	}
 
 	/** @return array{batch: array<string, mixed>} */
@@ -394,6 +450,22 @@ class SepaBatchService {
 			throw $this->stateInvalid($this->l10n->t('Diese Sammeldatei ist schon eingereicht oder verworfen.'));
 		}
 		return $batch;
+	}
+
+	/** @return array<string, mixed> */
+	private function presentBatch(SepaBatch $batch): array {
+		$names = [];
+		$name = function (?string $uid) use (&$names): ?string {
+			if ($uid === null || $uid === '') {
+				return null;
+			}
+			return $names[$uid] ??= ($this->userManager->getDisplayName($uid) ?? $uid);
+		};
+		return $batch->jsonSerialize() + [
+			'createdByName' => $name($batch->getCreatedBy()),
+			'submittedByName' => $name($batch->getSubmittedBy()),
+			'discardedByName' => $name($batch->getDiscardedBy()),
+		];
 	}
 
 	/** @return array<int, Mandate> locked in ascending id order */
@@ -537,7 +609,7 @@ class SepaBatchService {
 		return match ($code) {
 			'MANDATE_MISSING' => $this->l10n->t('Das Mandat fehlt.'),
 			'MANDATE_REVOKED' => $this->l10n->t('Das Mandat ist widerrufen.'),
-			'MANDATE_COMPLETED' => $this->l10n->t('Das Mandat ist beendet: Der letztmalige oder einmalige Einzug ist eingereicht.'),
+			'MANDATE_COMPLETED' => $this->l10n->t('Das Mandat ist beendet: Der letztmalige oder einmalige Einzug ist eingereicht. Ein erneuter Einzug ist nicht möglich; es bleiben eine Überweisung durch den Kunden oder der Storno.'),
 			'MANDATE_EXPIRED' => $this->l10n->t('Das Mandat ist verfallen (36 Monate ohne Einzug).'),
 			'MANDATE_FOREIGN' => $this->l10n->t('Das Mandat gehört zu einem anderen Kunden.'),
 			'MANDATE_IN_OPEN_BATCH' => $this->l10n->t('Das Mandat gilt nur für einen Einzug, und der steckt schon in einer Sammeldatei.'),
@@ -576,6 +648,26 @@ class SepaBatchService {
 			throw $this->invalid($this->l10n->t('Bitte zwischen 1 und 1000 Rechnungen wählen.'));
 		}
 		return $parsed;
+	}
+
+	/** @throws ValidationException */
+	private function parseReason(mixed $reason): ?string {
+		if ($reason === null) {
+			return null;
+		}
+		if (!is_string($reason) || !mb_check_encoding($reason, 'UTF-8')) {
+			throw $this->invalid($this->l10n->t('Der Grund der Rücklastschrift muss ein Text sein.'));
+		}
+		$reason = preg_replace('/\s+/u', ' ', $reason) ?? '';
+		// NUL, other control characters, bidi overrides and zero-width characters would hide or reorder text.
+		if (preg_match('/[\p{Cc}\p{Cf}]/u', $reason) !== 0) {
+			throw $this->invalid($this->l10n->t('Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen.'));
+		}
+		$reason = trim($reason);
+		if (mb_strlen($reason) > self::RETURN_REASON_MAX) {
+			throw $this->invalid($this->l10n->t('Der Grund der Rücklastschrift darf höchstens %d Zeichen lang sein.', [self::RETURN_REASON_MAX]));
+		}
+		return $reason === '' ? null : $reason;
 	}
 
 	/** @throws ValidationException */

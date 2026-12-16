@@ -31,6 +31,7 @@ export function auditActionLabel(action: string): string {
 	case 'debit_scheduled': return t('rechnungswerk', 'In Lastschrift-Sammeldatei eingeplant')
 	case 'debit_submitted': return t('rechnungswerk', 'Lastschrift bei der Bank eingereicht')
 	case 'debit_discarded': return t('rechnungswerk', 'Lastschrift-Sammeldatei verworfen')
+	case 'debit_returned': return t('rechnungswerk', 'Rücklastschrift erfasst')
 	default: return action
 	}
 }

@@ -9,6 +9,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Added
 
+- **Rücklastschriften:** Eine zurückgekommene Lastschrift lässt sich an der Rechnung oder in der Sammeldatei
+  erfassen, mit optionalem Grund, auch ohne WerkPlus-Freischaltung. Die Rechnung wird wieder fällig, ein erfasster
+  Zahlungseingang wird zurückgenommen (bei stornierten Rechnungen nicht), das Mandat wird nicht verändert. Nach einem
+  einmaligen oder letztmaligen Einzug ist kein erneuter Einzug möglich.
+- **Ansicht „Lastschriften“ (WerkPlus):** Probleme mit Grund und Link zur Rechnung, die Positionen jeder Sammeldatei
+  und wann und von wem sie eingereicht oder verworfen wurde; die Rechnungsliste zeigt den Einzugsstand (#334)
+
 - **Kundenversand:** Anhänge je Beleg mitversenden — bis zu 10 Dateien pro Rechnung, Storno oder
   Angebot (je maximal 10 MB, zusammen maximal 20 MB; PDF, Bilder, Office- und OpenDocument-Formate
   ohne Makros sowie ZIP), bei jedem Versand automatisch dabei, nie an DATEV (#489)

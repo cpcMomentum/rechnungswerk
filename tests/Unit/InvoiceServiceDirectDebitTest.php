@@ -250,4 +250,22 @@ class InvoiceServiceDirectDebitTest extends TestCase {
 			$this->assertSame(ErrorCode::DIRECT_DEBIT_SCHEDULED, $e->getErrorCode());
 		}
 	}
+
+	/** @return array<string, array{string}> */
+	public static function payableDebitStates(): array {
+		return ['submitted' => [Invoice::DEBIT_SUBMITTED], 'returned' => [Invoice::DEBIT_RETURNED]];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('payableDebitStates')]
+	public function testAfterSubmittingOrAReturnTheInvoiceCanBeMarkedPaid(string $debitStatus): void {
+		$invoice = $this->stored();
+		$invoice->setStatus(Invoice::STATUS_COMMITTED);
+		$invoice->setPaymentMethod('sepa_dd');
+		$invoice->setDebitStatus($debitStatus);
+		$this->invoiceMapper->expects($this->once())->method('update');
+
+		$this->service()->markPaid(7, '2026-12-30');
+
+		$this->assertSame('2026-12-30', $invoice->getPaidAt()?->format('Y-m-d'));
+	}
 }

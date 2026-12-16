@@ -77,6 +77,7 @@
 						<td class="rw-nowrap">
 							{{ inv.number ?? t('rechnungswerk', '(Entwurf)') }}
 							<span v-if="inv.invoiceType !== 'invoice'" v-tooltip="typeTooltip(inv)" class="rw-pill">{{ typeLabel(inv.invoiceType) }}</span>
+							<DebitStatusChip :status="inv.directDebit?.status" :paid="inv.paidAt !== null" :cancelled="inv.status === 'cancelled'" />
 						</td>
 						<td>{{ inv.recipientName ?? '—' }}</td>
 						<td>{{ formatDate(inv.issueDate ?? inv.createdAt) }}</td>
@@ -143,6 +144,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import InfoIcon from '@/components/InfoIcon.vue'
+import DebitStatusChip from '@/components/DebitStatusChip.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import FileDocumentIcon from 'vue-material-design-icons/FileDocument.vue'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'

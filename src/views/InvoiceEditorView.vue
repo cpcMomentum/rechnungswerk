@@ -230,7 +230,9 @@
 				:customerId="form.customerId"
 				:prenoticeDays="settingsStore.settings?.sepaPrenoticeDays ?? 14"
 				:readonly="readonly"
-				:directDebit="invoice?.directDebit ?? null" />
+				:directDebit="invoice?.directDebit ?? null"
+				:canRecordReturn="permissionStore.info?.canEdit === true"
+				@recordReturn="openDebitReturn" />
 			<div class="rw-form-row">
 				<label class="rw-field payterm-days"><span>{{ t('rechnungswerk', 'Zahlungsziel (Tage)') }}</span>
 					<input v-model="form.paymentTermDays" class="rw-input" type="number" min="0" step="1" :readonly="readonly" /></label>
@@ -383,6 +385,10 @@
 			:message="t('rechnungswerk', 'Es wird ein Stornobeleg erstellt und diese Rechnung als storniert markiert. Fortfahren?')"
 			:confirmLabel="t('rechnungswerk', 'Stornorechnung erstellen')" destructive
 			@close="dialog = null" @confirm="doCancel" />
+		<DebitReturnDialog :open="dialog === 'debitReturn'"
+			:number="invoice?.number ?? null"
+			:sequenceType="null"
+			@close="dialog = null" @confirm="doDebitReturn" />
 		<ConfirmDialog :open="dialog === 'convert'"
 			:name="t('rechnungswerk', 'In Rechnung übernehmen')"
 			:message="t('rechnungswerk', 'Aus diesem Angebot wird ein neuer Rechnungs-Entwurf mit denselben Positionen erstellt. Das Angebot wird als „übernommen“ markiert. Fortfahren?')"
@@ -455,6 +461,9 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
 import DocumentAttachments from '@/components/DocumentAttachments.vue'
 import PaymentMethodField from '@/components/PaymentMethodField.vue'
+import DebitReturnDialog from '@/components/DebitReturnDialog.vue'
+import { submitDebitReturn } from '@/utils/debitReturn'
+import { usePermissionStore } from '@/stores/permissionStore'
 import { customerMailFallbackBody } from '@/utils/customerMail'
 import { canSendToDatev } from '@/utils/datev'
 import AuditTrail from '@/components/AuditTrail.vue'
@@ -525,7 +534,8 @@ const datevSending = ref(false)
 const sendDialogOpen = ref(false)
 const previewOpen = ref(false)
 const previewUrl = ref('')
-const dialog = ref<'finalize' | 'delete' | 'cancel' | 'convert' | 'revise' | 'leave' | null>(null)
+const dialog = ref<'finalize' | 'delete' | 'cancel' | 'convert' | 'revise' | 'leave' | 'debitReturn' | null>(null)
+const permissionStore = usePermissionStore()
 // "Weitere Felder" block: set once per load, not derived from the fields, so
 // typing into (or clearing) a field never collapses it under the cursor.
 const moreOpen = ref(false)
@@ -1209,6 +1219,27 @@ async function doDelete() {
 		backToList()
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Löschen fehlgeschlagen'))
+	} finally {
+		saving.value = false
+	}
+}
+
+function openDebitReturn() {
+	dialog.value = 'debitReturn'
+}
+
+async function doDebitReturn(reason: string) {
+	dialog.value = null
+	if (!invoice.value) {
+		return
+	}
+	saving.value = true
+	try {
+		const message = await submitDebitReturn(invoice.value.id, invoice.value.number, reason)
+		await load(invoice.value.id)
+		notice.value = message
+	} catch (e) {
+		fail(e, t('rechnungswerk', 'Aktion fehlgeschlagen'))
 	} finally {
 		saving.value = false
 	}

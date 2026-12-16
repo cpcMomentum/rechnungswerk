@@ -90,6 +90,7 @@ return [
 		['name' => 'sepa_batch#xml',     'url' => '/api/v1/sepa-batches/{id}/xml',      'verb' => 'GET'],
 		['name' => 'sepa_batch#submit',  'url' => '/api/v1/sepa-batches/{id}/submit',   'verb' => 'POST'],
 		['name' => 'sepa_batch#discard', 'url' => '/api/v1/sepa-batches/{id}/discard',  'verb' => 'POST'],
+		['name' => 'sepa_batch#returnDebit', 'url' => '/api/v1/invoices/{id}/debit-return', 'verb' => 'POST'],
 
 		// KI-Zugriff über MCP (WerkPlus rw_mcp). Bearer-Token statt Sitzung.
 		['name' => 'mcp#handle', 'url' => '/mcp', 'verb' => 'POST'],
