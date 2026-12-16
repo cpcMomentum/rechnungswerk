@@ -58,7 +58,8 @@ class MandateService {
 	 */
 	public function create(string $userId, array $data, ?int $apiKeyId): array {
 		$input = $this->validate($data);
-		$hmac = bin2hex($this->crypto->calculateHMAC($input['iban']));
+		// ICrypto::calculateHMAC already returns hex (128 chars of sha512), exactly the column length.
+		$hmac = $this->crypto->calculateHMAC($input['iban']);
 
 		$existing = $this->mapper->findByReference($input['reference']);
 		if ($existing !== null) {
