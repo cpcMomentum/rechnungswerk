@@ -25,8 +25,21 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | `POST /invoices/{id}/datev` | Beleg an DATEV nachsenden | `invoices:send` |
 | `POST /invoices/{id}/pay` | Zahlungseingang melden | `invoices:pay` |
 | `POST /invoices/{id}/cancel` | stornieren | `invoices:cancel` |
+| `POST /mandates` | SEPA-Mandat anlegen | `mandates:create` |
+| `GET /mandates` | Mandate auflisten (Filter `reference`, `customerId`, Ausschnitt `limit`, `offset`) | `mandates:read` |
+| `GET /mandates/{id}` | ein Mandat lesen | `mandates:read` |
+| `POST /mandates/{id}/revoke` | selbst angelegtes Mandat widerrufen | `mandates:revoke` |
 
 Ändern (`PATCH`), Duplizieren und „unbezahlt“ sind der Oberfläche vorbehalten.
+
+Rechte werden beim Anlegen eines Schlüssels fest vergeben. Ein unbekanntes Recht lehnt das Anlegen mit `400` ab,
+statt es still wegzulassen. Ein bereits ausgegebener Schlüssel bekommt nie nachträglich weitere Rechte; wer zum
+Beispiel Mandate anlegen will, stellt einen neuen Schlüssel aus und widerruft den alten.
+
+Reichweite der Mandatsrechte: `mandates:read` liest **alle** Mandate der Instanz, nicht nur die selbst angelegten.
+RechnungsWerk führt die Daten einer Firma, Mandate gehören wie Kunden der Firma. `mandates:revoke` dagegen widerruft
+nur Mandate, die derselbe Schlüssel angelegt hat, wie `invoices:delete` nur eigene Entwürfe löscht. In der Oberfläche
+widerrufen angemeldete Nutzer jedes Mandat der Firma.
 
 ## Beträge kommen als deutscher Text
 
@@ -148,6 +161,79 @@ abgewiesen, damit der Beleg nicht doppelt ankommt. `sending` gilt 20 Minuten lan
 ebenso abgewiesen; danach ist der Versand abgebrochen und der Beleg lässt sich erneut senden. Ohne hinterlegte Upload-Adresse gibt es `400` mit
 `VALIDATION_FAILED`.
 
+## SEPA-Mandate
+
+Ein Klient, der das Mandat in seinem eigenen Formular erhebt, übergibt es einmal und merkt sich nur die `id`.
+Die IBAN braucht er danach nicht mehr zu speichern; keine Antwort enthält sie vollständig.
+
+```json
+POST /mandates
+{
+  "data": {
+    "reference": "M-2026-0001",
+    "signedAt": "2026-12-01",
+    "scheme": "CORE",
+    "recurring": true,
+    "accountHolder": "Erika Mustermann",
+    "iban": "DE89 3704 0044 0532 0130 00",
+    "bic": "COBADEFFXXX",
+    "customerId": 7,
+    "debtorAddress": { "street": "Hauptstr. 1", "postalCode": "12345", "city": "Berlin", "country": "DE" }
+  }
+}
+```
+
+| Feld | Regel |
+|---|---|
+| `reference` | Pflicht, bis 35 Zeichen aus `A-Z a-z 0-9 + ? / - : ( ) . , '`, nicht mit `/` beginnend, kein `//`. In der Instanz eindeutig |
+| `signedAt` | Pflicht, `JJJJ-MM-TT`, nicht in der Zukunft |
+| `scheme` | Pflicht, `CORE` (Basislastschrift) oder `B2B` (Firmenlastschrift) |
+| `recurring` | optional, `true` (Standard) oder `false` für ein einmaliges Mandat |
+| `accountHolder` | Pflicht, bis 70 Zeichen |
+| `iban` | Pflicht, Prüfziffer muss stimmen, Land im SEPA-Raum; Leerzeichen sind erlaubt |
+| `bic` | optional, 8 oder 11 Zeichen |
+| `customerId` | optional, Verweis auf einen Kunden in RechnungsWerk |
+| `debtorAddress` | optional; Land als zweistelliger Code |
+
+Antwort `201`:
+
+```json
+{ "id": 11, "reference": "M-2026-0001", "scheme": "CORE", "recurring": true, "signedAt": "2026-12-01",
+  "accountHolder": "Erika Mustermann", "ibanMasked": "DE89 •••• 3000", "bic": "COBADEFFXXX", "customerId": 7,
+  "status": "active", "sequenceType": "RCUR", "revokedAt": null, "createdAt": 1781600000 }
+```
+
+**Die Referenz ist der Wiederholungsschutz.** Kommt dieselbe Referenz mit denselben Daten noch einmal und ist das
+Mandat noch nicht widerrufen, antwortet die API mit `200` und dem schon gespeicherten Mandat. Mit abweichenden Daten
+antwortet sie `409` und `MANDATE_REFERENCE_CONFLICT`; ein Mandat wird nie überschrieben. Dasselbe `409` kommt, wenn das
+Mandat zu dieser Referenz widerrufen ist, auch bei gleichen Daten: Ein `200` könnte sonst als „Mandat gilt“ gelesen
+werden. Für ein neues Mandat ist eine neue Referenz nötig, ebenso für einen Kontowechsel.
+
+Gibt `customerId` einen Kunden an, den es nicht gibt, antwortet die API mit `400`. Damit erfährt ein Schlüssel mit
+`mandates:create`, ob eine Kunden-ID existiert, aber keine Kundendaten; im Firmenmodell einer RechnungsWerk-Instanz
+ist das so gewollt.
+
+Die IBAN erscheint nur maskiert (`ibanMasked`): die ersten vier Zeichen (Land und Prüfziffer) und die letzten vier.
+Bei sehr kurzen IBANs bleibt dadurch weniger verborgen.
+
+**Auflisten.** `GET /mandates` liefert neueste zuerst, höchstens 100 je Aufruf, wenn `limit` fehlt. `limit` ist ab 1
+erlaubt, mehr als 500 wird ohne Fehler auf 500 gekürzt; `offset` ab 0 blättert weiter. Ein unlesbarer Wert für
+`limit`, `offset`, `customerId` oder ein `reference`, das kein einzelner Text ist, ergibt `400` mit
+`VALIDATION_FAILED`.
+
+`status` ist `active`, `revoked` oder `expired`. `expired` heißt: 36 Monate ohne Einzug seit der Unterschrift bzw. dem
+letzten Einzug.
+
+**Widerrufen.** `POST /mandates/{id}/revoke` lässt sich nicht rückgängig machen; ein zweiter Aufruf ändert nichts. Die
+Antwort enthält nur `{"id": 11, "status": "revoked", "revokedAt": 1781700000}`, keine Mandatsdaten: Das Recht zum
+Widerrufen liest nichts. Ein Schlüssel widerruft nur Mandate, die er selbst angelegt hat; für jedes andere Mandat
+antwortet die API mit `404` und `MANDATE_NOT_FOUND`, ob es existiert oder nicht. Ein erneuerter Schlüssel ist ein
+anderer Schlüssel; Mandate seines Vorgängers widerruft ein Nutzer in der Oberfläche beim Kunden. Gelöscht wird ein
+Mandat nie.
+
+**Kunde gelöscht.** Wird ein Kunde gelöscht, werden seine aktiven Mandate widerrufen. Die Datensätze bleiben für die
+Nachweispflichten erhalten und lassen sich über `customerId` weiter finden, dann mit `status` `revoked`.
+
 ## Fehler
 
 Jeder Fehler der Rechnungs-API trägt neben dem Text einen Code:
@@ -171,6 +257,8 @@ Kundendaten enthalten.
 | `SCOPE_MISSING` | 403 | dem Schlüssel fehlt das Recht für diesen Aufruf |
 | `FORBIDDEN` | 403 | angemeldeter Nutzer ohne Berechtigung |
 | `RATE_LIMITED` | 429 | zu viele Aufrufe, Wartezeit im Kopf `Retry-After` |
+| `MANDATE_NOT_FOUND` | 404 | unbekannte Mandats-ID; beim Widerruf per Schlüssel auch ein Mandat, das ein anderer Schlüssel angelegt hat |
+| `MANDATE_REFERENCE_CONFLICT` | 409 | Mandatsreferenz schon mit anderen Daten vergeben oder ihr Mandat widerrufen |
 | `INVOICE_NOT_FOUND` | 404 | unbekannte ID; ebenso ein Angebot oder, beim Löschen, ein Entwurf, den der Schlüssel nicht selbst angelegt hat |
 | `INVOICE_NOT_COMMITTED` | 409 | Vorgang verlangt eine festgeschriebene Rechnung |
 | `INVOICE_ALREADY_COMMITTED` | 409 | Vorgang verlangt einen Entwurf |

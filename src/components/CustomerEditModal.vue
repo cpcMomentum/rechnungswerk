@@ -100,6 +100,12 @@
 				</label>
 			</div>
 
+			<div v-if="customer" class="form-section">
+				<h3>{{ t('rechnungswerk', 'SEPA-Mandate') }}</h3>
+				<p class="hint">{{ t('rechnungswerk', 'Mandate kommen über die Schnittstelle herein. Hier lassen sie sich ansehen und widerrufen.') }}</p>
+				<CustomerMandates :customerId="customer.id" />
+			</div>
+
 			<div class="form-section">
 				<h3>{{ t('rechnungswerk', 'Vorgaben für neue Rechnungen') }}</h3>
 				<div class="row">
@@ -138,6 +144,7 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import CountrySelect from '@/components/CountrySelect.vue'
+import CustomerMandates from '@/components/CustomerMandates.vue'
 import { type Customer } from '@/types/api'
 import { useSettingsStore } from '@/stores/settingsStore'
 import type { CustomerCreate } from '@/api/customers'

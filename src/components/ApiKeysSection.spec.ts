@@ -17,6 +17,11 @@ vi.mock('@/api/apiKeys', () => ({
 	revokeApiKey: (id: number) => revokeApiKey(id),
 }))
 
+const scopes = vi.fn<() => string[]>()
+vi.mock('@/apiKeyScopes', () => ({
+	apiKeyScopes: () => scopes(),
+}))
+
 vi.mock('@/werkplusLinks', () => ({
 	werkplusLinks: () => ({ buy: 'https://werkwolke.de/preis?app=rechnungswerk', features: '', trial: '' }),
 }))
@@ -69,6 +74,11 @@ const KEY: ApiKey = {
 
 describe('ApiKeysSection', () => {
 	beforeEach(() => {
+		scopes.mockReset()
+		scopes.mockReturnValue([
+			'invoices:create', 'invoices:commit', 'invoices:send', 'invoices:pay', 'invoices:cancel',
+			'invoices:read', 'invoices:pdf', 'invoices:delete', 'mandates:create', 'mandates:read', 'mandates:revoke',
+		])
 		getApiKeys.mockReset()
 		createApiKey.mockReset()
 		revokeApiKey.mockReset()
@@ -202,5 +212,52 @@ describe('ApiKeysSection', () => {
 
 		expect(wrapper.find('table').text()).toContain('500')
 		expect(wrapper.find('table').text()).toContain('Standard (60)')
+	})
+
+	it('bietet genau die Rechte aus der Liste des Servers an', async () => {
+		scopes.mockReturnValue(['invoices:read', 'mandates:create'])
+		getApiKeys.mockResolvedValue([])
+		const wrapper = mount(ApiKeysSection)
+		await flushPromises()
+
+		await wrapper.find('.stub-button').trigger('click')
+
+		expect(wrapper.findAll('.rw-api-keys__scope').map((l) => l.text())).toEqual(['Rechnungen lesen', 'Mandate anlegen'])
+	})
+
+	it('zeigt ein Recht ohne Beschriftung mit seinem Namen', async () => {
+		scopes.mockReturnValue(['future:thing'])
+		getApiKeys.mockResolvedValue([])
+		const wrapper = mount(ApiKeysSection)
+		await flushPromises()
+
+		await wrapper.find('.stub-button').trigger('click')
+
+		expect(wrapper.findAll('.rw-api-keys__scope').map((l) => l.text())).toEqual(['future:thing'])
+	})
+
+	it('vergibt die Mandatsrechte einzeln', async () => {
+		getApiKeys.mockResolvedValue([])
+		createApiKey.mockResolvedValue({ ...KEY, plaintext: 'rwrk_newplaintext' })
+		const wrapper = mount(ApiKeysSection)
+		await flushPromises()
+
+		await wrapper.find('.stub-button').trigger('click')
+		const labels = wrapper.findAll('.rw-api-keys__scope')
+		expect(labels.map((l) => l.text())).toEqual(expect.arrayContaining(['Mandate anlegen', 'Alle Mandate lesen', 'Selbst angelegte Mandate widerrufen']))
+		await wrapper.find('input[type="text"]').setValue('Shop')
+		await labels.find((l) => l.text() === 'Mandate anlegen')!.find('input').setValue(true)
+		await wrapper.findAll('.stub-button')[2].trigger('click')
+		await flushPromises()
+
+		expect(createApiKey).toHaveBeenCalledWith('Shop', ['mandates:create'], null)
+	})
+
+	it('beschriftet vergebene Mandatsrechte in der Liste', async () => {
+		getApiKeys.mockResolvedValue([{ ...KEY, scopes: ['mandates:read', 'mandates:revoke'] }])
+		const wrapper = mount(ApiKeysSection)
+		await flushPromises()
+
+		expect(wrapper.find('table').text()).toContain('Alle Mandate lesen, Selbst angelegte Mandate widerrufen')
 	})
 })

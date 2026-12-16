@@ -13,6 +13,7 @@ use OCA\Rechnungswerk\Db\ApiKeyMapper;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\AuditEntryMapper;
 use OCA\Rechnungswerk\Db\Invoice;
+use OCA\Rechnungswerk\Db\Mandate;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IUserManager;
@@ -88,6 +89,27 @@ class AuditService {
 		} catch (\Throwable $e) {
 			$this->discard();
 			$this->logger->error('Rechnungswerk: audit entry failed', ['exception' => $e, 'action' => $action, 'invoice' => $document->getId()]);
+		}
+	}
+
+	/**
+	 * Mandates are not documents, so only admin_audit gets the line. Id, user and key, never bank data
+	 * or the holder's name.
+	 */
+	public function recordMandate(string $action, Mandate $mandate): void {
+		$event = new CriticalActionPerformedEvent(
+			'Rechnungswerk: %s on mandate %s by %s, API key %s',
+			[
+				'action' => $action,
+				'id' => (string)$mandate->getId(),
+				'user' => (string)($this->authContext->getUserId() ?? '-'),
+				'apiKey' => (string)($this->authContext->getApiKeyId() ?? '-'),
+			]
+		);
+		try {
+			$this->eventDispatcher->dispatchTyped($event);
+		} catch (\Throwable $e) {
+			$this->logger->error('Rechnungswerk: audit event listener failed', ['exception' => $e, 'action' => $action, 'mandate' => $mandate->getId()]);
 		}
 	}
 

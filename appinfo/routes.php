@@ -78,6 +78,12 @@ return [
 		['name' => 'customer#update',   'url' => '/api/v1/customers/{id}',          'verb' => 'PATCH'],
 		['name' => 'customer#destroy',  'url' => '/api/v1/customers/{id}',          'verb' => 'DELETE'],
 
+		// SEPA-Mandate (Sitzung oder API-Schlüssel mit mandates:*)
+		['name' => 'mandate#index',  'url' => '/api/v1/mandates',              'verb' => 'GET'],
+		['name' => 'mandate#show',   'url' => '/api/v1/mandates/{id}',         'verb' => 'GET'],
+		['name' => 'mandate#create', 'url' => '/api/v1/mandates',              'verb' => 'POST'],
+		['name' => 'mandate#revoke', 'url' => '/api/v1/mandates/{id}/revoke',  'verb' => 'POST'],
+
 		// KI-Zugriff über MCP (WerkPlus rw_mcp). Bearer-Token statt Sitzung.
 		['name' => 'mcp#handle', 'url' => '/mcp', 'verb' => 'POST'],
 		['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'GET'],

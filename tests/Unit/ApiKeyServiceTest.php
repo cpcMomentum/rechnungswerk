@@ -77,7 +77,27 @@ class ApiKeyServiceTest extends TestCase {
 		$this->service($this->mapper())->create('alice', '  ', ['invoices:read']);
 	}
 
-	public function testCreateDropsUnknownScopes(): void {
+	public function testCreateRejectsUnknownScopesInsteadOfDroppingThem(): void {
+		$mapper = $this->mapper();
+		$mapper->expects($this->never())->method('insert');
+
+		try {
+			$this->service($mapper)->create('alice', 'WerkPlus', ['invoices:read', 'sepa:write']);
+			$this->fail('Erwartete ValidationException');
+		} catch (ValidationException $e) {
+			$this->assertStringContainsString('sepa:write', $e->getMessage());
+		}
+	}
+
+	public function testCreateRejectsNonStringScopes(): void {
+		$mapper = $this->mapper();
+		$mapper->expects($this->never())->method('insert');
+
+		$this->expectException(ValidationException::class);
+		$this->service($mapper)->create('alice', 'WerkPlus', ['invoices:read', ['nested']]);
+	}
+
+	public function testCreateDeduplicatesScopes(): void {
 		$stored = null;
 		$mapper = $this->mapper();
 		$mapper->method('insert')->willReturnCallback(function (ApiKey $k) use (&$stored) {
@@ -86,9 +106,37 @@ class ApiKeyServiceTest extends TestCase {
 			return $k;
 		});
 
-		$this->service($mapper)->create('alice', 'WerkPlus', ['invoices:read', 'sepa:write']);
+		$this->service($mapper)->create('alice', 'WerkPlus', ['invoices:read', 'invoices:read']);
 
 		$this->assertSame(['invoices:read'], $stored->scopeList());
+	}
+
+	public function testMandateScopesAreGrantable(): void {
+		$stored = null;
+		$mapper = $this->mapper();
+		$mapper->method('insert')->willReturnCallback(function (ApiKey $k) use (&$stored) {
+			$stored = $k;
+			$k->setId(1);
+			return $k;
+		});
+
+		$this->service($mapper)->create('alice', 'Shop', ['mandates:create', 'mandates:read', 'mandates:revoke']);
+
+		$this->assertSame(['mandates:create', 'mandates:read', 'mandates:revoke'], $stored->scopeList());
+		foreach (['mandates:create', 'mandates:read', 'mandates:revoke'] as $scope) {
+			$this->assertContains($scope, ApiKeyService::SCOPES);
+		}
+	}
+
+	public function testAKeyIssuedBeforeMandatesKeepsExactlyItsRights(): void {
+		$legacy = new ApiKey();
+		$legacy->setScopes('["invoices:create","invoices:commit","invoices:pdf"]');
+
+		$this->assertSame(['invoices:create', 'invoices:commit', 'invoices:pdf'], $legacy->scopeList());
+		$this->assertNotContains('mandates:create', $legacy->scopeList());
+		foreach ($legacy->scopeList() as $scope) {
+			$this->assertContains($scope, ApiKeyService::SCOPES, 'every right of an issued key stays known');
+		}
 	}
 
 	public function testCreateRejectsEmptyScopes(): void {

@@ -15,6 +15,8 @@ use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\CountryService;
 use OCA\Rechnungswerk\Service\CustomerService;
+use OCA\Rechnungswerk\Service\MandateService;
+use PHPUnit\Framework\MockObject\MockObject;
 use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\TestCase;
 
@@ -25,10 +27,13 @@ class CustomerServiceTest extends TestCase {
 	private CustomerMapper $mapper;
 	private CustomerService $service;
 
+	private MandateService&MockObject $mandates;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->mapper = $this->createMock(CustomerMapper::class);
-		$this->service = new CustomerService($this->mapper, new CountryService($this->l10nStub()), $this->l10nStub());
+		$this->mandates = $this->createMock(MandateService::class);
+		$this->service = new CustomerService($this->mapper, new CountryService($this->l10nStub()), $this->l10nStub(), $this->mandates);
 	}
 
 	private function freeNumber(): void {
@@ -231,5 +236,34 @@ class CustomerServiceTest extends TestCase {
 
 		$this->expectException(NotFoundException::class);
 		$this->service->get(999);
+	}
+
+	public function testDeletingACustomerRevokesItsActiveMandatesFirst(): void {
+		$customer = new Customer();
+		$customer->setId(7);
+		$this->mapper->method('findOne')->with(7)->willReturn($customer);
+		$order = [];
+		$this->mandates->expects($this->once())->method('revokeForCustomer')->with(7)
+			->willReturnCallback(function () use (&$order): int {
+				$order[] = 'revoke';
+				return 1;
+			});
+		$this->mapper->expects($this->once())->method('delete')->with($customer)
+			->willReturnCallback(function (Customer $c) use (&$order): Customer {
+				$order[] = 'delete';
+				return $c;
+			});
+
+		$this->service->delete(7);
+
+		$this->assertSame(['revoke', 'delete'], $order);
+	}
+
+	public function testDeletingAnUnknownCustomerRevokesNothing(): void {
+		$this->mapper->method('findOne')->willThrowException(new DoesNotExistException('none'));
+		$this->mandates->expects($this->never())->method('revokeForCustomer');
+
+		$this->expectException(NotFoundException::class);
+		$this->service->delete(99);
 	}
 }
