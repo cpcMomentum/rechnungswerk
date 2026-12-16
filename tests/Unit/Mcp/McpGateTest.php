@@ -24,6 +24,7 @@ use OCA\Rechnungswerk\Mcp\Core\RequestBody;
 use OCA\Rechnungswerk\Mcp\Core\SchemaValidator;
 use OCA\Rechnungswerk\Mcp\Core\ToolRegistry;
 use OCA\Rechnungswerk\Mcp\McpStatus;
+use OCA\Rechnungswerk\Mcp\Tools\AttachInvoiceAttachmentFromFiles;
 use OCA\Rechnungswerk\Mcp\Tools\CancelInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
@@ -81,12 +82,12 @@ class McpGateTest extends TestCase {
 		$this->assertSame(['rw_mcp'], array_values(array_unique($this->flagsAsked)));
 	}
 
-	public function testWithFlagTheEndpointAnswersAndOffersExactlyTheFifteenTools(): void {
+	public function testWithFlagTheEndpointAnswersAndOffersExactlyTheSixteenTools(): void {
 		$response = $this->post('tools/list');
 
 		$this->assertSame(200, $response->getStatus());
 		$names = array_column(json_decode((string)json_encode($response->getData()['result']), true)['tools'], 'name');
-		$this->assertSame(['cancel_invoice', 'commit_invoice', 'create_invoice_draft', 'get_customer', 'get_invoice', 'list_customers', 'list_invoice_attachments', 'list_invoices', 'list_open_items', 'list_products', 'mark_invoice_paid', 'remove_invoice_attachment', 'send_invoice', 'update_invoice_draft', 'upload_invoice_attachment'], $names);
+		$this->assertSame(['attach_invoice_attachment_from_files', 'cancel_invoice', 'commit_invoice', 'create_invoice_draft', 'get_customer', 'get_invoice', 'list_customers', 'list_invoice_attachments', 'list_invoices', 'list_open_items', 'list_products', 'mark_invoice_paid', 'remove_invoice_attachment', 'send_invoice', 'update_invoice_draft', 'upload_invoice_attachment'], $names);
 		foreach ($names as $name) {
 			$this->assertDoesNotMatchRegularExpression('/delete|destroy|quote|customer_(create|update)|setting|permission|key/', $name);
 		}
@@ -246,6 +247,7 @@ class McpGateTest extends TestCase {
 			$tool(ListInvoiceAttachments::class, 'list_invoice_attachments'),
 			$tool(UploadInvoiceAttachment::class, 'upload_invoice_attachment'),
 			$tool(RemoveInvoiceAttachment::class, 'remove_invoice_attachment'),
+			$tool(AttachInvoiceAttachmentFromFiles::class, 'attach_invoice_attachment_from_files'),
 		);
 	}
 

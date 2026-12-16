@@ -1392,4 +1392,53 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringContainsString('kein g&uuml;ltiges Angebot', $html);
 		$this->assertStringContainsString('wird beim Festschreiben vergeben', $html);
 	}
+
+	private function directDebitInvoice(): Invoice {
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$invoice->setDueDate(new DateTime('2026-06-30'));
+		$invoice->setPaymentMethod('sepa_dd');
+		$invoice->setMandateId(5);
+		$invoice->setSepaMandateRef('M-2026-0001');
+		$invoice->setSepaDebtorIban('DE89XXXXXXXXXXXXXX3000');
+		$invoice->setSepaScheme('CORE');
+		$invoice->setSepaCreditorId('DE98ZZZ09999999999');
+		return $invoice;
+	}
+
+	public function testDirectDebitXmlCarriesCode59MandateCreditorAndTheShortenedIban(): void {
+		$xml = $this->service->buildXml($this->directDebitInvoice(), [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertMatchesRegularExpression('#<ram:SpecifiedTradeSettlementPaymentMeans>\s*<ram:TypeCode>59</ram:TypeCode>#', $xml);
+		$this->assertStringContainsString('<ram:IBANID>DE89XXXXXXXXXXXXXX3000</ram:IBANID>', $xml);
+		$this->assertStringContainsString('<ram:CreditorReferenceID>DE98ZZZ09999999999</ram:CreditorReferenceID>', $xml);
+		$this->assertStringContainsString('<ram:DirectDebitMandateID>M-2026-0001</ram:DirectDebitMandateID>', $xml);
+		$this->assertStringNotContainsString('PayeePartyCreditorFinancialAccount', $xml, 'Bei Lastschrift kein Empfängerkonto (BG-17)');
+		$this->assertStringNotContainsString('DE02120300000000202051', $xml, 'Die eigene IBAN gehört nicht in die Lastschrift-Zahlungsart');
+		$this->assertStringNotContainsString('<ram:TypeCode>58</ram:TypeCode>', $xml);
+	}
+
+	public function testCashXmlCarriesCode10WithoutAnyAccount(): void {
+		$invoice = $this->directDebitInvoice();
+		$invoice->setPaymentMethod('cash');
+		$invoice->setSepaDebtorIban(null);
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertMatchesRegularExpression('#<ram:SpecifiedTradeSettlementPaymentMeans>\s*<ram:TypeCode>10</ram:TypeCode>#', $xml);
+		$this->assertStringNotContainsString('IBANID', $xml);
+	}
+
+	public function testTransferStaysCode58WithTheOwnAccount(): void {
+		$invoice = $this->directDebitInvoice();
+		$invoice->setPaymentMethod('transfer');
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertStringContainsString('<ram:TypeCode>58</ram:TypeCode>', $xml);
+		$this->assertStringContainsString('<ram:IBANID>DE02120300000000202051</ram:IBANID>', $xml);
+		$this->assertStringNotContainsString('DirectDebitMandateID', $xml);
+	}
 }

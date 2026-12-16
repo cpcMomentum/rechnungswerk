@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Mcp;
 
 use OCA\Rechnungswerk\Mcp\Core\ToolProvider;
+use OCA\Rechnungswerk\Mcp\Tools\AttachInvoiceAttachmentFromFiles;
 use OCA\Rechnungswerk\Mcp\Tools\CancelInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
@@ -45,6 +46,7 @@ class RechnungsWerkTools implements ToolProvider {
 		private ListInvoiceAttachments $listInvoiceAttachments,
 		private UploadInvoiceAttachment $uploadInvoiceAttachment,
 		private RemoveInvoiceAttachment $removeInvoiceAttachment,
+		private AttachInvoiceAttachmentFromFiles $attachInvoiceAttachmentFromFiles,
 	) {
 	}
 
@@ -65,6 +67,7 @@ class RechnungsWerkTools implements ToolProvider {
 			$this->listInvoiceAttachments,
 			$this->uploadInvoiceAttachment,
 			$this->removeInvoiceAttachment,
+			$this->attachInvoiceAttachmentFromFiles,
 		];
 	}
 }

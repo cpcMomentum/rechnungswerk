@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 use OCA\Rechnungswerk\Controller\SettingsController;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Service\CompanyClock;
+use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCA\Rechnungswerk\Service\SettingsService;
 use OCP\Files\Folder;
@@ -29,9 +30,16 @@ class SettingsControllerSaveTest extends TestCase {
 
 	use CompanyClockStub;
 
-	private function buildController(Settings $saved): SettingsController {
-		$settingsService = $this->createMock(SettingsService::class);
-		$settingsService->method('save')->willReturn($saved);
+	private function buildController(Settings $saved, bool $sepa = true, ?SettingsService $settingsService = null): SettingsController {
+		if ($settingsService === null) {
+			$settingsService = $this->createMock(SettingsService::class);
+			$settingsService->method('save')->willReturn($saved);
+			$settingsService->method('getCompany')->willReturn($saved);
+		}
+		$entitlement = $this->createMock(EntitlementService::class);
+		$entitlement->method('hasFeature')->willReturnCallback(static fn (string $flag) => $flag === 'sepa_export' ? $sepa : true);
+		$l10n = $this->createMock(\OCP\IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
 
 		$permissions = $this->createMock(PermissionService::class);
 		$permissions->method('isAdmin')->willReturn(true);
@@ -65,6 +73,8 @@ class SettingsControllerSaveTest extends TestCase {
 			$permissions,
 			$rootFolder,
 			$this->companyClock('2026-03-31 22:30:00', 'Europe/Berlin'),
+			$entitlement,
+			$l10n,
 		);
 	}
 
@@ -93,5 +103,41 @@ class SettingsControllerSaveTest extends TestCase {
 		$data = $this->buildController(new Settings())->save(['iban' => 'DE00'])->getData();
 
 		$this->assertSame('2026-04-01', $data['today']);
+	}
+
+	private function sepaSettings(): Settings {
+		$settings = new Settings();
+		$settings->setSepaCreditorId('DE98ZZZ09999999999');
+		return $settings;
+	}
+
+	public function testSepaSettingsAreShownWithTheLicense(): void {
+		$data = $this->buildController($this->sepaSettings())->show()->getData();
+
+		$this->assertSame('DE98ZZZ09999999999', $data['sepaCreditorId']);
+		$this->assertSame(14, $data['sepaPrenoticeDays']);
+		$this->assertSame(2, $data['sepaLeadDays']);
+	}
+
+	public function testWithoutTheLicenseNoSepaSettingReachesTheClient(): void {
+		$controller = $this->buildController($this->sepaSettings(), sepa: false);
+
+		foreach ([$controller->show()->getData(), $controller->save(['iban' => 'DE00'])->getData()] as $data) {
+			$this->assertArrayNotHasKey('sepaCreditorId', $data);
+			$this->assertArrayNotHasKey('sepaPrenoticeDays', $data);
+			$this->assertArrayNotHasKey('sepaLeadDays', $data);
+		}
+	}
+
+	public function testWithoutTheLicenseSepaSettingsCannotBeSaved(): void {
+		$service = $this->createMock(SettingsService::class);
+		$service->expects($this->never())->method('save');
+
+		$response = $this->buildController(new Settings(), sepa: false, settingsService: $service)->save(['iban' => 'DE00', 'sepaLeadDays' => 3]);
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('KEY_GATE_CLOSED', $response->getData()['code']);
+		$this->assertSame('sepa_export', $response->getData()['feature']);
+		$this->assertTrue($response->getData()['werkplusLimit']);
 	}
 }

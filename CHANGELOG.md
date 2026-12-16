@@ -9,6 +9,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Added
 
+- **Rücklastschriften:** Eine zurückgekommene Lastschrift lässt sich an der Rechnung oder in der Sammeldatei
+  erfassen, mit optionalem Grund, auch ohne WerkPlus-Freischaltung. Die Rechnung wird wieder fällig, ein erfasster
+  Zahlungseingang wird zurückgenommen (bei stornierten Rechnungen nicht), das Mandat wird nicht verändert. Nach einem
+  einmaligen oder letztmaligen Einzug ist kein erneuter Einzug möglich.
+- **Ansicht „Lastschriften“ (WerkPlus):** Probleme mit Grund und Link zur Rechnung, die Positionen jeder Sammeldatei
+  und wann und von wem sie eingereicht oder verworfen wurde; die Rechnungsliste zeigt den Einzugsstand (#334)
+
 - **Kundenversand:** Anhänge je Beleg mitversenden — bis zu 10 Dateien pro Rechnung, Storno oder
   Angebot (je maximal 10 MB, zusammen maximal 20 MB; PDF, Bilder, Office- und OpenDocument-Formate
   ohne Makros sowie ZIP), bei jedem Versand automatisch dabei, nie an DATEV (#489)
@@ -17,9 +24,32 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Angebote bleiben außen vor. Die Antwort von `send_invoice` nennt jetzt die mitgesendeten Anhänge (#490, #502)
 - **KI-Zugriff über MCP:** Anhänge einer Rechnung entfernen (`remove_invoice_attachment`), damit sich
   zum Beispiel ein doppelter Dateiname auflösen lässt (#500)
+- **KI-Zugriff über MCP:** Eine Datei aus den eigenen Nextcloud-Dateien per Pfad an eine Rechnung hängen
+  (`attach_invoice_attachment_from_files`), ohne sie als Base64 mitzuschicken. Die Datei in Nextcloud bleibt
+  unverändert; Freigaben anderer Personen sind ausgenommen (#505)
+- **SEPA-Mandate (WerkPlus):** Klienten übergeben Lastschriftmandate per API-Schlüssel (`POST /api/v1/mandates`) mit
+  eigenen Rechten `mandates:create`, `mandates:read` und `mandates:revoke`. Die IBAN wird verschlüsselt
+  gespeichert und nur maskiert ausgegeben. Beim Kunden sind die Mandate zu sehen und lassen sich widerrufen.
+  Mandate und Oberfläche setzen die WerkPlus-Freischaltung `sepa_export` voraus (#334)
+- **Zahlungsart an der Rechnung:** Überweisung, Bargeld oder SEPA-Lastschrift (WerkPlus) mit Mandat. Eine
+  Lastschrift-Rechnung kündigt den Einzug an (Betrag, Einzugsdatum, gekürzte IBAN, Mandatsreferenz, Gläubiger-ID)
+  und lässt sich nur mit aktivem Mandat, Gläubiger-ID und eingehaltener Vorabankündigung festschreiben. Die
+  E-Rechnung trägt Zahlungsart 59 bzw. 10; auf Lastschrift- und Bar-Rechnungen entfällt der Girocode. Lastschrift
+  und Skonto schließen sich aus; Mandate mit Kunde gelten nur für Rechnungen an diesen Kunden. Gläubiger-ID,
+  Vorabankündigungsfrist und Einreichungsvorlauf stehen in den Einstellungen unter Bank (#334)
+- **SEPA-Sammeldateien (WerkPlus):** Neue Ansicht „Lastschriften“. Fällige Lastschrift-Rechnungen auswählen und eine
+  Sammeldatei im Format pain.008.001.08 (DK-Schema GBIC_5) erzeugen, je Basis- und Firmenlastschrift getrennt.
+  Einzugsdaten richten sich nach dem TARGET-Bankkalender und dem Einreichungsvorlauf. Jede Rechnung und jedes
+  Mandat wird beim Erzeugen neu geprüft; die Datei wird eingefroren und liefert bei jedem Download dieselben Bytes.
+  „Als eingereicht markieren“ zählt den Einzug am Mandat und beendet einmalige und letztmalige Mandate, „Verwerfen“
+  gibt die Rechnungen wieder frei. Eine Rechnung in einer offenen Datei lässt sich weder stornieren noch als bezahlt
+  markieren. Offene Dateien lassen sich auch nach dem Ende der WerkPlus-Lizenz abschließen (#334)
 
 ### Changed
 
+- Neue Abhängigkeit `digitick/sepa-xml` 3.2.0 (LGPL-3.0-or-later) für die SEPA-Sammeldateien (#334)
+- **API-Schlüssel:** Ein unbekanntes Recht beim Anlegen eines Schlüssels wird mit einer Fehlermeldung
+  abgelehnt, statt still weggelassen zu werden. Bestehende Schlüssel sind nicht betroffen (#334)
 - **KI-Zugriff über MCP:** Fachliche Fehler der Werkzeuge nennen zusätzlich den Fehlercode der
   REST-Schnittstelle, etwa `(error code: ATTACHMENT_EXISTS)` (#500)
 - **KI-Zugriff über MCP:** Eine Anfrage darf jetzt bis 16 MiB groß sein (bisher 1 MiB), damit Anhänge

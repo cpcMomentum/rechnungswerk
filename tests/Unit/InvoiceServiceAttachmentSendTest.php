@@ -101,6 +101,7 @@ class InvoiceServiceAttachmentSendTest extends TestCase {
 			$this->auditService,
 			$this->companyClock(),
 			$this->attachmentService,
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 	}
 

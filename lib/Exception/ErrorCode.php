@@ -21,6 +21,12 @@ final class ErrorCode {
 	public const INVOICE_CANCELLED = 'INVOICE_CANCELLED';
 	/** Der Vorgang passt nicht zum Beleg, ohne dass einer der drei Codes darueber zutrifft. */
 	public const INVOICE_STATE_INVALID = 'INVOICE_STATE_INVALID';
+	/** Lastschrift-Rechnung ohne aktives Mandat, Gläubiger-ID oder eingehaltene Vorabankündigung. */
+	public const DIRECT_DEBIT_NOT_READY = 'DIRECT_DEBIT_NOT_READY';
+	/** Die Rechnung liegt in einer offenen Sammeldatei; erst verwerfen, dann stornieren. */
+	public const DIRECT_DEBIT_SCHEDULED = 'DIRECT_DEBIT_SCHEDULED';
+	/** Rücklastschrift nur für eine Lastschrift, die eingereicht und noch nicht zurückgekommen ist. */
+	public const DIRECT_DEBIT_NOT_SUBMITTED = 'DIRECT_DEBIT_NOT_SUBMITTED';
 
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';
 	public const NUMBER_FORMAT_INVALID = 'NUMBER_FORMAT_INVALID';
@@ -33,6 +39,16 @@ final class ErrorCode {
 	public const ATTACHMENT_LIMIT_REACHED = 'ATTACHMENT_LIMIT_REACHED';
 	public const ATTACHMENT_TOO_LARGE = 'ATTACHMENT_TOO_LARGE';
 	public const ATTACHMENT_TYPE_NOT_ALLOWED = 'ATTACHMENT_TYPE_NOT_ALLOWED';
+	public const SOURCE_FILE_NOT_FOUND = 'SOURCE_FILE_NOT_FOUND';
+
+	public const MANDATE_NOT_FOUND = 'MANDATE_NOT_FOUND';
+	public const MANDATE_REFERENCE_CONFLICT = 'MANDATE_REFERENCE_CONFLICT';
+
+	public const SEPA_BATCH_NOT_FOUND = 'SEPA_BATCH_NOT_FOUND';
+	/** Eingereichte oder verworfene Sammeldateien lassen sich nicht mehr ändern. */
+	public const SEPA_BATCH_STATE_INVALID = 'SEPA_BATCH_STATE_INVALID';
+	/** Die gespeicherte Sammeldatei passt nicht mehr zu ihrer Prüfsumme und wird nicht ausgeliefert. */
+	public const SEPA_FILE_INTEGRITY = 'SEPA_FILE_INTEGRITY';
 
 	private function __construct() {
 	}

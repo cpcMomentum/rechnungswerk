@@ -23,6 +23,7 @@ class CustomerService {
 		private readonly CustomerMapper $mapper,
 		private readonly CountryService $countryService,
 		private readonly IL10N $l10n,
+		private readonly MandateService $mandateService,
 	) {
 	}
 
@@ -76,6 +77,8 @@ class CustomerService {
 	 */
 	public function delete(int $id): void {
 		$customer = $this->findById($id);
+		// Revoke first: if the delete then fails, nothing can be collected against a customer that is meant to be gone.
+		$this->mandateService->revokeForCustomer((int)$customer->getId());
 		$this->mapper->delete($customer);
 	}
 
@@ -147,7 +150,7 @@ class CustomerService {
 				throw new ValidationException($this->l10n->t('Die Lieferantennummer darf höchstens 255 Zeichen lang sein.'));
 			}
 		}
-		if (array_key_exists('iban', $data) && trim((string)$data['iban']) !== '' && !$this->isValidIban((string)$data['iban'])) {
+		if (array_key_exists('iban', $data) && trim((string)$data['iban']) !== '' && !Iban::isValid((string)$data['iban'])) {
 			throw new ValidationException($this->l10n->t('Die IBAN ist ungültig (Format oder Prüfziffer).'));
 		}
 		if (array_key_exists('defaultTaxRateBp', $data) && $data['defaultTaxRateBp'] !== null && (int)$data['defaultTaxRateBp'] < 0) {
@@ -156,28 +159,6 @@ class CustomerService {
 		if (array_key_exists('defaultPaymentTermDays', $data) && $data['defaultPaymentTermDays'] !== null && (int)$data['defaultPaymentTermDays'] < 0) {
 			throw new ValidationException($this->l10n->t('Das Zahlungsziel darf nicht negativ sein.'));
 		}
-	}
-
-	/**
-	 * ISO 13616 IBAN check: structure plus ISO 7064 mod-97 checksum.
-	 */
-	private function isValidIban(string $iban): bool {
-		$iban = strtoupper(str_replace([' ', '-'], '', trim($iban)));
-		if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{1,30}$/', $iban) || mb_strlen($iban) > 34) {
-			return false;
-		}
-		// Move the four leading chars to the end and convert letters to numbers (A=10 … Z=35).
-		$rearranged = substr($iban, 4) . substr($iban, 0, 4);
-		$digits = '';
-		foreach (str_split($rearranged) as $ch) {
-			$digits .= ctype_alpha($ch) ? (string)(ord($ch) - 55) : $ch;
-		}
-		// Piecewise mod-97 to stay within native int range.
-		$remainder = 0;
-		foreach (str_split($digits) as $d) {
-			$remainder = ($remainder * 10 + (int)$d) % 97;
-		}
-		return $remainder === 1;
 	}
 
 	/**

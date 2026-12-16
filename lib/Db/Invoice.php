@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Db;
 
 use JsonSerializable;
+use OCA\Rechnungswerk\Service\Iban;
 use OCP\AppFramework\Db\Entity;
 use OCP\DB\Types;
 
@@ -134,6 +135,20 @@ use OCP\DB\Types;
  * @method void setCommittedAt(?\DateTime $committedAt)
  * @method ?\DateTime getPaidAt()
  * @method void setPaidAt(?\DateTime $paidAt)
+ * @method ?string getPaymentMethod()
+ * @method void setPaymentMethod(?string $paymentMethod)
+ * @method ?int getMandateId()
+ * @method void setMandateId(?int $mandateId)
+ * @method ?string getSepaMandateRef()
+ * @method void setSepaMandateRef(?string $sepaMandateRef)
+ * @method ?string getSepaDebtorIban()
+ * @method void setSepaDebtorIban(?string $sepaDebtorIban)
+ * @method ?string getSepaCreditorId()
+ * @method void setSepaCreditorId(?string $sepaCreditorId)
+ * @method ?string getSepaScheme()
+ * @method void setSepaScheme(?string $sepaScheme)
+ * @method ?string getDebitStatus()
+ * @method void setDebitStatus(?string $debitStatus)
  * @method ?\DateTime getCreatedAt()
  * @method void setCreatedAt(?\DateTime $createdAt)
  * @method ?\DateTime getUpdatedAt()
@@ -205,6 +220,16 @@ class Invoice extends Entity implements JsonSerializable {
 		self::SPECIAL_TAX_EXPORT,
 		self::SPECIAL_TAX_EXEMPT_DOMESTIC,
 	];
+
+	public const PAYMENT_METHOD_TRANSFER = 'transfer';
+	public const PAYMENT_METHOD_DIRECT_DEBIT = 'sepa_dd';
+	public const PAYMENT_METHOD_CASH = 'cash';
+	public const PAYMENT_METHODS = [self::PAYMENT_METHOD_TRANSFER, self::PAYMENT_METHOD_DIRECT_DEBIT, self::PAYMENT_METHOD_CASH];
+
+	/** Direct debit progress; null means not yet in a batch file. */
+	public const DEBIT_SCHEDULED = 'scheduled';
+	public const DEBIT_SUBMITTED = 'submitted';
+	public const DEBIT_RETURNED = 'returned';
 
 	/**
 	 * Derived payment status (#117), not stored — computed from paidAt and the
@@ -310,6 +335,16 @@ class Invoice extends Entity implements JsonSerializable {
 	protected ?string $idempotencyKey = null;
 	protected ?\DateTime $committedAt = null;
 	protected ?\DateTime $paidAt = null;
+	/** null means transfer (invoices from before payment methods existed). */
+	protected ?string $paymentMethod = null;
+	protected ?int $mandateId = null;
+	/** Snapshot taken from the mandate and settings; frozen at commit, so a later revocation never changes the document. */
+	protected ?string $sepaMandateRef = null;
+	/** Already shortened (Iban::maskForDocument), never the full IBAN. */
+	protected ?string $sepaDebtorIban = null;
+	protected ?string $sepaCreditorId = null;
+	protected ?string $sepaScheme = null;
+	protected ?string $debitStatus = null;
 	protected ?\DateTime $createdAt = null;
 	protected ?\DateTime $updatedAt = null;
 
@@ -374,8 +409,19 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('datevResponseRaw', Types::TEXT);
 		$this->addType('committedAt', Types::DATETIME);
 		$this->addType('paidAt', Types::DATETIME);
+		$this->addType('paymentMethod', Types::STRING);
+		$this->addType('mandateId', Types::INTEGER);
+		$this->addType('sepaMandateRef', Types::STRING);
+		$this->addType('sepaDebtorIban', Types::STRING);
+		$this->addType('sepaCreditorId', Types::STRING);
+		$this->addType('sepaScheme', Types::STRING);
+		$this->addType('debitStatus', Types::STRING);
 		$this->addType('createdAt', Types::DATETIME);
 		$this->addType('updatedAt', Types::DATETIME);
+	}
+
+	public function effectivePaymentMethod(): string {
+		return $this->paymentMethod ?? self::PAYMENT_METHOD_TRANSFER;
 	}
 
 	/** @return list<array{rateBp: int, netCents: int, taxCents: int}> */
@@ -494,6 +540,15 @@ class Invoice extends Entity implements JsonSerializable {
 			'datevStatusAt' => $this->formatDateTime($this->getDatevStatusAt()),
 			'committedAt' => $this->formatDateTime($this->getCommittedAt()),
 			'paidAt' => $this->formatDateTime($this->getPaidAt()),
+			'paymentMethod' => $this->effectivePaymentMethod(),
+			'mandateId' => $this->getMandateId(),
+			'directDebit' => $this->effectivePaymentMethod() === self::PAYMENT_METHOD_DIRECT_DEBIT ? [
+				'mandateReference' => $this->getSepaMandateRef(),
+				'ibanMasked' => ($this->getSepaDebtorIban() ?? '') !== '' ? Iban::mask((string)$this->getSepaDebtorIban()) : null,
+				'creditorId' => $this->getSepaCreditorId(),
+				'scheme' => $this->getSepaScheme(),
+				'status' => $this->getDebitStatus(),
+			] : null,
 			'createdAt' => $this->formatDateTime($this->getCreatedAt()),
 			'updatedAt' => $this->formatDateTime($this->getUpdatedAt()),
 		];

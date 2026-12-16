@@ -12,7 +12,9 @@ namespace OCA\Rechnungswerk\Controller;
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\ValidationException;
+use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\CompanyClock;
+use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCA\Rechnungswerk\Service\SettingsService;
 use OCP\AppFramework\Controller;
@@ -26,6 +28,7 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
+use OCP\IL10N;
 use OCP\IRequest;
 
 /**
@@ -44,6 +47,8 @@ class SettingsController extends Controller {
 		private readonly PermissionService $permissionService,
 		private readonly IRootFolder $rootFolder,
 		private readonly CompanyClock $clock,
+		private readonly EntitlementService $entitlementService,
+		private readonly IL10N $l10n,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -76,7 +81,16 @@ class SettingsController extends Controller {
 		$data['timezones'] = CompanyClock::zoneNames();
 		// Kalendertag der Firma, damit der Client nicht das Browserdatum nimmt (Berichte).
 		$data['today'] = $this->clock->today()->format('Y-m-d');
+		if (!$this->sepaUnlocked()) {
+			foreach (SettingsService::SEPA_FIELDS as $field) {
+				unset($data[$field]);
+			}
+		}
 		return $data;
+	}
+
+	private function sepaUnlocked(): bool {
+		return $this->entitlementService->hasFeature('sepa_export');
 	}
 
 	/** User-relative display path of the archive folder, or null if unset/unreachable. */
@@ -106,6 +120,14 @@ class SettingsController extends Controller {
 		}
 		if (!$this->permissionService->isAdmin($this->userId)) {
 			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+		}
+		if (!$this->sepaUnlocked() && array_intersect(SettingsService::SEPA_FIELDS, array_keys($data)) !== []) {
+			return new DataResponse([
+				'error' => $this->l10n->t('Die SEPA-Einstellungen erfordern eine aktive WerkPlus-Lizenz.'),
+				'code' => ApiKeyService::ERR_KEY_GATE_CLOSED,
+				'feature' => 'sepa_export',
+				'werkplusLimit' => true,
+			], Http::STATUS_FORBIDDEN);
 		}
 		try {
 			return new DataResponse($this->serialize($this->settingsService->save($data)));

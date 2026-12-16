@@ -187,4 +187,77 @@ class AuditServiceTest extends TestCase {
 		$entry->setDocumentType(Invoice::TYPE_INVOICE);
 		return $entry;
 	}
+
+	public function testMandateActionGoesToTheAdminAuditWithoutBankDataOrDocumentRow(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$this->authContext->method('getApiKeyId')->willReturn(3);
+		$this->mapper->expects($this->never())->method('insert');
+		$dispatched = null;
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped')
+			->willReturnCallback(function (CriticalActionPerformedEvent $e) use (&$dispatched): void {
+				$dispatched = $e;
+			});
+
+		$mandate = new \OCA\Rechnungswerk\Db\Mandate();
+		$mandate->setId(21);
+		$mandate->setReference('M-1');
+		$mandate->setAccountHolder('Erika Mustermann');
+		$mandate->setIbanMasked('DE89 •••• 3000');
+		$mandate->setIbanEnc('cipher');
+		$this->service->recordMandate('mandate_create', $mandate);
+
+		$this->assertNotNull($dispatched);
+		$parameters = $dispatched->getParameters();
+		$this->assertSame('21', $parameters['id']);
+		$this->assertSame('wilma', $parameters['user']);
+		$this->assertSame('3', $parameters['apiKey']);
+		$flat = $dispatched->getLogMessage() . json_encode($parameters);
+		$this->assertStringNotContainsString('cipher', $flat);
+		$this->assertStringNotContainsString('3000', $flat);
+		$this->assertStringNotContainsString('Mustermann', $flat);
+	}
+
+	public function testAFailingMandateAuditListenerDoesNotBreakTheAction(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$this->eventDispatcher->method('dispatchTyped')->willThrowException(new \RuntimeException('listener down'));
+
+		$mandate = new \OCA\Rechnungswerk\Db\Mandate();
+		$mandate->setId(21);
+		$this->service->recordMandate('mandate_revoke', $mandate);
+
+		$this->addToAssertionCount(1);
+	}
+
+	public function testQueuedMandateEventsWaitForFlushAndCanBeDropped(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$mandate = new \OCA\Rechnungswerk\Db\Mandate();
+		$mandate->setId(21);
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped');
+
+		$this->service->queueMandate('complete_after_final_collection', $mandate);
+		$this->service->discard();
+		$this->service->queueMandate('complete_after_final_collection', $mandate);
+		$this->service->flush();
+	}
+
+	public function testBatchEventsNameOnlyBatchAndUser(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$this->mapper->expects($this->never())->method('insert');
+		$dispatched = null;
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped')
+			->willReturnCallback(function (CriticalActionPerformedEvent $e) use (&$dispatched): void {
+				$dispatched = $e;
+			});
+
+		$this->service->recordSepaBatch('sepa_batch_download', 40);
+
+		$this->assertSame(['action' => 'sepa_batch_download', 'id' => '40', 'user' => 'wilma'], $dispatched?->getParameters());
+	}
+
+	public function testAFailingBatchAuditListenerIsOnlyLogged(): void {
+		$this->eventDispatcher->method('dispatchTyped')->willThrowException(new \RuntimeException('listener down'));
+
+		$this->service->recordSepaBatch('sepa_batch_download', 40);
+		$this->addToAssertionCount(1);
+	}
 }

@@ -28,14 +28,16 @@ class McpArchitectureTest extends TestCase {
 		}
 
 		$this->assertSame([], $offenders);
-		$this->assertCount(15, (array)glob(self::LIB . '/Mcp/Tools/*.php'));
+		$this->assertCount(16, (array)glob(self::LIB . '/Mcp/Tools/*.php'));
 	}
 
 	public function testSessionlessAttributesStayOnTheirNamedControllers(): void {
 		$allowed = [
 			'McpController.php', 'McpMetadataController.php',
 			// Auch per API-Schlüssel erreichbar; die Prüfung macht dort AuthContext.
-			'InvoiceController.php', 'QuoteController.php', 'ReportController.php', 'SettingsController.php', 'PageController.php',
+			'InvoiceController.php', 'MandateController.php', 'QuoteController.php', 'ReportController.php', 'SettingsController.php', 'PageController.php',
+			// Only NoCSRFRequired on the anchor download of the batch file; session and permission are checked there.
+			'SepaBatchController.php',
 		];
 		$offenders = [];
 		foreach ((array)glob(self::LIB . '/Controller/*.php') as $path) {

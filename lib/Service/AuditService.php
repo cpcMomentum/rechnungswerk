@@ -13,6 +13,7 @@ use OCA\Rechnungswerk\Db\ApiKeyMapper;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\AuditEntryMapper;
 use OCA\Rechnungswerk\Db\Invoice;
+use OCA\Rechnungswerk\Db\Mandate;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IUserManager;
@@ -89,6 +90,53 @@ class AuditService {
 			$this->discard();
 			$this->logger->error('Rechnungswerk: audit entry failed', ['exception' => $e, 'action' => $action, 'invoice' => $document->getId()]);
 		}
+	}
+
+	/**
+	 * Mandates are not documents, so only admin_audit gets the line. Id, user and key, never bank data
+	 * or the holder's name.
+	 */
+	public function recordMandate(string $action, Mandate $mandate): void {
+		$event = $this->mandateEvent($action, $mandate);
+		try {
+			$this->eventDispatcher->dispatchTyped($event);
+		} catch (\Throwable $e) {
+			$this->logger->error('Rechnungswerk: audit event listener failed', ['exception' => $e, 'action' => $action, 'mandate' => $mandate->getId()]);
+		}
+	}
+
+	/** Like recordMandate(), but sent with flush() after the commit and dropped by discard(). */
+	public function queueMandate(string $action, Mandate $mandate): void {
+		$this->pending[] = $this->mandateEvent($action, $mandate);
+	}
+
+	/** Batch files are no documents either: only admin_audit, with id and user, never bank data. */
+	public function recordSepaBatch(string $action, int $batchId): void {
+		$event = new CriticalActionPerformedEvent(
+			'Rechnungswerk: %s on SEPA batch %s by %s',
+			[
+				'action' => $action,
+				'id' => (string)$batchId,
+				'user' => (string)($this->authContext->getUserId() ?? '-'),
+			]
+		);
+		try {
+			$this->eventDispatcher->dispatchTyped($event);
+		} catch (\Throwable $e) {
+			$this->logger->error('Rechnungswerk: audit event listener failed', ['exception' => $e, 'action' => $action, 'batch' => $batchId]);
+		}
+	}
+
+	private function mandateEvent(string $action, Mandate $mandate): CriticalActionPerformedEvent {
+		return new CriticalActionPerformedEvent(
+			'Rechnungswerk: %s on mandate %s by %s, API key %s',
+			[
+				'action' => $action,
+				'id' => (string)$mandate->getId(),
+				'user' => (string)($this->authContext->getUserId() ?? '-'),
+				'apiKey' => (string)($this->authContext->getApiKeyId() ?? '-'),
+			]
+		);
 	}
 
 	/** @return list<array<string, mixed>> */

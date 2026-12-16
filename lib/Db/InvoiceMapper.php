@@ -274,6 +274,24 @@ class InvoiceMapper extends QBMapper {
 		return $numbers;
 	}
 
+	/** @return Invoice[] unpaid direct debit invoices due by $until that are in no batch file or came back */
+	public function findDirectDebitDue(\DateTime $until): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
+			->andWhere($qb->expr()->eq('payment_method', $qb->createNamedParameter(Invoice::PAYMENT_METHOD_DIRECT_DEBIT)))
+			->andWhere($qb->expr()->isNull('paid_at'))
+			->andWhere($qb->expr()->gt('total_cents', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->orX(
+				$qb->expr()->isNull('debit_status'),
+				$qb->expr()->eq('debit_status', $qb->createNamedParameter(Invoice::DEBIT_RETURNED)),
+			))
+			->andWhere($qb->expr()->lte('due_date', $qb->createNamedParameter($until, IQueryBuilder::PARAM_DATE_MUTABLE)))
+			->orderBy('due_date', 'ASC')->addOrderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
 	/**
 	 * @throws DoesNotExistException
 	 */
