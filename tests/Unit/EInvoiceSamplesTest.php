@@ -51,6 +51,24 @@ class EInvoiceSamplesTest extends TestCase {
 				$inv->setDueDate(new DateTime('2026-06-30'));
 				return [$inv, [self::item(1000000, 1900, 20000)], self::settings(), null, null];
 			}],
+			'sepa-direct-debit' => [static function (): array {
+				$inv = self::invoice();
+				self::totals($inv, [[1900, 20000]]);
+				$inv->setPaymentTermDays(14);
+				$inv->setDueDate(new DateTime('2026-06-30'));
+				$inv->setPaymentMethod('sepa_dd');
+				$inv->setSepaMandateRef('M-2026-0001');
+				$inv->setSepaDebtorIban('DE89XXXXXXXXXXXXXX3000');
+				$inv->setSepaScheme('CORE');
+				$inv->setSepaCreditorId('DE98ZZZ09999999999');
+				return [$inv, [self::item(1000000, 1900, 20000)], self::settings(), null, null];
+			}],
+			'cash' => [static function (): array {
+				$inv = self::invoice();
+				self::totals($inv, [[1900, 20000]]);
+				$inv->setPaymentMethod('cash');
+				return [$inv, [self::item(1000000, 1900, 20000)], self::settings(), null, null];
+			}],
 			'mixed-tax-rates' => [static function (): array {
 				$inv = self::invoice();
 				self::totals($inv, [[700, 10000], [1900, 20000]]);

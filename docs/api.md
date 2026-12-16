@@ -18,6 +18,7 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | `GET /invoices` | Rechnungen auflisten | `invoices:read` |
 | `GET /invoices/{id}` | eine Rechnung lesen | `invoices:read` |
 | `POST /invoices` | Entwurf anlegen | `invoices:create` |
+| `POST /invoices` mit `paymentMethod: sepa_dd` oder `mandateId` | Lastschrift-Entwurf anlegen | `invoices:create` und `mandates:read` |
 | `DELETE /invoices/{id}` | eigenen Entwurf löschen | `invoices:delete` |
 | `POST /invoices/{id}/commit` | festschreiben | `invoices:commit` |
 | `GET /invoices/{id}/pdf` | festgeschriebenen Beleg abholen | `invoices:pdf` |
@@ -26,7 +27,7 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | `POST /invoices/{id}/pay` | Zahlungseingang melden | `invoices:pay` |
 | `POST /invoices/{id}/cancel` | stornieren | `invoices:cancel` |
 | `POST /mandates` | SEPA-Mandat anlegen | `mandates:create` |
-| `GET /mandates` | Mandate auflisten (Filter `reference`, `customerId`, Ausschnitt `limit`, `offset`) | `mandates:read` |
+| `GET /mandates` | Mandate auflisten (Filter `reference`, `customerId`, `withoutCustomer`, `status`, Suche `q`, Ausschnitt `limit`, `offset`) | `mandates:read` |
 | `GET /mandates/{id}` | ein Mandat lesen | `mandates:read` |
 | `POST /mandates/{id}/revoke` | selbst angelegtes Mandat widerrufen | `mandates:revoke` |
 
@@ -35,6 +36,9 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 Rechte werden beim Anlegen eines Schlüssels fest vergeben. Ein unbekanntes Recht lehnt das Anlegen mit `400` ab,
 statt es still wegzulassen. Ein bereits ausgegebener Schlüssel bekommt nie nachträglich weitere Rechte; wer zum
 Beispiel Mandate anlegen will, stellt einen neuen Schlüssel aus und widerruft den alten.
+
+Ein Lastschrift-Entwurf verknüpft ein Mandat, und die Antwort zeigt dessen Referenz und gekürzte IBAN. Ein Schlüssel
+braucht dafür zusätzlich `mandates:read`; sonst antwortet `POST /invoices` mit `403` und `SCOPE_MISSING`.
 
 Reichweite der Mandatsrechte: `mandates:read` liest **alle** Mandate der Instanz, nicht nur die selbst angelegten.
 RechnungsWerk führt die Daten einer Firma, Mandate gehören wie Kunden der Firma. `mandates:revoke` dagegen widerruft
@@ -70,7 +74,7 @@ Die Antwort auf `POST /invoices` meldet das im Feld `warnings`:
 ```
 
 `warnings` ist beim Anlegen immer vorhanden und ohne Hinweis leer. Mögliche Werte:
-`TAX_RATE_OVERRIDDEN_SMALL_BUSINESS` und `IDEMPOTENT_REPLAY` (siehe unten). Ein Klient, der Umsatzsteuer erwartet, sollte
+`TAX_RATE_OVERRIDDEN_SMALL_BUSINESS`, `IDEMPOTENT_REPLAY` (siehe unten) und `PAYMENT_TERM_BELOW_PRENOTICE` (siehe Zahlungsart). Ein Klient, der Umsatzsteuer erwartet, sollte
 bei diesem Hinweis abbrechen, statt festzuschreiben.
 
 ## Rechnungen suchen
@@ -229,6 +233,11 @@ erlaubt, mehr als 500 wird ohne Fehler auf 500 gekürzt; `offset` ab 0 blättert
 `limit`, `offset`, `customerId` oder ein `reference`, das kein einzelner Text ist, ergibt `400` mit
 `VALIDATION_FAILED`.
 
+Weitere Filter: `withoutCustomer=1` liefert nur Mandate ohne Kunde (nicht zusammen mit `customerId`). `status` filtert
+nach dem gespeicherten Stand `active` oder `revoked`; ein verfallenes Mandat ist gespeichert noch `active` und erst in
+der Antwort `expired`. `q` sucht ohne Rücksicht auf Groß- und Kleinschreibung in Referenz und Kontoinhaber, höchstens
+70 Zeichen. Andere Werte ergeben `400` mit `VALIDATION_FAILED`.
+
 `status` ist `active`, `revoked` oder `expired`. `expired` heißt: 36 Monate ohne Einzug seit der Unterschrift bzw. dem
 letzten Einzug.
 
@@ -241,6 +250,48 @@ Mandat nie.
 
 **Kunde gelöscht.** Wird ein Kunde gelöscht, werden seine aktiven Mandate widerrufen. Die Datensätze bleiben für die
 Nachweispflichten erhalten und lassen sich über `customerId` weiter finden, dann mit `status` `revoked`.
+
+## Zahlungsart und SEPA-Lastschrift an der Rechnung
+
+`POST /invoices` und `PATCH /invoices/{id}` nehmen `paymentMethod` und bei Lastschrift `mandateId`:
+
+| `paymentMethod` | Bedeutung | E-Rechnung (BT-81) |
+|---|---|---|
+| `transfer` (Standard) | Überweisung auf das Firmenkonto, mit Girocode, wenn eingeschaltet | 58 |
+| `cash` | Barzahlung, ohne Konto und Girocode | 10 |
+| `sepa_dd` | SEPA-Lastschrift über ein Mandat (`mandateId`), ohne Girocode | 59 |
+
+```json
+POST /invoices
+{ "data": { "recipientName": "Erika Mustermann", "paymentMethod": "sepa_dd", "mandateId": 11, "items": [ … ] } }
+```
+
+- `sepa_dd` setzt die WerkPlus-Freischaltung `sepa_export` voraus. Fehlt sie, antworten Anlegen, Ändern und
+  Festschreiben mit `403`, `KEY_GATE_CLOSED` und `"feature": "sepa_export"`. Überweisung und Bargeld gehen immer.
+- Das Mandat muss aktiv und nicht verfallen sein und zum Empfänger passen: Ein Mandat mit Kunde gilt nur für
+  Rechnungen an genau diesen Kunden, eine Rechnung ohne Kunde (freie Anschrift) nimmt nur Mandate ohne Kunde. Ein
+  Mandat ohne Kunde passt zu jeder Rechnung. Sonst `400` mit `VALIDATION_FAILED`. Das gilt auch, wenn bei einer
+  Lastschrift-Rechnung nur der Kunde wechselt.
+- Lastschrift und Skonto schließen sich aus: Eingezogen wird der volle Betrag am Fälligkeitstag, ein Abzug ist nicht
+  vorgesehen. Ein Lastschrift-Entwurf mit `discountTerms` ergibt `400` mit `VALIDATION_FAILED`, beim Festschreiben
+  `409` mit `DIRECT_DEBIT_NOT_READY`.
+- Ohne `paymentTermDays` bekommt eine Lastschrift-Rechnung die Vorabankündigungsfrist der Einstellungen als
+  Zahlungsziel (Standard 14 Tage). Die Fälligkeit ist zugleich das Einzugsdatum. Ein kürzeres Zahlungsziel wird
+  gespeichert, die Antwort meldet dann `"warnings": ["PAYMENT_TERM_BELOW_PRENOTICE"]`.
+- Duplizieren (Oberfläche) übernimmt die Lastschrift nur, solange das Mandat noch verwendbar ist, zum Empfänger passt
+  und die Freischaltung besteht. Sonst wird die Kopie eine Überweisung und die Antwort meldet
+  `"warnings": ["DIRECT_DEBIT_RESET_TO_TRANSFER"]`.
+- **Festschreiben** einer Lastschrift-Rechnung verlangt eine gültige Gläubiger-ID in den Einstellungen, ein noch
+  verwendbares Mandat und eine Fälligkeit mindestens so viele Kalendertage nach dem Rechnungsdatum, wie die
+  Vorabankündigung vorgibt. Sonst `409` mit `DIRECT_DEBIT_NOT_READY` und einer Meldung, was fehlt.
+- Die Antwort enthält bei Lastschrift `directDebit` mit Mandatsreferenz, gekürzter IBAN (`DE89 •••• 3000`),
+  Gläubiger-ID und Lastschriftart. `GET /invoices` und `GET /invoices/{id}` zeigen dieses Objekt mit `invoices:read`
+  auch ohne `mandates:read`. Das ist gewollt: Sichtbar sind nur die Angaben der Mandate, die an einer Rechnung hängen. Beim Festschreiben werden diese Angaben eingefroren; ein späterer Widerruf des
+  Mandats ändert den Beleg nicht.
+- Der Beleg trägt die Vorabankündigung (Betrag, Einzugsdatum, gekürzte IBAN, Mandatsreferenz, Gläubiger-ID). Die
+  E-Rechnung (ZUGFeRD EN16931) enthält Code 59, Mandatsreferenz (BT-89), Gläubiger-ID (BT-90) und die IBAN des
+  Zahlers (BT-91) gekürzt mit gleicher Länge (`DE89XXXXXXXXXXXXXX3000`). Für ZUGFeRD genügt das; eine XRechnung
+  verlangt die volle IBAN, erzeugt RechnungsWerk aber nicht.
 
 ## Fehler
 
@@ -272,6 +323,7 @@ Kundendaten enthalten.
 | `INVOICE_ALREADY_COMMITTED` | 409 | Vorgang verlangt einen Entwurf |
 | `INVOICE_CANCELLED` | 409 | Vorgang auf einem stornierten Beleg |
 | `INVOICE_STATE_INVALID` | 409 | Vorgang passt aus anderem Grund nicht zum Beleg |
+| `DIRECT_DEBIT_NOT_READY` | 409 | Lastschrift-Rechnung ohne gültige Gläubiger-ID, ohne verwendbares Mandat oder mit zu kurzer Vorabankündigung |
 | `VALIDATION_FAILED` | 400 | Pflichtangabe fehlt oder ist unplausibel |
 | `NUMBER_FORMAT_INVALID` | 400 | Betrag oder Menge nicht lesbar |
 | `PDF_GENERATION_FAILED` | 500 | Beleg ließ sich nicht erzeugen |

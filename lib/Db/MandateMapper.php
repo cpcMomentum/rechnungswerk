@@ -41,7 +41,7 @@ class MandateMapper extends QBMapper {
 	}
 
 	/** @return Mandate[] */
-	public function findFiltered(?string $reference, ?int $customerId, int $limit, int $offset): array {
+	public function findFiltered(?string $reference, ?int $customerId, int $limit, int $offset, bool $withoutCustomer = false, ?string $status = null, ?string $search = null): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName);
 		if ($reference !== null) {
@@ -49,6 +49,19 @@ class MandateMapper extends QBMapper {
 		}
 		if ($customerId !== null) {
 			$qb->andWhere($qb->expr()->eq('customer_id', $qb->createNamedParameter($customerId, IQueryBuilder::PARAM_INT)));
+		}
+		if ($withoutCustomer) {
+			$qb->andWhere($qb->expr()->isNull('customer_id'));
+		}
+		if ($status !== null) {
+			$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($status, IQueryBuilder::PARAM_STR)));
+		}
+		if ($search !== null) {
+			$pattern = '%' . $this->db->escapeLikeParameter($search) . '%';
+			$qb->andWhere($qb->expr()->orX(
+				$qb->expr()->iLike('reference', $qb->createNamedParameter($pattern, IQueryBuilder::PARAM_STR)),
+				$qb->expr()->iLike('account_holder', $qb->createNamedParameter($pattern, IQueryBuilder::PARAM_STR)),
+			));
 		}
 		$qb->orderBy('created_at', 'DESC')->addOrderBy('id', 'DESC')
 			->setMaxResults($limit)->setFirstResult($offset);

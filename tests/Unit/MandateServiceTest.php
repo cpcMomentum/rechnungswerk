@@ -457,6 +457,34 @@ class MandateServiceTest extends TestCase {
 		$this->service()->list(['customerId' => 'x']);
 	}
 
+	public function testListCanAskForMandatesWithoutCustomerThatAreStillActive(): void {
+		$this->mapper->expects($this->once())->method('findFiltered')
+			->with(null, null, 500, 0, true, Mandate::STATUS_ACTIVE, 'muster')
+			->willReturn([]);
+
+		$this->service()->list(['withoutCustomer' => '1', 'status' => 'active', 'q' => '  muster ', 'limit' => '500']);
+	}
+
+	/** @return array<string, array{array<string, mixed>}> */
+	public static function contradictoryFilters(): array {
+		return [
+			'customer and without customer' => [['customerId' => '7', 'withoutCustomer' => '1']],
+			'unknown status' => [['status' => 'expired']],
+			'search not text' => [['q' => ['x']]],
+			'search too long' => [['q' => str_repeat('a', 71)]],
+			'without customer not a flag' => [['withoutCustomer' => 'maybe']],
+		];
+	}
+
+	/** @param array<string, mixed> $query */
+	#[DataProvider('contradictoryFilters')]
+	public function testListRejectsUnusableFilters(array $query): void {
+		$this->mapper->expects($this->never())->method('findFiltered');
+
+		$this->expectException(ValidationException::class);
+		$this->service()->list($query);
+	}
+
 	public function testListRejectsANonStringReferenceFilter(): void {
 		$this->mapper->expects($this->never())->method('findFiltered');
 

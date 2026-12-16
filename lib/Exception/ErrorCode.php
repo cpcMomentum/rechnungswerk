@@ -21,6 +21,8 @@ final class ErrorCode {
 	public const INVOICE_CANCELLED = 'INVOICE_CANCELLED';
 	/** Der Vorgang passt nicht zum Beleg, ohne dass einer der drei Codes darueber zutrifft. */
 	public const INVOICE_STATE_INVALID = 'INVOICE_STATE_INVALID';
+	/** Lastschrift-Rechnung ohne aktives Mandat, Gläubiger-ID oder eingehaltene Vorabankündigung. */
+	public const DIRECT_DEBIT_NOT_READY = 'DIRECT_DEBIT_NOT_READY';
 
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';
 	public const NUMBER_FORMAT_INVALID = 'NUMBER_FORMAT_INVALID';

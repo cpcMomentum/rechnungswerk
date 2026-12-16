@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 
 use OCA\Rechnungswerk\Db\MandateMapper;
 use OCP\DB\IResult;
+use OCP\DB\QueryBuilder\ICompositeExpression;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -33,6 +34,15 @@ class MandateMapperTest extends TestCase {
 			$this->conditions[count($this->conditions) - 1][0] = $column;
 			return 'EQ(' . $column . ')';
 		});
+		$expr->method('iLike')->willReturnCallback(function (string $column, mixed $param): string {
+			$this->conditions[count($this->conditions) - 1][0] = 'ilike:' . $column;
+			return 'ILIKE(' . $column . ')';
+		});
+		$expr->method('isNull')->willReturnCallback(function (string $column): string {
+			$this->conditions[] = ['isnull:' . $column, null, null];
+			return 'ISNULL(' . $column . ')';
+		});
+		$expr->method('orX')->willReturn($this->createMock(ICompositeExpression::class));
 		$result = $this->createMock(IResult::class);
 		$result->method('fetch')->willReturn(false);
 		if (method_exists(IResult::class, 'fetchAssociative')) {
@@ -62,6 +72,7 @@ class MandateMapperTest extends TestCase {
 		$qb->method('executeQuery')->willReturn($result);
 		$db = $this->createMock(IDBConnection::class);
 		$db->method('getQueryBuilder')->willReturn($qb);
+		$db->method('escapeLikeParameter')->willReturnCallback(static fn (string $p) => addcslashes($p, '%_\\'));
 		return new MandateMapper($db);
 	}
 
@@ -92,5 +103,16 @@ class MandateMapperTest extends TestCase {
 		$this->assertSame([], $this->mapper()->findActiveByCustomer(7));
 		$this->assertSame([['customer_id', 7, IQueryBuilder::PARAM_INT], ['status', 'active', IQueryBuilder::PARAM_STR]], $this->conditions);
 		$this->assertSame([], $this->paging);
+	}
+
+	public function testFilteredFindsActiveMandatesWithoutCustomerBySearch(): void {
+		$this->assertSame([], $this->mapper()->findFiltered(null, null, 500, 0, withoutCustomer: true, status: 'active', search: '50%'));
+
+		$this->assertSame([
+			['isnull:customer_id', null, null],
+			['status', 'active', IQueryBuilder::PARAM_STR],
+			['ilike:reference', '%50\\%%', IQueryBuilder::PARAM_STR],
+			['ilike:account_holder', '%50\\%%', IQueryBuilder::PARAM_STR],
+		], $this->conditions);
 	}
 }
