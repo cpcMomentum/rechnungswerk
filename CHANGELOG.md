@@ -30,9 +30,17 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   E-Rechnung trägt Zahlungsart 59 bzw. 10; auf Lastschrift- und Bar-Rechnungen entfällt der Girocode. Lastschrift
   und Skonto schließen sich aus; Mandate mit Kunde gelten nur für Rechnungen an diesen Kunden. Gläubiger-ID,
   Vorabankündigungsfrist und Einreichungsvorlauf stehen in den Einstellungen unter Bank (#334)
+- **SEPA-Sammeldateien (WerkPlus):** Neue Ansicht „Lastschriften“. Fällige Lastschrift-Rechnungen auswählen und eine
+  Sammeldatei im Format pain.008.001.08 (DK-Schema GBIC_5) erzeugen, je Basis- und Firmenlastschrift getrennt.
+  Einzugsdaten richten sich nach dem TARGET-Bankkalender und dem Einreichungsvorlauf. Jede Rechnung und jedes
+  Mandat wird beim Erzeugen neu geprüft; die Datei wird eingefroren und liefert bei jedem Download dieselben Bytes.
+  „Als eingereicht markieren“ zählt den Einzug am Mandat und beendet einmalige und letztmalige Mandate, „Verwerfen“
+  gibt die Rechnungen wieder frei. Eine Rechnung in einer offenen Datei lässt sich weder stornieren noch als bezahlt
+  markieren. Offene Dateien lassen sich auch nach dem Ende der WerkPlus-Lizenz abschließen (#334)
 
 ### Changed
 
+- Neue Abhängigkeit `digitick/sepa-xml` 3.2.0 (LGPL-3.0-or-later) für die SEPA-Sammeldateien (#334)
 - **API-Schlüssel:** Ein unbekanntes Recht beim Anlegen eines Schlüssels wird mit einer Fehlermeldung
   abgelehnt, statt still weggelassen zu werden. Bestehende Schlüssel sind nicht betroffen (#334)
 - **KI-Zugriff über MCP:** Fachliche Fehler der Werkzeuge nennen zusätzlich den Fehlercode der

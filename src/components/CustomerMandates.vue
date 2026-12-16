@@ -31,7 +31,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 						<td>{{ formatDay(m.signedAt) }}</td>
 						<td>
 							{{ statusLabel(m.status) }}
-							<NcButton v-if="m.status !== 'revoked'" variant="tertiary" :disabled="busy" @click="revokeTarget = m">
+							<NcButton v-if="m.status !== 'revoked' && m.status !== 'completed'" variant="tertiary" :disabled="busy" @click="revokeTarget = m">
 								{{ t('rechnungswerk', 'Widerrufen') }}
 							</NcButton>
 						</td>
@@ -83,6 +83,9 @@ function statusLabel(status: Mandate['status']): string {
 	}
 	if (status === 'expired') {
 		return t('rechnungswerk', 'Abgelaufen')
+	}
+	if (status === 'completed') {
+		return t('rechnungswerk', 'Beendet')
 	}
 	return t('rechnungswerk', 'Aktiv')
 }

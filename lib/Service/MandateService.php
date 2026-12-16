@@ -128,8 +128,8 @@ class MandateService {
 		if ($status === '') {
 			$status = null;
 		}
-		if ($status !== null && !in_array($status, [Mandate::STATUS_ACTIVE, Mandate::STATUS_REVOKED], true)) {
-			throw $this->invalid($this->l10n->t('Der Status im Filter muss active oder revoked sein.'));
+		if ($status !== null && !in_array($status, [Mandate::STATUS_ACTIVE, Mandate::STATUS_REVOKED, Mandate::STATUS_COMPLETED], true)) {
+			throw $this->invalid($this->l10n->t('Der Status im Filter muss active, revoked oder completed sein.'));
 		}
 		$search = $filters['q'] ?? null;
 		if ($search !== null && !is_string($search)) {
@@ -221,6 +221,10 @@ class MandateService {
 	 * @param array<string, mixed> $input
 	 */
 	private function assertSame(Mandate $stored, array $input, string $hmac): Mandate {
+		if ($stored->getStatus() === Mandate::STATUS_COMPLETED) {
+			throw (new IllegalStateException($this->l10n->t('Das Mandat mit der Referenz %s ist beendet. Bitte für ein neues Mandat eine neue Referenz verwenden.', [$input['reference']])))
+				->withErrorCode(ErrorCode::MANDATE_REFERENCE_CONFLICT);
+		}
 		if ($stored->getStatus() === Mandate::STATUS_REVOKED) {
 			throw (new IllegalStateException($this->l10n->t('Das Mandat mit der Referenz %s ist widerrufen. Bitte für ein neues Mandat eine neue Referenz verwenden.', [$input['reference']])))
 				->withErrorCode(ErrorCode::MANDATE_REFERENCE_CONFLICT);

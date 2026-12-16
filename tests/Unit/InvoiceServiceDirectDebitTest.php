@@ -209,7 +209,7 @@ class InvoiceServiceDirectDebitTest extends TestCase {
 
 		$this->assertSame('sepa_dd', $presented['paymentMethod']);
 		$this->assertSame(5, $presented['mandateId']);
-		$this->assertSame(['mandateReference' => 'M-1', 'ibanMasked' => 'DE89 •••• 3000', 'creditorId' => 'DE98ZZZ09999999999', 'scheme' => 'CORE'], $presented['directDebit']);
+		$this->assertSame(['mandateReference' => 'M-1', 'ibanMasked' => 'DE89 •••• 3000', 'creditorId' => 'DE98ZZZ09999999999', 'scheme' => 'CORE', 'status' => null], $presented['directDebit']);
 	}
 
 	public function testALegacyInvoiceIsPresentedAsTransfer(): void {
@@ -219,5 +219,35 @@ class InvoiceServiceDirectDebitTest extends TestCase {
 
 		$this->assertSame('transfer', $presented['paymentMethod']);
 		$this->assertNull($presented['directDebit']);
+	}
+
+	public function testAnInvoiceInAnOpenBatchFileCannotBeCancelled(): void {
+		$invoice = $this->stored();
+		$invoice->setStatus(Invoice::STATUS_COMMITTED);
+		$invoice->setPaymentMethod('sepa_dd');
+		$invoice->setDebitStatus(Invoice::DEBIT_SCHEDULED);
+		$this->invoiceMapper->expects($this->never())->method('insert');
+
+		try {
+			$this->service()->cancel(7, 'alice');
+			$this->fail('Erwartete IllegalStateException');
+		} catch (IllegalStateException $e) {
+			$this->assertSame(ErrorCode::DIRECT_DEBIT_SCHEDULED, $e->getErrorCode());
+		}
+	}
+
+	public function testAnInvoiceInAnOpenBatchFileCannotBeMarkedPaid(): void {
+		$invoice = $this->stored();
+		$invoice->setStatus(Invoice::STATUS_COMMITTED);
+		$invoice->setPaymentMethod('sepa_dd');
+		$invoice->setDebitStatus(Invoice::DEBIT_SCHEDULED);
+		$this->invoiceMapper->expects($this->never())->method('update');
+
+		try {
+			$this->service()->markPaid(7, '2026-12-16');
+			$this->fail('Erwartete IllegalStateException');
+		} catch (IllegalStateException $e) {
+			$this->assertSame(ErrorCode::DIRECT_DEBIT_SCHEDULED, $e->getErrorCode());
+		}
 	}
 }

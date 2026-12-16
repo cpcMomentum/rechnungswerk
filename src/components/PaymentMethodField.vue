@@ -15,6 +15,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 						creditor: directDebit.creditorId ?? '—',
 					}) }}
 				</template>
+				<template v-if="method === 'sepa_dd' && directDebit?.status">
+					<br>
+					<span class="rw-payment-method__status">{{ debitStatusLabel(directDebit.status) }}</span>
+				</template>
 			</p>
 		</template>
 		<template v-else>
@@ -91,6 +95,16 @@ function methodLabel(m: PaymentMethod): string {
 		return t('rechnungswerk', 'Bargeld')
 	}
 	return t('rechnungswerk', 'Überweisung')
+}
+
+function debitStatusLabel(status: NonNullable<DirectDebitInfo['status']>): string {
+	if (status === 'scheduled') {
+		return t('rechnungswerk', 'In einer offenen Sammeldatei eingeplant')
+	}
+	if (status === 'submitted') {
+		return t('rechnungswerk', 'Bei der Bank eingereicht')
+	}
+	return t('rechnungswerk', 'Zurückgegeben (Rücklastschrift)')
 }
 
 function mandateLabel(m: Mandate): string {
@@ -183,6 +197,10 @@ onUnmounted(() => clearTimeout(searchTimer))
 
 .rw-payment-method__warn {
 	color: var(--color-warning-text, var(--color-text-maxcontrast));
+}
+
+.rw-payment-method__status {
+	font-weight: bold;
 }
 
 .rw-payment-method__frozen {

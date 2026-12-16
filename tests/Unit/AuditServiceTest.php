@@ -227,4 +227,37 @@ class AuditServiceTest extends TestCase {
 
 		$this->addToAssertionCount(1);
 	}
+
+	public function testQueuedMandateEventsWaitForFlushAndCanBeDropped(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$mandate = new \OCA\Rechnungswerk\Db\Mandate();
+		$mandate->setId(21);
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped');
+
+		$this->service->queueMandate('complete_after_final_collection', $mandate);
+		$this->service->discard();
+		$this->service->queueMandate('complete_after_final_collection', $mandate);
+		$this->service->flush();
+	}
+
+	public function testBatchEventsNameOnlyBatchAndUser(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$this->mapper->expects($this->never())->method('insert');
+		$dispatched = null;
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped')
+			->willReturnCallback(function (CriticalActionPerformedEvent $e) use (&$dispatched): void {
+				$dispatched = $e;
+			});
+
+		$this->service->recordSepaBatch('sepa_batch_download', 40);
+
+		$this->assertSame(['action' => 'sepa_batch_download', 'id' => '40', 'user' => 'wilma'], $dispatched?->getParameters());
+	}
+
+	public function testAFailingBatchAuditListenerIsOnlyLogged(): void {
+		$this->eventDispatcher->method('dispatchTyped')->willThrowException(new \RuntimeException('listener down'));
+
+		$this->service->recordSepaBatch('sepa_batch_download', 40);
+		$this->addToAssertionCount(1);
+	}
 }

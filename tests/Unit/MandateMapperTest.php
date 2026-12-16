@@ -22,6 +22,7 @@ class MandateMapperTest extends TestCase {
 	/** @var list<array{string, mixed, mixed}> */
 	private array $conditions = [];
 	private int $andWheres = 0;
+	private bool $locked = false;
 	/** @var array<string, int> */
 	private array $paging = [];
 
@@ -52,6 +53,11 @@ class MandateMapperTest extends TestCase {
 		foreach (['select', 'from', 'orderBy', 'addOrderBy', 'where'] as $method) {
 			$qb->method($method)->willReturnSelf();
 		}
+		$this->locked = false;
+		$qb->method('forUpdate')->willReturnCallback(function () use ($qb) {
+			$this->locked = true;
+			return $qb;
+		});
 		$qb->method('andWhere')->willReturnCallback(function () use ($qb) {
 			$this->andWheres++;
 			return $qb;
@@ -114,5 +120,11 @@ class MandateMapperTest extends TestCase {
 			['ilike:reference', '%50\\%%', IQueryBuilder::PARAM_STR],
 			['ilike:account_holder', '%50\\%%', IQueryBuilder::PARAM_STR],
 		], $this->conditions);
+	}
+
+	public function testLockingAMandateUsesARowLock(): void {
+		$this->assertNull($this->mapper()->findForUpdate(5));
+		$this->assertSame([['id', 5, IQueryBuilder::PARAM_INT]], $this->conditions);
+		$this->assertTrue($this->locked);
 	}
 }

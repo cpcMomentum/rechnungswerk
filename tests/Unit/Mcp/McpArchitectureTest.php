@@ -36,6 +36,8 @@ class McpArchitectureTest extends TestCase {
 			'McpController.php', 'McpMetadataController.php',
 			// Auch per API-Schlüssel erreichbar; die Prüfung macht dort AuthContext.
 			'InvoiceController.php', 'MandateController.php', 'QuoteController.php', 'ReportController.php', 'SettingsController.php', 'PageController.php',
+			// Only NoCSRFRequired on the anchor download of the batch file; session and permission are checked there.
+			'SepaBatchController.php',
 		];
 		$offenders = [];
 		foreach ((array)glob(self::LIB . '/Controller/*.php') as $path) {

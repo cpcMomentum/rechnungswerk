@@ -10,7 +10,7 @@ vi.mock('@nextcloud/initial-state', () => ({
 	loadState: (app: string, key: string, fallback: unknown) => loadState(app, key, fallback),
 }))
 
-import { sepaEnabled } from './werkplusFeatures'
+import { sepaEnabled, sepaOpenBatches } from './werkplusFeatures'
 
 describe('werkplusFeatures', () => {
 	it('liest die SEPA-Freischaltung aus dem Initial State', () => {
@@ -24,5 +24,12 @@ describe('werkplusFeatures', () => {
 		loadState.mockReturnValue('true')
 
 		expect(sepaEnabled()).toBe(false)
+	})
+
+	it('meldet offene Sammeldateien auch ohne Freischaltung', () => {
+		loadState.mockReturnValue(true)
+
+		expect(sepaOpenBatches()).toBe(true)
+		expect(loadState).toHaveBeenCalledWith('rechnungswerk', 'sepaOpenBatches', false)
 	})
 })

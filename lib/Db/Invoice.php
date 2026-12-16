@@ -147,6 +147,8 @@ use OCP\DB\Types;
  * @method void setSepaCreditorId(?string $sepaCreditorId)
  * @method ?string getSepaScheme()
  * @method void setSepaScheme(?string $sepaScheme)
+ * @method ?string getDebitStatus()
+ * @method void setDebitStatus(?string $debitStatus)
  * @method ?\DateTime getCreatedAt()
  * @method void setCreatedAt(?\DateTime $createdAt)
  * @method ?\DateTime getUpdatedAt()
@@ -223,6 +225,11 @@ class Invoice extends Entity implements JsonSerializable {
 	public const PAYMENT_METHOD_DIRECT_DEBIT = 'sepa_dd';
 	public const PAYMENT_METHOD_CASH = 'cash';
 	public const PAYMENT_METHODS = [self::PAYMENT_METHOD_TRANSFER, self::PAYMENT_METHOD_DIRECT_DEBIT, self::PAYMENT_METHOD_CASH];
+
+	/** Direct debit progress; null means not yet in a batch file. */
+	public const DEBIT_SCHEDULED = 'scheduled';
+	public const DEBIT_SUBMITTED = 'submitted';
+	public const DEBIT_RETURNED = 'returned';
 
 	/**
 	 * Derived payment status (#117), not stored — computed from paidAt and the
@@ -337,6 +344,7 @@ class Invoice extends Entity implements JsonSerializable {
 	protected ?string $sepaDebtorIban = null;
 	protected ?string $sepaCreditorId = null;
 	protected ?string $sepaScheme = null;
+	protected ?string $debitStatus = null;
 	protected ?\DateTime $createdAt = null;
 	protected ?\DateTime $updatedAt = null;
 
@@ -407,6 +415,7 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('sepaDebtorIban', Types::STRING);
 		$this->addType('sepaCreditorId', Types::STRING);
 		$this->addType('sepaScheme', Types::STRING);
+		$this->addType('debitStatus', Types::STRING);
 		$this->addType('createdAt', Types::DATETIME);
 		$this->addType('updatedAt', Types::DATETIME);
 	}
@@ -538,6 +547,7 @@ class Invoice extends Entity implements JsonSerializable {
 				'ibanMasked' => ($this->getSepaDebtorIban() ?? '') !== '' ? Iban::mask((string)$this->getSepaDebtorIban()) : null,
 				'creditorId' => $this->getSepaCreditorId(),
 				'scheme' => $this->getSepaScheme(),
+				'status' => $this->getDebitStatus(),
 			] : null,
 			'createdAt' => $this->formatDateTime($this->getCreatedAt()),
 			'updatedAt' => $this->formatDateTime($this->getUpdatedAt()),

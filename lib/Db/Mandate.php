@@ -72,6 +72,8 @@ class Mandate extends Entity implements JsonSerializable {
 
 	public const STATUS_ACTIVE = 'active';
 	public const STATUS_REVOKED = 'revoked';
+	/** Stored after the final or one-off collection was submitted; the mandate is used up, not revoked. */
+	public const STATUS_COMPLETED = 'completed';
 	/** Derived, never stored: no collection within 36 months. */
 	public const STATUS_EXPIRED = 'expired';
 
@@ -145,8 +147,8 @@ class Mandate extends Entity implements JsonSerializable {
 	}
 
 	public function effectiveStatus(DateTimeInterface $today): string {
-		if ($this->status === self::STATUS_REVOKED) {
-			return self::STATUS_REVOKED;
+		if ($this->status === self::STATUS_REVOKED || $this->status === self::STATUS_COMPLETED) {
+			return $this->status;
 		}
 		$since = $this->lastCollectedAt ?? $this->signedAt;
 		if ($since !== null) {

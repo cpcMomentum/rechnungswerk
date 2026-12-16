@@ -219,4 +219,16 @@ describe('PaymentMethodField', () => {
 		expect(wrapper.text()).toContain('DE98ZZZ09999999999')
 		expect(listUsableMandates).not.toHaveBeenCalled()
 	})
+
+	it('zeigt an einer festgeschriebenen Lastschrift, ob sie eingeplant oder eingereicht ist', () => {
+		const info = { mandateReference: 'M-1', ibanMasked: 'DE89 •••• 3000', creditorId: 'DE98ZZZ09999999999', scheme: 'CORE' as const }
+		const status = (s: 'scheduled' | 'submitted' | 'returned' | null) => mount(PaymentMethodField, {
+			props: { ...base, method: 'sepa_dd', readonly: true, directDebit: { ...info, status: s } },
+		}).text()
+
+		expect(status('scheduled')).toContain('In einer offenen Sammeldatei')
+		expect(status('submitted')).toContain('Bei der Bank eingereicht')
+		expect(status('returned')).toContain('Zurückgegeben')
+		expect(status(null)).not.toContain('Sammeldatei')
+	})
 })

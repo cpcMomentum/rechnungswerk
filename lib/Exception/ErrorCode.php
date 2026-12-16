@@ -23,6 +23,8 @@ final class ErrorCode {
 	public const INVOICE_STATE_INVALID = 'INVOICE_STATE_INVALID';
 	/** Lastschrift-Rechnung ohne aktives Mandat, Gläubiger-ID oder eingehaltene Vorabankündigung. */
 	public const DIRECT_DEBIT_NOT_READY = 'DIRECT_DEBIT_NOT_READY';
+	/** Die Rechnung liegt in einer offenen Sammeldatei; erst verwerfen, dann stornieren. */
+	public const DIRECT_DEBIT_SCHEDULED = 'DIRECT_DEBIT_SCHEDULED';
 
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';
 	public const NUMBER_FORMAT_INVALID = 'NUMBER_FORMAT_INVALID';
@@ -39,6 +41,12 @@ final class ErrorCode {
 
 	public const MANDATE_NOT_FOUND = 'MANDATE_NOT_FOUND';
 	public const MANDATE_REFERENCE_CONFLICT = 'MANDATE_REFERENCE_CONFLICT';
+
+	public const SEPA_BATCH_NOT_FOUND = 'SEPA_BATCH_NOT_FOUND';
+	/** Eingereichte oder verworfene Sammeldateien lassen sich nicht mehr ändern. */
+	public const SEPA_BATCH_STATE_INVALID = 'SEPA_BATCH_STATE_INVALID';
+	/** Die gespeicherte Sammeldatei passt nicht mehr zu ihrer Prüfsumme und wird nicht ausgeliefert. */
+	public const SEPA_FILE_INTEGRITY = 'SEPA_FILE_INTEGRITY';
 
 	private function __construct() {
 	}

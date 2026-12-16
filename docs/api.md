@@ -234,7 +234,7 @@ erlaubt, mehr als 500 wird ohne Fehler auf 500 gekürzt; `offset` ab 0 blättert
 `VALIDATION_FAILED`.
 
 Weitere Filter: `withoutCustomer=1` liefert nur Mandate ohne Kunde (nicht zusammen mit `customerId`). `status` filtert
-nach dem gespeicherten Stand `active` oder `revoked`; ein verfallenes Mandat ist gespeichert noch `active` und erst in
+nach dem gespeicherten Stand `active`, `revoked` oder `completed` (verbraucht nach letztmaligem oder einmaligem Einzug); ein verfallenes Mandat ist gespeichert noch `active` und erst in
 der Antwort `expired`. `q` sucht ohne Rücksicht auf Groß- und Kleinschreibung in Referenz und Kontoinhaber, höchstens
 70 Zeichen. Andere Werte ergeben `400` mit `VALIDATION_FAILED`.
 
@@ -293,6 +293,54 @@ POST /invoices
   Zahlers (BT-91) gekürzt mit gleicher Länge (`DE89XXXXXXXXXXXXXX3000`). Für ZUGFeRD genügt das; eine XRechnung
   verlangt die volle IBAN, erzeugt RechnungsWerk aber nicht.
 
+## SEPA-Sammeldateien (nur Oberfläche)
+
+Die Sammeldatei (pain.008.001.08 nach DK-Anlage 3, Schema GBIC_5) entsteht nur in der Oberfläche. Die Aufrufe
+verlangen eine Nextcloud-Sitzung; ein API-Schlüssel erreicht sie nicht, es gibt kein Recht dafür. Die
+WerkPlus-Freischaltung `sepa_export` brauchen nur `GET /direct-debits/due` und `POST /sepa-batches`. Auflisten,
+Herunterladen, Einreichen und Verwerfen gehen auch nach dem Lizenzende, damit eine offene Datei abgeschlossen und ihre
+Rechnungen wieder storniert werden können. Lesen dürfen Nutzer mit Zugriff auf die App, Erzeugen, Einreichen und Verwerfen nur
+Nutzer, die Rechnungen bearbeiten dürfen.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /direct-debits/due?until=JJJJ-MM-TT` | fällige Lastschrift-Rechnungen mit Einzugsdatum und Problemen |
+| `POST /sepa-batches` | Sammeldatei erzeugen: `{ "data": { "invoiceIds": [1, 2], "scheme": "CORE" } }` |
+| `GET /sepa-batches`, `GET /sepa-batches/{id}` | Dateien auflisten, eine Datei mit ihren Positionen |
+| `GET /sepa-batches/{id}/xml` | die eingefrorene Datei herunterladen |
+| `POST /sepa-batches/{id}/submit` | als bei der Bank eingereicht markieren |
+| `POST /sepa-batches/{id}/discard` | verwerfen, die Rechnungen werden wieder fällig |
+
+- **Fällig** sind festgeschriebene, unbezahlte Lastschrift-Rechnungen mit positivem Betrag, die in keiner offenen
+  oder eingereichten Datei stecken, mit Fälligkeit bis `until` (Standard heute plus 14 Tage, weil eine Lastschrift
+  nicht früher eingereicht werden darf).
+- **Einzugsdatum** ist die Fälligkeit, frühestens heute plus Einreichungsvorlauf in TARGET-Bankarbeitstagen;
+  fällt es auf einen Tag, an dem TARGET geschlossen hat, gilt der nächste Bankarbeitstag. Liegt das Einzugsdatum mehr
+  als 14 Tage in der Zukunft, ist die Rechnung noch zu früh (`TOO_EARLY`). Ob ein Mandat nach 36 Monaten verfallen
+  ist, zählt bis zum Einzugsdatum.
+- **Eine Datei je Lastschriftart:** Basis- (`CORE`) und Firmenlastschrift (`B2B`) kommen nie in dieselbe Datei.
+  Innerhalb der Datei gibt es einen Block je Sequenz (`RCUR`, `OOFF`, `FNAL`) und Einzugsdatum.
+- **Beim Erzeugen** prüft der Server jede Rechnung und jedes Mandat neu. Was nicht passt, landet in `skipped` mit
+  Code und Grund: `NOT_FOUND`, `NOT_COLLECTABLE`, `ALREADY_SCHEDULED`, `TOO_EARLY`, `SCHEME_MISMATCH`,
+  `MANDATE_MISSING`, `MANDATE_REVOKED`, `MANDATE_COMPLETED`, `MANDATE_EXPIRED`, `MANDATE_FOREIGN`, `MANDATE_IN_OPEN_BATCH` (einmaliges
+  oder letztmaliges Mandat schon eingeplant), `ADDRESS_REQUIRED` (Konto außerhalb des EWR ohne Ort und Land des
+  Zahlers), `IBAN_NOT_SEPA`. Bleibt nichts übrig, antwortet der Server mit `400` und legt keine Datei an.
+- **Eingefroren:** Die Datei wird einmal erzeugt und gespeichert; jeder Download liefert dieselben Bytes. Sie enthält
+  die vollen IBANs der Zahler und bleibt deshalb im App-Speicher, nicht in den Dateien des Nutzers. Stimmt die
+  gespeicherte Datei nicht mehr mit ihrer Prüfsumme überein, wird sie nicht ausgeliefert (`500`,
+  `SEPA_FILE_INTEGRITY`). Jeder Download wird im Admin-Audit protokolliert (nur Datei und Nutzer).
+- **Anschrift des Zahlers:** Sie steht nur in der Datei, wenn das Mandat Ort und Land kennt; eine Teilanschrift wäre
+  nach GBIC_5 ungültig und wird weggelassen.
+- **Einreichen** setzt die Rechnungen auf `submitted`, zählt den Einzug am Mandat (erster und letzter Einzug) und
+  beendet einmalige und letztmalige Mandate: Sie stehen danach auf `completed` („Beendet“), nicht auf widerrufen.
+  Danach lässt sich die Datei nicht mehr verwerfen.
+- **Verwerfen** gibt die Rechnungen frei und löscht die gespeicherte Datei; der Datensatz bleibt als Nachweis. Ein
+  Download danach ergibt `409` mit `SEPA_BATCH_STATE_INVALID`. Sind Mandate seit dem
+  Erzeugen widerrufen worden, meldet die Antwort sie unter `warnings.revokedMandates`.
+- **Storno und Zahlungseingang:** Eine Rechnung in einer offenen Datei lässt sich weder stornieren noch als bezahlt
+  markieren (`409`, `DIRECT_DEBIT_SCHEDULED`), bis die Datei eingereicht oder verworfen ist. Nach dem Einreichen ist Storno wie sonst möglich.
+- Die Rechnung zeigt den Stand unter `directDebit.status`: `scheduled`, `submitted`, `returned` oder `null`.
+
 ## Fehler
 
 Jeder Fehler der Rechnungs-API trägt neben dem Text einen Code:
@@ -324,6 +372,10 @@ Kundendaten enthalten.
 | `INVOICE_CANCELLED` | 409 | Vorgang auf einem stornierten Beleg |
 | `INVOICE_STATE_INVALID` | 409 | Vorgang passt aus anderem Grund nicht zum Beleg |
 | `DIRECT_DEBIT_NOT_READY` | 409 | Lastschrift-Rechnung ohne gültige Gläubiger-ID, ohne verwendbares Mandat oder mit zu kurzer Vorabankündigung |
+| `DIRECT_DEBIT_SCHEDULED` | 409 | Storno oder Zahlungseingang einer Rechnung, die in einer offenen Sammeldatei steckt |
+| `SEPA_BATCH_NOT_FOUND` | 404 | unbekannte Sammeldatei |
+| `SEPA_BATCH_STATE_INVALID` | 409 | Sammeldatei ist schon eingereicht oder verworfen; auch der Download einer verworfenen Datei |
+| `SEPA_FILE_INTEGRITY` | 500 | gespeicherte Sammeldatei passt nicht mehr zu ihrer Prüfsumme |
 | `VALIDATION_FAILED` | 400 | Pflichtangabe fehlt oder ist unplausibel |
 | `NUMBER_FORMAT_INVALID` | 400 | Betrag oder Menge nicht lesbar |
 | `PDF_GENERATION_FAILED` | 500 | Beleg ließ sich nicht erzeugen |

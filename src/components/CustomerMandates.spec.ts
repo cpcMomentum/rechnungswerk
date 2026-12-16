@@ -160,4 +160,13 @@ describe('CustomerMandates', () => {
 
 		expect(wrapper.find('.stub-note--error').text()).toContain('Zugriff verweigert')
 	})
+
+	it('zeigt ein verbrauchtes Mandat als beendet und ohne Widerruf', async () => {
+		listMandates.mockResolvedValue([{ ...MANDATE, status: 'completed' }])
+		const wrapper = mount(CustomerMandates, { props: { customerId: 7 } })
+		await flushPromises()
+
+		expect(wrapper.find('table').text()).toContain('Beendet')
+		expect(wrapper.findAll('.stub-button')).toHaveLength(0)
+	})
 })
