@@ -24,6 +24,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   eigenen Rechten `mandates:create`, `mandates:read` und `mandates:revoke`. Die IBAN wird verschlüsselt
   gespeichert und nur maskiert ausgegeben. Beim Kunden sind die Mandate zu sehen und lassen sich widerrufen.
   Mandate und Oberfläche setzen die WerkPlus-Freischaltung `sepa_export` voraus (#334)
+- **Zahlungsart an der Rechnung:** Überweisung, Bargeld oder SEPA-Lastschrift (WerkPlus) mit Mandat. Eine
+  Lastschrift-Rechnung kündigt den Einzug an (Betrag, Einzugsdatum, gekürzte IBAN, Mandatsreferenz, Gläubiger-ID)
+  und lässt sich nur mit aktivem Mandat, Gläubiger-ID und eingehaltener Vorabankündigung festschreiben. Die
+  E-Rechnung trägt Zahlungsart 59 bzw. 10; auf Lastschrift- und Bar-Rechnungen entfällt der Girocode. Lastschrift
+  und Skonto schließen sich aus; Mandate mit Kunde gelten nur für Rechnungen an diesen Kunden. Gläubiger-ID,
+  Vorabankündigungsfrist und Einreichungsvorlauf stehen in den Einstellungen unter Bank (#334)
 
 ### Changed
 

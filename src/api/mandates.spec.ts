@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import axios from '@nextcloud/axios'
-import { listMandates, revokeMandate } from '@/api/mandates'
+import { listMandates, listUsableMandates, revokeMandate } from '@/api/mandates'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path: string) => path }))
@@ -20,6 +20,24 @@ describe('mandates api', () => {
 
 		await expect(listMandates(7)).resolves.toEqual([])
 		expect(axios.get).toHaveBeenCalledWith('/apps/rechnungswerk/api/v1/mandates?customerId=7')
+	})
+
+	it('lists usable mandates of the customer plus those without customer, active only', async () => {
+		vi.mocked(axios.get)
+			.mockResolvedValueOnce({ data: [{ id: 1, status: 'active' }, { id: 2, status: 'expired' }] })
+			.mockResolvedValueOnce({ data: [{ id: 3, status: 'active' }] })
+
+		await expect(listUsableMandates(7, ' Muster ')).resolves.toEqual([{ id: 1, status: 'active' }, { id: 3, status: 'active' }])
+		expect(axios.get).toHaveBeenNthCalledWith(1, '/apps/rechnungswerk/api/v1/mandates?customerId=7&status=active&limit=500&q=Muster')
+		expect(axios.get).toHaveBeenNthCalledWith(2, '/apps/rechnungswerk/api/v1/mandates?withoutCustomer=1&status=active&limit=500&q=Muster')
+	})
+
+	it('lists only mandates without customer for a free recipient', async () => {
+		vi.mocked(axios.get).mockResolvedValue({ data: [] })
+
+		await listUsableMandates(null)
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(axios.get).toHaveBeenCalledWith('/apps/rechnungswerk/api/v1/mandates?withoutCustomer=1&status=active&limit=500')
 	})
 
 	it('revokes through the revoke endpoint', async () => {

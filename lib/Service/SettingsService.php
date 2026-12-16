@@ -36,6 +36,8 @@ class SettingsService {
 	 */
 	public const COMPANY_KEY = '__company__';
 
+	public const SEPA_FIELDS = ['sepaCreditorId', 'sepaPrenoticeDays', 'sepaLeadDays'];
+
 	public function __construct(
 		private readonly SettingsMapper $mapper,
 		private readonly IDBConnection $db,
@@ -139,6 +141,7 @@ class SettingsService {
 	public function save(array $data): Settings {
 		$settings = $this->getCompany();
 		$this->validate($data, $settings);
+		$this->applySepa($settings, $data);
 
 		$stringFields = [
 			'companyName', 'companyAddress', 'vatId', 'taxNumber', 'registerNumber', 'iban', 'bic',
@@ -272,6 +275,42 @@ class SettingsService {
 		$saved = $this->mapper->update($settings);
 		$this->clock->reset();
 		return $saved;
+	}
+
+	/** @param array<string, mixed> $data */
+	private function applySepa(Settings $settings, array $data): void {
+		if (array_key_exists('sepaCreditorId', $data)) {
+			$raw = $data['sepaCreditorId'];
+			if ($raw !== null && !is_string($raw)) {
+				throw new ValidationException($this->l10n->t('Die Gläubiger-ID ist ungültig (Aufbau oder Prüfziffer).'));
+			}
+			$id = Iban::normalizeCreditorId((string)$raw);
+			if ($id !== '' && !Iban::isValidCreditorId($id)) {
+				throw new ValidationException($this->l10n->t('Die Gläubiger-ID ist ungültig (Aufbau oder Prüfziffer).'));
+			}
+			$settings->setSepaCreditorId($id !== '' ? $id : null);
+		}
+		if (array_key_exists('sepaPrenoticeDays', $data)) {
+			$days = $this->wholeNumber($data['sepaPrenoticeDays']);
+			if ($days === null || $days < 1 || $days > 60) {
+				throw new ValidationException($this->l10n->t('Die Vorabankündigungsfrist muss zwischen 1 und 60 Kalendertagen liegen.'));
+			}
+			$settings->setSepaPrenoticeDays($days);
+		}
+		if (array_key_exists('sepaLeadDays', $data)) {
+			$days = $this->wholeNumber($data['sepaLeadDays']);
+			if ($days === null || $days < 1 || $days > 10) {
+				throw new ValidationException($this->l10n->t('Der Einreichungsvorlauf muss zwischen 1 und 10 Bankarbeitstagen liegen.'));
+			}
+			$settings->setSepaLeadDays($days);
+		}
+	}
+
+	private function wholeNumber(mixed $value): ?int {
+		if (is_int($value)) {
+			return $value;
+		}
+		return is_string($value) && preg_match('/^\d{1,4}$/', trim($value)) === 1 ? (int)trim($value) : null;
 	}
 
 	/**

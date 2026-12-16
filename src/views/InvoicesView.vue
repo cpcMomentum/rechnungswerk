@@ -138,6 +138,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate as t } from '@nextcloud/l10n'
+import { showWarning } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -387,6 +388,9 @@ async function duplicate(id: number) {
 	error.value = ''
 	try {
 		const draft = await store.duplicate(id)
+		if (draft.warnings?.includes('DIRECT_DEBIT_RESET_TO_TRANSFER')) {
+			showWarning(t('rechnungswerk', 'Die Kopie wird per Überweisung bezahlt: Das Mandat der Vorlage ist nicht mehr verwendbar.'))
+		}
 		router.push({ name: 'invoice-detail', params: { id: String(draft.id) } })
 	} catch (e) {
 		error.value = (e as { message?: string }).message ?? t('rechnungswerk', 'Duplizieren fehlgeschlagen')

@@ -53,6 +53,7 @@ class InvoiceService {
 		private readonly AuditService $auditService,
 		private readonly CompanyClock $clock,
 		private readonly AttachmentService $attachmentService,
+		private readonly DirectDebitService $directDebitService,
 	) {
 	}
 
@@ -185,6 +186,8 @@ class InvoiceService {
 		$invoice->setCreatedAt($now);
 		$invoice->setUpdatedAt($now);
 		$this->applyHeader($invoice, $data);
+		$settings = $this->settingsService->getCompany();
+		$this->directDebitService->applyToDraft($invoice, $data, $settings);
 		// Positionen VOR der Transaktion auswerten: eine unlesbare Menge oder ein
 		// unlesbarer Preis soll die Datenbank gar nicht erst anfassen, so wie es
 		// beim Empfaengerland in applyHeader() schon der Fall ist (#180).
@@ -193,6 +196,7 @@ class InvoiceService {
 		// dieselbe Ueberlegung wie in commit().
 		$warnings = [];
 		$items = $this->extractItems($data, $warnings);
+		array_push($warnings, ...$this->directDebitService->warnings($invoice, $settings));
 
 		$existing = $idempotencyHash !== null ? $this->invoiceMapper->findByIdempotencyKey($idempotencyHash) : null;
 		if ($existing !== null) {
@@ -250,6 +254,8 @@ class InvoiceService {
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
 		$warnings = [];
 		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings) : null;
+		// Outside the transaction: a failed INSERT of a missing settings row would abort it on PostgreSQL.
+		$settings = $this->settingsService->getCompany();
 
 		$this->db->beginTransaction();
 		try {
@@ -259,6 +265,10 @@ class InvoiceService {
 			$invoice = $this->findByIdForUpdate($id);
 			$this->assertDraft($invoice);
 			$this->applyHeader($invoice, $data);
+			if ($invoice->getInvoiceType() === Invoice::TYPE_INVOICE) {
+				$this->directDebitService->applyToDraft($invoice, $data, $settings);
+				array_push($warnings, ...$this->directDebitService->warnings($invoice, $settings));
+			}
 			if ($items !== null) {
 				$this->replaceItems($invoice, $items);
 			}
@@ -377,6 +387,7 @@ class InvoiceService {
 				$due->modify('+' . (int)$invoice->getPaymentTermDays() . ' days');
 				$invoice->setDueDate($due);
 			}
+			$this->directDebitService->prepareCommit($invoice, $settings);
 			$invoice->setCommittedAt($now);
 			$invoice->setUpdatedAt($now);
 			$this->recomputeTotals($invoice);
@@ -855,6 +866,7 @@ class InvoiceService {
 			$copy->setPerformanceDate($original->getPerformanceDate());
 			$copy->setPerformancePeriodStart($original->getPerformancePeriodStart());
 			$copy->setPerformancePeriodEnd($original->getPerformancePeriodEnd());
+			$reset = $this->directDebitService->carryOver($original, $copy);
 			$copy = $this->invoiceMapper->insert($copy);
 
 			foreach ($originalItems as $item) {
@@ -884,7 +896,7 @@ class InvoiceService {
 			throw $e;
 		}
 
-		return $this->present($copy);
+		return $this->present($copy) + ['warnings' => $reset !== null ? [$reset] : []];
 	}
 
 	/**

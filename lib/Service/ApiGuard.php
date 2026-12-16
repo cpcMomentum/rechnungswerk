@@ -38,6 +38,14 @@ class ApiGuard {
 		return $this->check($scope, edit: true);
 	}
 
+	/** A further right a key needs for part of a request; session users are covered by app permissions. */
+	public function alsoRequire(string $scope): ?DataResponse {
+		if ($this->authContext->isMachine() && !$this->authContext->hasScope($scope)) {
+			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::SCOPE_MISSING], Http::STATUS_FORBIDDEN);
+		}
+		return null;
+	}
+
 	private function check(?string $scope, bool $edit): ?DataResponse {
 		$userId = $this->authContext->getUserId();
 		if ($userId === null) {

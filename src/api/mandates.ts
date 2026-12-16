@@ -40,5 +40,24 @@ export interface RevokedMandate {
 export const listMandates = (customerId: number): Promise<Mandate[]> =>
 	apiGet<Mandate[]>(`/mandates?customerId=${encodeURIComponent(String(customerId))}`)
 
+/** Höchstzahl je Abruf; darüber hinaus grenzt die Suche ein. */
+export const USABLE_MANDATES_LIMIT = 500
+
+/** Verwendbare Mandate des Kunden plus die ohne Kunde; ohne Kunde (freie Anschrift) nur die ohne Kunde. */
+export const listUsableMandates = async (customerId: number | null, search = ''): Promise<Mandate[]> => {
+	const fetchPart = (filter: Record<string, string>) => {
+		const query = new URLSearchParams({ ...filter, status: 'active', limit: String(USABLE_MANDATES_LIMIT) })
+		if (search.trim() !== '') {
+			query.set('q', search.trim())
+		}
+		return apiGet<Mandate[]>(`/mandates?${query.toString()}`)
+	}
+	const parts = await Promise.all([
+		...(customerId === null ? [] : [fetchPart({ customerId: String(customerId) })]),
+		fetchPart({ withoutCustomer: '1' }),
+	])
+	return parts.flat().filter((m) => m.status === 'active')
+}
+
 export const revokeMandate = (id: number): Promise<RevokedMandate> =>
 	apiPost<RevokedMandate, Record<string, never>>(`/mandates/${id}/revoke`, {})

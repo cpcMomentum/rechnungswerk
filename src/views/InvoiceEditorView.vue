@@ -221,15 +221,27 @@
 		<!-- Zahlungsbedingungen (Rechnung) -->
 		<section v-if="!isQuote" class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Zahlungsbedingungen') }}</h3>
+			<PaymentMethodField
+				v-if="formReady"
+				v-model:method="form.paymentMethod"
+				v-model:mandateId="form.mandateId"
+				v-model:paymentTermDays="form.paymentTermDays"
+				v-model:discountTerms="form.discountTerms"
+				:customerId="form.customerId"
+				:prenoticeDays="settingsStore.settings?.sepaPrenoticeDays ?? 14"
+				:readonly="readonly"
+				:directDebit="invoice?.directDebit ?? null" />
 			<div class="rw-form-row">
 				<label class="rw-field payterm-days"><span>{{ t('rechnungswerk', 'Zahlungsziel (Tage)') }}</span>
 					<input v-model="form.paymentTermDays" class="rw-input" type="number" min="0" step="1" :readonly="readonly" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Fällig am') }}</span>
 					<input class="rw-input" type="text" readonly :value="dueDatePreview || '—'" /></label>
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Skonto') }}</span>
+				<label v-if="form.paymentMethod !== 'sepa_dd'" class="rw-field"><span>{{ t('rechnungswerk', 'Skonto') }}</span>
 					<input v-model="form.discountTerms" class="rw-input" type="text" :readonly="readonly"
 						:placeholder="t('rechnungswerk', 'z. B. 2 % bei Zahlung bis …')" /></label>
 			</div>
+			<NcNoteCard v-if="termBelowPrenotice" type="warning"
+				:text="t('rechnungswerk', 'Das Zahlungsziel ist kürzer als die Vorabankündigungsfrist von {days} Tagen. So lässt sich die Lastschrift-Rechnung nicht festschreiben.', { days: settingsStore.settings?.sepaPrenoticeDays ?? 14 })" />
 		</section>
 
 		<!-- Gültigkeit (Angebot, #111) -->
@@ -442,6 +454,7 @@ import InvoiceItemsTable from '@/components/InvoiceItemsTable.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
 import DocumentAttachments from '@/components/DocumentAttachments.vue'
+import PaymentMethodField from '@/components/PaymentMethodField.vue'
 import { customerMailFallbackBody } from '@/utils/customerMail'
 import { canSendToDatev } from '@/utils/datev'
 import AuditTrail from '@/components/AuditTrail.vue'
@@ -453,7 +466,7 @@ import { useQuoteStore } from '@/stores/quoteStore'
 import { useProductStore } from '@/stores/productStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useTextSnippetStore } from '@/stores/textSnippetStore'
-import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type ContactMatch, type Customer, type InvoiceDetail, type SnippetDocType, type TextSnippet } from '@/types/api'
+import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type ContactMatch, type Customer, type InvoiceDetail, type PaymentMethod, type SnippetDocType, type TextSnippet } from '@/types/api'
 import { emptyItem, itemFromInvoiceItem, type EditorItem } from '@/types/editor'
 import { formatCents, formatTaxRate, euroInputToE4 } from '@/utils/money'
 import { computeTotals, lineTotalCents } from '@/utils/invoiceCalc'
@@ -518,6 +531,10 @@ const dialog = ref<'finalize' | 'delete' | 'cancel' | 'convert' | 'revise' | 'le
 const moreOpen = ref(false)
 // Form as last loaded or saved; null while loading, so there is nothing to lose.
 let savedState: string | null = null
+// False until the document (or the defaults of a new one) is in the form, so no field acts on half-loaded data.
+const formReady = ref(false)
+// Warnings of the last save, see the warnings of the invoice API.
+const saveWarnings = ref<string[]>([])
 
 const emptyForm = () => ({
 	customerId: null as number | null,
@@ -530,6 +547,7 @@ const emptyForm = () => ({
 	contractNumber: '', projectReference: '', specialTaxCase: '', taxExemptionReason: '',
 	greeting: '', extraText: '',
 	paymentTermDays: '' as string | number, discountTerms: '',
+	paymentMethod: 'transfer' as PaymentMethod, mandateId: null as number | null,
 	roundingAdjustmentCents: '' as string | number,
 	validUntil: '', offerFreeform: false,
 })
@@ -565,6 +583,8 @@ const dueDatePreview = computed(() => {
 })
 
 const readonly = computed(() => invoice.value !== null && invoice.value.status !== 'draft')
+const termBelowPrenotice = computed(() => !readonly.value && form.paymentMethod === 'sepa_dd'
+	&& saveWarnings.value.includes('PAYMENT_TERM_BELOW_PRENOTICE'))
 const STATUS_ICON: Record<string, unknown> = { draft: PencilOutlineIcon, committed: LockIcon, cancelled: CloseCircleIcon }
 const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon, send_failed: AlertCircleOutlineIcon, sending: HelpCircleOutlineIcon }
 const statusIcon = (s: string): unknown => STATUS_ICON[s] ?? PencilOutlineIcon
@@ -743,6 +763,8 @@ function resetEditor() {
 	moreOpen.value = false
 	Object.assign(form, emptyForm())
 	savedState = null
+	formReady.value = false
+	saveWarnings.value = []
 }
 
 /** Defaults for a new invoice: text templates + seller-contact cascade. */
@@ -816,6 +838,8 @@ async function load(id: number, token: number = navToken) {
 	form.greeting = detail.greeting ?? ''
 	form.extraText = detail.extraText ?? ''
 	form.paymentTermDays = detail.paymentTermDays ?? ''
+	form.paymentMethod = detail.paymentMethod ?? 'transfer'
+	form.mandateId = detail.mandateId ?? null
 	form.roundingAdjustmentCents = detail.roundingAdjustmentCents
 		? (detail.roundingAdjustmentCents / 100).toFixed(2)
 		: ''
@@ -926,6 +950,7 @@ let leaveTarget: string | null = null
 
 function markSaved(state: string = JSON.stringify(buildInput())) {
 	savedState = state
+	formReady.value = true
 }
 
 function hasUnsavedChanges(): boolean {
@@ -978,6 +1003,7 @@ async function save(): Promise<InvoiceDetail | null> {
 			? await docStore.value.update(invoice.value.id, input)
 			: await docStore.value.create(input)
 		invoice.value = detail
+		saveWarnings.value = detail.warnings ?? []
 		// Before the replace below, so switching to the detail route does not ask.
 		markSaved(JSON.stringify(input))
 		if (created) {

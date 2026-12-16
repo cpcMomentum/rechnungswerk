@@ -94,6 +94,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 	}
 
@@ -222,6 +223,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 
 		// Dieselbe Datei geht auch in die Ablage — hier mitgeprueft, statt eine
@@ -411,6 +413,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 
 		$this->assertFalse($service->freezeDocument($invoice, true));
@@ -732,6 +735,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 	}
 

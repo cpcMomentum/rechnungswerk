@@ -58,6 +58,9 @@ class MandateController extends Controller {
 				'customerId' => $this->request->getParam('customerId'),
 				'limit' => $this->request->getParam('limit'),
 				'offset' => $this->request->getParam('offset'),
+				'withoutCustomer' => $this->request->getParam('withoutCustomer'),
+				'status' => $this->request->getParam('status'),
+				'q' => $this->request->getParam('q'),
 			]));
 		} catch (ValidationException $e) {
 			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);

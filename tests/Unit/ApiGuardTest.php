@@ -73,6 +73,15 @@ class ApiGuardTest extends TestCase {
 		$this->assertSame(ErrorCode::FORBIDDEN, $denied->edit('mandates:create')?->getData()['code']);
 	}
 
+	public function testAnAdditionalScopeBindsOnlyKeys(): void {
+		$key = $this->guard($this->context('alice', machine: true, scopes: ['invoices:create']));
+		$this->assertSame(ErrorCode::SCOPE_MISSING, $key->alsoRequire('mandates:read')?->getData()['code']);
+		$this->assertSame(Http::STATUS_FORBIDDEN, $key->alsoRequire('mandates:read')?->getStatus());
+
+		$this->assertNull($this->guard($this->context('alice', machine: true, scopes: ['invoices:create', 'mandates:read']))->alsoRequire('mandates:read'));
+		$this->assertNull($this->guard($this->context('alice', machine: false))->alsoRequire('mandates:read'));
+	}
+
 	public function testUserIdIsTheActingIdentity(): void {
 		$this->assertSame('alice', $this->guard($this->context('alice', machine: true))->userId());
 		$this->assertNull($this->guard($this->context(null, machine: false))->userId());

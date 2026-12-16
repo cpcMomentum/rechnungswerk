@@ -145,4 +145,20 @@ class GirocodeServiceTest extends TestCase {
 		$png = base64_decode(substr($uri, strlen('data:image/png;base64,')));
 		$this->assertSame("\x89PNG", substr($png, 0, 4));
 	}
+
+	/** EPC069-12 describes the QR code for credit transfers only; on a direct debit or cash invoice it invites a second payment. */
+	public function testNoPayloadForDirectDebitOrCash(): void {
+		foreach (['sepa_dd', 'cash'] as $method) {
+			$invoice = $this->invoice();
+			$invoice->setPaymentMethod($method);
+			$this->assertNull($this->service->buildPayload($invoice, $this->settings()), $method);
+		}
+	}
+
+	public function testPayloadForAnExplicitTransfer(): void {
+		$invoice = $this->invoice();
+		$invoice->setPaymentMethod('transfer');
+
+		$this->assertNotNull($this->service->buildPayload($invoice, $this->settings()));
+	}
 }

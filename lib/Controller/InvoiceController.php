@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Exception\AttachmentReadException;
 use OCA\Rechnungswerk\Exception\CodedException;
 use OCA\Rechnungswerk\Exception\ErrorCode;
+use OCA\Rechnungswerk\Exception\FeatureLockedException;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
@@ -85,6 +87,9 @@ class InvoiceController extends Controller {
 		if (($r = $this->guardEdit('invoices:create')) !== null) {
 			return $r;
 		}
+		if ($this->linksMandate($data) && ($r = $this->guard->alsoRequire('mandates:read')) !== null) {
+			return $r;
+		}
 		try {
 			return new DataResponse($this->invoiceService->create(
 				$this->actingUserId(),
@@ -92,6 +97,8 @@ class InvoiceController extends Controller {
 				$this->authContext->getApiKeyId(),
 				$this->request->getHeader('Idempotency-Key'),
 			), Http::STATUS_CREATED);
+		} catch (FeatureLockedException $e) {
+			return $this->locked($e);
 		} catch (ValidationException $e) {
 			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
 		}
@@ -104,6 +111,8 @@ class InvoiceController extends Controller {
 		}
 		try {
 			return new DataResponse($this->invoiceService->updateInvoice($id, $data));
+		} catch (FeatureLockedException $e) {
+			return $this->locked($e);
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
@@ -137,6 +146,8 @@ class InvoiceController extends Controller {
 		}
 		try {
 			return new DataResponse($this->invoiceService->commit($id));
+		} catch (FeatureLockedException $e) {
+			return $this->locked($e);
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
@@ -308,8 +319,24 @@ class InvoiceController extends Controller {
 		return $this->guard->access($scope);
 	}
 
+	/** @param array<string, mixed> $data */
+	private function linksMandate(array $data): bool {
+		// The answer shows the linked mandate, so a key also needs the right to read mandates.
+		return ($data['paymentMethod'] ?? null) === Invoice::PAYMENT_METHOD_DIRECT_DEBIT
+			|| (($data['mandateId'] ?? null) !== null && ($data['mandateId'] ?? null) !== '');
+	}
+
 	private function guardEdit(?string $scope = null): ?DataResponse {
 		return $this->guard->edit($scope);
+	}
+
+	private function locked(FeatureLockedException $e): DataResponse {
+		return new DataResponse([
+			'error' => $e->getMessage(),
+			'code' => $e->getErrorCode(),
+			'feature' => $e->getFeature(),
+			'werkplusLimit' => true,
+		], Http::STATUS_FORBIDDEN);
 	}
 
 	private function fail(CodedException $e, string $defaultCode, int $status): DataResponse {

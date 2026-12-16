@@ -32,15 +32,7 @@ final class Iban {
 		if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{1,30}$/', $iban) || strlen($iban) > 34) {
 			return false;
 		}
-		$rearranged = substr($iban, 4) . substr($iban, 0, 4);
-		$remainder = 0;
-		foreach (str_split($rearranged) as $ch) {
-			$digits = ctype_alpha($ch) ? (string)(ord($ch) - 55) : $ch;
-			foreach (str_split($digits) as $d) {
-				$remainder = ($remainder * 10 + (int)$d) % 97;
-			}
-		}
-		return $remainder === 1;
+		return self::mod97(substr($iban, 4) . substr($iban, 0, 4)) === 1;
 	}
 
 	public static function isSepa(string $iban): bool {
@@ -52,8 +44,42 @@ final class Iban {
 		return substr($iban, 0, 4) . ' •••• ' . substr($iban, -4);
 	}
 
+	/** For documents that leave the house (e-invoice BT-91): plain ASCII, same length, first and last four kept. */
+	public static function maskForDocument(string $iban): string {
+		$iban = self::normalize($iban);
+		return substr($iban, 0, 4) . str_repeat('X', max(0, strlen($iban) - 8)) . substr($iban, -4);
+	}
+
+	public static function normalizeCreditorId(string $id): string {
+		return strtoupper((string)preg_replace('/\s+/', '', trim($id)));
+	}
+
+	/** SEPA creditor id (EPC262-08): MOD 97-10 without the business code at positions 5 to 7. */
+	public static function isValidCreditorId(string $id): bool {
+		$id = self::normalizeCreditorId($id);
+		if (strlen($id) > 35 || !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$/', $id)) {
+			return false;
+		}
+		if (str_starts_with($id, 'DE') && preg_match('/^DE\d{2}[A-Z0-9]{3}\d{11}$/', $id) !== 1) {
+			return false;
+		}
+		return self::mod97(substr($id, 7) . substr($id, 0, 4)) === 1;
+	}
+
 	public static function isValidBic(string $bic): bool {
 		return preg_match('/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/', self::normalizeBic($bic)) === 1;
+	}
+
+	/** ISO 7064 MOD 97-10 remainder; letters count as A=10 … Z=35, computed piecewise to stay in int range. */
+	private static function mod97(string $value): int {
+		$remainder = 0;
+		foreach (str_split($value) as $ch) {
+			$digits = ctype_alpha($ch) ? (string)(ord($ch) - 55) : $ch;
+			foreach (str_split($digits) as $d) {
+				$remainder = ($remainder * 10 + (int)$d) % 97;
+			}
+		}
+		return $remainder;
 	}
 
 	public static function normalizeBic(string $bic): string {

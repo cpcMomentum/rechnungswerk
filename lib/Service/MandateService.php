@@ -35,6 +35,7 @@ class MandateService {
 	public const AUDIT_REVOKE = 'mandate_revoke';
 	public const LIST_LIMIT_DEFAULT = 100;
 	public const LIST_LIMIT_MAX = 500;
+	public const SEARCH_MAX_LENGTH = 70;
 
 	private const REFERENCE_PATTERN = "/^[A-Za-z0-9+?\\/\\-:().,']{1,35}$/";
 
@@ -119,7 +120,26 @@ class MandateService {
 		$customerId = $this->optionalId($filters['customerId'] ?? null);
 		$limit = $this->pagingNumber($filters['limit'] ?? null, 'limit', 1) ?? self::LIST_LIMIT_DEFAULT;
 		$offset = $this->pagingNumber($filters['offset'] ?? null, 'offset', 0) ?? 0;
-		$mandates = $this->mapper->findFiltered($reference, $customerId, min($limit, self::LIST_LIMIT_MAX), $offset);
+		$withoutCustomer = $this->flag($filters['withoutCustomer'] ?? null);
+		if ($withoutCustomer && $customerId !== null) {
+			throw $this->invalid($this->l10n->t('Kunde und „ohne Kunde“ schließen sich im Filter aus.'));
+		}
+		$status = $filters['status'] ?? null;
+		if ($status === '') {
+			$status = null;
+		}
+		if ($status !== null && !in_array($status, [Mandate::STATUS_ACTIVE, Mandate::STATUS_REVOKED], true)) {
+			throw $this->invalid($this->l10n->t('Der Status im Filter muss active oder revoked sein.'));
+		}
+		$search = $filters['q'] ?? null;
+		if ($search !== null && !is_string($search)) {
+			throw $this->invalid($this->l10n->t('Die Suche muss ein einzelner Text sein.'));
+		}
+		$search = $search !== null && trim($search) !== '' ? trim($search) : null;
+		if ($search !== null && mb_strlen($search) > self::SEARCH_MAX_LENGTH) {
+			throw $this->invalid($this->l10n->t('Die Suche darf höchstens %d Zeichen lang sein.', [self::SEARCH_MAX_LENGTH]));
+		}
+		$mandates = $this->mapper->findFiltered($reference, $customerId, min($limit, self::LIST_LIMIT_MAX), $offset, $withoutCustomer, $status, $search);
 		return array_map(fn (Mandate $m): array => $this->present($m), $mandates);
 	}
 
@@ -335,6 +355,16 @@ class MandateService {
 			return (int)$value;
 		}
 		throw $this->invalid($this->l10n->t('Die Kunden-ID muss eine positive Zahl sein.'));
+	}
+
+	private function flag(mixed $value): bool {
+		if ($value === null || $value === '' || $value === false || $value === '0' || $value === 0 || $value === 'false') {
+			return false;
+		}
+		if ($value === true || $value === '1' || $value === 1 || $value === 'true') {
+			return true;
+		}
+		throw $this->invalid($this->l10n->t('„withoutCustomer“ muss 0 oder 1 sein.'));
 	}
 
 	private function pagingNumber(mixed $value, string $name, int $min): ?int {
