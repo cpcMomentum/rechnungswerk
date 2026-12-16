@@ -1481,12 +1481,12 @@ class InvoiceService {
 	 * @throws IllegalStateException
 	 */
 	public function markPaid(int $id, ?string $date = null): array {
-		$invoice = $this->assertPayable($this->findById($id));
+		$invoice = $this->assertNotScheduled($this->assertPayable($this->findById($id)));
 		$paidAt = $this->parseDate($date) ?? $this->clock->today();
 
 		$this->db->beginTransaction();
 		try {
-			$invoice = $this->assertPayable($this->findByIdForUpdate($id));
+			$invoice = $this->assertNotScheduled($this->assertPayable($this->findByIdForUpdate($id)));
 			$invoice->setPaidAt($paidAt);
 			$invoice->setUpdatedAt(new DateTime());
 			$this->invoiceMapper->update($invoice);
@@ -1539,6 +1539,19 @@ class InvoiceService {
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED
 			|| $invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
 			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können storniert werden.'));
+		}
+		if ($invoice->getDebitStatus() === Invoice::DEBIT_SCHEDULED) {
+			throw (new IllegalStateException($this->l10n->t('Die Rechnung steckt in einer offenen Sammeldatei. Erst die Sammeldatei verwerfen, dann stornieren.')))
+				->withErrorCode(ErrorCode::DIRECT_DEBIT_SCHEDULED);
+		}
+		return $invoice;
+	}
+
+	/** A payment recorded while the collection is still pending would end in a double collection. */
+	private function assertNotScheduled(Invoice $invoice): Invoice {
+		if ($invoice->getDebitStatus() === Invoice::DEBIT_SCHEDULED) {
+			throw (new IllegalStateException($this->l10n->t('Die Rechnung steckt in einer offenen Sammeldatei und wird eingezogen. Als bezahlt markieren lässt sie sich erst nach dem Einreichen oder Verwerfen der Datei.')))
+				->withErrorCode(ErrorCode::DIRECT_DEBIT_SCHEDULED);
 		}
 		return $invoice;
 	}

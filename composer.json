@@ -8,6 +8,7 @@
     "ext-gd": "*",
     "ext-mbstring": "*",
     "bacon/bacon-qr-code": "^3.0",
+    "digitick/sepa-xml": "3.2.0",
     "dompdf/dompdf": "^3.0",
     "horstoeko/zugferd": "^1.0",
     "phpmailer/phpmailer": "^7.1"

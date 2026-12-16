@@ -33,6 +33,14 @@ class MandateMapper extends QBMapper {
 		return $this->findOneOrNull($qb);
 	}
 
+	/** Locks the row for the rest of the transaction, see RowLock. */
+	public function findForUpdate(int $id): ?Mandate {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		return $this->findOneOrNull(RowLock::apply($qb, $this->db));
+	}
+
 	public function findByReference(string $reference): ?Mandate {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)

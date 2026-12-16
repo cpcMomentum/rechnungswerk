@@ -14,6 +14,9 @@ const openArchive = vi.fn()
 vi.mock('@/api/permissions', () => ({
 	getPermissionInfo: () => getPermissionInfo(),
 }))
+const sepa = vi.fn<() => boolean>(() => false)
+const openBatches = vi.fn<() => boolean>(() => false)
+vi.mock('@/werkplusFeatures', () => ({ sepaEnabled: () => sepa(), sepaOpenBatches: () => openBatches() }))
 
 vi.mock('@/components/WhatsNewDialog.vue', () => ({
 	default: {
@@ -83,6 +86,25 @@ describe('App-Navigation', () => {
 
 		expect(openArchive).toHaveBeenCalledTimes(1)
 		expect(event.defaultPrevented).toBe(true)
+	})
+
+	it('zeigt „Lastschriften“ nur mit der WerkPlus-Freischaltung', async () => {
+		const main = (w: Awaited<ReturnType<typeof mountApp>>) => w.findAll('.stub-nav').map(a => a.text())
+		sepa.mockReturnValue(false)
+		expect(main(await mountApp({ isAdmin: false, hasAccess: true, canEdit: true }))).not.toContain('Lastschriften')
+
+		sepa.mockReturnValue(true)
+		const items = main(await mountApp({ isAdmin: false, hasAccess: true, canEdit: true }))
+		expect(items.indexOf('Lastschriften')).toBe(items.indexOf('Rechnungen') + 1)
+	})
+
+	it('zeigt „Lastschriften“ nach Lizenzende weiter, solange Sammeldateien offen sind', async () => {
+		sepa.mockReturnValue(false)
+		openBatches.mockReturnValue(true)
+
+		const items = (await mountApp({ isAdmin: false, hasAccess: true, canEdit: true })).findAll('.stub-nav').map(a => a.text())
+		expect(items).toContain('Lastschriften')
+		openBatches.mockReturnValue(false)
 	})
 
 	it('zeigt ohne Zugriff weder Navigation noch Neuerungen', async () => {

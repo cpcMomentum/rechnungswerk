@@ -89,4 +89,11 @@ class MandateTest extends TestCase {
 
 		$this->assertSame(Mandate::STATUS_REVOKED, $m->effectiveStatus(new DateTime('2026-03-02')));
 	}
+
+	public function testAUsedUpMandateStaysCompleted(): void {
+		$m = $this->mandate();
+		$m->setStatus(Mandate::STATUS_COMPLETED);
+
+		$this->assertSame(Mandate::STATUS_COMPLETED, $m->effectiveStatus(new DateTime('2030-01-01')));
+	}
 }

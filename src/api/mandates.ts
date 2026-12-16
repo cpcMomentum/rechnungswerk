@@ -16,7 +16,7 @@ export interface Mandate {
 	ibanMasked: string
 	bic: string | null
 	customerId: number | null
-	status: 'active' | 'revoked' | 'expired'
+	status: 'active' | 'revoked' | 'expired' | 'completed'
 	sequenceType: 'FRST' | 'RCUR' | 'FNAL' | 'OOFF'
 	firstCollectedAt: string | null
 	lastCollectedAt: string | null

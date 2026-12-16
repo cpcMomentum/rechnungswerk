@@ -280,6 +280,8 @@ export interface DirectDebitInfo {
 	ibanMasked: string | null
 	creditorId: string | null
 	scheme: 'CORE' | 'B2B' | null
+	/** Stand des Einzugs; null heißt: noch in keiner Sammeldatei. */
+	status?: 'scheduled' | 'submitted' | 'returned' | null
 }
 
 export interface Settings {

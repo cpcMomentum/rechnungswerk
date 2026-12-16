@@ -9,3 +9,8 @@ import { loadState } from '@nextcloud/initial-state'
 export function sepaEnabled(): boolean {
 	return loadState<unknown>('rechnungswerk', 'sepaEnabled', false) === true
 }
+
+/** Offene Sammeldateien bleiben nach dem Lizenzende erreichbar, damit sie sich einreichen oder verwerfen lassen. */
+export function sepaOpenBatches(): boolean {
+	return loadState<unknown>('rechnungswerk', 'sepaOpenBatches', false) === true
+}

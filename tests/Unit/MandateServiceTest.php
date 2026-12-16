@@ -543,4 +543,27 @@ class MandateServiceTest extends TestCase {
 
 		$this->assertSame(Mandate::STATUS_EXPIRED, $this->service()->get(5)['status']);
 	}
+
+	public function testListCanFilterUsedUpMandates(): void {
+		$this->mapper->expects($this->once())->method('findFiltered')
+			->with(null, null, 100, 0, false, Mandate::STATUS_COMPLETED, null)
+			->willReturn([]);
+
+		$this->service()->list(['status' => 'completed']);
+	}
+
+	public function testResubmittingAUsedUpMandateIsAConflict(): void {
+		$stored = null;
+		$this->captureInsert($stored);
+		$this->service()->create('alice', $this->data(), 3);
+		$stored->setStatus(Mandate::STATUS_COMPLETED);
+
+		$mapper = $this->createMock(MandateMapper::class);
+		$mapper->method('findByReference')->willReturn($stored);
+		$mapper->expects($this->never())->method('insert');
+		$this->mapper = $mapper;
+
+		$this->expectException(IllegalStateException::class);
+		$this->service()->create('alice', $this->data(), 3);
+	}
 }
