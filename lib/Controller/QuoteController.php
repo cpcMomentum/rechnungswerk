@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Exception\AttachmentReadException;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
@@ -51,7 +52,19 @@ class QuoteController extends Controller {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
-		return new DataResponse($this->invoiceService->listQuotes());
+		try {
+			$query = [];
+			foreach (['limit', 'offset'] as $name) {
+				$query[$name] = $this->request->getParam($name);
+			}
+			return new DataResponse(
+				$this->invoiceService->listQuotes($query),
+				Http::STATUS_OK,
+				['X-Total-Count' => (string)$this->invoiceService->countQuotes()],
+			);
+		} catch (ValidationException $e) {
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+		}
 	}
 
 	#[NoAdminRequired]
@@ -62,7 +75,7 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->getQuote($id));
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -74,7 +87,7 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->createQuote($this->userId, $data), Http::STATUS_CREATED);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -86,11 +99,11 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->updateQuote($id, $data));
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -103,9 +116,9 @@ class QuoteController extends Controller {
 			$this->invoiceService->deleteQuote($id);
 			return new DataResponse(null, Http::STATUS_NO_CONTENT);
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		}
 	}
 
@@ -117,11 +130,11 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->commitQuote($id));
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -133,9 +146,9 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->markQuoteAccepted($id));
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		}
 	}
 
@@ -147,9 +160,9 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->markQuoteRejected($id));
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		}
 	}
 
@@ -162,9 +175,9 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->convertToInvoice($id, $this->userId), Http::STATUS_CREATED);
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		}
 	}
 
@@ -177,9 +190,9 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->reviseQuote($id, $this->userId), Http::STATUS_CREATED);
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		}
 	}
 
@@ -196,12 +209,12 @@ class QuoteController extends Controller {
 			$pdf = $this->invoiceService->generateQuotePdf($id);
 			return new DataDownloadResponse($pdf['content'], $pdf['filename'], 'application/pdf');
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: quote PDF generation failed', ['exception' => $e, 'quote' => $id]);
-			return new DataResponse(['error' => 'Die PDF-Erzeugung ist fehlgeschlagen.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new DataResponse(['error' => 'Die PDF-Erzeugung ist fehlgeschlagen.', 'code' => ErrorCode::PDF_GENERATION_FAILED], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -222,12 +235,12 @@ class QuoteController extends Controller {
 			$response->setContentSecurityPolicy($csp);
 			return $response;
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: quote preview PDF generation failed', ['exception' => $e, 'quote' => $id]);
-			return new DataResponse(['error' => 'Die PDF-Erzeugung ist fehlgeschlagen.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new DataResponse(['error' => 'Die PDF-Erzeugung ist fehlgeschlagen.', 'code' => ErrorCode::PDF_GENERATION_FAILED], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -240,36 +253,36 @@ class QuoteController extends Controller {
 			$attachments = $this->invoiceService->sendQuoteToCustomer($id, $to, $subject, $body);
 			return new DataResponse(['sent' => true, 'attachments' => $attachments]);
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		} catch (AttachmentReadException $e) {
 			// Ein Anhang war nicht lesbar — es wurde bewusst nichts versendet.
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::MAIL_SEND_FAILED], Http::STATUS_INTERNAL_SERVER_ERROR);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: quote mail failed', ['exception' => $e, 'quote' => $id]);
-			return new DataResponse(['error' => 'Der Versand ist fehlgeschlagen.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new DataResponse(['error' => 'Der Versand ist fehlgeschlagen.', 'code' => ErrorCode::MAIL_SEND_FAILED], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 
 	private function guardAccess(): ?DataResponse {
 		if ($this->userId === null) {
-			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
+			return new DataResponse(['error' => 'Not authenticated', 'code' => ErrorCode::NOT_AUTHENTICATED], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->hasAccess($this->userId)) {
-			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::FORBIDDEN], Http::STATUS_FORBIDDEN);
 		}
 		return null;
 	}
 
 	private function guardEdit(): ?DataResponse {
 		if ($this->userId === null) {
-			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
+			return new DataResponse(['error' => 'Not authenticated', 'code' => ErrorCode::NOT_AUTHENTICATED], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->canEdit($this->userId)) {
-			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::FORBIDDEN], Http::STATUS_FORBIDDEN);
 		}
 		return null;
 	}

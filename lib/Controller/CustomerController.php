@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\CustomerService;
@@ -38,7 +39,19 @@ class CustomerController extends Controller {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
-		return new DataResponse($this->customerService->list());
+		try {
+			$query = [];
+			foreach (['search', 'limit', 'offset'] as $name) {
+				$query[$name] = $this->request->getParam($name);
+			}
+			return new DataResponse(
+				$this->customerService->list($query),
+				Http::STATUS_OK,
+				['X-Total-Count' => (string)$this->customerService->count($query)],
+			);
+		} catch (ValidationException $e) {
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+		}
 	}
 
 	#[NoAdminRequired]
@@ -49,7 +62,7 @@ class CustomerController extends Controller {
 		try {
 			return new DataResponse($this->customerService->get($id));
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::CUSTOMER_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -61,7 +74,7 @@ class CustomerController extends Controller {
 		try {
 			$this->customerService->get($id);
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::CUSTOMER_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		}
 		return new DataResponse($this->invoiceMapper->findByCustomerId($id));
 	}
@@ -74,7 +87,7 @@ class CustomerController extends Controller {
 		try {
 			return new DataResponse($this->customerService->create($this->userId, $data), Http::STATUS_CREATED);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -86,9 +99,9 @@ class CustomerController extends Controller {
 		try {
 			return new DataResponse($this->customerService->update($id, $data));
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::CUSTOMER_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -101,26 +114,26 @@ class CustomerController extends Controller {
 			$this->customerService->delete($id);
 			return new DataResponse(null, Http::STATUS_NO_CONTENT);
 		} catch (NotFoundException $e) {
-			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::CUSTOMER_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		}
 	}
 
 	private function guardAccess(): ?DataResponse {
 		if ($this->userId === null) {
-			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
+			return new DataResponse(['error' => 'Not authenticated', 'code' => ErrorCode::NOT_AUTHENTICATED], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->hasAccess($this->userId)) {
-			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::FORBIDDEN], Http::STATUS_FORBIDDEN);
 		}
 		return null;
 	}
 
 	private function guardEdit(): ?DataResponse {
 		if ($this->userId === null) {
-			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
+			return new DataResponse(['error' => 'Not authenticated', 'code' => ErrorCode::NOT_AUTHENTICATED], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->canEdit($this->userId)) {
-			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::FORBIDDEN], Http::STATUS_FORBIDDEN);
 		}
 		return null;
 	}
