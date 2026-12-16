@@ -163,6 +163,14 @@ ebenso abgewiesen; danach ist der Versand abgebrochen und der Beleg lässt sich 
 
 ## SEPA-Mandate
 
+**SEPA-Mandate gehören zu WerkPlus.** Alle vier Mandats-Aufrufe setzen die WerkPlus-Freischaltung `sepa_export`
+voraus, zusätzlich zur Freischaltung für API-Schlüssel. Fehlt sie, antwortet die API nach der Prüfung von Schlüssel und
+Recht mit `403` und `KEY_GATE_CLOSED` sowie `"feature": "sepa_export"`, auch für angemeldete Nutzer; die Oberfläche
+zeigt dann nichts von SEPA. Einen
+Schlüssel mit Mandatsrechten anzulegen geht ebenfalls nur mit Freischaltung. Bereits ausgegebene Schlüssel behalten ihre
+Rechte, gespeicherte Mandate bleiben erhalten und sind mit der Freischaltung wieder erreichbar. Wird ein Kunde gelöscht,
+werden seine aktiven Mandate auch ohne Freischaltung widerrufen.
+
 Ein Klient, der das Mandat in seinem eigenen Formular erhebt, übergibt es einmal und merkt sich nur die `id`.
 Die IBAN braucht er danach nicht mehr zu speichern; keine Antwort enthält sie vollständig.
 
@@ -252,7 +260,7 @@ Kundendaten enthalten.
 |---|---|---|
 | `NOT_AUTHENTICATED` | 401 | weder Sitzung noch Schlüssel |
 | `API_KEY_INVALID` | 401 | Schlüssel unbekannt oder widerrufen |
-| `KEY_GATE_CLOSED` | 403 | keine aktive WerkPlus-Lizenz |
+| `KEY_GATE_CLOSED` | 403 | keine aktive WerkPlus-Lizenz; bei Mandaten fehlt die Freischaltung `sepa_export` |
 | `API_KEY_FORBIDDEN` | 403 | Besitzer des Schlüssels darf die App nicht nutzen |
 | `SCOPE_MISSING` | 403 | dem Schlüssel fehlt das Recht für diesen Aufruf |
 | `FORBIDDEN` | 403 | angemeldeter Nutzer ohne Berechtigung |

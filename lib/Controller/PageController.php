@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Service\ApiKeyService;
+use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\WerkPlusLinks;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -24,6 +25,8 @@ class PageController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private readonly IInitialState $initialState,
+		private readonly ApiKeyService $apiKeyService,
+		private readonly EntitlementService $entitlementService,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -32,7 +35,8 @@ class PageController extends Controller {
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
 		$this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::all());
-		$this->initialState->provideInitialState('apiKeyScopes', ApiKeyService::SCOPES);
+		$this->initialState->provideInitialState('apiKeyScopes', $this->apiKeyService->grantableScopes());
+		$this->initialState->provideInitialState('sepaEnabled', $this->entitlementService->hasFeature('sepa_export'));
 		return new TemplateResponse(Application::APP_ID, 'index');
 	}
 }

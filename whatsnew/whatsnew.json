@@ -99,6 +99,26 @@
 			},
 			"adminOnly": true,
 			"plus": false
+		},
+		{
+			"title": {
+				"de": "SEPA-Lastschriften per Schnittstelle",
+				"en": "SEPA direct debits through the API",
+				"fr": "Prélèvements SEPA via l'API"
+			},
+			"text": {
+				"de": "Programme wie ein Webshop können SEPA-Lastschriftmandate über die Schnittstelle an RechnungsWerk übergeben, mit eigenen Rechten im API-Schlüssel. Die IBAN wird verschlüsselt gespeichert und nur gekürzt angezeigt. Beim Kunden lassen sich die Mandate ansehen und widerrufen.",
+				"en": "Programs such as an online shop can hand SEPA direct debit mandates to RechnungsWerk through the API, with their own scopes in the API key. The IBAN is stored encrypted and only shown shortened. The mandates can be viewed and revoked on the customer.",
+				"fr": "Des programmes comme une boutique en ligne peuvent transmettre des mandats de prélèvement SEPA à RechnungsWerk via l'API, avec des droits dédiés dans la clé API. L'IBAN est enregistré chiffré et n'apparaît que raccourci. Les mandats se consultent et se révoquent depuis la fiche client."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Kunden › Kunde bearbeiten",
+				"en": "Customers › Edit customer",
+				"fr": "Clients › Modifier le client"
+			},
+			"adminOnly": false,
+			"plus": true
 		}
 	],
 	"0.9.3": [

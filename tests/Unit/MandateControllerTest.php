@@ -17,6 +17,7 @@ use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\AuthContext;
+use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\MandateService;
 use OCA\Rechnungswerk\Service\PermissionService;
@@ -28,9 +29,76 @@ use Psr\Log\LoggerInterface;
 
 class MandateControllerTest extends TestCase {
 
+	use TranslatorStub;
+
 	private const IBAN = 'DE89370400440532013000';
 
 	private const PRESENTED = ['id' => 11, 'reference' => 'M-1', 'ibanMasked' => 'DE89 •••• 3000', 'status' => 'active'];
+
+	/** @return array<string, array{string, string}> */
+	public static function endpoints(): array {
+		return [
+			'list' => ['index', 'mandates:read'],
+			'show' => ['show', 'mandates:read'],
+			'create' => ['create', 'mandates:create'],
+			'revoke' => ['revoke', 'mandates:revoke'],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('endpoints')]
+	public function testWithoutTheSepaLicenseAKeyGets403OnEveryMandateEndpoint(string $endpoint, string $scope): void {
+		$mandates = $this->createMock(MandateService::class);
+		foreach (['list', 'get', 'create', 'revoke'] as $method) {
+			$mandates->expects($this->never())->method($method);
+		}
+		$controller = $this->controller($this->context('alice', machine: true, scopes: [$scope], apiKeyId: 3), $mandates, sepa: false);
+
+		$response = match ($endpoint) {
+			'index' => $controller->index(),
+			'show' => $controller->show(11),
+			'create' => $controller->create(['iban' => self::IBAN]),
+			'revoke' => $controller->revoke(11),
+		};
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(ApiKeyService::ERR_KEY_GATE_CLOSED, $response->getData()['code']);
+		$this->assertTrue($response->getData()['werkplusLimit']);
+		$this->assertSame('sepa_export', $response->getData()['feature']);
+		$this->assertSame('SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz.', $response->getData()['error']);
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('endpoints')]
+	public function testWithoutTheSepaLicenseTheSessionIsClosedToo(string $endpoint, string $scope): void {
+		$controller = $this->controller($this->context('alice', machine: false), $this->createMock(MandateService::class), sepa: false);
+
+		$response = match ($endpoint) {
+			'index' => $controller->index(),
+			'show' => $controller->show(11),
+			'create' => $controller->create([]),
+			'revoke' => $controller->revoke(11),
+		};
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(ApiKeyService::ERR_KEY_GATE_CLOSED, $response->getData()['code']);
+	}
+
+	public function testAnInvalidKeyStillGets401BeforeTheLicenseGate(): void {
+		$context = $this->context(null, machine: true, rejection: ['status' => 401, 'error' => ApiKeyService::ERR_API_KEY_INVALID, 'message' => 'Invalid API key', 'retryAfter' => 0]);
+
+		$response = $this->controller($context, $this->createMock(MandateService::class), sepa: false)->index();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+	}
+
+	public function testWithoutTheSepaLicenseInvoicesKeepWorking(): void {
+		$context = $this->context('alice', machine: true, scopes: ['invoices:read', 'mandates:read'], apiKeyId: 3);
+		$invoices = $this->createMock(InvoiceService::class);
+		$invoices->method('list')->willReturn([]);
+		$invoiceController = new InvoiceController($this->createMock(IRequest::class), $context, $invoices, $this->permissions(), $this->createMock(LoggerInterface::class));
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller($context, $this->createMock(MandateService::class), sepa: false)->index()->getStatus());
+		$this->assertSame(Http::STATUS_OK, $invoiceController->index()->getStatus());
+	}
 
 	public function testKeyWithoutMandateRightGets403AndStillCreatesInvoices(): void {
 		$context = $this->context('alice', machine: true, scopes: ['invoices:create'], apiKeyId: 3);
@@ -223,12 +291,20 @@ class MandateControllerTest extends TestCase {
 		return $context;
 	}
 
-	private function controller(AuthContext $context, MandateService $mandates, ?IRequest $request = null, ?PermissionService $permissions = null): MandateController {
+	private function entitlement(bool $sepa): EntitlementService&MockObject {
+		$entitlement = $this->createMock(EntitlementService::class);
+		$entitlement->method('hasFeature')->willReturnCallback(static fn (string $flag) => $flag === 'sepa_export' ? $sepa : true);
+		return $entitlement;
+	}
+
+	private function controller(AuthContext $context, MandateService $mandates, ?IRequest $request = null, ?PermissionService $permissions = null, bool $sepa = true): MandateController {
 		return new MandateController(
 			$request ?? $this->createMock(IRequest::class),
 			$context,
 			$mandates,
 			$permissions ?? $this->permissions(),
+			$this->entitlement($sepa),
+			$this->l10nStub(),
 		);
 	}
 }

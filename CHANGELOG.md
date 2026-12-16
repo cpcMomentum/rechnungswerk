@@ -20,9 +20,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **KI-Zugriff über MCP:** Eine Datei aus den eigenen Nextcloud-Dateien per Pfad an eine Rechnung hängen
   (`attach_invoice_attachment_from_files`), ohne sie als Base64 mitzuschicken. Die Datei in Nextcloud bleibt
   unverändert; Freigaben anderer Personen sind ausgenommen (#505)
-- **SEPA-Mandate:** Klienten übergeben Lastschriftmandate per API-Schlüssel (`POST /api/v1/mandates`) mit
+- **SEPA-Mandate (WerkPlus):** Klienten übergeben Lastschriftmandate per API-Schlüssel (`POST /api/v1/mandates`) mit
   eigenen Rechten `mandates:create`, `mandates:read` und `mandates:revoke`. Die IBAN wird verschlüsselt
-  gespeichert und nur maskiert ausgegeben. Beim Kunden sind die Mandate zu sehen und lassen sich widerrufen (#334)
+  gespeichert und nur maskiert ausgegeben. Beim Kunden sind die Mandate zu sehen und lassen sich widerrufen.
+  Mandate und Oberfläche setzen die WerkPlus-Freischaltung `sepa_export` voraus (#334)
 
 ### Changed
 

@@ -916,7 +916,10 @@
 		"Alle Mandate lesen": "Read all mandates",
 		"Selbst angelegte Mandate widerrufen": "Revoke own mandates",
 		"Die Mandatsreferenz im Filter muss ein einzelner Text sein.": "The mandate reference filter must be a single text.",
-		"Das Mandat mit der Referenz %s ist widerrufen. Bitte für ein neues Mandat eine neue Referenz verwenden.": "The mandate with reference %s has been revoked. Please use a new reference for a new mandate."
+		"Das Mandat mit der Referenz %s ist widerrufen. Bitte für ein neues Mandat eine neue Referenz verwenden.": "The mandate with reference %s has been revoked. Please use a new reference for a new mandate.",
+		"Die Rechte für SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz.": "The SEPA mandate scopes require an active WerkPlus license.",
+		"SEPA-Lastschriften": "SEPA direct debits",
+		"SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz.": "SEPA mandates require an active WerkPlus license."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

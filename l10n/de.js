@@ -917,6 +917,9 @@ OC.L10N.register(
     "Alle Mandate lesen" : "Alle Mandate lesen",
     "Selbst angelegte Mandate widerrufen" : "Selbst angelegte Mandate widerrufen",
     "Die Mandatsreferenz im Filter muss ein einzelner Text sein." : "Die Mandatsreferenz im Filter muss ein einzelner Text sein.",
-    "Das Mandat mit der Referenz %s ist widerrufen. Bitte für ein neues Mandat eine neue Referenz verwenden." : "Das Mandat mit der Referenz %s ist widerrufen. Bitte für ein neues Mandat eine neue Referenz verwenden."
+    "Das Mandat mit der Referenz %s ist widerrufen. Bitte für ein neues Mandat eine neue Referenz verwenden." : "Das Mandat mit der Referenz %s ist widerrufen. Bitte für ein neues Mandat eine neue Referenz verwenden.",
+    "Die Rechte für SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz." : "Die Rechte für SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz.",
+    "SEPA-Lastschriften" : "SEPA-Lastschriften",
+    "SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz." : "SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz."
 },
 "nplurals=2; plural=(n != 1);");
