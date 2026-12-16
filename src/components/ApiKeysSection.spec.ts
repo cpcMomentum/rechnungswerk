@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -76,8 +76,17 @@ describe('ApiKeysSection', () => {
 	beforeEach(() => {
 		scopes.mockReset()
 		scopes.mockReturnValue([
-			'invoices:create', 'invoices:commit', 'invoices:send', 'invoices:pay', 'invoices:cancel',
-			'invoices:read', 'invoices:pdf', 'invoices:delete', 'mandates:create', 'mandates:read', 'mandates:revoke',
+			'invoices:create',
+'invoices:commit',
+'invoices:send',
+'invoices:pay',
+'invoices:cancel',
+			'invoices:read',
+'invoices:pdf',
+'invoices:delete',
+'mandates:create',
+'mandates:read',
+'mandates:revoke',
 		])
 		getApiKeys.mockReset()
 		createApiKey.mockReset()

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -110,4 +110,6 @@ export interface DebitReturnResult {
 
 export const recordDebitReturn = (invoiceId: number, reason: string): Promise<DebitReturnResult> =>
 	apiPost<DebitReturnResult, { data: { reason: string | null } }>(
-		`/invoices/${invoiceId}/debit-return`, { data: { reason: reason.trim() === '' ? null : reason.trim() } })
+		`/invoices/${invoiceId}/debit-return`,
+{ data: { reason: reason.trim() === '' ? null : reason.trim() } }
+)

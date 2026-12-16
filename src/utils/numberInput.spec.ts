@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -247,9 +247,11 @@ describe('#223 Rundlauf gespeichert -> Feld -> gespeichert', () => {
 	 * 1.234 €, und zwar schon beim ersten Speichern.
 	 */
 	it.each([10000, 12340, 123450, 3456, 10000000, 1, 999999])(
-		'Preis %s e4 kommt unverändert zurueck', (e4) => {
+		'Preis %s e4 kommt unverändert zurueck',
+(e4) => {
 			expect(euroInputToE4(e4ToEuroInput(e4))).toBe(e4)
-		})
+		}
+)
 
 	it('driftet auf keinem der vier Nachkommastellen', () => {
 		for (let e4 = 1; e4 <= 9999; e4++) {

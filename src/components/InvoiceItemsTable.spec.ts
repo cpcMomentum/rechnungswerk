@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
@@ -120,7 +120,7 @@ describe('Positionstabelle — Produkt füllt die leere Zeile (#347)', () => {
 
 		await w.find('.rw-toolbar button').trigger('click')
 
-		expect((w.props('items') as EditorItem[])).toHaveLength(1)
+		expect(w.props('items') as EditorItem[]).toHaveLength(1)
 	})
 })
 

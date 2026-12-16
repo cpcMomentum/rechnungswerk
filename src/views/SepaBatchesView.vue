@@ -267,8 +267,18 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DebitReturnDialog from '@/components/DebitReturnDialog.vue'
 import { submitDebitReturn } from '@/utils/debitReturn'
 import {
-	createSepaBatch, discardSepaBatch, downloadSepaBatch, fetchDueDebits, getSepaBatch, listSepaBatches, submitSepaBatch,
-	type DebitScheme, type DueDebits, type SepaBatch, type SepaBatchItem, type SkippedDebit,
+	createSepaBatch,
+discardSepaBatch,
+downloadSepaBatch,
+fetchDueDebits,
+getSepaBatch,
+listSepaBatches,
+submitSepaBatch,
+	type DebitScheme,
+type DueDebits,
+type SepaBatch,
+type SepaBatchItem,
+type SkippedDebit,
 } from '@/api/sepaBatches'
 import { usePermissionStore } from '@/stores/permissionStore'
 import { formatIsoDate, formatTimestamp } from '@/utils/dateFormat'

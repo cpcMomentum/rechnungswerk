@@ -52,8 +52,7 @@ function onInput(value: string) {
 		return
 	}
 	matches.value = store.customers.filter(c =>
-		`${c.name} ${c.customerNumber} ${c.city ?? ''} ${c.vatId ?? ''}`.toLowerCase().includes(q),
-	).slice(0, 20)
+		`${c.name} ${c.customerNumber} ${c.city ?? ''} ${c.vatId ?? ''}`.toLowerCase().includes(q),).slice(0, 20)
 	open.value = matches.value.length > 0
 }
 

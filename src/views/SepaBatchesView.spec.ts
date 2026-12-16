@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -77,9 +77,21 @@ const DUE: DueDebits = {
 }
 
 const batch = (over: Partial<SepaBatch> = {}): SepaBatch => ({
-	id: 40, msgId: 'RW20261216120000ABCDEF', scheme: 'CORE', status: 'created', txCount: 2, totalCents: 12500,
-	collectionDateMin: '2026-12-18', collectionDateMax: '2026-12-22', createdAt: 1797415200, createdBy: 'alice',
-	submittedAt: null, submittedBy: null, discardedAt: null, discardedBy: null, ...over,
+	id: 40,
+msgId: 'RW20261216120000ABCDEF',
+scheme: 'CORE',
+status: 'created',
+txCount: 2,
+totalCents: 12500,
+	collectionDateMin: '2026-12-18',
+collectionDateMax: '2026-12-22',
+createdAt: 1797415200,
+createdBy: 'alice',
+	submittedAt: null,
+submittedBy: null,
+discardedAt: null,
+discardedBy: null,
+...over,
 })
 
 describe('SepaBatchesView', () => {

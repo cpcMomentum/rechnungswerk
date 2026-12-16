@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
@@ -145,7 +145,10 @@ describe('ReportsView', () => {
 
 	it('bietet ohne Belege keinen Export an', async () => {
 		getReport.mockResolvedValue(report({
-			rows: [], taxGroups: [], months: [], totals: { count: 0, netCents: 0, taxCents: 0, grossCents: 0 },
+			rows: [],
+taxGroups: [],
+months: [],
+totals: { count: 0, netCents: 0, taxCents: 0, grossCents: 0 },
 		}))
 		const wrapper = mount(ReportsView)
 		await flushPromises()
