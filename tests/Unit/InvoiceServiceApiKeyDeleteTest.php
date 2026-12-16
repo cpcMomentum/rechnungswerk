@@ -78,6 +78,7 @@ class InvoiceServiceApiKeyDeleteTest extends TestCase {
 			$this->audit,
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 	}
 
@@ -197,6 +198,7 @@ class InvoiceServiceApiKeyDeleteTest extends TestCase {
 			$this->audit,
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 	}
 

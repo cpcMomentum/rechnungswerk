@@ -208,6 +208,11 @@ export interface Invoice {
 	paymentTermDays: number | null
 	dueDate: string | null
 	discountTerms: string | null
+	/** Zahlungsart; Altbestand ohne Angabe kommt als 'transfer'. */
+	paymentMethod: PaymentMethod
+	mandateId: number | null
+	/** Nur bei Lastschrift: eingefrorene Angaben, IBAN nur gekürzt. */
+	directDebit: DirectDebitInfo | null
 	datevStatus: string | null
 	datevStatusAt: string | null
 	committedAt: string | null
@@ -236,6 +241,8 @@ export interface Invoice {
 /** Detail response from GET /invoices/{id}: header fields plus line items. */
 export interface InvoiceDetail extends Invoice {
 	items: InvoiceItem[]
+	/** Nur in Antworten auf Anlegen, Ändern und Duplizieren, z. B. PAYMENT_TERM_BELOW_PRENOTICE. */
+	warnings?: string[]
 }
 
 /** Seller-contact defaults for the current user (from their Nextcloud account). */
@@ -265,6 +272,17 @@ export type LogoPosition = 'left' | 'center' | 'right'
 
 export const INFO_FIELDS = ['customerNumber', 'contactPerson', 'orderNumber', 'referenceNumber', 'buyerReference', 'contractNumber', 'projectReference', 'supplierNumber'] as const
 export type InfoField = typeof INFO_FIELDS[number]
+
+export type PaymentMethod = 'transfer' | 'sepa_dd' | 'cash'
+
+export interface DirectDebitInfo {
+	mandateReference: string | null
+	ibanMasked: string | null
+	creditorId: string | null
+	scheme: 'CORE' | 'B2B' | null
+	/** Stand des Einzugs; null heißt: noch in keiner Sammeldatei. */
+	status?: 'scheduled' | 'submitted' | 'returned' | null
+}
 
 export interface Settings {
 	id: number
@@ -335,6 +353,10 @@ export interface Settings {
 	greetingDefault: string | null
 	introDefault: string | null
 	closingDefault: string | null
+	/** Nur mit der WerkPlus-Freischaltung sepa_export vorhanden. */
+	sepaCreditorId?: string | null
+	sepaPrenoticeDays?: number
+	sepaLeadDays?: number
 }
 
 /** „Was ist neu?"-Fenster (#308) — ein Eintrag, bereits in Nutzersprache. */

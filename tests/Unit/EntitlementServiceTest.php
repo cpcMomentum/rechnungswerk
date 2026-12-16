@@ -1006,4 +1006,11 @@ class EntitlementServiceTest extends TestCase {
 
 		$this->assertSame($afterFirst, $this->reads['rechnungswerk/' . WerkPlusEndNoticeService::K_CHECKED_AT]);
 	}
+
+	public function testSepaIsAGatedWerkPlusFeature(): void {
+		$this->assertSame(['api_keys', 'rw_mcp', 'sepa_export'], EntitlementService::GATED_FLAGS);
+		foreach (EntitlementService::GATED_FLAGS as $flag) {
+			$this->assertContains($flag, EntitlementService::FLAGS);
+		}
+	}
 }

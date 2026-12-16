@@ -28,6 +28,10 @@ export function auditActionLabel(action: string): string {
 	case 'datev_send_failed': return t('rechnungswerk', 'DATEV-Versand fehlgeschlagen')
 	case 'datev_confirm': return t('rechnungswerk', 'Von DATEV bestätigt')
 	case 'datev_unknown': return t('rechnungswerk', 'DATEV-Antwort prüfen')
+	case 'debit_scheduled': return t('rechnungswerk', 'In Lastschrift-Sammeldatei eingeplant')
+	case 'debit_submitted': return t('rechnungswerk', 'Lastschrift bei der Bank eingereicht')
+	case 'debit_discarded': return t('rechnungswerk', 'Lastschrift-Sammeldatei verworfen')
+	case 'debit_returned': return t('rechnungswerk', 'Rücklastschrift erfasst')
 	default: return action
 	}
 }

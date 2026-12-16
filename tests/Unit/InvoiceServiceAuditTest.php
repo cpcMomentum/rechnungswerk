@@ -99,6 +99,7 @@ class InvoiceServiceAuditTest extends TestCase {
 			$audit,
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 	}
 

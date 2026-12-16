@@ -55,8 +55,11 @@ class ApiKeyController extends Controller {
 			// `werkplusLimit`: Die Oberflaeche haengt den Link „Mit WerkPlus freischalten“ an (app-links-v1).
 			return new DataResponse(['error' => $this->l10n->t('API-Schlüssel erfordern eine aktive WerkPlus-Lizenz.'), 'werkplusLimit' => true], Http::STATUS_FORBIDDEN);
 		}
+		$scopes = array_key_exists('scopes', $data) && is_array($data['scopes']) ? $data['scopes'] : [];
+		if ($this->apiKeyService->lockedScopes($scopes) !== []) {
+			return new DataResponse(['error' => $this->l10n->t('Die Rechte für SEPA-Mandate erfordern eine aktive WerkPlus-Lizenz.'), 'werkplusLimit' => true], Http::STATUS_FORBIDDEN);
+		}
 		try {
-			$scopes = array_key_exists('scopes', $data) && is_array($data['scopes']) ? $data['scopes'] : [];
 			$rateLimit = $data['rateLimit'] ?? null;
 			$result = $this->apiKeyService->create(
 				$this->authContext->getUserId(),

@@ -114,8 +114,9 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import WerkPlusUnlockLink from '@/components/WerkPlusUnlockLink.vue'
 import { createApiKey, getApiKeys, revokeApiKey, type ApiKey } from '@/api/apiKeys'
+import { apiKeyScopes } from '@/apiKeyScopes'
 
-const SCOPES = ['invoices:create', 'invoices:commit', 'invoices:send', 'invoices:pay', 'invoices:cancel', 'invoices:read', 'invoices:pdf', 'invoices:delete'] as const
+const SCOPES = apiKeyScopes()
 const RATE_LIMIT_MAX = 10000
 
 const SCOPE_LABELS: Record<string, string> = {
@@ -127,6 +128,9 @@ const SCOPE_LABELS: Record<string, string> = {
 	'invoices:read': t('rechnungswerk', 'Rechnungen lesen'),
 	'invoices:pdf': t('rechnungswerk', 'PDF abrufen'),
 	'invoices:delete': t('rechnungswerk', 'Eigene Entwürfe löschen'),
+	'mandates:create': t('rechnungswerk', 'Mandate anlegen'),
+	'mandates:read': t('rechnungswerk', 'Alle Mandate lesen'),
+	'mandates:revoke': t('rechnungswerk', 'Selbst angelegte Mandate widerrufen'),
 }
 
 const keys = ref<ApiKey[]>([])

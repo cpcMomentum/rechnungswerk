@@ -77,7 +77,27 @@ class ApiKeyServiceTest extends TestCase {
 		$this->service($this->mapper())->create('alice', '  ', ['invoices:read']);
 	}
 
-	public function testCreateDropsUnknownScopes(): void {
+	public function testCreateRejectsUnknownScopesInsteadOfDroppingThem(): void {
+		$mapper = $this->mapper();
+		$mapper->expects($this->never())->method('insert');
+
+		try {
+			$this->service($mapper)->create('alice', 'WerkPlus', ['invoices:read', 'sepa:write']);
+			$this->fail('Erwartete ValidationException');
+		} catch (ValidationException $e) {
+			$this->assertStringContainsString('sepa:write', $e->getMessage());
+		}
+	}
+
+	public function testCreateRejectsNonStringScopes(): void {
+		$mapper = $this->mapper();
+		$mapper->expects($this->never())->method('insert');
+
+		$this->expectException(ValidationException::class);
+		$this->service($mapper)->create('alice', 'WerkPlus', ['invoices:read', ['nested']]);
+	}
+
+	public function testCreateDeduplicatesScopes(): void {
 		$stored = null;
 		$mapper = $this->mapper();
 		$mapper->method('insert')->willReturnCallback(function (ApiKey $k) use (&$stored) {
@@ -86,9 +106,37 @@ class ApiKeyServiceTest extends TestCase {
 			return $k;
 		});
 
-		$this->service($mapper)->create('alice', 'WerkPlus', ['invoices:read', 'sepa:write']);
+		$this->service($mapper)->create('alice', 'WerkPlus', ['invoices:read', 'invoices:read']);
 
 		$this->assertSame(['invoices:read'], $stored->scopeList());
+	}
+
+	public function testMandateScopesAreGrantable(): void {
+		$stored = null;
+		$mapper = $this->mapper();
+		$mapper->method('insert')->willReturnCallback(function (ApiKey $k) use (&$stored) {
+			$stored = $k;
+			$k->setId(1);
+			return $k;
+		});
+
+		$this->service($mapper)->create('alice', 'Shop', ['mandates:create', 'mandates:read', 'mandates:revoke']);
+
+		$this->assertSame(['mandates:create', 'mandates:read', 'mandates:revoke'], $stored->scopeList());
+		foreach (['mandates:create', 'mandates:read', 'mandates:revoke'] as $scope) {
+			$this->assertContains($scope, ApiKeyService::SCOPES);
+		}
+	}
+
+	public function testAKeyIssuedBeforeMandatesKeepsExactlyItsRights(): void {
+		$legacy = new ApiKey();
+		$legacy->setScopes('["invoices:create","invoices:commit","invoices:pdf"]');
+
+		$this->assertSame(['invoices:create', 'invoices:commit', 'invoices:pdf'], $legacy->scopeList());
+		$this->assertNotContains('mandates:create', $legacy->scopeList());
+		foreach ($legacy->scopeList() as $scope) {
+			$this->assertContains($scope, ApiKeyService::SCOPES, 'every right of an issued key stays known');
+		}
 	}
 
 	public function testCreateRejectsEmptyScopes(): void {
@@ -267,5 +315,52 @@ class ApiKeyServiceTest extends TestCase {
 		$key->setCreatedAt(self::NOW);
 		$key->setRlHits(0);
 		return $key;
+	}
+
+	/** @param array<string, bool> $features */
+	private function serviceWithFeatures(array $features, ?ApiKeyMapper $mapper = null): ApiKeyService {
+		$entitlements = $this->createMock(EntitlementService::class);
+		$entitlements->method('hasFeature')->willReturnCallback(static fn (string $flag) => $features[$flag] ?? false);
+		$permissions = $this->createMock(PermissionService::class);
+		$permissions->method('hasAccess')->willReturn(true);
+		return new ApiKeyService($mapper ?? $this->mapper(), $entitlements, $permissions, $this->time(), $this->l10nStub());
+	}
+
+	public function testWithoutTheSepaLicenseMandateScopesAreNotOffered(): void {
+		$grantable = $this->serviceWithFeatures(['api_keys' => true])->grantableScopes();
+
+		$this->assertNotContains('mandates:create', $grantable);
+		$this->assertNotContains('mandates:read', $grantable);
+		$this->assertNotContains('mandates:revoke', $grantable);
+		$this->assertContains('invoices:create', $grantable);
+	}
+
+	public function testWithTheSepaLicenseEveryScopeIsOffered(): void {
+		$this->assertSame(ApiKeyService::SCOPES, $this->serviceWithFeatures(['api_keys' => true, 'sepa_export' => true])->grantableScopes());
+	}
+
+	public function testLockedScopesNameTheMandateScopesWithoutTheLicense(): void {
+		$service = $this->serviceWithFeatures(['api_keys' => true]);
+
+		$this->assertSame(['mandates:read'], $service->lockedScopes(['invoices:read', 'mandates:read', 'unknown:x']));
+		$this->assertSame([], $service->lockedScopes(['invoices:read']));
+		$this->assertSame([], $this->serviceWithFeatures(['sepa_export' => true])->lockedScopes(['mandates:read']));
+	}
+
+	public function testAnIssuedKeyWithMandateScopesStillAuthenticatesWithoutTheSepaLicense(): void {
+		$plaintext = 'rwrk_' . str_repeat('a', 43);
+		$key = new ApiKey();
+		$key->setId(4);
+		$key->setOwnerId('alice');
+		$key->setKeyHash(hash('sha256', $plaintext));
+		$key->setScopes('["invoices:read","mandates:read"]');
+		$key->setRlHits(0);
+		$mapper = $this->mapper();
+		$mapper->method('findByPrefix')->willReturn([$key]);
+
+		$result = $this->serviceWithFeatures(['api_keys' => true], $mapper)->authenticate($plaintext);
+
+		$this->assertNull($result['error']);
+		$this->assertSame(['invoices:read', 'mandates:read'], $result['key']->scopeList());
 	}
 }

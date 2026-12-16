@@ -94,6 +94,7 @@ class InvoiceServiceTaxLabelsTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 	}
 

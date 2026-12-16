@@ -30,7 +30,7 @@ class EntitlementService {
 	];
 
 	/** Flags, hinter denen RechnungsWerk heute tatsaechlich eine Funktion sperrt; die Meldung zum Ende nennt genau diese. */
-	public const GATED_FLAGS = ['api_keys', 'rw_mcp'];
+	public const GATED_FLAGS = ['api_keys', 'rw_mcp', 'sepa_export'];
 
 	/** Nextcloud-App-IDs der Werk-Apps, gemeldet in `appVersions`. */
 	public const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];
