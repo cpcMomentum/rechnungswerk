@@ -16,6 +16,7 @@ use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
+use OCA\Rechnungswerk\Service\ApiGuard;
 use OCA\Rechnungswerk\Service\AuthContext;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\PermissionService;
@@ -34,14 +35,17 @@ use Psr\Log\LoggerInterface;
 
 class InvoiceController extends Controller {
 
+	private readonly ApiGuard $guard;
+
 	public function __construct(
 		IRequest $request,
 		private readonly AuthContext $authContext,
 		private readonly InvoiceService $invoiceService,
-		private readonly PermissionService $permissionService,
+		PermissionService $permissionService,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(Application::APP_ID, $request);
+		$this->guard = new ApiGuard($authContext, $permissionService);
 	}
 
 	#[PublicPage]
@@ -301,51 +305,11 @@ class InvoiceController extends Controller {
 	}
 
 	private function guardAccess(?string $scope = null): ?DataResponse {
-		$userId = $this->actingUserId();
-		if ($userId === null) {
-			if (($rejection = $this->authContext->rejection()) !== null) {
-				return new DataResponse(
-					['error' => $rejection['message'], 'code' => $rejection['error']],
-					$rejection['status'],
-					$rejection['retryAfter'] > 0 ? ['Retry-After' => (string)$rejection['retryAfter']] : []
-				);
-			}
-			return new DataResponse(['error' => 'Not authenticated', 'code' => ErrorCode::NOT_AUTHENTICATED], Http::STATUS_UNAUTHORIZED);
-		}
-		if ($this->authContext->isMachine()) {
-			if ($scope !== null && $this->authContext->hasScope($scope)) {
-				return null;
-			}
-			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::SCOPE_MISSING], Http::STATUS_FORBIDDEN);
-		}
-		if (!$this->permissionService->hasAccess($userId)) {
-			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::FORBIDDEN], Http::STATUS_FORBIDDEN);
-		}
-		return null;
+		return $this->guard->access($scope);
 	}
 
 	private function guardEdit(?string $scope = null): ?DataResponse {
-		$userId = $this->actingUserId();
-		if ($userId === null) {
-			if (($rejection = $this->authContext->rejection()) !== null) {
-				return new DataResponse(
-					['error' => $rejection['message'], 'code' => $rejection['error']],
-					$rejection['status'],
-					$rejection['retryAfter'] > 0 ? ['Retry-After' => (string)$rejection['retryAfter']] : []
-				);
-			}
-			return new DataResponse(['error' => 'Not authenticated', 'code' => ErrorCode::NOT_AUTHENTICATED], Http::STATUS_UNAUTHORIZED);
-		}
-		if ($this->authContext->isMachine()) {
-			if ($scope !== null && $this->authContext->hasScope($scope) && $this->permissionService->canEdit($userId)) {
-				return null;
-			}
-			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::SCOPE_MISSING], Http::STATUS_FORBIDDEN);
-		}
-		if (!$this->permissionService->canEdit($userId)) {
-			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::FORBIDDEN], Http::STATUS_FORBIDDEN);
-		}
-		return null;
+		return $this->guard->edit($scope);
 	}
 
 	private function fail(CodedException $e, string $defaultCode, int $status): DataResponse {
@@ -354,6 +318,6 @@ class InvoiceController extends Controller {
 
 	/** Session user or key owner — the identity every invoice operation acts as. */
 	private function actingUserId(): ?string {
-		return $this->authContext->getUserId();
+		return $this->guard->userId();
 	}
 }

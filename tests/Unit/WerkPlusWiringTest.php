@@ -30,10 +30,15 @@ use PHPUnit\Framework\TestCase;
 class WerkPlusWiringTest extends TestCase {
 
 	public function testThePageHandsTheLinksToTheFrontend(): void {
+		$provided = [];
 		$initialState = $this->createMock(IInitialState::class);
-		$initialState->expects($this->once())->method('provideInitialState')->with('werkplusLinks', WerkPlusLinks::all());
+		$initialState->method('provideInitialState')->willReturnCallback(function (string $key, mixed $value) use (&$provided): void {
+			$provided[$key] = $value;
+		});
 
 		(new PageController($this->createMock(IRequest::class), $initialState))->index();
+
+		$this->assertSame(WerkPlusLinks::all(), $provided['werkplusLinks']);
 	}
 
 	public function testTheNotifierIsRegistered(): void {

@@ -35,6 +35,9 @@ final class ErrorCode {
 	public const ATTACHMENT_TYPE_NOT_ALLOWED = 'ATTACHMENT_TYPE_NOT_ALLOWED';
 	public const SOURCE_FILE_NOT_FOUND = 'SOURCE_FILE_NOT_FOUND';
 
+	public const MANDATE_NOT_FOUND = 'MANDATE_NOT_FOUND';
+	public const MANDATE_REFERENCE_CONFLICT = 'MANDATE_REFERENCE_CONFLICT';
+
 	private function __construct() {
 	}
 }

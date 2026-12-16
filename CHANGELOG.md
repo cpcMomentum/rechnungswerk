@@ -20,9 +20,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **KI-Zugriff über MCP:** Eine Datei aus den eigenen Nextcloud-Dateien per Pfad an eine Rechnung hängen
   (`attach_invoice_attachment_from_files`), ohne sie als Base64 mitzuschicken. Die Datei in Nextcloud bleibt
   unverändert; Freigaben anderer Personen sind ausgenommen (#505)
+- **SEPA-Mandate:** Klienten übergeben Lastschriftmandate per API-Schlüssel (`POST /api/v1/mandates`) mit
+  eigenen Rechten `mandates:create`, `mandates:read` und `mandates:revoke`. Die IBAN wird verschlüsselt
+  gespeichert und nur maskiert ausgegeben. Beim Kunden sind die Mandate zu sehen und lassen sich widerrufen (#334)
 
 ### Changed
 
+- **API-Schlüssel:** Ein unbekanntes Recht beim Anlegen eines Schlüssels wird mit einer Fehlermeldung
+  abgelehnt, statt still weggelassen zu werden. Bestehende Schlüssel sind nicht betroffen (#334)
 - **KI-Zugriff über MCP:** Fachliche Fehler der Werkzeuge nennen zusätzlich den Fehlercode der
   REST-Schnittstelle, etwa `(error code: ATTACHMENT_EXISTS)` (#500)
 - **KI-Zugriff über MCP:** Eine Anfrage darf jetzt bis 16 MiB groß sein (bisher 1 MiB), damit Anhänge

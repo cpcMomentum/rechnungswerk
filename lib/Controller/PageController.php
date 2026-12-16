@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\WerkPlusLinks;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -31,6 +32,7 @@ class PageController extends Controller {
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
 		$this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::all());
+		$this->initialState->provideInitialState('apiKeyScopes', ApiKeyService::SCOPES);
 		return new TemplateResponse(Application::APP_ID, 'index');
 	}
 }

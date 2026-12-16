@@ -21,6 +21,7 @@ class ApiKeyService {
 	public const SCOPES = [
 		'invoices:create', 'invoices:commit', 'invoices:send', 'invoices:pay',
 		'invoices:cancel', 'invoices:read', 'invoices:pdf', 'invoices:delete',
+		'mandates:create', 'mandates:read', 'mandates:revoke',
 	];
 
 	public const RATE_LIMIT_DEFAULT = 60;
@@ -47,7 +48,17 @@ class ApiKeyService {
 		if ($name === '' || mb_strlen($name) > 64) {
 			throw new ValidationException($this->l10n->t('Bitte einen Namen mit höchstens 64 Zeichen angeben.'));
 		}
-		$scopes = array_values(array_unique(array_values(array_intersect($scopes, self::SCOPES))));
+		foreach ($scopes as $scope) {
+			if (!is_string($scope)) {
+				throw new ValidationException($this->l10n->t('Rechte müssen als Liste von Namen übergeben werden.'));
+			}
+		}
+		$unknown = array_values(array_diff($scopes, self::SCOPES));
+		if ($unknown !== []) {
+			$shown = array_map(static fn (string $s): string => mb_substr($s, 0, 64), array_slice($unknown, 0, 5));
+			throw new ValidationException($this->l10n->t('Unbekannte Rechte: %s', [implode(', ', $shown)]));
+		}
+		$scopes = array_values(array_unique($scopes));
 		if ($scopes === []) {
 			throw new ValidationException($this->l10n->t('Bitte mindestens einen Rechtebereich auswählen.'));
 		}

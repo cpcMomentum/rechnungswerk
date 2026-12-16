@@ -35,7 +35,7 @@ class McpArchitectureTest extends TestCase {
 		$allowed = [
 			'McpController.php', 'McpMetadataController.php',
 			// Auch per API-Schlüssel erreichbar; die Prüfung macht dort AuthContext.
-			'InvoiceController.php', 'QuoteController.php', 'ReportController.php', 'SettingsController.php', 'PageController.php',
+			'InvoiceController.php', 'MandateController.php', 'QuoteController.php', 'ReportController.php', 'SettingsController.php', 'PageController.php',
 		];
 		$offenders = [];
 		foreach ((array)glob(self::LIB . '/Controller/*.php') as $path) {
