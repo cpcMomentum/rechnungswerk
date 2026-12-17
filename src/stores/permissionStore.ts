@@ -15,7 +15,7 @@ export const usePermissionStore = defineStore('permissions', () => {
 		try {
 			info.value = await getPermissionInfo()
 		} catch {
-			info.value = { isAdmin: false, hasAccess: false, canEdit: false }
+			info.value = { isAdmin: false, isNextcloudAdmin: false, hasAccess: false, canEdit: false }
 		} finally {
 			loaded.value = true
 		}

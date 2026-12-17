@@ -746,7 +746,7 @@ OC.L10N.register(
     "Entsperren" : "Entsperren",
     "Sperren" : "Sperren",
     "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest." : "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.",
-    "Den KI-Zugriff schalten nur Nextcloud-Administratoren ein." : "Den KI-Zugriff schalten nur Nextcloud-Administratoren ein.",
+    "Diesen Bereich verwalten Nextcloud-Server-Administratoren." : "Diesen Bereich verwalten Nextcloud-Server-Administratoren.",
     "Die Einstellung konnte nicht gespeichert werden." : "Die Einstellung konnte nicht gespeichert werden.",
     "Bitte eine ganze Zahl eingeben." : "Bitte eine ganze Zahl eingeben.",
     "Schlüssel (gelöscht)" : "Schlüssel (gelöscht)",

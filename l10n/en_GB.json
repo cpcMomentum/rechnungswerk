@@ -745,7 +745,7 @@
 		"Entsperren": "Unblock",
 		"Sperren": "Block",
 		"Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.": "You block all accesses at once by switching off the MCP endpoint.",
-		"Den KI-Zugriff schalten nur Nextcloud-Administratoren ein.": "Only Nextcloud administrators can switch on AI access.",
+		"Diesen Bereich verwalten Nextcloud-Server-Administratoren.": "This area is managed by Nextcloud server administrators.",
 		"Die Einstellung konnte nicht gespeichert werden.": "The setting could not be saved.",
 		"Bitte eine ganze Zahl eingeben.": "Please enter a whole number.",
 		"Schlüssel (gelöscht)": "Key (deleted)",

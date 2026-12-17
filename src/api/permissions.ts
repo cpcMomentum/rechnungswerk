@@ -7,6 +7,8 @@ import { apiGet, apiPut } from './client'
 
 export interface PermissionInfo {
 	isAdmin: boolean
+	/** Only Nextcloud server admins; isAdmin also includes app admins. */
+	isNextcloudAdmin: boolean
 	hasAccess: boolean
 	canEdit: boolean
 }

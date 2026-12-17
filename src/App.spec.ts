@@ -66,19 +66,19 @@ describe('App-Navigation', () => {
 	})
 
 	it('ordnet den Fuss nach dem Design-System', async () => {
-		const wrapper = await mountApp({ isAdmin: true, hasAccess: true, canEdit: true })
+		const wrapper = await mountApp({ isAdmin: true, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
 
 		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen', 'Verwaltung'])
 	})
 
 	it('blendet die Verwaltung fuer Nicht-Admins aus', async () => {
-		const wrapper = await mountApp({ isAdmin: false, hasAccess: true, canEdit: true })
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
 
 		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen'])
 	})
 
 	it('oeffnet bei „Neuerungen" das Archiv, ohne die Seite zu wechseln', async () => {
-		const wrapper = await mountApp({ isAdmin: false, hasAccess: true, canEdit: true })
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
 		const item = wrapper.findAll('.stub-nav').find(a => a.text() === 'Neuerungen')!
 		const event = new MouseEvent('click', { cancelable: true })
 
@@ -91,10 +91,10 @@ describe('App-Navigation', () => {
 	it('zeigt „Lastschriften“ nur mit der WerkPlus-Freischaltung', async () => {
 		const main = (w: Awaited<ReturnType<typeof mountApp>>) => w.findAll('.stub-nav').map(a => a.text())
 		sepa.mockReturnValue(false)
-		expect(main(await mountApp({ isAdmin: false, hasAccess: true, canEdit: true }))).not.toContain('Lastschriften')
+		expect(main(await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true }))).not.toContain('Lastschriften')
 
 		sepa.mockReturnValue(true)
-		const items = main(await mountApp({ isAdmin: false, hasAccess: true, canEdit: true }))
+		const items = main(await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true }))
 		expect(items.indexOf('Lastschriften')).toBe(items.indexOf('Rechnungen') + 1)
 	})
 
@@ -102,13 +102,13 @@ describe('App-Navigation', () => {
 		sepa.mockReturnValue(false)
 		openBatches.mockReturnValue(true)
 
-		const items = (await mountApp({ isAdmin: false, hasAccess: true, canEdit: true })).findAll('.stub-nav').map(a => a.text())
+		const items = (await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })).findAll('.stub-nav').map(a => a.text())
 		expect(items).toContain('Lastschriften')
 		openBatches.mockReturnValue(false)
 	})
 
 	it('zeigt ohne Zugriff weder Navigation noch Neuerungen', async () => {
-		const wrapper = await mountApp({ isAdmin: false, hasAccess: false, canEdit: false })
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: false, canEdit: false })
 
 		expect(wrapper.find('.stub-nav').exists()).toBe(false)
 		expect(wrapper.find('.stub-empty').text()).toBe('Kein Zugriff')

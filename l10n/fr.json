@@ -745,7 +745,7 @@
 		"Entsperren": "Débloquer",
 		"Sperren": "Bloquer",
 		"Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.": "Pour bloquer tous les accès à la fois, désactive le point d'accès MCP.",
-		"Den KI-Zugriff schalten nur Nextcloud-Administratoren ein.": "Seuls les administrateurs Nextcloud peuvent activer l'accès IA.",
+		"Diesen Bereich verwalten Nextcloud-Server-Administratoren.": "Cette section est gérée par les administrateurs du serveur Nextcloud.",
 		"Die Einstellung konnte nicht gespeichert werden.": "Le paramètre n'a pas pu être enregistré.",
 		"Bitte eine ganze Zahl eingeben.": "Saisis un nombre entier.",
 		"Schlüssel (gelöscht)": "Clé (supprimée)",
