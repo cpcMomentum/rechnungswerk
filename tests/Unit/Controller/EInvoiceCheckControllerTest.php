@@ -73,8 +73,8 @@ class EInvoiceCheckControllerTest extends TestCase {
 			$reflection = new \ReflectionMethod(EInvoiceCheckController::class, $method);
 			$this->assertSame([], $reflection->getAttributes(PublicPage::class), $method);
 			$this->assertCount(1, $reflection->getAttributes(NoAdminRequired::class), $method);
+			$this->assertCount(1, $reflection->getAttributes(UserRateLimit::class), $method . ' ohne Rate-Limit');
 		}
-		$this->assertCount(1, (new \ReflectionMethod(EInvoiceCheckController::class, 'check'))->getAttributes(UserRateLimit::class));
 	}
 
 	public function testCheckWithoutUserReturns401(): void {

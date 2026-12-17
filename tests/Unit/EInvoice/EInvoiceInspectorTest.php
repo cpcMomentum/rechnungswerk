@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Tests\Unit\EInvoice;
 
 use OCA\Rechnungswerk\Exception\EInvoiceInspectionException;
 use OCA\Rechnungswerk\Exception\ErrorCode;
+use OCA\Rechnungswerk\Service\EInvoice\BusinessRules;
 use OCA\Rechnungswerk\Service\EInvoice\EInvoiceInspector;
 use OCA\Rechnungswerk\Service\GirocodeService;
 use OCA\Rechnungswerk\Service\ZugferdService;
@@ -351,6 +352,50 @@ class EInvoiceInspectorTest extends TestCase {
 
 	public function testTooLargeContentIsRejected(): void {
 		$this->expectRejection(ErrorCode::EINVOICE_TOO_LARGE, fn () => $this->inspector->inspect(str_repeat(' ', EInvoiceInspector::MAX_BYTES + 1)));
+	}
+
+	/** Eine kleine PDF darf kein riesiges eingebettetes XML enthalten (M1). */
+	public function testPdfWithOversizedEmbeddedXmlIsRejected(): void {
+		$inspector = new class($this->l10nStub()) extends EInvoiceInspector {
+			protected function xmlFromPdf(string $pdf): string {
+				return str_repeat('<a/>', EInvoiceInspector::MAX_BYTES);
+			}
+		};
+
+		$this->expectRejection(ErrorCode::EINVOICE_TOO_LARGE, fn () => $inspector->inspect('%PDF-1.7'));
+	}
+
+	public function testMoreThanMaxLinesIsRejected(): void {
+		$xml = $this->withExtraLines($this->sampleXml('standard'), EInvoiceInspector::MAX_LINES);
+
+		$this->expectRejection(ErrorCode::EINVOICE_TOO_LARGE, fn () => $this->inspector->inspect($xml));
+	}
+
+	public function testExactlyMaxLinesIsAccepted(): void {
+		$xml = $this->withExtraLines($this->sampleXml('standard'), EInvoiceInspector::MAX_LINES - 1);
+
+		$report = $this->inspector->inspect($xml);
+
+		$this->assertCount(EInvoiceInspector::MAX_LINES, $report['invoice']['lines']);
+	}
+
+	public function testFindingsAreCapped(): void {
+		$xml = str_replace('<ram:ID>urn:cen.eu:en16931:2017</ram:ID>', '<ram:ID>urn:example:unbekannt</ram:ID>', $this->sampleXml('standard'));
+		$emptyLines = str_repeat('<ram:IncludedSupplyChainTradeLineItem></ram:IncludedSupplyChainTradeLineItem>', 20);
+		$xml = str_replace('</rsm:SupplyChainTradeTransaction>', $emptyLines . '</rsm:SupplyChainTradeTransaction>', $xml);
+
+		$report = $this->inspector->inspect($xml);
+
+		$this->assertFalse($report['valid']);
+		$this->assertCount(BusinessRules::MAX_FINDINGS + 1, $report['errors']);
+		$this->assertStringContainsString('Weitere', end($report['errors'])['message']);
+	}
+
+	private function withExtraLines(string $xml, int $extra): string {
+		$start = (int)strpos($xml, '<ram:IncludedSupplyChainTradeLineItem>');
+		$end = (int)strpos($xml, '</ram:IncludedSupplyChainTradeLineItem>') + strlen('</ram:IncludedSupplyChainTradeLineItem>');
+		$block = substr($xml, $start, $end - $start);
+		return str_replace('</rsm:SupplyChainTradeTransaction>', str_repeat($block, $extra) . '</rsm:SupplyChainTradeTransaction>', $xml);
 	}
 
 	public function testUtf8BomIsAccepted(): void {
