@@ -61,6 +61,18 @@ class PermissionServiceTest extends TestCase {
 		$this->assertFalse($svc->hasAccess('dave'));
 	}
 
+	public function testPermissionInfoSeparatesServerAdminsFromAppAdmins(): void {
+		$svc = $this->service(
+			[PermissionService::KEY_ADMINS => json_encode(['user:alice']), PermissionService::KEY_USERS => json_encode(['user:bob'])],
+			ncAdmins: ['root'],
+		);
+
+		$this->assertSame(['isAdmin' => true, 'isNextcloudAdmin' => true, 'hasAccess' => true, 'canEdit' => true], $svc->getPermissionInfo('root'));
+		$this->assertSame(['isAdmin' => true, 'isNextcloudAdmin' => false, 'hasAccess' => true, 'canEdit' => true], $svc->getPermissionInfo('alice'));
+		$this->assertSame(['isAdmin' => false, 'isNextcloudAdmin' => false, 'hasAccess' => true, 'canEdit' => true], $svc->getPermissionInfo('bob'));
+		$this->assertSame(['isAdmin' => false, 'isNextcloudAdmin' => false, 'hasAccess' => false, 'canEdit' => false], $svc->getPermissionInfo('eve'));
+	}
+
 	public function testUnknownUserHasNoAccess(): void {
 		$svc = $this->service([
 			PermissionService::KEY_USERS => json_encode(['user:bob']),
