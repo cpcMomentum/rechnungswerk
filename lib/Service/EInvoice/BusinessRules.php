@@ -34,6 +34,9 @@ class BusinessRules {
 	/** Categories in which the seller needs a VAT ID or tax number for XRechnung (BR-DE-16). */
 	private const DE16_CATEGORIES = ['S', 'Z', 'E', 'AE', 'K', 'G', 'L', 'M'];
 
+	/** A broken file can produce thousands of findings; the report stays readable and bounded. */
+	public const MAX_FINDINGS = 50;
+
 	/** @var list<array{rule: ?string, message: string, fields: list<string>}> */
 	private array $errors = [];
 	/** @var list<array{rule: ?string, message: string, fields: list<string>}> */
@@ -69,7 +72,27 @@ class BusinessRules {
 			$this->checkXRechnung($model);
 		}
 
-		return ['errors' => $this->errors, 'warnings' => $this->warnings];
+		return ['errors' => $this->cap($this->errors, false), 'warnings' => $this->cap($this->warnings, true)];
+	}
+
+	/**
+	 * @param list<array{rule: ?string, message: string, fields: list<string>}> $findings
+	 * @return list<array{rule: ?string, message: string, fields: list<string>}>
+	 */
+	private function cap(array $findings, bool $isWarnings): array {
+		if (count($findings) <= self::MAX_FINDINGS) {
+			return $findings;
+		}
+		$dropped = (string)(count($findings) - self::MAX_FINDINGS);
+		$findings = array_slice($findings, 0, self::MAX_FINDINGS);
+		$findings[] = [
+			'rule' => null,
+			'message' => $isWarnings
+				? $this->l10n->t('Weitere %s Warnungen ausgelassen.', [$dropped])
+				: $this->l10n->t('Weitere %s Fehler ausgelassen.', [$dropped]),
+			'fields' => [],
+		];
+		return $findings;
 	}
 
 	/** @param array<string, string> $malformed */

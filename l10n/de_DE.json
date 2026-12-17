@@ -1208,7 +1208,11 @@
 		"Die XML-Datei ist nicht wohlgeformt und kann nicht gelesen werden.": "Die XML-Datei ist nicht wohlgeformt und kann nicht gelesen werden.",
 		"Unbekanntes Profil": "Unbekanntes Profil",
 		"Schema (Zeile %1$s): %2$s": "Schema (Zeile %1$s): %2$s",
-		"Weitere %s Schemafehler ausgelassen.": "Weitere %s Schemafehler ausgelassen."
+		"Weitere %s Schemafehler ausgelassen.": "Weitere %s Schemafehler ausgelassen.",
+		"Die eingebettete E-Rechnung ist größer als %s MB.": "Die eingebettete E-Rechnung ist größer als %s MB.",
+		"Die E-Rechnung enthält mehr als %s Positionen und wird nicht geprüft.": "Die E-Rechnung enthält mehr als %s Positionen und wird nicht geprüft.",
+		"Weitere %s Warnungen ausgelassen.": "Weitere %s Warnungen ausgelassen.",
+		"Weitere %s Fehler ausgelassen.": "Weitere %s Fehler ausgelassen."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

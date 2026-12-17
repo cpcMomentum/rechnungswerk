@@ -91,6 +91,7 @@ class EInvoiceCheckController extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 120, period: 3600)]
 	public function checkInvoice(int $id): DataResponse {
 		if (($rejection = $this->guardAccess()) !== null) {
 			return $rejection;

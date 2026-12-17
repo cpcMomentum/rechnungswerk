@@ -1208,7 +1208,11 @@
 		"Die XML-Datei ist nicht wohlgeformt und kann nicht gelesen werden.": "Le fichier XML n'est pas bien formé et ne peut pas être lu.",
 		"Unbekanntes Profil": "Profil inconnu",
 		"Schema (Zeile %1$s): %2$s": "Schéma (ligne %1$s) : %2$s",
-		"Weitere %s Schemafehler ausgelassen.": "%s autres erreurs de schéma omises."
+		"Weitere %s Schemafehler ausgelassen.": "%s autres erreurs de schéma omises.",
+		"Die eingebettete E-Rechnung ist größer als %s MB.": "La facture électronique intégrée dépasse %s Mo.",
+		"Die E-Rechnung enthält mehr als %s Positionen und wird nicht geprüft.": "La facture électronique contient plus de %s lignes et n'est pas vérifiée.",
+		"Weitere %s Warnungen ausgelassen.": "%s autres avertissements omises.",
+		"Weitere %s Fehler ausgelassen.": "%s autres erreurs omises."
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

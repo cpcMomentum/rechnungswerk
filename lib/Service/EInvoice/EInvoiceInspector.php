@@ -27,6 +27,8 @@ use OCP\IL10N;
  */
 class EInvoiceInspector {
 	public const MAX_BYTES = 10 * 1024 * 1024;
+	/** Real invoices have far fewer positions; the cap keeps the check and the response bounded. */
+	public const MAX_LINES = 1000;
 	private const MAX_SCHEMA_FINDINGS = 25;
 
 	/** Profile kind → bundled Factur-X schema (horstoeko/zugferd). */
@@ -57,6 +59,10 @@ class EInvoiceInspector {
 		if (str_starts_with(ltrim(substr($content, 0, 1024)), '%PDF')) {
 			$format = 'pdf';
 			$content = $this->xmlFromPdf($content);
+			// A small PDF can carry an arbitrarily large embedded XML; the upload limit says nothing about it.
+			if (strlen($content) > self::MAX_BYTES) {
+				throw $this->reject(ErrorCode::EINVOICE_TOO_LARGE, $this->l10n->t('Die eingebettete E-Rechnung ist größer als %s MB.', [(string)(self::MAX_BYTES / 1024 / 1024)]));
+			}
 		}
 
 		$dom = $this->parse($content);
@@ -80,6 +86,10 @@ class EInvoiceInspector {
 		$malformed = $model['_malformed'];
 		unset($model['_malformed']);
 
+		if (count($model['lines']) > self::MAX_LINES) {
+			throw $this->reject(ErrorCode::EINVOICE_TOO_LARGE, $this->l10n->t('Die E-Rechnung enthält mehr als %s Positionen und wird nicht geprüft.', [(string)self::MAX_LINES]));
+		}
+
 		$specificationId = $model['document']['specificationId'];
 		$profile = $this->profile($specificationId);
 
@@ -102,7 +112,8 @@ class EInvoiceInspector {
 		];
 	}
 
-	private function xmlFromPdf(string $pdf): string {
+	/** Seam for tests: the embedded-XML extraction is the only PDF dependency. */
+	protected function xmlFromPdf(string $pdf): string {
 		try {
 			$xml = ZugferdDocumentPdfReader::getXmlFromContent($pdf);
 		} catch (\Throwable) {
