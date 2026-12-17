@@ -746,7 +746,6 @@ OC.L10N.register(
     "Entsperren" : "Entsperren",
     "Sperren" : "Sperren",
     "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest." : "Alle Zugänge auf einmal sperren Sie, indem Sie den MCP-Endpunkt ausschalten.",
-    "Den KI-Zugriff schalten nur Nextcloud-Administratoren ein." : "Den KI-Zugriff schalten nur Nextcloud-Administratoren ein.",
     "Die Einstellung konnte nicht gespeichert werden." : "Die Einstellung konnte nicht gespeichert werden.",
     "Bitte eine ganze Zahl eingeben." : "Bitte eine ganze Zahl eingeben.",
     "Schlüssel (gelöscht)" : "Schlüssel (gelöscht)",
@@ -1056,6 +1055,7 @@ OC.L10N.register(
     "Rücklastschrift für {number} erfasst. Die Rechnung ist storniert; ein erfasster Zahlungseingang bleibt stehen." : "Rücklastschrift für {number} erfasst. Die Rechnung ist storniert; ein erfasster Zahlungseingang bleibt stehen.",
     "Diese fälligen Lastschrift-Rechnungen können derzeit nicht eingezogen werden. Der Grund steht in der Zeile." : "Diese fälligen Lastschrift-Rechnungen können derzeit nicht eingezogen werden. Der Grund steht in der Zeile.",
     "Das Mandat ist beendet: Der letztmalige oder einmalige Einzug ist eingereicht. Ein erneuter Einzug ist nicht möglich; es bleiben eine Überweisung durch den Kunden oder der Storno." : "Das Mandat ist beendet: Der letztmalige oder einmalige Einzug ist eingereicht. Ein erneuter Einzug ist nicht möglich; es bleiben eine Überweisung durch den Kunden oder der Storno.",
-    "Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen." : "Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen."
+    "Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen." : "Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen.",
+    "Diesen Bereich verwalten Nextcloud-Server-Administratoren." : "Diesen Bereich verwalten Nextcloud-Server-Administratoren."
 },
 "nplurals=2; plural=(n != 1);");

@@ -745,7 +745,6 @@
 		"Entsperren": "Débloquer",
 		"Sperren": "Bloquer",
 		"Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.": "Pour bloquer tous les accès à la fois, désactive le point d'accès MCP.",
-		"Den KI-Zugriff schalten nur Nextcloud-Administratoren ein.": "Seuls les administrateurs Nextcloud peuvent activer l'accès IA.",
 		"Die Einstellung konnte nicht gespeichert werden.": "Le paramètre n'a pas pu être enregistré.",
 		"Bitte eine ganze Zahl eingeben.": "Saisis un nombre entier.",
 		"Schlüssel (gelöscht)": "Clé (supprimée)",
@@ -1055,7 +1054,8 @@
 		"Rücklastschrift für {number} erfasst. Die Rechnung ist storniert; ein erfasster Zahlungseingang bleibt stehen.": "Rejet enregistré pour {number}. La facture est annulée ; un paiement enregistré est conservé.",
 		"Diese fälligen Lastschrift-Rechnungen können derzeit nicht eingezogen werden. Der Grund steht in der Zeile.": "Ces factures par prélèvement exigibles ne peuvent pas être prélevées pour le moment. Le motif figure sur chaque ligne.",
 		"Das Mandat ist beendet: Der letztmalige oder einmalige Einzug ist eingereicht. Ein erneuter Einzug ist nicht möglich; es bleiben eine Überweisung durch den Kunden oder der Storno.": "Le mandat est terminé : le dernier prélèvement ou le prélèvement ponctuel a été remis. Un nouveau prélèvement est impossible ; il reste un virement du client ou une annulation.",
-		"Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen.": "Le motif du rejet contient des caractères de contrôle non autorisés."
+		"Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen.": "Le motif du rejet contient des caractères de contrôle non autorisés.",
+		"Diesen Bereich verwalten Nextcloud-Server-Administratoren.": "Cette section est gérée par les administrateurs du serveur Nextcloud."
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

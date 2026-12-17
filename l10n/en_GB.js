@@ -746,7 +746,6 @@ OC.L10N.register(
     "Entsperren" : "Unblock",
     "Sperren" : "Block",
     "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest." : "You block all accesses at once by switching off the MCP endpoint.",
-    "Den KI-Zugriff schalten nur Nextcloud-Administratoren ein." : "Only Nextcloud administrators can switch on AI access.",
     "Die Einstellung konnte nicht gespeichert werden." : "The setting could not be saved.",
     "Bitte eine ganze Zahl eingeben." : "Please enter a whole number.",
     "Schlüssel (gelöscht)" : "Key (deleted)",
@@ -1056,6 +1055,7 @@ OC.L10N.register(
     "Rücklastschrift für {number} erfasst. Die Rechnung ist storniert; ein erfasster Zahlungseingang bleibt stehen." : "Returned direct debit for {number} recorded. The invoice is cancelled; a recorded payment stays in place.",
     "Diese fälligen Lastschrift-Rechnungen können derzeit nicht eingezogen werden. Der Grund steht in der Zeile." : "These due direct debit invoices cannot be collected at the moment. The reason is shown in each row.",
     "Das Mandat ist beendet: Der letztmalige oder einmalige Einzug ist eingereicht. Ein erneuter Einzug ist nicht möglich; es bleiben eine Überweisung durch den Kunden oder der Storno." : "The mandate is completed: the final or one-off collection has been submitted. It cannot be collected again; what remains is a bank transfer by the customer or a cancellation.",
-    "Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen." : "The reason of the returned direct debit contains control characters that are not allowed."
+    "Der Grund der Rücklastschrift enthält unzulässige Steuerzeichen." : "The reason of the returned direct debit contains control characters that are not allowed.",
+    "Diesen Bereich verwalten Nextcloud-Server-Administratoren." : "This area is managed by Nextcloud server administrators."
 },
 "nplurals=2; plural=(n != 1);");
