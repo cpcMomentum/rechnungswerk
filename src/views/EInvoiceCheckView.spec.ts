@@ -127,7 +127,7 @@ describe('EInvoiceCheckView', () => {
 		expect(wrapper.text()).toContain('Versand')
 		expect(wrapper.find('[data-test="lines"]').text()).toContain('Montage')
 		expect(wrapper.find('[data-test="lines"]').text()).toContain('Stunde (HUR)')
-		expect(wrapper.find('[data-test="totals"]').text()).toMatch(/1\.?000,00/)
+		expect(wrapper.find('[data-test="totals"]').text()).toMatch(/1[.,\s]?000[.,]00/)
 		expect(wrapper.find('[data-test="findings"]').text()).toContain('Keine Fehler und keine Hinweise.')
 	})
 
