@@ -89,8 +89,7 @@ function trefferFuer(value: string): Product[] {
 	}
 
 	return props.products.filter(p =>
-		`${p.name} ${p.description ?? ''}`.toLowerCase().includes(q),
-	)
+		`${p.name} ${p.description ?? ''}`.toLowerCase().includes(q),)
 }
 
 function onInput(value: string) {

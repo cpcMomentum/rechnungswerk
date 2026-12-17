@@ -39,19 +39,19 @@
     "pinia": "^4.1.0",
     "vue": "^3.5.47",
     "vue-material-design-icons": "^5.4.0",
-    "vue-router": "^5.3.0"
+    "vue-router": "^5.7.1"
   },
   "devDependencies": {
-    "@nextcloud/eslint-config": "^9.0.1",
+    "@nextcloud/eslint-config": "^9.1.0",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "happy-dom": "^21.0.4",
     "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.32.0",
-    "sass": "^1.108.2",
+    "sass": "^1.109.0",
     "typescript": "^5.7.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^4.1.12"
   },
   "engines": {

@@ -193,9 +193,23 @@ type Form = {
 }
 
 const blank = (): Form => ({
-	customerNumber: '', name: '', vatId: '', supplierNumber: '', addressAddition: '', address: '', postalCode: '', city: '',
-	country: 'DE', contactPerson: '', phone: '', email: '', bankAccountHolder: '',
-	iban: '', bic: '', bankName: '', note: '',
+	customerNumber: '',
+name: '',
+vatId: '',
+supplierNumber: '',
+addressAddition: '',
+address: '',
+postalCode: '',
+city: '',
+	country: 'DE',
+contactPerson: '',
+phone: '',
+email: '',
+bankAccountHolder: '',
+	iban: '',
+bic: '',
+bankName: '',
+note: '',
 })
 
 const form = reactive<Form>(blank())

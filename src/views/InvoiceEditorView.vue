@@ -548,18 +548,41 @@ const saveWarnings = ref<string[]>([])
 
 const emptyForm = () => ({
 	customerId: null as number | null,
-	recipientName: '', recipientEmail: '', recipientAddressAddition: '', recipientAddress: '', recipientPostalCode: '',
-	recipientCity: '', recipientCountry: 'DE', recipientVatId: '', supplierNumber: '', recipientCustomerNumber: '', recipientContactId: '',
-	recipientContactPerson: '', recipientPhone: '',
-	sellerContactPerson: '', sellerContactPhone: '', sellerContactEmail: '',
-	performanceDate: '', performancePeriodStart: '', performancePeriodEnd: '',
-	referenceNumber: '', orderNumber: '', buyerReference: '',
-	contractNumber: '', projectReference: '', specialTaxCase: '', taxExemptionReason: '',
-	greeting: '', extraText: '',
-	paymentTermDays: '' as string | number, discountTerms: '',
-	paymentMethod: 'transfer' as PaymentMethod, mandateId: null as number | null,
+	recipientName: '',
+recipientEmail: '',
+recipientAddressAddition: '',
+recipientAddress: '',
+recipientPostalCode: '',
+	recipientCity: '',
+recipientCountry: 'DE',
+recipientVatId: '',
+supplierNumber: '',
+recipientCustomerNumber: '',
+recipientContactId: '',
+	recipientContactPerson: '',
+recipientPhone: '',
+	sellerContactPerson: '',
+sellerContactPhone: '',
+sellerContactEmail: '',
+	performanceDate: '',
+performancePeriodStart: '',
+performancePeriodEnd: '',
+	referenceNumber: '',
+orderNumber: '',
+buyerReference: '',
+	contractNumber: '',
+projectReference: '',
+specialTaxCase: '',
+taxExemptionReason: '',
+	greeting: '',
+extraText: '',
+	paymentTermDays: '' as string | number,
+discountTerms: '',
+	paymentMethod: 'transfer' as PaymentMethod,
+mandateId: null as number | null,
 	roundingAdjustmentCents: '' as string | number,
-	validUntil: '', offerFreeform: false,
+	validUntil: '',
+offerFreeform: false,
 })
 const form = reactive(emptyForm())
 
@@ -840,8 +863,7 @@ async function load(id: number, token: number = navToken) {
 	form.contractNumber = detail.contractNumber ?? ''
 	form.projectReference = detail.projectReference ?? ''
 	// Leitweg-ID is invoice-only; a quote never shows that field.
-	moreOpen.value = [form.referenceNumber, form.orderNumber, isQuote.value ? '' : form.buyerReference,
-		form.contractNumber, form.projectReference].some(v => v.trim() !== '')
+	moreOpen.value = [form.referenceNumber, form.orderNumber, isQuote.value ? '' : form.buyerReference, form.contractNumber, form.projectReference].some(v => v.trim() !== '')
 	notes.value = [...(detail.notes ?? [])]
 	form.specialTaxCase = detail.specialTaxCase ?? ''
 	form.taxExemptionReason = detail.taxExemptionReason ?? ''

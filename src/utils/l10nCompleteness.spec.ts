@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
@@ -209,9 +209,24 @@ describe('Übersetzungen sind vollständig', () => {
 	it('übersetzt englisch, wo es einen Unterschied gibt', () => {
 		// Woerter, die in beiden Sprachen gleich sind; alles andere ist ein vergessener Eintrag.
 		const GLEICH = new Set([
-			'BIC', 'Bank', 'Branding', 'Format', 'IBAN', 'Name', 'Port', 'Status',
-			'Person', 'System', 'Text', 'Tonne', 'WerkPlus', 'kWh', 'kg', 'm²',
-			'Standard (60)', 'Standard: 60',
+			'BIC',
+'Bank',
+'Branding',
+'Format',
+'IBAN',
+'Name',
+'Port',
+'Status',
+			'Person',
+'System',
+'Text',
+'Tonne',
+'WerkPlus',
+'kWh',
+'kg',
+'m²',
+			'Standard (60)',
+'Standard: 60',
 			// „Version {version}" lautet im Englischen wortgleich.
 			'Version {version}',
 			// Fachbegriff der deutschen E-Rechnung, auch im Englischen so.
