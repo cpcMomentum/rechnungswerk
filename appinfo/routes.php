@@ -51,6 +51,10 @@ return [
 		['name' => 'attachment#uploadQuote',    'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'POST'],
 		['name' => 'attachment#destroyQuote',   'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'DELETE'],
 
+		// E-Rechnungen prüfen: eigene festgeschriebene Rechnung oder hochgeladene fremde E-Rechnung, nur Sitzung
+		['name' => 'e_invoice_check#check',        'url' => '/api/v1/einvoice-check',            'verb' => 'POST'],
+		['name' => 'e_invoice_check#checkInvoice', 'url' => '/api/v1/invoices/{id}/einvoice-check', 'verb' => 'GET'],
+
 		// Umsatzbericht (Jahr/Quartal/Monat/Woche), Anzeige und Export
 		['name' => 'report#show', 'url' => '/api/v1/reports',     'verb' => 'GET'],
 		['name' => 'report#csv',  'url' => '/api/v1/reports/csv', 'verb' => 'GET'],

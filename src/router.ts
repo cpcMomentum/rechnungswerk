@@ -15,6 +15,7 @@ import MyContactView from '@/views/MyContactView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 import AuditView from '@/views/AuditView.vue'
 import SepaBatchesView from '@/views/SepaBatchesView.vue'
+import EInvoiceCheckView from '@/views/EInvoiceCheckView.vue'
 
 const routes: RouteRecordRaw[] = [
 	{ path: '/', redirect: { name: 'invoices' } },
@@ -29,6 +30,7 @@ const routes: RouteRecordRaw[] = [
 	{ path: '/sepa-batches', name: 'sepa-batches', component: SepaBatchesView },
 	{ path: '/customers', name: 'customers', component: CustomersView },
 	{ path: '/reports', name: 'reports', component: ReportsView },
+	{ path: '/einvoice-check', name: 'einvoice-check', component: EInvoiceCheckView },
 	{ path: '/products', name: 'products', component: ProductsView },
 	{ path: '/text-snippets', name: 'text-snippets', component: TextSnippetsView },
 	{ path: '/me', name: 'my-contact', component: MyContactView },

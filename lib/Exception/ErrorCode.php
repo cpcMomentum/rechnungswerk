@@ -41,6 +41,12 @@ final class ErrorCode {
 	public const ATTACHMENT_TYPE_NOT_ALLOWED = 'ATTACHMENT_TYPE_NOT_ALLOWED';
 	public const SOURCE_FILE_NOT_FOUND = 'SOURCE_FILE_NOT_FOUND';
 
+	/** Die Datei enthält keine erkennbare E-Rechnung (weder CII noch UBL, auch nicht in einer PDF). */
+	public const EINVOICE_NOT_FOUND = 'EINVOICE_NOT_FOUND';
+	/** Die E-Rechnung ist kein lesbares oder zulässiges XML. */
+	public const EINVOICE_UNREADABLE = 'EINVOICE_UNREADABLE';
+	public const EINVOICE_TOO_LARGE = 'EINVOICE_TOO_LARGE';
+
 	public const MANDATE_NOT_FOUND = 'MANDATE_NOT_FOUND';
 	public const MANDATE_REFERENCE_CONFLICT = 'MANDATE_REFERENCE_CONFLICT';
 

@@ -436,3 +436,119 @@ export interface Report {
 	/** Zwischensummen je Kalendermonat ("2026-03"), aufsteigend. */
 	months: (ReportSums & { month: string })[]
 }
+
+/** Ergebnis der Vorprüfung einer E-Rechnung. */
+export interface EInvoiceFinding {
+	rule: string | null
+	message: string
+	/** Betroffene Geschäftsbegriffe der EN 16931, z. B. BT-1 oder BG-23. */
+	fields: string[]
+}
+
+export interface EInvoiceParty {
+	name: string | null
+	tradingName: string | null
+	id: string | null
+	legalId: string | null
+	vatId: string | null
+	taxNumber: string | null
+	electronicAddress: string | null
+	street: string | null
+	addressLine2: string | null
+	postalCode: string | null
+	city: string | null
+	country: string | null
+	contactName: string | null
+	contactPhone: string | null
+	contactEmail: string | null
+	hasAddress: boolean
+}
+
+export interface EInvoiceLine {
+	id: string | null
+	note: string | null
+	/** EXTENDED: DETAIL oder INFORMATION zählen nicht zur Summe. */
+	lineStatus: string | null
+	name: string | null
+	/** Dezimalzahl als Text, wie in der E-Rechnung. */
+	quantity: string | null
+	unitCode: string | null
+	netPrice: string | null
+	netAmountCents: number | null
+	vatCategory: string | null
+	vatRateBp: number | null
+}
+
+export interface EInvoiceVatEntry {
+	category: string | null
+	rateBp: number | null
+	basisCents: number | null
+	taxCents: number | null
+	exemptionReason: string | null
+	exemptionCode: string | null
+}
+
+export interface EInvoiceAllowanceCharge {
+	charge: boolean
+	amountCents: number | null
+	reason: string | null
+	vatCategory: string | null
+	vatRateBp: number | null
+}
+
+export interface EInvoiceData {
+	document: {
+		specificationId: string | null
+		number: string | null
+		typeCode: string | null
+		issueDate: string | null
+		dueDate: string | null
+		currency: string | null
+		buyerReference: string | null
+		orderReference: string | null
+		contractReference: string | null
+		precedingInvoice: string | null
+		notes: string[]
+		paymentTerms: string | null
+		deliveryDate: string | null
+		periodStart: string | null
+		periodEnd: string | null
+	}
+	seller: EInvoiceParty
+	buyer: EInvoiceParty
+	payment: {
+		meansCode: string | null
+		remittanceInformation: string | null
+		iban: string | null
+		accountName: string | null
+		bic: string | null
+		mandateReference: string | null
+		creditorId: string | null
+		debitedAccount: string | null
+	}
+	totals: {
+		lineTotalCents: number | null
+		allowanceTotalCents: number | null
+		chargeTotalCents: number | null
+		taxBasisTotalCents: number | null
+		taxTotalCents: number | null
+		grandTotalCents: number | null
+		prepaidCents: number | null
+		roundingCents: number | null
+		duePayableCents: number | null
+	}
+	vatBreakdown: EInvoiceVatEntry[]
+	allowancesCharges: EInvoiceAllowanceCharge[]
+	lines: EInvoiceLine[]
+}
+
+export interface EInvoiceReport {
+	valid: boolean
+	format: 'pdf' | 'xml'
+	syntax: 'CII' | 'UBL'
+	profile: { id: string | null, kind: string, label: string }
+	errors: EInvoiceFinding[]
+	warnings: EInvoiceFinding[]
+	invoice: EInvoiceData
+	fileName: string
+}
