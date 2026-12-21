@@ -35,9 +35,11 @@ export async function apiGet<T>(path: string): Promise<T> {
 	}
 }
 
-export async function apiPost<T, B = unknown>(path: string, body: B): Promise<T> {
+export async function apiPost<T, B = unknown>(path: string, body: B, config?: { headers?: Record<string, string> }): Promise<T> {
 	try {
-		const { data } = await axios.post<T>(apiUrl(path), body)
+		const { data } = config === undefined
+			? await axios.post<T>(apiUrl(path), body)
+			: await axios.post<T>(apiUrl(path), body, config)
 		return data
 	} catch (e) {
 		throw wrapError(e)

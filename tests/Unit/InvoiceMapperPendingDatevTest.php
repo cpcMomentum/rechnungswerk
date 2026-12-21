@@ -21,10 +21,10 @@ use PHPUnit\Framework\TestCase;
 class InvoiceMapperPendingDatevTest extends TestCase {
 
 	public function testPendingDatevCoversPendingAndInterruptedSends(): void {
-		$captured = [];
+		$captured = ['columns' => [], 'values' => [], 'types' => []];
 		$expr = $this->createMock(IExpressionBuilder::class);
 		$expr->method('in')->willReturnCallback(function (string $column, mixed $param) use (&$captured): string {
-			$captured['column'] = $column;
+			$captured['columns'][] = $column;
 			return 'IN-CLAUSE';
 		});
 		$result = $this->createMock(IResult::class);
@@ -34,18 +34,19 @@ class InvoiceMapperPendingDatevTest extends TestCase {
 		$qb->method('from')->willReturnSelf();
 		$qb->method('expr')->willReturn($expr);
 		$qb->method('createNamedParameter')->willReturnCallback(function (mixed $value, mixed $type = null) use (&$captured): string {
-			$captured['value'] = $value;
-			$captured['type'] = $type;
+			$captured['values'][] = $value;
+			$captured['types'][] = $type;
 			return ':p';
 		});
 		$qb->expects($this->once())->method('where')->with('IN-CLAUSE')->willReturnSelf();
+		$qb->expects($this->once())->method('andWhere')->with('IN-CLAUSE')->willReturnSelf();
 		$qb->method('executeQuery')->willReturn($result);
 		$db = $this->createMock(IDBConnection::class);
 		$db->method('getQueryBuilder')->willReturn($qb);
 
 		$this->assertSame([], (new InvoiceMapper($db))->findPendingDatev());
-		$this->assertSame('datev_status', $captured['column']);
-		$this->assertSame([Invoice::DATEV_PENDING, Invoice::DATEV_SENDING], $captured['value']);
-		$this->assertSame(IQueryBuilder::PARAM_STR_ARRAY, $captured['type']);
+		$this->assertSame(['invoice_type', 'datev_status'], $captured['columns']);
+		$this->assertSame([Invoice::INVOICE_TYPES, [Invoice::DATEV_PENDING, Invoice::DATEV_SENDING]], $captured['values']);
+		$this->assertSame([IQueryBuilder::PARAM_STR_ARRAY, IQueryBuilder::PARAM_STR_ARRAY], $captured['types']);
 	}
 }

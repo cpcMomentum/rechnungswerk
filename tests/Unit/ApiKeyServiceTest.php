@@ -72,6 +72,20 @@ class ApiKeyServiceTest extends TestCase {
 		$this->assertSame(0, $stored->getRlHits());
 	}
 
+	public function testCreateAcceptsRecurringScopesThroughTheRealCreatePath(): void {
+		$stored = null;
+		$mapper = $this->mapper();
+		$mapper->method('insert')->willReturnCallback(function (ApiKey $key) use (&$stored): ApiKey {
+			$stored = $key;
+			$key->setId(1);
+			return $key;
+		});
+
+		$this->service($mapper)->create('alice', 'Serien-Integration', ['recurring:read', 'recurring:write']);
+
+		$this->assertSame(['recurring:read', 'recurring:write'], $stored?->scopeList());
+	}
+
 	public function testCreateRejectsEmptyName(): void {
 		$this->expectException(ValidationException::class);
 		$this->service($this->mapper())->create('alice', '  ', ['invoices:read']);
@@ -345,6 +359,14 @@ class ApiKeyServiceTest extends TestCase {
 		$this->assertSame(['mandates:read'], $service->lockedScopes(['invoices:read', 'mandates:read', 'unknown:x']));
 		$this->assertSame([], $service->lockedScopes(['invoices:read']));
 		$this->assertSame([], $this->serviceWithFeatures(['sepa_export' => true])->lockedScopes(['mandates:read']));
+	}
+
+	public function testRecurringScopesRemainValidWithoutTheRecurringFlag(): void {
+		$service = $this->serviceWithFeatures(['api_keys' => true]);
+
+		$this->assertContains('recurring:read', $service->grantableScopes());
+		$this->assertContains('recurring:write', $service->grantableScopes());
+		$this->assertSame([], $service->lockedScopes(['recurring:read', 'recurring:write']));
 	}
 
 	public function testAnIssuedKeyWithMandateScopesStillAuthenticatesWithoutTheSepaLicense(): void {

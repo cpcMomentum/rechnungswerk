@@ -159,6 +159,18 @@ class AttachmentServiceTest extends TestCase {
 		}
 	}
 
+	public function testListRejectsRecurringTemplateAsInvoiceNotFound(): void {
+		$this->document(7, Invoice::TYPE_RECURRING_TEMPLATE);
+		$this->appData->expects($this->never())->method('getFolder');
+
+		try {
+			$this->service->list(AttachmentService::KIND_INVOICE, 7);
+			$this->fail('Serienvorlage wurde als Rechnung akzeptiert');
+		} catch (NotFoundException $e) {
+			$this->assertSame(ErrorCode::INVOICE_NOT_FOUND, $e->getErrorCode());
+		}
+	}
+
 	public function testListAcceptsCancellation(): void {
 		$this->document(7, Invoice::TYPE_CANCELLATION);
 		$this->folder->method('getDirectoryListing')->willReturn([]);
@@ -270,6 +282,20 @@ class AttachmentServiceTest extends TestCase {
 			$this->fail('Leere Datei wurde nicht abgelehnt');
 		} catch (ValidationException $e) {
 			$this->assertSame(ErrorCode::VALIDATION_FAILED, $e->getErrorCode());
+		}
+	}
+
+	public function testAddRejectsRecurringTemplateBeforeWriting(): void {
+		$this->document(7, Invoice::TYPE_RECURRING_TEMPLATE);
+		$this->mimeTypeDetector->method('detectContent')->willReturn('application/pdf');
+		$this->appData->expects($this->never())->method('getFolder');
+		$this->folder->expects($this->never())->method('newFile');
+
+		try {
+			$this->service->add(AttachmentService::KIND_INVOICE, 7, 'nachweis.pdf', $this->tmpFile('%PDF-1.4'));
+			$this->fail('Serienvorlage wurde für einen Anhang akzeptiert');
+		} catch (NotFoundException $e) {
+			$this->assertSame(ErrorCode::INVOICE_NOT_FOUND, $e->getErrorCode());
 		}
 	}
 
@@ -613,6 +639,18 @@ class AttachmentServiceTest extends TestCase {
 		$this->folder->method('getFile')->with('nachweis.pdf')->willReturn($file);
 
 		$this->service->remove(AttachmentService::KIND_INVOICE, 7, 'nachweis.pdf');
+	}
+
+	public function testRemoveRejectsRecurringTemplateBeforeDeleting(): void {
+		$this->document(7, Invoice::TYPE_RECURRING_TEMPLATE);
+		$this->appData->expects($this->never())->method('getFolder');
+
+		try {
+			$this->service->remove(AttachmentService::KIND_INVOICE, 7, 'nachweis.pdf');
+			$this->fail('Serienvorlage wurde für das Löschen eines Anhangs akzeptiert');
+		} catch (NotFoundException $e) {
+			$this->assertSame(ErrorCode::INVOICE_NOT_FOUND, $e->getErrorCode());
+		}
 	}
 
 	public function testRemoveRejectsUnknownName(): void {

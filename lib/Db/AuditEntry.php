@@ -17,6 +17,9 @@ class AuditEntry extends Entity {
 	public const CREATE = 'create';
 	public const UPDATE = 'update';
 	public const DELETE = 'delete';
+	public const RECURRING_PAUSE = 'recurring_pause';
+	public const RECURRING_RESUME = 'recurring_resume';
+	public const RECURRING_END = 'recurring_end';
 	public const COMMIT = 'commit';
 	public const SEND = 'send';
 	public const PAY = 'pay';

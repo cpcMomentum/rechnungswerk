@@ -13,13 +13,14 @@ use OCA\Rechnungswerk\Controller\InvoiceController;
 use OCA\Rechnungswerk\Controller\MandateController;
 use OCA\Rechnungswerk\Controller\McpController;
 use OCA\Rechnungswerk\Controller\McpMetadataController;
+use OCA\Rechnungswerk\Controller\RecurringController;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use PHPUnit\Framework\TestCase;
 
 /** Every endpoint reachable without a session must run through ApiGuard; MCP has its own token check. */
 class PublicEndpointGuardTest extends TestCase {
 
-	private const GUARDED = [InvoiceController::class, MandateController::class];
+	private const GUARDED = [InvoiceController::class, MandateController::class, RecurringController::class];
 	private const OWN_AUTH = [McpController::class, McpMetadataController::class];
 
 	/** The first statement of the method body must be the guard call. */

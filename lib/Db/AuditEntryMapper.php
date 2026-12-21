@@ -24,10 +24,11 @@ class AuditEntryMapper extends QBMapper {
 	}
 
 	/** @return AuditEntry[] newest first */
-	public function findByDocument(int $documentId): array {
+	public function findByDocument(int $documentId, string $documentType): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
 			->where($qb->expr()->eq('document_id', $qb->createNamedParameter($documentId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('document_type', $qb->createNamedParameter($documentType, IQueryBuilder::PARAM_STR)))
 			->orderBy('created_at', 'DESC')
 			->addOrderBy('id', 'DESC');
 		return $this->findEntities($qb);
@@ -51,12 +52,13 @@ class AuditEntryMapper extends QBMapper {
 	 * @param int[] $ids
 	 * @return array<int, true> the ids that still exist in the invoice table
 	 */
-	public function existingDocumentIds(array $ids): array {
+	public function existingDocumentIds(array $ids, ?string $documentType = null): array {
 		if ($ids === []) {
 			return [];
 		}
+		$table = $documentType === Recurring::TYPE_SERIES ? 'rechnungswerk_recurring' : 'rechnungswerk_invoice';
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('id')->from('rechnungswerk_invoice')
+		$qb->select('id')->from($table)
 			->where($qb->expr()->in('id', $qb->createNamedParameter(array_values(array_unique($ids)), IQueryBuilder::PARAM_INT_ARRAY)));
 		$result = $qb->executeQuery();
 		$existing = [];

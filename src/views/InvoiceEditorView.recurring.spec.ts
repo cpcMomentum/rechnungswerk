@@ -1,0 +1,862 @@
+/*!
+ * SPDX-FileCopyrightText: 2026 cpcMomentum
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+
+const mocks = vi.hoisted(() => ({
+	route: { name: 'recurring-detail', query: {} as Record<string, string> },
+	push: vi.fn(),
+	replace: vi.fn(),
+	routeLeave: null as ((to: { fullPath: string }) => boolean) | null,
+	routeUpdate: null as ((to: { fullPath: string }) => boolean) | null,
+	recurring: {
+		get: vi.fn(),
+create: vi.fn(),
+update: vi.fn(),
+remove: vi.fn(),
+		pause: vi.fn(),
+resume: vi.fn(),
+end: vi.fn(),
+preview: vi.fn(),
+	},
+	invoice: {
+		get: vi.fn(),
+create: vi.fn(),
+update: vi.fn(),
+remove: vi.fn(),
+commit: vi.fn(),
+cancel: vi.fn(),
+	},
+	quote: {
+		get: vi.fn(),
+create: vi.fn(),
+update: vi.fn(),
+remove: vi.fn(),
+commit: vi.fn(),
+accept: vi.fn(),
+reject: vi.fn(),
+convert: vi.fn(),
+revise: vi.fn(),
+	},
+	product: { products: [], fetchAll: vi.fn(async () => {}) },
+	settings: { settings: { today: '2026-12-21', smallBusiness: false, datevUploadMail: null as string | null }, fetch: vi.fn(async () => {}) },
+	snippets: {
+		ensureLoaded: vi.fn(async () => {}),
+forSlot: vi.fn<(type: string, slot: string) => Array<{ id: number, label: string, content: string }>>().mockReturnValue([]),
+defaultContent: vi.fn(() => ''),
+	},
+	permission: { info: { canEdit: true } },
+	recurringEnabled: { value: true },
+}))
+
+vi.mock('vue-router', () => ({
+	useRoute: () => mocks.route,
+	useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
+	onBeforeRouteLeave: (fn: (to: { fullPath: string }) => boolean) => { mocks.routeLeave = fn },
+	onBeforeRouteUpdate: (fn: (to: { fullPath: string }) => boolean) => { mocks.routeUpdate = fn },
+}))
+vi.mock('@/stores/recurringStore', () => ({ useRecurringStore: () => mocks.recurring }))
+vi.mock('@/stores/invoiceStore', () => ({ useInvoiceStore: () => mocks.invoice }))
+vi.mock('@/stores/quoteStore', () => ({ useQuoteStore: () => mocks.quote }))
+vi.mock('@/stores/productStore', () => ({ useProductStore: () => mocks.product }))
+vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => mocks.settings }))
+vi.mock('@/stores/textSnippetStore', () => ({ useTextSnippetStore: () => mocks.snippets }))
+vi.mock('@/stores/permissionStore', () => ({ usePermissionStore: () => mocks.permission }))
+vi.mock('@/werkplusFeatures', () => ({ recurringEnabled: () => mocks.recurringEnabled.value }))
+vi.mock('@/components/WerkPlusUnlockLink.vue', () => ({
+	default: { template: '<a class="stub-unlock" href="https://werkwolke.de/preis?app=rechnungswerk">Mit WerkPlus freischalten</a>' },
+}))
+vi.mock('@/api/me', () => ({ getMyContact: vi.fn(async () => ({ person: '', phone: '', email: '' })) }))
+vi.mock('@/api/invoices', () => ({
+	downloadInvoicePdf: vi.fn(),
+invoicePreviewUrl: vi.fn(() => ''),
+sendInvoice: vi.fn(),
+sendInvoiceToDatev: vi.fn(),
+}))
+vi.mock('@/api/quotes', () => ({
+	downloadQuotePdf: vi.fn(),
+quotePreviewUrl: vi.fn(() => ''),
+sendQuote: vi.fn(),
+}))
+vi.mock('@nextcloud/l10n', () => ({
+	translate: (_app: string, text: string, vars?: Record<string, string | number>) => {
+		let out = text
+		for (const [key, value] of Object.entries(vars ?? {})) { out = out.replace(`{${key}}`, String(value)) }
+		return out
+	},
+	getCanonicalLocale: () => 'de-DE',
+}))
+
+vi.mock('@nextcloud/vue/components/NcButton', () => ({
+	default: {
+		name: 'NcButton',
+props: ['variant', 'disabled'],
+emits: ['click'],
+		template: '<button class="stub-button" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
+	},
+}))
+vi.mock('@nextcloud/vue/components/NcNoteCard', () => ({
+	default: {
+		name: 'NcNoteCard',
+		props: ['text'],
+		template: '<div class="stub-note"><slot v-if="$slots.default" /><p v-else>{{ text }}</p><slot name="actions" /></div>',
+	},
+}))
+vi.mock('@nextcloud/vue/components/NcBreadcrumbs', () => ({ default: { template: '<div><slot /></div>' } }))
+vi.mock('@nextcloud/vue/components/NcBreadcrumb', () => ({ default: { props: ['name'], template: '<span>{{ name }}<slot /></span>' } }))
+vi.mock('@nextcloud/vue/components/NcDialog', () => ({
+	default: { name: 'NcDialog', props: ['open'], emits: ['update:open'], template: '<div class="stub-dialog"><slot /><slot name="actions" /></div>' },
+}))
+vi.mock('@nextcloud/vue/components/NcActions', () => ({ default: { template: '<div><slot /></div>' } }))
+vi.mock('@nextcloud/vue/components/NcActionButton', () => ({
+	default: { name: 'NcActionButton', emits: ['click'], template: '<button class="stub-action" @click="$emit(\'click\', $event)"><slot /></button>' },
+}))
+
+vi.mock('@/components/ContactPicker.vue', () => ({
+	default: { name: 'ContactPicker', props: ['modelValue'], emits: ['select'], template: '<div class="stub-contact">{{ modelValue }}</div>' },
+}))
+vi.mock('@/components/CountrySelect.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/CustomerPicker.vue', () => ({
+	default: { name: 'CustomerPicker', emits: ['select'], template: '<div class="stub-customer" />' },
+}))
+vi.mock('@/components/InvoiceItemsTable.vue', () => ({ default: { props: ['items'], template: '<div class="stub-items">{{ items.length }}</div>' } }))
+vi.mock('@/components/ConfirmDialog.vue', () => ({
+	default: {
+		name: 'ConfirmDialog',
+		props: ['open', 'name', 'message'],
+		emits: ['close', 'confirm'],
+		template: '<div v-if="open" class="stub-confirm"><h3>{{ name }}</h3><p>{{ message }}</p><slot /><button class="stub-confirm-action" @click="$emit(\'confirm\')">Bestätigen</button></div>',
+	},
+}))
+vi.mock('@/components/SendInvoiceDialog.vue', () => ({
+	default: { name: 'SendInvoiceDialog', props: ['open'], emits: ['send', 'close'], template: '<div class="stub-send-dialog" />' },
+}))
+vi.mock('@/components/DocumentAttachments.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/PaymentMethodField.vue', () => ({
+	default: {
+		name: 'PaymentMethodField',
+		props: ['method', 'mandateId'],
+		template: '<div class="stub-payment">{{ method === \'sepa_dd\' ? \'SEPA-Lastschrift\' : \'Überweisung\' }}<span v-if="method === \'sepa_dd\'">Mandat {{ mandateId }}</span></div>',
+	},
+}))
+vi.mock('@/components/DebitReturnDialog.vue', () => ({
+	default: { name: 'DebitReturnDialog', props: ['open'], emits: ['confirm', 'close'], template: '<div class="stub-debit-dialog" />' },
+}))
+vi.mock('@/components/AuditTrail.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/utils/debitReturn', () => ({ submitDebitReturn: vi.fn() }))
+
+import InvoiceEditorView from './InvoiceEditorView.vue'
+import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, sendInvoiceToDatev } from '@/api/invoices'
+import { downloadQuotePdf, quotePreviewUrl, sendQuote } from '@/api/quotes'
+import { getMyContact } from '@/api/me'
+import { submitDebitReturn } from '@/utils/debitReturn'
+
+const template = () => ({
+	id: 101,
+	number: null,
+	status: 'draft',
+	invoiceType: 'recurring_template',
+	recipientName: 'Muster GmbH',
+	customerId: 7,
+	recipientCountry: 'DE',
+	paymentMethod: 'transfer',
+	paymentTermDays: 14,
+	items: [{
+		id: 1,
+invoiceId: 101,
+productId: null,
+name: 'Miete',
+description: null,
+		quantity: '1.000',
+unitCode: 'MON',
+unitLabel: null,
+unitPriceE4: 1200000,
+		taxRateBp: 1900,
+lineTotalCents: 120000,
+sortOrder: 0,
+	}],
+	notes: [],
+	totalCents: 120000,
+})
+
+const series = () => ({
+	id: 1,
+	name: 'Miete',
+	templateId: 101,
+	customerId: 7,
+	intervalMonths: 1,
+	anchorDay: 1,
+	startDate: '2027-01-01',
+	billingMode: 'advance',
+	endType: 'none',
+	endCount: null,
+	endDate: null,
+	nextIndex: 0,
+	nextRunDate: '2027-01-01',
+	mode: 'draft',
+	mailSubject: null,
+	mailBody: null,
+	status: 'active',
+	pauseReason: null,
+	lastErrorCode: null,
+	lastErrorAt: null,
+	createdAt: null,
+	updatedAt: null,
+	template: template(),
+})
+
+const sourceInvoice = () => ({
+	...template(),
+	id: 3,
+	invoiceType: 'invoice',
+	status: 'committed',
+	number: 'RE-2026-0003',
+})
+
+const invoiceDraft = () => ({
+	...template(),
+	id: 3,
+	invoiceType: 'invoice',
+	status: 'draft',
+	number: null,
+	issueDate: '2026-12-21',
+	dueDate: '2027-01-04',
+	datevStatus: null,
+	quoteStatus: null,
+	validUntil: null,
+	offerFreeform: false,
+	documentBackfilled: false,
+})
+
+const committedInvoice = () => ({
+	...invoiceDraft(),
+	status: 'committed',
+	number: 'RE-2026-0003',
+	datevStatus: 'pending',
+})
+
+const quoteDraft = () => ({
+	...invoiceDraft(),
+	id: 4,
+	invoiceType: 'quote',
+	status: 'draft',
+	number: null,
+	quoteStatus: 'draft',
+	validUntil: '2027-01-31',
+	offerFreeform: true,
+})
+
+const committedQuote = () => ({
+	...quoteDraft(),
+	status: 'committed',
+	number: 'AN-2026-0004',
+	quoteStatus: 'open',
+})
+
+const mountEditor = async (props: { id?: string } = { id: '1' }) => {
+	const wrapper = mount(InvoiceEditorView, { props })
+	await flushPromises()
+	await flushPromises()
+	return wrapper
+}
+
+const button = (wrapper: Awaited<ReturnType<typeof mountEditor>>, label: string) =>
+	wrapper.findAll('.stub-button').find(item => item.text() === label)!
+
+describe('InvoiceEditorView Serienmodus', () => {
+	beforeEach(() => {
+		vi.clearAllMocks()
+		mocks.permission.info.canEdit = true
+		mocks.recurringEnabled.value = true
+		mocks.route.name = 'recurring-detail'
+		mocks.route.query = {}
+		mocks.recurring.get.mockResolvedValue(series())
+		mocks.recurring.preview.mockResolvedValue({ dates: ['2027-01-01', '2027-02-01', '2027-03-01'] })
+		mocks.recurring.update.mockResolvedValue(series())
+		mocks.recurring.create.mockResolvedValue(series())
+		mocks.invoice.get.mockResolvedValue(sourceInvoice())
+		mocks.invoice.create.mockResolvedValue(invoiceDraft())
+		mocks.invoice.update.mockResolvedValue(invoiceDraft())
+		mocks.invoice.commit.mockResolvedValue(committedInvoice())
+		mocks.invoice.remove.mockResolvedValue(undefined)
+		mocks.invoice.cancel.mockResolvedValue(committedInvoice())
+		mocks.quote.get.mockResolvedValue(quoteDraft())
+		mocks.quote.create.mockResolvedValue(quoteDraft())
+		mocks.quote.update.mockResolvedValue(quoteDraft())
+		mocks.quote.commit.mockResolvedValue(committedQuote())
+		mocks.quote.remove.mockResolvedValue(undefined)
+		mocks.quote.accept.mockResolvedValue({ ...committedQuote(), quoteStatus: 'accepted' })
+		mocks.quote.reject.mockResolvedValue({ ...committedQuote(), quoteStatus: 'rejected' })
+		mocks.quote.convert.mockResolvedValue(invoiceDraft())
+		mocks.quote.revise.mockResolvedValue(quoteDraft())
+		vi.mocked(downloadInvoicePdf).mockReset()
+		vi.mocked(invoicePreviewUrl).mockReset().mockReturnValue('/preview/invoice')
+		vi.mocked(sendInvoice).mockReset().mockResolvedValue({ sent: true, attachments: [] })
+		vi.mocked(sendInvoiceToDatev).mockReset().mockResolvedValue({ sent: true })
+		vi.mocked(downloadQuotePdf).mockReset()
+		vi.mocked(quotePreviewUrl).mockReset().mockReturnValue('/preview/quote')
+		vi.mocked(sendQuote).mockReset().mockResolvedValue({ sent: true, attachments: [] })
+		vi.mocked(getMyContact).mockReset().mockResolvedValue({ person: '', phone: '', email: '' })
+		vi.mocked(submitDebitReturn).mockReset().mockResolvedValue('Rücklastschrift erfasst')
+	})
+
+	it('lädt Vorlage und Zeitplan über recurring statt über invoices', async () => {
+		const wrapper = await mountEditor()
+
+		expect(mocks.recurring.get).toHaveBeenCalledWith(1)
+		expect(mocks.recurring.preview).toHaveBeenCalledWith(1)
+		expect(mocks.invoice.get).not.toHaveBeenCalled()
+		expect(wrapper.text()).toContain('Muster GmbH')
+		expect(wrapper.text()).toContain('01.01.2027')
+		expect(button(wrapper, 'Festschreiben')).toBeUndefined()
+		expect(button(wrapper, 'PDF herunterladen')).toBeUndefined()
+	})
+
+	it('speichert Vorlage und Zeitplan über recurring', async () => {
+		const wrapper = await mountEditor()
+		const name = wrapper.find('[data-test="recurring-name"]')
+		await name.setValue('Neue Miete')
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.recurring.update).toHaveBeenCalledWith(1, expect.objectContaining({
+			name: 'Neue Miete',
+intervalMonths: 1,
+anchorDay: 1,
+startDate: '2027-01-01',
+			items: [expect.objectContaining({ name: 'Miete' })],
+		}))
+		expect(mocks.invoice.update).not.toHaveBeenCalled()
+	})
+
+	it('passt den Ankertag an einen neuen Starttermin an', async () => {
+		const wrapper = await mountEditor()
+		const start = wrapper.find('[data-test="recurring-start"]')
+
+		await start.setValue('2027-02-15')
+		await start.trigger('change')
+
+		expect((wrapper.find('[data-test="recurring-anchor"]').element as HTMLInputElement).value).toBe('15')
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(mocks.recurring.update).toHaveBeenCalledWith(1, expect.objectContaining({
+			anchorDay: 15,
+			startDate: '2027-02-15',
+		}))
+	})
+
+	it('zeigt nach dem Speichern die Preview des Servers', async () => {
+		const updated = {
+			...series(),
+			name: 'Neue Miete',
+			preview: { dates: ['2027-02-01', '2027-03-01'] },
+		}
+		mocks.recurring.update.mockResolvedValue(updated)
+		const wrapper = await mountEditor()
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('01.02.2027')
+		expect(wrapper.text()).toContain('01.03.2027')
+		expect(wrapper.text()).not.toContain('01.01.2027')
+	})
+
+	it('vorbelegt eine neue Serie aus einer festgeschriebenen Rechnung', async () => {
+		mocks.route.name = 'recurring-new'
+		mocks.route.query = { fromInvoiceId: '3' }
+		const wrapper = await mountEditor({})
+
+		expect(mocks.invoice.get).toHaveBeenCalledWith(3)
+		expect(wrapper.find('[data-test="recurring-name"]').exists()).toBe(true)
+		await wrapper.find('[data-test="recurring-name"]').setValue('Aus Rechnung')
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.recurring.create).toHaveBeenCalledWith(expect.objectContaining({
+			name: 'Aus Rechnung',
+fromInvoiceId: 3,
+		}))
+		expect(mocks.invoice.create).not.toHaveBeenCalled()
+	})
+
+	it('zeigt bei einem leeren Serientitel den Fallback im Titel', async () => {
+		const unnamed = { ...series(), name: '' }
+		mocks.recurring.get.mockResolvedValue(unnamed)
+
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).toContain('Neue Serie')
+	})
+
+	it('blendet SEPA und Mandate in Serien aus und sendet Überweisung', async () => {
+		const sepaSeries = {
+			...series(),
+			template: { ...template(), paymentMethod: 'sepa_dd', mandateId: 7 },
+		}
+		mocks.recurring.get.mockResolvedValue(sepaSeries)
+		mocks.recurring.update.mockResolvedValue(sepaSeries)
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).not.toContain('SEPA-Lastschrift')
+		expect(wrapper.text()).not.toContain('Mandat')
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.recurring.update).toHaveBeenCalledWith(1, expect.objectContaining({
+			paymentMethod: 'transfer',
+			mandateId: null,
+		}))
+	})
+
+	it('erhält Bargeld als Zahlungsart bei Serien', async () => {
+		const cashSeries = {
+			...series(),
+			template: { ...template(), paymentMethod: 'cash' },
+		}
+		mocks.recurring.get.mockResolvedValue(cashSeries)
+		mocks.recurring.update.mockResolvedValue(cashSeries)
+		const wrapper = await mountEditor()
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.recurring.update).toHaveBeenCalledWith(1, expect.objectContaining({
+			paymentMethod: 'cash',
+			mandateId: null,
+		}))
+	})
+
+	it('bietet ohne Bearbeitungsrecht nur Lesezugriff', async () => {
+		mocks.permission.info.canEdit = false
+		const wrapper = await mountEditor()
+
+		expect(button(wrapper, 'Speichern')).toBeUndefined()
+		expect(button(wrapper, 'Löschen')).toBeUndefined()
+		expect(wrapper.text()).toContain('keine Berechtigung')
+	})
+
+	it('bietet das Löschen auch bei beendeter Serie mit Bearbeitungsrecht an', async () => {
+		mocks.recurring.get.mockResolvedValue({ ...series(), status: 'ended', nextRunDate: null })
+		const wrapper = await mountEditor()
+
+		expect(button(wrapper, 'Löschen')).toBeDefined()
+	})
+
+	it('bestätigt das Nachholen verpasster Termine ausdrücklich', async () => {
+		mocks.route.name = 'recurring-new'
+		mocks.route.query = {}
+		mocks.settings.settings.today = '2026-12-21'
+		const wrapper = await mountEditor({})
+		await wrapper.find('[data-test="recurring-name"]').setValue('Alte Miete')
+		await wrapper.find('[data-test="recurring-start"]').setValue('2026-01-01')
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.recurring.create).not.toHaveBeenCalled()
+		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine für spätere Entwürfe vormerken')
+		await wrapper.find('.stub-confirm input[type=checkbox]').setValue(true)
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(mocks.recurring.create).toHaveBeenCalledWith(expect.objectContaining({ catchUp: true }))
+	})
+
+	it('bietet ohne Bearbeitungsrecht auch nicht Serie aus Rechnung anlegen', async () => {
+		mocks.permission.info.canEdit = false
+		mocks.route.name = 'invoice-detail'
+		const wrapper = await mountEditor({ id: '3' })
+
+		expect(button(wrapper, 'Als Serie anlegen')).toBeUndefined()
+	})
+
+	it('sperrt Serieneditor und Serie-anlegen ohne Flag mit WerkPlus-Hinweis', async () => {
+		mocks.recurringEnabled.value = false
+		const lockedEditor = await mountEditor()
+
+		expect(button(lockedEditor, 'Speichern')).toBeUndefined()
+		expect(lockedEditor.text()).toContain('Serienrechnungen sind Teil von WerkPlus')
+		expect(lockedEditor.text()).toContain('Der geplante Lauf ist pausiert')
+		expect(lockedEditor.find('.stub-unlock').exists()).toBe(true)
+
+		mocks.route.name = 'invoice-detail'
+		const invoiceEditor = await mountEditor({ id: '3' })
+		expect(button(invoiceEditor, 'Als Serie anlegen')).toBeUndefined()
+	})
+
+	it('opens a prefilled series editor from a committed invoice', async () => {
+		mocks.route.name = 'invoice-detail'
+		const wrapper = await mountEditor({ id: '3' })
+		const action = button(wrapper, 'Als Serie anlegen')
+
+		expect(action).toBeDefined()
+		await action.trigger('click')
+
+		expect(mocks.push).toHaveBeenCalledWith({
+			name: 'recurring-new',
+			query: { fromInvoiceId: '3' },
+		})
+	})
+
+	it('speichert einen Rechnungsentwurf über den Rechnungs-Store', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		mocks.invoice.update.mockResolvedValue({ ...invoiceDraft(), recipientName: 'Aktualisiert' })
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.invoice.update).toHaveBeenCalledWith(3, expect.objectContaining({
+			paymentTermDays: 14,
+			paymentMethod: 'transfer',
+		}))
+		expect(mocks.recurring.update).not.toHaveBeenCalled()
+	})
+
+	it('legt eine neue Rechnung an und wechselt zur Detailansicht', async () => {
+		mocks.route.name = 'invoice-new'
+		const wrapper = await mountEditor({})
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.invoice.create).toHaveBeenCalledOnce()
+		expect(mocks.replace).toHaveBeenCalledWith({ name: 'invoice-detail', params: { id: '3' } })
+	})
+
+	it('speichert vor der Vorschau und zeigt die PDF-Vorschau', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'Vorschau').trigger('click')
+		await flushPromises()
+
+		expect(mocks.invoice.update).toHaveBeenCalledOnce()
+		expect(invoicePreviewUrl).toHaveBeenCalledWith(3)
+		expect(wrapper.find('iframe').attributes('src')).toBe('/preview/invoice')
+
+		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		await flushPromises()
+		expect(wrapper.find('iframe').exists()).toBe(false)
+	})
+
+	it('schreibt einen Rechnungsentwurf nach Bestätigung fest', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'Festschreiben').trigger('click')
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(mocks.invoice.commit).toHaveBeenCalledWith(3)
+	})
+
+	it('löscht einen Rechnungsentwurf nach Bestätigung', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'Löschen').trigger('click')
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(mocks.invoice.remove).toHaveBeenCalledWith(3)
+		expect(mocks.push).toHaveBeenCalledWith({ name: 'invoices' })
+	})
+
+	it('lädt das PDF einer festgeschriebenen Rechnung herunter', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(committedInvoice())
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'PDF herunterladen').trigger('click')
+
+		expect(downloadInvoicePdf).toHaveBeenCalledWith(3)
+	})
+
+	it('sendet eine festgeschriebene Rechnung an DATEV', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.settings.settings.datevUploadMail = 'datev@example.com'
+		mocks.invoice.get.mockResolvedValue({ ...committedInvoice(), datevStatus: 'send_failed' })
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'An DATEV senden').trigger('click')
+		await flushPromises()
+
+		expect(sendInvoiceToDatev).toHaveBeenCalledWith(3)
+		expect(wrapper.text()).toContain('Rechnung wurde an DATEV gesendet')
+	})
+
+	it('speichert einen Angebotsentwurf mit Angebotsspezifischen Feldern', async () => {
+		mocks.route.name = 'quote-detail'
+		mocks.quote.get.mockResolvedValue(quoteDraft())
+		const wrapper = await mountEditor({ id: '4' })
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.quote.update).toHaveBeenCalledWith(4, expect.objectContaining({
+			validUntil: '2027-01-31',
+			offerFreeform: true,
+			paymentTermDays: null,
+			discountTerms: null,
+		}))
+	})
+
+	it('legt ein neues Angebot an und wechselt zur Detailansicht', async () => {
+		mocks.route.name = 'quote-new'
+		const wrapper = await mountEditor({})
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.quote.create).toHaveBeenCalledOnce()
+		expect(mocks.replace).toHaveBeenCalledWith({ name: 'quote-detail', params: { id: '4' } })
+	})
+
+	it('bestätigt und lehnt ein offenes Angebot ab', async () => {
+		mocks.route.name = 'quote-detail'
+		mocks.quote.get.mockResolvedValue(committedQuote())
+		const wrapper = await mountEditor({ id: '4' })
+
+		await button(wrapper, 'Annehmen').trigger('click')
+		await flushPromises()
+		expect(mocks.quote.accept).toHaveBeenCalledWith(4)
+
+		mocks.quote.get.mockResolvedValue(committedQuote())
+		const rejected = await mountEditor({ id: '4' })
+		await button(rejected, 'Ablehnen').trigger('click')
+		await flushPromises()
+		expect(mocks.quote.reject).toHaveBeenCalledWith(4)
+	})
+
+	it('übernimmt und revidiert ein abgeschlossenes Angebot', async () => {
+		mocks.route.name = 'quote-detail'
+		mocks.quote.get.mockResolvedValue(committedQuote())
+		const wrapper = await mountEditor({ id: '4' })
+
+		await button(wrapper, 'In Rechnung übernehmen').trigger('click')
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+		expect(mocks.quote.convert).toHaveBeenCalledWith(4)
+		expect(mocks.push).toHaveBeenCalledWith({ name: 'invoice-detail', params: { id: '3' } })
+
+		mocks.quote.get.mockResolvedValue(committedQuote())
+		const revised = await mountEditor({ id: '4' })
+		await button(revised, 'Revidieren').trigger('click')
+		await revised.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+		expect(mocks.quote.revise).toHaveBeenCalledWith(4)
+		expect(mocks.push).toHaveBeenCalledWith({ name: 'quote-detail', params: { id: '4' } })
+	})
+
+	it('übernimmt Kundendaten und einen ad-hoc Kontakt ins Formular', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		const wrapper = await mountEditor({ id: '3' })
+		const customer = {
+			id: 9,
+			name: 'Neuer Kunde',
+			email: 'kunde@example.com',
+			address: 'Hauptstrasse 1',
+			postalCode: '12345',
+			city: 'Berlin',
+			country: 'DE',
+			defaultPaymentTermDays: 30,
+		}
+		wrapper.findComponent({ name: 'CustomerPicker' }).vm.$emit('select', customer)
+		await flushPromises()
+		wrapper.findComponent({ name: 'ContactPicker' }).vm.$emit('select', {
+			name: 'Ad-hoc Kontakt',
+			email: 'kontakt@example.com',
+			phone: '123',
+			address: 'Nebenstrasse 2',
+			postalCode: '54321',
+			city: 'Hamburg',
+			country: 'DE',
+		})
+		await flushPromises()
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(mocks.invoice.update).toHaveBeenCalledWith(3, expect.objectContaining({
+			customerId: null,
+			recipientName: 'Ad-hoc Kontakt',
+			recipientEmail: 'kontakt@example.com',
+			recipientAddress: 'Nebenstrasse 2',
+			paymentTermDays: 30,
+		}))
+	})
+
+	it('fügt Textbausteine ein und verwaltet Notizen', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		mocks.snippets.forSlot.mockImplementation((_type: string, slot: string) => slot === 'opening'
+			? [{ id: 1, label: 'Eröffnung', content: 'Guten Tag' }]
+			: [{ id: 2, label: 'Schluss', content: 'Mit freundlichen Grüssen' }])
+		const wrapper = await mountEditor({ id: '3' })
+
+		await wrapper.findAll('.stub-action')[0].trigger('click')
+		await wrapper.findAll('.stub-action')[1].trigger('click')
+		expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('Guten Tag')
+		expect((wrapper.findAll('textarea')[1].element as HTMLTextAreaElement).value).toBe('Mit freundlichen Grüssen')
+
+		await button(wrapper, 'Notiz hinzufügen').trigger('click')
+		expect(wrapper.findAll('input[aria-label^="Notiz"]')).toHaveLength(1)
+		await wrapper.find('button[aria-label="Notiz entfernen"]').trigger('click')
+		expect(wrapper.findAll('input[aria-label^="Notiz"]')).toHaveLength(0)
+	})
+
+	it('versendet eine Rechnung über den Versanddialog', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(committedInvoice())
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'An Kunde senden').trigger('click')
+		wrapper.findComponent({ name: 'SendInvoiceDialog' }).vm.$emit('send', {
+			to: 'kunde@example.com',
+			subject: 'Rechnung',
+			body: 'Anhang',
+		})
+		await flushPromises()
+
+		expect(sendInvoice).toHaveBeenCalledWith(3, expect.objectContaining({ to: 'kunde@example.com' }))
+		expect(wrapper.text()).toContain('Rechnung an kunde@example.com gesendet')
+	})
+
+	it('versendet ein Angebot über den Versanddialog', async () => {
+		mocks.route.name = 'quote-detail'
+		mocks.quote.get.mockResolvedValue(committedQuote())
+		const wrapper = await mountEditor({ id: '4' })
+
+		await button(wrapper, 'An Kunde senden').trigger('click')
+		wrapper.findComponent({ name: 'SendInvoiceDialog' }).vm.$emit('send', {
+			to: 'kunde@example.com',
+			subject: 'Angebot',
+			body: 'Anhang',
+		})
+		await flushPromises()
+
+		expect(sendQuote).toHaveBeenCalledWith(4, expect.objectContaining({ to: 'kunde@example.com' }))
+	})
+
+	it('löscht eine Serie nach Bestätigung und kehrt zur Liste zurück', async () => {
+		const wrapper = await mountEditor()
+
+		await button(wrapper, 'Löschen').trigger('click')
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(mocks.recurring.remove).toHaveBeenCalledWith(1)
+		expect(mocks.push).toHaveBeenCalledWith({ name: 'recurring' })
+	})
+
+	it('zeigt einen Speicherfehler statt den Dialog zu schliessen', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		mocks.invoice.update.mockRejectedValue(new Error('Speicherfehler'))
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Speicherfehler')
+		consoleError.mockRestore()
+	})
+
+	it('erstellt einen Storno und meldet den automatischen DATEV-Versand', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(committedInvoice())
+		mocks.invoice.cancel.mockResolvedValue({ ...committedInvoice(), datevMailSent: true })
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'Stornieren').trigger('click')
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(mocks.invoice.cancel).toHaveBeenCalledWith(3)
+		expect(wrapper.text()).toContain('automatisch an DATEV gesendet')
+	})
+
+	it('erfasst eine Rücklastschrift über den Dialog', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue({
+			...committedInvoice(),
+			paymentMethod: 'sepa_dd',
+			directDebit: { mandateReference: 'M-1', ibanMasked: 'DE89', creditorId: 'C-1', scheme: 'CORE' },
+		})
+		const wrapper = await mountEditor({ id: '3' })
+
+		wrapper.findComponent({ name: 'PaymentMethodField' }).vm.$emit('recordReturn')
+		wrapper.findComponent({ name: 'DebitReturnDialog' }).vm.$emit('confirm', 'Kunde hat nicht gezahlt')
+		await flushPromises()
+
+		expect(submitDebitReturn).toHaveBeenCalledWith(3, 'RE-2026-0003', 'Kunde hat nicht gezahlt')
+		expect(wrapper.text()).toContain('Rücklastschrift erfasst')
+	})
+
+	it('lädt das PDF eines Angebots herunter', async () => {
+		mocks.route.name = 'quote-detail'
+		mocks.quote.get.mockResolvedValue(committedQuote())
+		const wrapper = await mountEditor({ id: '4' })
+
+		await button(wrapper, 'PDF herunterladen').trigger('click')
+
+		expect(downloadQuotePdf).toHaveBeenCalledWith(4)
+	})
+
+	it.each([
+		[true, 'Festgeschrieben. E-Rechnung wurde automatisch an DATEV gesendet.'],
+		[null, 'Rechnung festgeschrieben, aber der automatische DATEV-Versand ist fehlgeschlagen'],
+	])('zeigt das DATEV-Ergebnis beim Festschreiben: %s', async (datevMailSent, message) => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		mocks.invoice.commit.mockResolvedValue({ ...committedInvoice(), datevMailSent })
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'Festschreiben').trigger('click')
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.text()).toContain(message)
+	})
+
+	it('meldet einen fehlgeschlagenen DATEV-Versand', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.settings.settings.datevUploadMail = 'datev@example.com'
+		mocks.invoice.get.mockResolvedValue({ ...committedInvoice(), datevStatus: 'send_failed' })
+		vi.mocked(sendInvoiceToDatev).mockResolvedValue({ sent: false })
+		const wrapper = await mountEditor({ id: '3' })
+
+		await button(wrapper, 'An DATEV senden').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Der DATEV-Versand ist fehlgeschlagen')
+	})
+
+	it('bestätigt das Verlassen bei ungespeicherten Änderungen', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		const wrapper = await mountEditor({ id: '3' })
+		const guard = mocks.routeLeave
+		expect(guard).toBeTypeOf('function')
+		expect(guard!({ fullPath: '/next' })).toBe(true)
+
+		await wrapper.find('input[type="email"]').setValue('geaendert@example.com')
+		expect(guard!({ fullPath: '/next' })).toBe(false)
+		await flushPromises()
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(mocks.push).toHaveBeenCalledWith('/next')
+	})
+})

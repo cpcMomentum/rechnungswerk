@@ -5,12 +5,14 @@ const SUBJECT_TITLE: Record<InvoiceType, string> = {
 	invoice: 'Rechnung',
 	quote: 'Angebot',
 	cancellation: 'Stornorechnung',
+	recurring_template: 'Serienvorlage',
 }
 
 const SUBJECT_WITHOUT_NUMBER: Record<InvoiceType, string> = {
 	invoice: 'Ihre Rechnung',
 	quote: 'Ihr Angebot',
 	cancellation: 'Ihre Stornorechnung',
+	recurring_template: 'Ihre Serienvorlage',
 }
 
 export function customerMailSubject(type: InvoiceType, number: string | null | undefined): string {

@@ -65,6 +65,25 @@ describe('PaymentMethodField', () => {
 		expect(wrapper.findAll('option').map((o) => o.attributes('value'))).toContain('sepa_dd')
 	})
 
+	it('blendet Lastschrift und Mandate bei Serien aus', () => {
+		const wrapper = mount(PaymentMethodField, {
+			props: { ...base, method: 'sepa_dd', mandateId: 5, disableDirectDebit: true },
+		})
+
+		expect(wrapper.findAll('option').map((option) => option.attributes('value'))).toEqual(['transfer', 'cash'])
+		expect(wrapper.text()).not.toContain('Mandat')
+		expect(listUsableMandates).not.toHaveBeenCalled()
+	})
+
+	it('bezeichnet eine vorhandene Lastschrift bei Serien weiterhin korrekt', () => {
+		const wrapper = mount(PaymentMethodField, {
+			props: { ...base, method: 'sepa_dd', readonly: true, disableDirectDebit: true },
+		})
+
+		expect(wrapper.text()).toContain('SEPA-Lastschrift')
+		expect(wrapper.text()).not.toContain('Mandat')
+	})
+
 	it('lädt bei Lastschrift die verwendbaren Mandate des Kunden, wählt beim ersten Laden aber nichts vor', async () => {
 		const wrapper = mount(PaymentMethodField, { props: { ...base, method: 'sepa_dd' } })
 		await flushPromises()

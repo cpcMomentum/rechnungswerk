@@ -22,6 +22,7 @@ class ApiKeyService {
 		'invoices:create', 'invoices:commit', 'invoices:send', 'invoices:pay',
 		'invoices:cancel', 'invoices:read', 'invoices:pdf', 'invoices:delete',
 		'mandates:create', 'mandates:read', 'mandates:revoke',
+		'recurring:read', 'recurring:write',
 	];
 
 	/** Scopes that a WerkPlus flag unlocks; issued keys keep them, only granting new ones needs the flag. */

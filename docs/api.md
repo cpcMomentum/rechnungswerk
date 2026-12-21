@@ -26,12 +26,21 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | `POST /invoices/{id}/datev` | Beleg an DATEV nachsenden | `invoices:send` |
 | `POST /invoices/{id}/pay` | Zahlungseingang melden | `invoices:pay` |
 | `POST /invoices/{id}/cancel` | stornieren | `invoices:cancel` |
+| `GET /recurring` | Serienrechnungen auflisten | `recurring:read` |
+| `GET /recurring/{id}` | eine Serie und ihre Vorlage lesen | `recurring:read` |
+| `POST /recurring` | Serie und Vorlage anlegen | `recurring:write`; bei `fromInvoiceId` zusätzlich `invoices:read` |
+| `PATCH /recurring/{id}` | Serie, Zeitplan oder Vorlage ändern | `recurring:write` |
+| `DELETE /recurring/{id}` | Serie ohne Läufe löschen | `recurring:write` |
+| `POST /recurring/{id}/pause` | Serie anhalten | `recurring:write` |
+| `POST /recurring/{id}/resume` | Serie fortsetzen, optional mit `catchUp` | `recurring:write` |
+| `POST /recurring/{id}/end` | Serie beenden | `recurring:write` |
+| `GET /recurring/{id}/preview` | nächste drei Termine lesen | `recurring:read` |
 | `POST /mandates` | SEPA-Mandat anlegen | `mandates:create` |
 | `GET /mandates` | Mandate auflisten (Filter `reference`, `customerId`, `withoutCustomer`, `status`, Suche `q`, Ausschnitt `limit`, `offset`) | `mandates:read` |
 | `GET /mandates/{id}` | ein Mandat lesen | `mandates:read` |
 | `POST /mandates/{id}/revoke` | selbst angelegtes Mandat widerrufen | `mandates:revoke` |
 
-Ändern (`PATCH`), Duplizieren und „unbezahlt“ sind der Oberfläche vorbehalten.
+Ändern (`PATCH`), Duplizieren und „unbezahlt“ sind bei Rechnungen der Oberfläche vorbehalten. Serienrechnungen haben eigene Endpunkte unter `/recurring`.
 
 Rechte werden beim Anlegen eines Schlüssels fest vergeben. Ein unbekanntes Recht lehnt das Anlegen mit `400` ab,
 statt es still wegzulassen. Ein bereits ausgegebener Schlüssel bekommt nie nachträglich weitere Rechte; wer zum
@@ -362,6 +371,48 @@ Nutzer, die Rechnungen bearbeiten dürfen.
   lässt sich eine Rechnung wie jede andere als bezahlt markieren, etwa wenn der Kunde stattdessen überweist.
 - Die Rechnung zeigt den Stand unter `directDebit.status`: `scheduled`, `submitted`, `returned` oder `null`.
 
+## Serienrechnungen (Phase 1)
+
+Serien und ihre Vorlagen werden über `/recurring` verwaltet. Die Oberfläche und Maschinenklienten verwenden dieselben
+Endpunkte und dieselbe Servicelogik. In dieser Phase werden **keine Rechnungen automatisch erzeugt**. Automatisches
+Festschreiben und Versenden, SEPA-Lastschrift und Mandatsdaten sind für Serien gesperrt; die Vorlage verwendet nur
+Überweisung oder Bargeld.
+
+| Aufruf | Body / Parameter | Verhalten |
+|---|---|---|
+| `GET /recurring` | `status`, `customerId`, `limit`, `offset` | Liste mit Vorlagen und nächstem Termin; `limit` höchstens 500 |
+| `GET /recurring/{id}` | — | Serie einschließlich Zeitplan und vollständiger Vorlage |
+| `POST /recurring` | Serienfelder plus Rechnungsvorlage oder `fromInvoiceId` | Legt Vorlage und Serie an; optionaler Kopf `Idempotency-Key` |
+| `PATCH /recurring/{id}` | partielle Serien- und Vorlagendaten | Ändert Serie und Vorlage; beendete Serien sind unveränderbar |
+| `DELETE /recurring/{id}` | — | Löscht nur eine Serie ohne bereits erzeugte Läufe |
+| `POST /recurring/{id}/pause` | — | Hält eine aktive Serie an |
+| `POST /recurring/{id}/resume` | `{ "data": { "catchUp": true } }` | Setzt eine angehaltene Serie fort |
+| `POST /recurring/{id}/end` | — | Beendet die Serie endgültig |
+| `GET /recurring/{id}/preview` | — | Liefert `dates` mit den nächsten drei Terminen |
+
+Der Zeitplan enthält `intervalMonths` (`1`, `3`, `6` oder `12`), `anchorDay` (`1` bis `31`), `startDate`,
+`billingMode` (`advance` oder `arrears`), `endType` (`none`, `count` oder `date`) sowie die zugehörigen Endwerte.
+Nur `mode: "draft"` ist in Phase 1 zulässig. Datumswerte müssen im Format `JJJJ-MM-TT` und zwischen 2000 und 2100
+liegen; höchstens 1000 Termine und 10000 Zeichen Mailtext sind erlaubt.
+
+Liegt der erste Termin in der Vergangenheit, wird standardmäßig der nächste künftige Termin verwendet. Mit
+`catchUp: true` werden verpasste Termine stattdessen für spätere Entwürfe vorgemerkt. Die Oberfläche fragt diese
+Entscheidung ausdrücklich ab. Eine Zeitplanänderung ist nach vorhandenen Läufen nicht mehr möglich.
+
+`Idempotency-Key` wird wie bei `POST /invoices` je Besitzer und Schlüssel gehasht. Eine Wiederholung liefert die
+bereits angelegte Serie mit Status `200`, statt eine zweite Serie zu erzeugen. Vorlagen sind über kein
+`/invoices/*`-Endpunkt erreichbar und liefern dort `404 INVOICE_NOT_FOUND`.
+
+Die Scopes `recurring:read` und `recurring:write` sind in der API-Schlüssel-Verwaltung sichtbar und bleiben auch ohne
+`rw_recurring` gültig. Lesen, Pausieren und Löschen funktionieren dann weiter. Anlegen, Bearbeiten, Beenden und Fortsetzen
+antworten ohne das Flag mit `403 RECURRING_FEATURE_LOCKED`, `feature: "rw_recurring"` und dem WerkPlus-Hinweis.
+Für jeden Aufruf mit API-Schlüssel bleibt zusätzlich die Freischaltung `api_keys` erforderlich. Ein Schlüssel kann nur
+Serien bearbeiten, pausieren, fortsetzen, beenden oder löschen, die er selbst angelegt hat; bei einer fremden Serie
+antwortet die API mit `404 RECURRING_NOT_FOUND`. Wird eine Serie durch eine Nextcloud-Sitzung bearbeitet, wird ihre
+bisherige Schlüsselzuordnung entfernt. Bei einer gleichzeitigen Vorlagenänderung gilt das auch für die Vorlage.
+In Phase 1 gibt es keinen Hintergrundlauf; es werden weder Rechnungen erzeugt noch Meldungen versendet.
+Nach Rückkehr des Flags werden verpasste Termine nur mit ausdrücklichem `catchUp: true` nachgeholt.
+
 ## Fehler
 
 Jeder Fehler der Rechnungs-API trägt neben dem Text einen Code:
@@ -392,6 +443,9 @@ Kundendaten enthalten.
 | `INVOICE_ALREADY_COMMITTED` | 409 | Vorgang verlangt einen Entwurf |
 | `INVOICE_CANCELLED` | 409 | Vorgang auf einem stornierten Beleg |
 | `INVOICE_STATE_INVALID` | 409 | Vorgang passt aus anderem Grund nicht zum Beleg |
+| `RECURRING_NOT_FOUND` | 404 | unbekannte Serien-ID |
+| `RECURRING_STATE_INVALID` | 409 | Serie ist beendet, hat bereits Läufe oder der Zeitplan ist nach Läufen nicht mehr änderbar |
+| `RECURRING_FEATURE_LOCKED` | 403 | Serienrechnungen gehören zu WerkPlus; ohne `rw_recurring` sind Anlegen, Bearbeiten, Beenden und Fortsetzen gesperrt |
 | `DIRECT_DEBIT_NOT_READY` | 409 | Lastschrift-Rechnung ohne gültige Gläubiger-ID, ohne verwendbares Mandat oder mit zu kurzer Vorabankündigung |
 | `DIRECT_DEBIT_SCHEDULED` | 409 | Storno oder Zahlungseingang einer Rechnung, die in einer offenen Sammeldatei steckt |
 | `DIRECT_DEBIT_NOT_SUBMITTED` | 409 | Rücklastschrift für eine Lastschrift, die nicht eingereicht oder schon zurückgekommen ist |

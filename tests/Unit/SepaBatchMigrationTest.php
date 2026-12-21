@@ -28,7 +28,11 @@ class SepaBatchMigrationTest extends TestCase {
 	private function capture(MockObject $table, array &$columns, array &$indexes): void {
 		$table->method('addColumn')->willReturnCallback(function (string $name, string $type, array $options) use (&$columns, $table) {
 			$columns[$name] = [$type, $options];
-			return $this->createMock((new \ReflectionMethod($table, 'addColumn'))->getReturnType()->getName());
+			$returnType = (new \ReflectionMethod($table, 'addColumn'))->getReturnType();
+			$columnType = $returnType instanceof \ReflectionNamedType
+				? $returnType->getName()
+				: \Doctrine\DBAL\Schema\Column::class;
+			return $this->createMock($columnType);
 		});
 		$table->method('addIndex')->willReturnCallback(function (array $cols, string $name) use (&$indexes, $table) {
 			$indexes[$name] = $cols;

@@ -14,9 +14,9 @@ use OCA\Rechnungswerk\Service\ApiKeyService;
 /** A WerkPlus flag is missing. Extends IllegalStateException so the MCP tools report it like any other refusal. */
 class FeatureLockedException extends IllegalStateException {
 
-	public function __construct(string $message, private readonly string $feature) {
+	public function __construct(string $message, private readonly string $feature, ?string $errorCode = null) {
 		parent::__construct($message);
-		$this->withErrorCode(ApiKeyService::ERR_KEY_GATE_CLOSED);
+		$this->withErrorCode($errorCode ?? ApiKeyService::ERR_KEY_GATE_CLOSED);
 	}
 
 	public function getFeature(): string {

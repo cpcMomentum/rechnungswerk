@@ -188,7 +188,8 @@ class InvoiceMapper extends QBMapper {
 	public function findPendingDatev(): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
-			->where($qb->expr()->in('datev_status', $qb->createNamedParameter(
+			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->in('datev_status', $qb->createNamedParameter(
 				[Invoice::DATEV_PENDING, Invoice::DATEV_SENDING],
 				IQueryBuilder::PARAM_STR_ARRAY,
 			)));
@@ -290,6 +291,19 @@ class InvoiceMapper extends QBMapper {
 			->andWhere($qb->expr()->lte('due_date', $qb->createNamedParameter($until, IQueryBuilder::PARAM_DATE_MUTABLE)))
 			->orderBy('due_date', 'ASC')->addOrderBy('id', 'ASC');
 		return $this->findEntities($qb);
+	}
+
+	/** @param int[] $ids @return Invoice[] */
+	public function findRecurringTemplatesByIds(array $ids): array {
+		$templates = [];
+		foreach (array_chunk(array_values(array_unique($ids)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')->from($this->tableName)
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_RECURRING_TEMPLATE, IQueryBuilder::PARAM_STR)));
+			$templates = array_merge($templates, $this->findEntities($qb));
+		}
+		return $templates;
 	}
 
 	/**

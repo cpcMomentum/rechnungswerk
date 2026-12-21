@@ -354,6 +354,38 @@ class AttachmentControllerTest extends TestCase {
 		$this->assertSame(ErrorCode::ATTACHMENT_NOT_FOUND, $response->getData()['code']);
 	}
 
+	/** @dataProvider invoiceAttachmentNotFoundProvider */
+	public function testInvoiceAttachmentRoutesReturnInvoiceNotFound(string $action): void {
+		$error = (new NotFoundException('Rechnung nicht gefunden.'))->withErrorCode(ErrorCode::INVOICE_NOT_FOUND);
+
+		if ($action === 'indexInvoice') {
+			$this->permissions->method('hasAccess')->willReturn(true);
+			$this->attachments->method('list')->willThrowException($error);
+			$response = $this->controller()->indexInvoice(7);
+		} elseif ($action === 'uploadInvoice') {
+			$this->permissions->method('canEdit')->willReturn(true);
+			$file = $this->uploadedFile('nachweis.pdf', '%PDF-1.4');
+			$this->request->method('getUploadedFile')->willReturn($file);
+			$this->attachments->method('add')->willThrowException($error);
+			$response = $this->controller()->uploadInvoice(7);
+		} else {
+			$this->permissions->method('canEdit')->willReturn(true);
+			$this->attachments->method('remove')->willThrowException($error);
+			$response = $this->controller()->destroyInvoice(7, 'nachweis.pdf');
+		}
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus(), $action);
+		$this->assertSame(ErrorCode::INVOICE_NOT_FOUND, $response->getData()['code'], $action);
+	}
+
+	public static function invoiceAttachmentNotFoundProvider(): array {
+		return [
+			'list' => ['indexInvoice'],
+			'upload' => ['uploadInvoice'],
+			'remove' => ['destroyInvoice'],
+		];
+	}
+
 	// --- Attributes -----------------------------------------------------------
 
 	public function testActionsAreSessionOnlyGuardedAndUploadsRateLimited(): void {

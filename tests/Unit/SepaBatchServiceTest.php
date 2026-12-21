@@ -1015,7 +1015,11 @@ class SepaBatchServiceTest extends TestCase {
 
 	/** @return array<string, array{string}> */
 	public static function noInvoices(): array {
-		return ['cancellation document' => [Invoice::TYPE_CANCELLATION], 'quote' => [Invoice::TYPE_QUOTE]];
+		return [
+			'cancellation document' => [Invoice::TYPE_CANCELLATION],
+			'quote' => [Invoice::TYPE_QUOTE],
+			'recurring template' => [Invoice::TYPE_RECURRING_TEMPLATE],
+		];
 	}
 
 	#[DataProvider('noInvoices')]
