@@ -1157,6 +1157,11 @@ OC.L10N.register(
     "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert." : "Recurring invoices are part of WerkPlus. The planned run is paused.",
     "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?" : "The first occurrence is in the past. By default, the next future occurrence is used. Mark missed occurrences for later drafts?",
     "Verpasste Termine für spätere Entwürfe vormerken" : "Mark missed occurrences for later drafts",
-    "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt." : "While the series is paused, no occurrences are scheduled."
+    "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt." : "While the series is paused, no occurrences are scheduled.",
+    "Die Kundennummer %s ist bereits vergeben (Kunde %d)." : "The customer number %s is already assigned (customer %d).",
+    "Die USt-IdNr. darf höchstens 64 Zeichen lang sein." : "The VAT ID must not exceed 64 characters.",
+    "Die PLZ darf höchstens 16 Zeichen lang sein." : "The postal code must not exceed 16 characters.",
+    "Der Ort darf höchstens 255 Zeichen lang sein." : "The city must not exceed 255 characters.",
+    "Der Ansprechpartner darf höchstens 255 Zeichen lang sein." : "The contact person must not exceed 255 characters."
 },
 "nplurals=2; plural=(n != 1);");

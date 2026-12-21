@@ -24,6 +24,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Kundenversand:** Anhänge je Beleg mitversenden — bis zu 10 Dateien pro Rechnung, Storno oder
   Angebot (je maximal 10 MB, zusammen maximal 20 MB; PDF, Bilder, Office- und OpenDocument-Formate
   ohne Makros sowie ZIP), bei jedem Versand automatisch dabei, nie an DATEV (#489)
+- **KI-Zugriff über MCP:** Kunden können mit `create_customer` angelegt werden, mit denselben Prüfungen wie in der
+  Oberfläche. Die Kundennummer wird ohne Beachtung von Groß- und Kleinschreibung geprüft; Bankdaten bleiben gesperrt (#521)
 - **KI-Zugriff über MCP:** Anhänge an Rechnungen hochladen (`upload_invoice_attachment`) und auflisten
   (`list_invoice_attachments`), mit denselben Grenzen wie in der Oberfläche, also bis 10 MB je Datei.
   Angebote bleiben außen vor. Die Antwort von `send_invoice` nennt jetzt die mitgesendeten Anhänge (#490, #502)
@@ -52,6 +54,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Changed
 
+- **Kundenstamm:** Kundennummern werden auch in der Oberfläche und der REST-API beim Anlegen und Ändern
+  ohne Beachtung von Groß- und Kleinschreibung auf Dubletten geprüft (#521)
 - Neue Abhängigkeit `digitick/sepa-xml` 3.2.0 (LGPL-3.0-or-later) für die SEPA-Sammeldateien (#334)
 - **API-Schlüssel:** Ein unbekanntes Recht beim Anlegen eines Schlüssels wird mit einer Fehlermeldung
   abgelehnt, statt still weggelassen zu werden. Bestehende Schlüssel sind nicht betroffen (#334)

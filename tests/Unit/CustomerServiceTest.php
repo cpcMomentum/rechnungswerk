@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 
 use OCA\Rechnungswerk\Db\Customer;
 use OCA\Rechnungswerk\Db\CustomerMapper;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\CountryService;
@@ -18,6 +19,8 @@ use OCA\Rechnungswerk\Service\CustomerService;
 use OCA\Rechnungswerk\Service\MandateService;
 use PHPUnit\Framework\MockObject\MockObject;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\DB\Exception as DbException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class CustomerServiceTest extends TestCase {
@@ -37,8 +40,7 @@ class CustomerServiceTest extends TestCase {
 	}
 
 	private function freeNumber(): void {
-		$this->mapper->method('findByNumber')
-			->willThrowException(new DoesNotExistException('none'));
+		$this->mapper->method('findAllByNumberIgnoringCase')->willReturn([]);
 	}
 
 	public function testCreateAppliesDefaults(): void {
@@ -158,10 +160,87 @@ class CustomerServiceTest extends TestCase {
 		$existing = new Customer();
 		$existing->setId(7);
 		$existing->setCustomerNumber('10001');
-		$this->mapper->method('findByNumber')->willReturn($existing);
+		$this->mapper->method('findAllByNumberIgnoringCase')->willReturn([$existing]);
 
 		$this->expectException(ValidationException::class);
 		$this->service->create('alice', ['customerNumber' => '10001', 'name' => 'Zweiter']);
+	}
+
+	public function testCreateRejectsNumberDifferingOnlyInCase(): void {
+		$existing = new Customer();
+		$existing->setId(7);
+		$existing->setCustomerNumber('K-1001');
+		$this->mapper->method('findAllByNumberIgnoringCase')->willReturn([$existing]);
+		$this->mapper->expects($this->never())->method('insert');
+
+		try {
+			$this->service->create('alice', ['customerNumber' => 'k-1001', 'name' => 'Zweiter']);
+			$this->fail('Erwartete ValidationException');
+		} catch (ValidationException $e) {
+			$this->assertSame(ErrorCode::CUSTOMER_NUMBER_EXISTS, $e->getErrorCode());
+			$this->assertStringContainsString('Kunde 7', $e->getMessage());
+		}
+	}
+
+	/** @return array<string, array{array<string, string>}> */
+	public static function overlongFields(): array {
+		return [
+			'vat id' => [['vatId' => str_repeat('v', 65)]],
+			'postal code' => [['postalCode' => str_repeat('1', 17)]],
+			'city' => [['city' => str_repeat('o', 256)]],
+			'email' => [['email' => str_repeat('e', 256)]],
+			'contact person' => [['contactPerson' => str_repeat('c', 256)]],
+			'phone' => [['phone' => str_repeat('p', 65)]],
+		];
+	}
+
+	#[DataProvider('overlongFields')]
+	public function testCreateRejectsOverlongFields(array $fields): void {
+		$this->freeNumber();
+		$this->mapper->expects($this->never())->method('insert');
+
+		$this->expectException(ValidationException::class);
+		$this->service->create('alice', ['customerNumber' => '10001', 'name' => 'Muster'] + $fields);
+	}
+
+	public function testUniqueViolationOnInsertBecomesValidationError(): void {
+		$this->freeNumber();
+		$violation = $this->createMock(DbException::class);
+		$violation->method('getReason')->willReturn(DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION);
+		$this->mapper->method('insert')->willThrowException($violation);
+
+		try {
+			$this->service->create('alice', ['customerNumber' => ' 10001 ', 'name' => 'Muster']);
+			$this->fail('Erwartete ValidationException');
+		} catch (ValidationException $e) {
+			$this->assertSame(ErrorCode::CUSTOMER_NUMBER_EXISTS, $e->getErrorCode());
+			$this->assertSame('Die Kundennummer 10001 ist bereits vergeben.', $e->getMessage());
+		}
+	}
+
+	public function testUniqueViolationOnUpdateBecomesValidationError(): void {
+		$this->freeNumber();
+		$this->mapper->method('findOne')->willReturn($this->existing());
+		$violation = $this->createMock(DbException::class);
+		$violation->method('getReason')->willReturn(DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION);
+		$this->mapper->method('update')->willThrowException($violation);
+
+		try {
+			$this->service->update(1, ['customerNumber' => '10002']);
+			$this->fail('Erwartete ValidationException');
+		} catch (ValidationException $e) {
+			$this->assertSame(ErrorCode::CUSTOMER_NUMBER_EXISTS, $e->getErrorCode());
+		}
+	}
+
+	public function testAnotherDatabaseErrorIsNotSwallowed(): void {
+		$this->freeNumber();
+		$error = $this->createMock(DbException::class);
+		$error->method('getReason')->willReturn(DbException::REASON_CONNECTION_LOST);
+		$this->mapper->method('insert')->willThrowException($error);
+
+		$this->expectException(DbException::class);
+		$this->service->create('alice', ['customerNumber' => '10001', 'name' => 'Muster']);
 	}
 
 	public function testCreateRejectsInvalidIban(): void {
@@ -183,7 +262,7 @@ class CustomerServiceTest extends TestCase {
 		$other->setCustomerNumber('10002');
 
 		$this->mapper->method('findOne')->willReturn($current);
-		$this->mapper->method('findByNumber')->willReturn($other);
+		$this->mapper->method('findAllByNumberIgnoringCase')->willReturn([$other]);
 
 		$this->expectException(ValidationException::class);
 		$this->service->update(1, ['customerNumber' => '10002']);
@@ -196,10 +275,22 @@ class CustomerServiceTest extends TestCase {
 		$current->setName('Alt');
 
 		$this->mapper->method('findOne')->willReturn($current);
-		$this->mapper->method('findByNumber')->willReturn($current);
+		$this->mapper->method('findAllByNumberIgnoringCase')->willReturn([$current]);
 		$this->mapper->method('update')->willReturnArgument(0);
 
 		$updated = $this->service->update(1, ['customerNumber' => '10001', 'name' => 'Neu']);
+		$this->assertSame('Neu', $updated->getName());
+	}
+
+	public function testUpdateKeepingOwnNumberIgnoresLegacyCaseVariant(): void {
+		$current = $this->existing();
+		$current->setCustomerNumber('K-1001');
+		$this->mapper->method('findOne')->willReturn($current);
+		$this->mapper->expects($this->never())->method('findAllByNumberIgnoringCase');
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$updated = $this->service->update(1, ['customerNumber' => 'K-1001', 'name' => 'Neu']);
+
 		$this->assertSame('Neu', $updated->getName());
 	}
 

@@ -28,7 +28,7 @@ class McpArchitectureTest extends TestCase {
 		}
 
 		$this->assertSame([], $offenders);
-		$this->assertCount(16, (array)glob(self::LIB . '/Mcp/Tools/*.php'));
+		$this->assertCount(17, (array)glob(self::LIB . '/Mcp/Tools/*.php'));
 	}
 
 	public function testSessionlessAttributesStayOnTheirNamedControllers(): void {
