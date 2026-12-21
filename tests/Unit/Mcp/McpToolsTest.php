@@ -125,6 +125,19 @@ class McpToolsTest extends TestCase {
 		$this->assertNull($result['next_cursor']);
 	}
 
+	public function testListInvoicesDoesNotExposeRecurringTemplates(): void {
+		$this->invoices->method('list')->willReturn([
+			$this->row(['id' => 1]),
+			$this->row(['id' => 2, 'invoiceType' => 'recurring_template']),
+			$this->row(['id' => 3, 'invoiceType' => 'cancellation']),
+		]);
+
+		$result = $this->call(new ListInvoices($this->access, $this->presenter), [])->structured();
+
+		$this->assertSame([1, 3], array_column($result['invoices'], 'id'));
+		$this->assertSame(2, $result['total']);
+	}
+
 	public function testSummaryAndDetailExposeTheRoundingAdjustment(): void {
 		$row = $this->row(['roundingAdjustmentCents' => 1, 'subtotalCents' => 10000, 'totalCents' => 11901]);
 		$this->invoices->method('list')->willReturn([$row]);
@@ -185,6 +198,19 @@ class McpToolsTest extends TestCase {
 		$this->assertSame(2, $result['count']);
 		$this->assertSame('142.80', $result['open_total_gross']);
 		$this->assertSame(1, $result['overdue_count']);
+	}
+
+	public function testListOpenItemsDoesNotExposeRecurringTemplates(): void {
+		$this->invoices->method('list')->willReturn([
+			$this->row(['id' => 1, 'paymentStatus' => 'unpaid', 'totalCents' => 11900]),
+			$this->row(['id' => 2, 'invoiceType' => 'recurring_template', 'paymentStatus' => 'unpaid', 'totalCents' => 5000]),
+		]);
+
+		$result = $this->call(new ListOpenItems($this->access, $this->presenter), [])->structured();
+
+		$this->assertSame([1], array_column($result['invoices'], 'id'));
+		$this->assertSame(1, $result['count']);
+		$this->assertSame('119.00', $result['open_total_gross']);
 	}
 
 	public function testCustomerOutputLeavesBankDataOut(): void {

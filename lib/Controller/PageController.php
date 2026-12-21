@@ -39,6 +39,7 @@ class PageController extends Controller {
 		$this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::all());
 		$this->initialState->provideInitialState('apiKeyScopes', $this->apiKeyService->grantableScopes());
 		$this->initialState->provideInitialState('sepaEnabled', $this->entitlementService->hasFeature('sepa_export'));
+		$this->initialState->provideInitialState('recurringEnabled', $this->entitlementService->hasFeature('rw_recurring'));
 		// Open batch files must stay reachable after the license ends, or their invoices could never be cancelled.
 		$this->initialState->provideInitialState('sepaOpenBatches', $this->hasOpenBatches());
 		return new TemplateResponse(Application::APP_ID, 'index');

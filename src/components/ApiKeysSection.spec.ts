@@ -87,6 +87,8 @@ describe('ApiKeysSection', () => {
 'mandates:create',
 'mandates:read',
 'mandates:revoke',
+			'recurring:read',
+			'recurring:write',
 		])
 		getApiKeys.mockReset()
 		createApiKey.mockReset()
@@ -245,6 +247,19 @@ describe('ApiKeysSection', () => {
 		expect(wrapper.findAll('.rw-api-keys__scope').map((l) => l.text())).toEqual(['future:thing'])
 	})
 
+	it('bietet die Serienrechte mit verständlichen Labels an', async () => {
+		scopes.mockReturnValue(['recurring:read', 'recurring:write'])
+		getApiKeys.mockResolvedValue([])
+		const wrapper = mount(ApiKeysSection)
+
+		await wrapper.find('.stub-button').trigger('click')
+
+		expect(wrapper.findAll('.rw-api-keys__scope').map((label) => label.text())).toEqual([
+			'Serienrechnungen lesen',
+			'Serienrechnungen verwalten',
+		])
+	})
+
 	it('vergibt die Mandatsrechte einzeln', async () => {
 		getApiKeys.mockResolvedValue([])
 		createApiKey.mockResolvedValue({ ...KEY, plaintext: 'rwrk_newplaintext' })
@@ -268,5 +283,53 @@ describe('ApiKeysSection', () => {
 		await flushPromises()
 
 		expect(wrapper.find('table').text()).toContain('Alle Mandate lesen, Selbst angelegte Mandate widerrufen')
+	})
+
+	it('zeigt Ladefehler und formatiert die letzte Verwendung', async () => {
+		getApiKeys.mockRejectedValueOnce(new Error('Laden fehlgeschlagen'))
+		const failed = mount(ApiKeysSection)
+		await flushPromises()
+		expect(failed.find('.stub-note--error').text()).toContain('Laden fehlgeschlagen')
+
+		getApiKeys.mockResolvedValueOnce([{ ...KEY, lastUsedAt: 1760000001 }])
+		const wrapper = mount(ApiKeysSection)
+		await flushPromises()
+		expect(wrapper.find('table').text()).not.toContain('nie')
+	})
+
+	it('widerruft einen Schlüssel nach Bestätigung', async () => {
+		getApiKeys.mockResolvedValueOnce([KEY]).mockResolvedValueOnce([])
+		revokeApiKey.mockResolvedValue(undefined)
+		const wrapper = mount(ApiKeysSection)
+		await flushPromises()
+
+		const revoke = wrapper.findAll('.stub-button').find(button => button.text() === 'Widerrufen')!
+		await revoke.trigger('click')
+		await wrapper.find('.stub-confirm-ok').trigger('click')
+		await flushPromises()
+
+		expect(revokeApiKey).toHaveBeenCalledWith(1)
+		expect(wrapper.text()).toContain('Noch kein API-Schlüssel angelegt.')
+	})
+
+	it('kopiert den neu angelegten Schlüssel und bestätigt das Kopieren', async () => {
+		getApiKeys.mockResolvedValue([])
+		createApiKey.mockResolvedValue({ ...KEY, plaintext: 'rwrk_newplaintext' })
+		const writeText = vi.fn().mockResolvedValue(undefined)
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+		const wrapper = mount(ApiKeysSection)
+		await flushPromises()
+
+		await wrapper.find('.stub-button').trigger('click')
+		await wrapper.find('input[type="text"]').setValue('WerkPlus')
+		await wrapper.find('input[type="checkbox"]').setValue(true)
+		await wrapper.findAll('.stub-button')[2].trigger('click')
+		await flushPromises()
+		const copy = wrapper.findAll('.stub-button').find(button => button.text() === 'Kopieren')!
+		await copy.trigger('click')
+		await flushPromises()
+
+		expect(writeText).toHaveBeenCalledWith('rwrk_newplaintext')
+		expect(wrapper.text()).toContain('Kopiert')
 	})
 })

@@ -110,6 +110,7 @@ class Notifier implements INotifier {
 			'api_keys' => $l10n->t('API-Schlüssel'),
 			'rw_mcp' => $l10n->t('KI-Zugriff über MCP'),
 			'sepa_export' => $l10n->t('SEPA-Lastschriften'),
+			'rw_recurring' => $l10n->t('Serienrechnungen'),
 		];
 	}
 

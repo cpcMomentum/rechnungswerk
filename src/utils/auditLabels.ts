@@ -11,6 +11,9 @@ export function auditActionLabel(action: string): string {
 	case 'create': return t('rechnungswerk', 'Angelegt')
 	case 'update': return t('rechnungswerk', 'Geändert')
 	case 'delete': return t('rechnungswerk', 'Gelöscht')
+	case 'recurring_pause': return t('rechnungswerk', 'Serie angehalten')
+	case 'recurring_resume': return t('rechnungswerk', 'Serie fortgesetzt')
+	case 'recurring_end': return t('rechnungswerk', 'Serie beendet')
 	case 'commit': return t('rechnungswerk', 'Festgeschrieben')
 	case 'send': return t('rechnungswerk', 'Versendet')
 	case 'pay': return t('rechnungswerk', 'Als bezahlt markiert')
@@ -50,9 +53,25 @@ export function auditDocumentLabel(entry: AuditEntry): string {
 	if (entry.documentNumber) {
 		return entry.documentNumber
 	}
+	if (entry.documentType === 'recurring') {
+		return t('rechnungswerk', 'Serie {id}', { id: entry.documentId })
+	}
+	if (entry.documentType === 'recurring_template') {
+		return t('rechnungswerk', 'Serienvorlage {id}', { id: entry.documentId })
+	}
 	return entry.documentType === 'quote'
 		? t('rechnungswerk', 'Angebotsentwurf {id}', { id: entry.documentId })
 		: t('rechnungswerk', 'Rechnungsentwurf {id}', { id: entry.documentId })
+}
+
+export function auditDocumentRoute(entry: AuditEntry): { name: string, params: { id: string } } | null {
+	if (entry.documentType === 'recurring_template') {
+		return null
+	}
+	const name = entry.documentType === 'recurring'
+		? 'recurring-detail'
+		: entry.documentType === 'quote' ? 'quote-detail' : 'invoice-detail'
+	return { name, params: { id: String(entry.documentId) } }
 }
 
 export function auditTime(unix: number): string {

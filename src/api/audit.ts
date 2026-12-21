@@ -10,7 +10,7 @@ export interface AuditEntry {
 	createdAt: number
 	action: string
 	documentId: number
-	documentType: 'invoice' | 'cancellation' | 'quote'
+	documentType: string
 	documentNumber: string | null
 	documentExists: boolean
 	userId: string | null
@@ -19,8 +19,8 @@ export interface AuditEntry {
 	apiKeyName: string | null
 }
 
-export const getDocumentAudit = (documentId: number): Promise<AuditEntry[]> =>
-	apiGet<AuditEntry[]>(`/audit/documents/${documentId}`)
+export const getDocumentAudit = (documentId: number, documentType: string): Promise<AuditEntry[]> =>
+	apiGet<AuditEntry[]>(`/audit/documents/${documentId}?type=${encodeURIComponent(documentType)}`)
 
 export const getAudit = (number: string, limit: number, offset: number): Promise<AuditEntry[]> =>
 	apiGet<AuditEntry[]>(`/audit?number=${encodeURIComponent(number)}&limit=${limit}&offset=${offset}`)

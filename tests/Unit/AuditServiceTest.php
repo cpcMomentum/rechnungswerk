@@ -14,6 +14,7 @@ use OCA\Rechnungswerk\Db\ApiKeyMapper;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\AuditEntryMapper;
 use OCA\Rechnungswerk\Db\Invoice;
+use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\AuthContext;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -88,6 +89,19 @@ class AuditServiceTest extends TestCase {
 			->willReturnArgument(0);
 
 		$this->service->record(AuditEntry::CREATE, $this->draft());
+	}
+
+	public function testRecurringSeriesUsesItsOwnTypeWithoutAnInvoiceNumber(): void {
+		$series = new Recurring();
+		$series->setId(7);
+		$series->setName('Miete');
+		$this->mapper->expects($this->once())->method('insert')
+			->with($this->callback(fn (AuditEntry $e): bool => $e->getDocumentId() === 7
+				&& $e->getDocumentType() === Recurring::TYPE_SERIES
+				&& $e->getDocumentNumber() === null))
+			->willReturnArgument(0);
+
+		$this->service->recordRecurring(AuditEntry::UPDATE, $series);
 	}
 
 	public function testAuditEventCarriesNoNullParameters(): void {
@@ -165,6 +179,27 @@ class AuditServiceTest extends TestCase {
 		$this->assertFalse($rows[0]['documentExists']);
 		$this->assertSame('gone', $rows[1]['userDisplayName']);
 		$this->assertSame('WerkPlus', $rows[1]['apiKeyName']);
+		$this->assertTrue($rows[1]['documentExists']);
+	}
+
+	public function testPresentChecksSeriesAndInvoiceTablesByDocumentType(): void {
+		$series = $this->entry(1, 7, 'alice', null);
+		$series->setDocumentType(Recurring::TYPE_SERIES);
+		$template = $this->entry(2, 15, 'alice', null);
+		$template->setDocumentType(Invoice::TYPE_RECURRING_TEMPLATE);
+		$this->mapper->method('findPage')->willReturn([$series, $template]);
+		$calls = [];
+		$this->mapper->method('existingDocumentIds')->willReturnCallback(
+			function (array $ids, ?string $type = null) use (&$calls): array {
+				$calls[] = [$ids, $type];
+				return $type === Recurring::TYPE_SERIES ? [7 => true] : [15 => true];
+			},
+		);
+
+		$rows = $this->service->list(null, 50, 0);
+
+		$this->assertSame([[[15], null], [[7], Recurring::TYPE_SERIES]], $calls);
+		$this->assertTrue($rows[0]['documentExists']);
 		$this->assertTrue($rows[1]['documentExists']);
 	}
 

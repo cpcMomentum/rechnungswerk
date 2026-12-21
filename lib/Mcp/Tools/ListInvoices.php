@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Rechnungswerk\Mcp\Tools;
 
+use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Mcp\Core\AuthenticatedCaller;
 use OCA\Rechnungswerk\Mcp\Core\Cursor;
 use OCA\Rechnungswerk\Mcp\Core\Tool;
@@ -86,6 +87,9 @@ class ListInvoices implements Tool {
 	}
 
 	private static function matches(array $row, array $arguments): bool {
+		if (!in_array($row['invoiceType'] ?? 'invoice', Invoice::INVOICE_TYPES, true)) {
+			return false;
+		}
 		if (isset($arguments['customer_id']) && ($row['customerId'] ?? null) !== $arguments['customer_id']) {
 			return false;
 		}

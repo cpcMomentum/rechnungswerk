@@ -107,6 +107,13 @@ describe('App-Navigation', () => {
 		openBatches.mockReturnValue(false)
 	})
 
+	it('zeigt den Bereich Serienrechnungen in der Hauptnavigation', async () => {
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
+		const items = wrapper.findAll('.stub-nav').map(a => a.text())
+
+		expect(items).toContain('Serienrechnungen')
+	})
+
 	it('zeigt ohne Zugriff weder Navigation noch Neuerungen', async () => {
 		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: false, canEdit: false })
 

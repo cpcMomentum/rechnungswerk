@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 class PageControllerTest extends TestCase {
 
 	/** @return array<string, mixed> */
-	private function provided(bool $sepa, int $openBatches = 0, bool $broken = false): array {
+	private function provided(bool $sepa, int $openBatches = 0, bool $broken = false, bool $recurring = false): array {
 		$provided = [];
 		$state = $this->createMock(IInitialState::class);
 		$state->method('provideInitialState')->willReturnCallback(function (string $key, mixed $value) use (&$provided): void {
@@ -29,7 +29,11 @@ class PageControllerTest extends TestCase {
 		$apiKeys = $this->createMock(ApiKeyService::class);
 		$apiKeys->method('grantableScopes')->willReturn($sepa ? ApiKeyService::SCOPES : ['invoices:read']);
 		$entitlement = $this->createMock(EntitlementService::class);
-		$entitlement->method('hasFeature')->willReturnCallback(static fn (string $flag) => $flag === 'sepa_export' && $sepa);
+		$entitlement->method('hasFeature')->willReturnCallback(static fn (string $flag) => match ($flag) {
+			'sepa_export' => $sepa,
+			'rw_recurring' => $recurring,
+			default => false,
+		});
 
 		$batches = $this->createMock(SepaBatchMapper::class);
 		if ($broken) {
@@ -55,6 +59,11 @@ class PageControllerTest extends TestCase {
 
 		$this->assertSame(['invoices:read'], $provided['apiKeyScopes']);
 		$this->assertFalse($provided['sepaEnabled']);
+	}
+
+	public function testRecurringFlagReachesTheFrontendIndependentlyOfSepa(): void {
+		$this->assertTrue($this->provided(sepa: false, recurring: true)['recurringEnabled']);
+		$this->assertFalse($this->provided(sepa: false)['recurringEnabled']);
 	}
 
 	public function testOpenBatchFilesStayReachableWhenTheLicenseEnds(): void {

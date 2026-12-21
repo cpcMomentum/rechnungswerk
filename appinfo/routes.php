@@ -42,6 +42,17 @@ return [
 		['name' => 'quote#preview',   'url' => '/api/v1/quotes/{id}/preview',   'verb' => 'GET'],
 		['name' => 'quote#send',      'url' => '/api/v1/quotes/{id}/send',      'verb' => 'POST'],
 
+		// Serienrechnungen (Sitzung oder API-Schlüssel mit recurring:*)
+		['name' => 'recurring#index',    'url' => '/api/v1/recurring',              'verb' => 'GET'],
+		['name' => 'recurring#create',   'url' => '/api/v1/recurring',              'verb' => 'POST'],
+		['name' => 'recurring#show',     'url' => '/api/v1/recurring/{id}',         'verb' => 'GET'],
+		['name' => 'recurring#update',   'url' => '/api/v1/recurring/{id}',         'verb' => 'PATCH'],
+		['name' => 'recurring#destroy',  'url' => '/api/v1/recurring/{id}',         'verb' => 'DELETE'],
+		['name' => 'recurring#pause',    'url' => '/api/v1/recurring/{id}/pause',   'verb' => 'POST'],
+		['name' => 'recurring#resume',   'url' => '/api/v1/recurring/{id}/resume',  'verb' => 'POST'],
+		['name' => 'recurring#end',      'url' => '/api/v1/recurring/{id}/end',     'verb' => 'POST'],
+		['name' => 'recurring#preview',  'url' => '/api/v1/recurring/{id}/preview', 'verb' => 'GET'],
+
 		// Anhänge für den Kundenversand — nur mit Sitzung, kein Maschinenzugang.
 		// Löschen per ?name=: Endungen wie .png würden sonst von statische-Datei-Regeln abgefangen.
 		['name' => 'attachment#indexInvoice',   'url' => '/api/v1/invoices/{id}/attachments', 'verb' => 'GET'],

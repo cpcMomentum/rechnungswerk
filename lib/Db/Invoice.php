@@ -95,6 +95,8 @@ use OCP\DB\Types;
  * @method void setDocumentBackfilled(?int $documentBackfilled)
  * @method ?int getRelatedQuoteId()
  * @method void setRelatedQuoteId(?int $relatedQuoteId)
+ * @method ?int getRecurringId()
+ * @method void setRecurringId(?int $recurringId)
  * @method int getSubtotalCents()
  * @method void setSubtotalCents(int $subtotalCents)
  * @method int getTotalCents()
@@ -169,11 +171,13 @@ class Invoice extends Entity implements JsonSerializable {
 	public const TYPE_CANCELLATION = 'cancellation';
 	/** Quotes (#111) live on the same table as a third document type. */
 	public const TYPE_QUOTE = 'quote';
+	public const TYPE_RECURRING_TEMPLATE = 'recurring_template';
 
 	public const TYPES = [
 		self::TYPE_INVOICE,
 		self::TYPE_CANCELLATION,
 		self::TYPE_QUOTE,
+		self::TYPE_RECURRING_TEMPLATE,
 	];
 
 	/** Document types that behave like real invoices (own sequential number circle). */
@@ -315,6 +319,7 @@ class Invoice extends Entity implements JsonSerializable {
 	 */
 	protected ?int $documentBackfilled = null;
 	protected ?int $relatedQuoteId = null;
+	protected ?int $recurringId = null;
 	protected ?int $subtotalCents = null;
 	protected ?int $totalCents = null;
 	protected ?int $roundingAdjustmentCents = null;
@@ -391,6 +396,7 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('documentFrozenAt', Types::DATETIME);
 		$this->addType('documentBackfilled', Types::SMALLINT);
 		$this->addType('relatedQuoteId', Types::INTEGER);
+		$this->addType('recurringId', Types::INTEGER);
 		$this->addType('subtotalCents', Types::INTEGER);
 		$this->addType('totalCents', Types::INTEGER);
 		$this->addType('roundingAdjustmentCents', Types::INTEGER);
@@ -524,6 +530,7 @@ class Invoice extends Entity implements JsonSerializable {
 			'documentFrozenAt' => $this->getDocumentFrozenAt()?->format(DATE_ATOM),
 			'documentBackfilled' => (bool)$this->getDocumentBackfilled(),
 			'relatedQuoteId' => $this->getRelatedQuoteId(),
+			'recurringId' => $this->getRecurringId(),
 			'subtotalCents' => $this->getSubtotalCents(),
 			'totalCents' => $this->getTotalCents(),
 			'roundingAdjustmentCents' => (int)$this->getRoundingAdjustmentCents(),

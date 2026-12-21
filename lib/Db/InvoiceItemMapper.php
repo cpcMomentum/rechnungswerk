@@ -31,6 +31,22 @@ class InvoiceItemMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/** @param int[] $invoiceIds @return array<int, InvoiceItem[]> */
+	public function findByInvoiceIds(array $invoiceIds): array {
+		$items = [];
+		foreach (array_chunk(array_values(array_unique($invoiceIds)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')->from($this->tableName)
+				->where($qb->expr()->in('invoice_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->orderBy('sort_order', 'ASC')
+				->addOrderBy('id', 'ASC');
+			foreach ($this->findEntities($qb) as $item) {
+				$items[(int)$item->getInvoiceId()][] = $item;
+			}
+		}
+		return $items;
+	}
+
 	public function deleteByInvoice(int $invoiceId): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->tableName)

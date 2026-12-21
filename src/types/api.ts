@@ -109,7 +109,7 @@ export interface Customer {
 }
 
 export type InvoiceStatus = 'draft' | 'committed' | 'cancelled'
-export type InvoiceType = 'invoice' | 'cancellation' | 'quote'
+export type InvoiceType = 'invoice' | 'cancellation' | 'quote' | 'recurring_template'
 /** Derived payment status (#117); null for drafts and cancellation documents. */
 export type PaymentStatus = 'unpaid' | 'overdue' | 'paid'
 /** Derived quote status (#111); null for non-quote documents. */
@@ -125,6 +125,7 @@ export const INVOICE_TYPE_LABELS: Record<InvoiceType, string> = {
 	invoice: 'Rechnung',
 	cancellation: 'Storno',
 	quote: 'Angebot',
+	recurring_template: 'Serienvorlage',
 }
 
 export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
