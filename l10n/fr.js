@@ -1121,10 +1121,8 @@ OC.L10N.register(
     "Fortsetzen" : "Reprendre",
     "Beenden" : "Terminer",
     "Serie anhalten" : "Mettre la série en pause",
-    "Die Serie wird nicht mehr automatisch verarbeitet, solange sie angehalten ist." : "La série n'est pas traitée automatiquement tant qu'elle est en pause.",
     "Serie fortsetzen" : "Reprendre la série",
     "Wie sollen verpasste Termine behandelt werden?" : "Comment les échéances manquées doivent-elles être traitées ?",
-    "Verpasste Termine nachträglich als Entwürfe erzeugen" : "Générer ensuite les échéances manquées comme brouillons",
     "Serie beenden" : "Terminer la série",
     "Die Serie wird endgültig beendet. Bereits erzeugte Rechnungen bleiben unverändert." : "La série sera définitivement terminée. Les factures déjà générées restent inchangées.",
     "Nur Entwürfe" : "Brouillons uniquement",
@@ -1141,7 +1139,6 @@ OC.L10N.register(
     "Serienrechnungen verwalten" : "Gérer les factures récurrentes",
     "Du hast keine Berechtigung, diese Serie zu ändern." : "Vous n’avez pas l’autorisation de modifier cette série.",
     "Verpasste Termine nachholen" : "Rattraper les échéances manquées",
-    "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine nachträglich als Entwürfe erzeugen?" : "La première échéance est dans le passé. Par défaut, la prochaine échéance future est utilisée. Générer ensuite les échéances manquées comme brouillons ?",
     "SEPA-Lastschrift ist in dieser Phase für Serien nicht zulässig." : "Le prélèvement SEPA n’est pas autorisé pour les séries dans cette phase.",
     "Mandats- und SEPA-Daten sind in dieser Phase für Serien nicht zulässig." : "Les données de mandat et SEPA ne sont pas autorisées pour les séries dans cette phase.",
     "Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden." : "Le planning d’une série avec des exécutions existantes ne peut pas être modifié.",
@@ -1155,8 +1152,11 @@ OC.L10N.register(
     "Serie beendet" : "Série terminée",
     "Serie {id}" : "Série {id}",
     "Serienvorlage {id}" : "Modèle de facture récurrente {id}",
-    "Serienrechnungen sind Teil von WerkPlus. Der Lauf ist pausiert." : "Les factures récurrentes font partie de WerkPlus. L'exécution en arrière-plan est en pause.",
     "Serienrechnungen sind Teil von WerkPlus." : "Les factures récurrentes font partie de WerkPlus.",
-    "Bitte den Dokumenttyp angeben." : "Veuillez préciser le type de document."
+    "Bitte den Dokumenttyp angeben." : "Veuillez préciser le type de document.",
+    "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert." : "Les factures récurrentes font partie de WerkPlus. L'exécution planifiée est en pause.",
+    "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?" : "La première échéance est dans le passé. Par défaut, la prochaine échéance future est utilisée. Marquer les échéances manquées pour de futurs brouillons ?",
+    "Verpasste Termine für spätere Entwürfe vormerken" : "Marquer les échéances manquées pour de futurs brouillons",
+    "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt." : "Tant que la série est en pause, aucune échéance n'est planifiée."
 },
 "nplurals=2; plural=(n > 1);");

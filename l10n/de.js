@@ -1121,10 +1121,8 @@ OC.L10N.register(
     "Fortsetzen" : "Fortsetzen",
     "Beenden" : "Beenden",
     "Serie anhalten" : "Serie anhalten",
-    "Die Serie wird nicht mehr automatisch verarbeitet, solange sie angehalten ist." : "Die Serie wird nicht mehr automatisch verarbeitet, solange sie angehalten ist.",
     "Serie fortsetzen" : "Serie fortsetzen",
     "Wie sollen verpasste Termine behandelt werden?" : "Wie sollen verpasste Termine behandelt werden?",
-    "Verpasste Termine nachträglich als Entwürfe erzeugen" : "Verpasste Termine nachträglich als Entwürfe erzeugen",
     "Serie beenden" : "Serie beenden",
     "Die Serie wird endgültig beendet. Bereits erzeugte Rechnungen bleiben unverändert." : "Die Serie wird endgültig beendet. Bereits erzeugte Rechnungen bleiben unverändert.",
     "Nur Entwürfe" : "Nur Entwürfe",
@@ -1141,7 +1139,6 @@ OC.L10N.register(
     "Serienrechnungen verwalten" : "Serienrechnungen verwalten",
     "Du hast keine Berechtigung, diese Serie zu ändern." : "Du hast keine Berechtigung, diese Serie zu ändern.",
     "Verpasste Termine nachholen" : "Verpasste Termine nachholen",
-    "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine nachträglich als Entwürfe erzeugen?" : "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine nachträglich als Entwürfe erzeugen?",
     "SEPA-Lastschrift ist in dieser Phase für Serien nicht zulässig." : "SEPA-Lastschrift ist in dieser Phase für Serien nicht zulässig.",
     "Mandats- und SEPA-Daten sind in dieser Phase für Serien nicht zulässig." : "Mandats- und SEPA-Daten sind in dieser Phase für Serien nicht zulässig.",
     "Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden." : "Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden.",
@@ -1155,8 +1152,11 @@ OC.L10N.register(
     "Serie beendet" : "Serie beendet",
     "Serie {id}" : "Serie {id}",
     "Serienvorlage {id}" : "Serienvorlage {id}",
-    "Serienrechnungen sind Teil von WerkPlus. Der Lauf ist pausiert." : "Serienrechnungen sind Teil von WerkPlus. Der Lauf ist pausiert.",
     "Serienrechnungen sind Teil von WerkPlus." : "Serienrechnungen sind Teil von WerkPlus.",
-    "Bitte den Dokumenttyp angeben." : "Bitte den Dokumenttyp angeben."
+    "Bitte den Dokumenttyp angeben." : "Bitte den Dokumenttyp angeben.",
+    "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert." : "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert.",
+    "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?" : "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?",
+    "Verpasste Termine für spätere Entwürfe vormerken" : "Verpasste Termine für spätere Entwürfe vormerken",
+    "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt." : "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt."
 },
 "nplurals=2; plural=(n != 1);");

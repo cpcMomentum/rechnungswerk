@@ -459,7 +459,7 @@ fromInvoiceId: 3,
 		await flushPromises()
 
 		expect(mocks.recurring.create).not.toHaveBeenCalled()
-		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine')
+		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine für spätere Entwürfe vormerken')
 		await wrapper.find('.stub-confirm input[type=checkbox]').setValue(true)
 		await wrapper.find('.stub-confirm-action').trigger('click')
 		await flushPromises()
@@ -481,6 +481,7 @@ fromInvoiceId: 3,
 
 		expect(button(lockedEditor, 'Speichern')).toBeUndefined()
 		expect(lockedEditor.text()).toContain('Serienrechnungen sind Teil von WerkPlus')
+		expect(lockedEditor.text()).toContain('Der geplante Lauf ist pausiert')
 		expect(lockedEditor.find('.stub-unlock').exists()).toBe(true)
 
 		mocks.route.name = 'invoice-detail'

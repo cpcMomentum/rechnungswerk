@@ -6,6 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
+import { formatCents } from '@/utils/money'
 
 const api = vi.hoisted(() => ({
 	list: vi.fn(),
@@ -141,7 +142,7 @@ describe('RecurringView', () => {
 		expect(wrapper.text()).toContain('Muster GmbH')
 		expect(wrapper.text()).toContain('monatlich')
 		expect(wrapper.text()).toContain('01.01.2027')
-		expect(wrapper.text()).toContain('120,00')
+		expect(wrapper.text()).toContain(formatCents(12000))
 		await wrapper.find('.rw-recurring-row').trigger('click')
 		expect(push).toHaveBeenCalledWith({ name: 'recurring-detail', params: { id: '1' } })
 	})
@@ -152,6 +153,7 @@ describe('RecurringView', () => {
 		const wrapper = await mountView()
 
 		await button(wrapper, 'Anhalten').trigger('click')
+		expect(wrapper.find('.stub-confirm').text()).toContain('Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt.')
 		await wrapper.find('.stub-confirm-action').trigger('click')
 		await flushPromises()
 
@@ -165,6 +167,7 @@ describe('RecurringView', () => {
 		const wrapper = await mountView()
 
 		await button(wrapper, 'Fortsetzen').trigger('click')
+		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine für spätere Entwürfe vormerken')
 		await wrapper.find('.stub-confirm input[type=checkbox]').setValue(true)
 		await wrapper.find('.stub-confirm-action').trigger('click')
 		await flushPromises()
@@ -202,7 +205,7 @@ describe('RecurringView', () => {
 		expect(button(wrapper, 'Anhalten')).toBeDefined()
 		expect(button(wrapper, 'Löschen')).toBeDefined()
 		expect(wrapper.text()).toContain('Serienrechnungen sind Teil von WerkPlus')
-		expect(wrapper.text()).toContain('Lauf ist pausiert')
+		expect(wrapper.text()).toContain('Der geplante Lauf ist pausiert')
 		expect(wrapper.find('.stub-unlock').exists()).toBe(true)
 	})
 

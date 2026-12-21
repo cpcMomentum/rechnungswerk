@@ -13,7 +13,7 @@
 			</template>
 		</NcNoteCard>
 		<NcNoteCard v-if="recurringLocked" type="info"
-			:text="t('rechnungswerk', 'Serienrechnungen sind Teil von WerkPlus. Der Lauf ist pausiert.')">
+			:text="t('rechnungswerk', 'Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert.')">
 			<template #actions>
 				<WerkPlusUnlockLink />
 			</template>
@@ -73,14 +73,14 @@
 		</div>
 
 		<ConfirmDialog :open="dialog === 'pause'" :name="t('rechnungswerk', 'Serie anhalten')"
-			:message="t('rechnungswerk', 'Die Serie wird nicht mehr automatisch verarbeitet, solange sie angehalten ist.')"
+			:message="t('rechnungswerk', 'Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt.')"
 			:confirmLabel="t('rechnungswerk', 'Anhalten')" @close="closeDialog" @confirm="doPause" />
 		<ConfirmDialog :open="dialog === 'resume'" :name="t('rechnungswerk', 'Serie fortsetzen')"
 			:message="t('rechnungswerk', 'Wie sollen verpasste Termine behandelt werden?')"
 			:confirmLabel="t('rechnungswerk', 'Fortsetzen')" @close="closeDialog" @confirm="doResume">
 			<label class="rw-resume-choice">
 				<input v-model="catchUp" type="checkbox" />
-				{{ t('rechnungswerk', 'Verpasste Termine nachträglich als Entwürfe erzeugen') }}
+				{{ t('rechnungswerk', 'Verpasste Termine für spätere Entwürfe vormerken') }}
 			</label>
 		</ConfirmDialog>
 		<ConfirmDialog :open="dialog === 'end'" :name="t('rechnungswerk', 'Serie beenden')"

@@ -400,6 +400,24 @@ class RecurringServiceTest extends TestCase {
 		$this->assertSame('Zweiter', $result[1]['template']['recipientName']);
 	}
 
+	public function testListSkipsSeriesWhoseTemplateIsMissing(): void {
+		$first = $this->series();
+		$second = $this->series(['id' => 10, 'templateId' => 12]);
+		$this->mapper->method('findFiltered')->willReturn([$first, $second]);
+		$this->invoices->method('getRecurringTemplateSummaries')->willReturn([
+			11 => ['id' => 11, 'recipientName' => 'Erster', 'totalCents' => 100, 'items' => []],
+		]);
+		$this->invoices->method('getRecurringTemplate')->willThrowException(
+			new NotFoundException('Serienvorlage nicht gefunden.'),
+		);
+
+		$result = $this->service->list();
+
+		$this->assertCount(1, $result);
+		$this->assertSame(9, $result[0]['id']);
+		$this->assertSame('Erster', $result[0]['template']['recipientName']);
+	}
+
 	public function testActiveSeriesCannotBeUpdatedWithoutItems(): void {
 		$this->current = $this->series();
 		$this->invoices->method('updateRecurringTemplate')->willReturn(['id' => 11, 'items' => []]);

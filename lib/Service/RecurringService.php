@@ -160,8 +160,13 @@ class RecurringService {
 		)));
 		$templates = $templateIds === [] ? [] : $this->invoices->getRecurringTemplateSummaries($templateIds);
 
+		$series = array_values(array_filter(
+			$series,
+			static fn (Recurring $item): bool => isset($templates[(int)$item->getTemplateId()]),
+		));
+
 		return array_map(
-			fn (Recurring $item): array => $this->present($item, $templates[(int)$item->getTemplateId()] ?? null),
+			fn (Recurring $item): array => $this->present($item, $templates[(int)$item->getTemplateId()]),
 			$series,
 		);
 	}

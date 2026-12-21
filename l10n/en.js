@@ -1121,10 +1121,8 @@ OC.L10N.register(
     "Fortsetzen" : "Resume",
     "Beenden" : "End",
     "Serie anhalten" : "Pause series",
-    "Die Serie wird nicht mehr automatisch verarbeitet, solange sie angehalten ist." : "The series is not processed automatically while it is paused.",
     "Serie fortsetzen" : "Resume series",
     "Wie sollen verpasste Termine behandelt werden?" : "How should missed occurrences be handled?",
-    "Verpasste Termine nachträglich als Entwürfe erzeugen" : "Generate missed occurrences as drafts afterwards",
     "Serie beenden" : "End series",
     "Die Serie wird endgültig beendet. Bereits erzeugte Rechnungen bleiben unverändert." : "The series will be ended permanently. Existing invoices remain unchanged.",
     "Nur Entwürfe" : "Drafts only",
@@ -1141,7 +1139,6 @@ OC.L10N.register(
     "Serienrechnungen verwalten" : "Manage recurring invoices",
     "Du hast keine Berechtigung, diese Serie zu ändern." : "You do not have permission to change this series.",
     "Verpasste Termine nachholen" : "Catch up on missed occurrences",
-    "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine nachträglich als Entwürfe erzeugen?" : "The first occurrence is in the past. By default, the next future occurrence is used. Generate missed occurrences as drafts afterwards?",
     "SEPA-Lastschrift ist in dieser Phase für Serien nicht zulässig." : "SEPA direct debit is not allowed for series in this phase.",
     "Mandats- und SEPA-Daten sind in dieser Phase für Serien nicht zulässig." : "Mandate and SEPA data are not allowed for series in this phase.",
     "Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden." : "The schedule of a series with existing runs cannot be changed.",
@@ -1155,8 +1152,11 @@ OC.L10N.register(
     "Serie beendet" : "Series ended",
     "Serie {id}" : "Series {id}",
     "Serienvorlage {id}" : "Recurring invoice template {id}",
-    "Serienrechnungen sind Teil von WerkPlus. Der Lauf ist pausiert." : "Recurring invoices are part of WerkPlus. The background run is paused.",
     "Serienrechnungen sind Teil von WerkPlus." : "Recurring invoices are part of WerkPlus.",
-    "Bitte den Dokumenttyp angeben." : "Please specify the document type."
+    "Bitte den Dokumenttyp angeben." : "Please specify the document type.",
+    "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert." : "Recurring invoices are part of WerkPlus. The planned run is paused.",
+    "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?" : "The first occurrence is in the past. By default, the next future occurrence is used. Mark missed occurrences for later drafts?",
+    "Verpasste Termine für spätere Entwürfe vormerken" : "Mark missed occurrences for later drafts",
+    "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt." : "While the series is paused, no occurrences are scheduled."
 },
 "nplurals=2; plural=(n != 1);");

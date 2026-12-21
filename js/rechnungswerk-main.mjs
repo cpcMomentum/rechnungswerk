@@ -7334,7 +7334,7 @@ var Lg = { class: "rw-view rw-view--narrow" }, Rg = { class: "rw-editor-head" },
 				Ae.value ? (X(), z(W($), {
 					key: 3,
 					type: "info",
-					text: W(k)("rechnungswerk", "Serienrechnungen sind Teil von WerkPlus. Der Lauf ist pausiert.")
+					text: W(k)("rechnungswerk", "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert.")
 				}, {
 					actions: N(() => [R(xh)]),
 					_: 1
@@ -8064,7 +8064,7 @@ var Lg = { class: "rw-view rw-view--narrow" }, Rg = { class: "rw-editor-head" },
 				R(nm, {
 					open: P.value === "catchUp",
 					name: W(k)("rechnungswerk", "Verpasste Termine nachholen"),
-					message: W(k)("rechnungswerk", "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine nachträglich als Entwürfe erzeugen?"),
+					message: W(k)("rechnungswerk", "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?"),
 					confirmLabel: W(k)("rechnungswerk", "Speichern"),
 					onClose: Dt,
 					onConfirm: Ot
@@ -8073,7 +8073,7 @@ var Lg = { class: "rw-view rw-view--narrow" }, Rg = { class: "rw-editor-head" },
 						"onUpdate:modelValue": t[54] ||= (e) => se.value = e,
 						type: "checkbox",
 						"data-test": "recurring-catch-up"
-					}, null, 512), [[ke, se.value]]), H(" " + K(W(k)("rechnungswerk", "Verpasste Termine nachträglich als Entwürfe erzeugen")), 1)])]),
+					}, null, 512), [[ke, se.value]]), H(" " + K(W(k)("rechnungswerk", "Verpasste Termine für spätere Entwürfe vormerken")), 1)])]),
 					_: 1
 				}, 8, [
 					"open",
@@ -8131,7 +8131,7 @@ var Lg = { class: "rw-view rw-view--narrow" }, Rg = { class: "rw-editor-head" },
 			]);
 		};
 	}
-}), [["__scopeId", "data-v-987b8db8"]]), I0 = { class: "rw-view" }, L0 = { class: "rw-view__head" }, R0 = { key: 2 }, z0 = { class: "rw-filterbar" }, B0 = ["onClick"], V0 = { class: "rw-chip__n" }, H0 = { class: "rw-table-wrap" }, U0 = { class: "rw-table" }, W0 = { class: "num" }, G0 = ["onClick"], K0 = { class: "rw-status-cell" }, q0 = { class: "rw-qstatus-text" }, J0 = { class: "rw-nowrap" }, Y0 = { class: "num" }, X0 = { class: "rw-col-actions" }, Z0 = { class: "rw-actions" }, Q0 = /*#__PURE__*/ Q(/* @__PURE__ */ G({
+}), [["__scopeId", "data-v-c8b747c2"]]), I0 = { class: "rw-view" }, L0 = { class: "rw-view__head" }, R0 = { key: 2 }, z0 = { class: "rw-filterbar" }, B0 = ["onClick"], V0 = { class: "rw-chip__n" }, H0 = { class: "rw-table-wrap" }, U0 = { class: "rw-table" }, W0 = { class: "num" }, G0 = ["onClick"], K0 = { class: "rw-status-cell" }, q0 = { class: "rw-qstatus-text" }, J0 = { class: "rw-nowrap" }, Y0 = { class: "num" }, X0 = { class: "rw-col-actions" }, Z0 = { class: "rw-actions" }, Q0 = /*#__PURE__*/ Q(/* @__PURE__ */ G({
 	__name: "QuotesView",
 	setup(e) {
 		let t = ti(), r = lg(), i = E(""), a = [
@@ -15096,7 +15096,7 @@ var NC = /*#__PURE__*/ Q(OC, [["render", MC]]), PC = { class: "rw-view" }, FC = 
 					a.value ? (X(), z(W($), {
 						key: 1,
 						type: "info",
-						text: W(k)("rechnungswerk", "Serienrechnungen sind Teil von WerkPlus. Der Lauf ist pausiert.")
+						text: W(k)("rechnungswerk", "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert.")
 					}, {
 						actions: N(() => [R(xh)]),
 						_: 1
@@ -15173,7 +15173,7 @@ var NC = /*#__PURE__*/ Q(OC, [["render", MC]]), PC = { class: "rw-view" }, FC = 
 					R(nm, {
 						open: p.value === "pause",
 						name: W(k)("rechnungswerk", "Serie anhalten"),
-						message: W(k)("rechnungswerk", "Die Serie wird nicht mehr automatisch verarbeitet, solange sie angehalten ist."),
+						message: W(k)("rechnungswerk", "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt."),
 						confirmLabel: W(k)("rechnungswerk", "Anhalten"),
 						onClose: C,
 						onConfirm: ne
@@ -15194,7 +15194,7 @@ var NC = /*#__PURE__*/ Q(OC, [["render", MC]]), PC = { class: "rw-view" }, FC = 
 						default: N(() => [n("label", eT, [Z(n("input", {
 							"onUpdate:modelValue": t[0] ||= (e) => h.value = e,
 							type: "checkbox"
-						}, null, 512), [[ke, h.value]]), H(" " + K(W(k)("rechnungswerk", "Verpasste Termine nachträglich als Entwürfe erzeugen")), 1)])]),
+						}, null, 512), [[ke, h.value]]), H(" " + K(W(k)("rechnungswerk", "Verpasste Termine für spätere Entwürfe vormerken")), 1)])]),
 						_: 1
 					}, 8, [
 						"open",
@@ -15232,7 +15232,7 @@ var NC = /*#__PURE__*/ Q(OC, [["render", MC]]), PC = { class: "rw-view" }, FC = 
 					])
 				]));
 			}
-		}), [["__scopeId", "data-v-99fbc024"]])
+		}), [["__scopeId", "data-v-7e7efa41"]])
 	},
 	{
 		path: "/recurring/new",
