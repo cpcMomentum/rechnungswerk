@@ -13,6 +13,7 @@ use OCA\Rechnungswerk\Mcp\Core\ToolProvider;
 use OCA\Rechnungswerk\Mcp\Tools\AttachInvoiceAttachmentFromFiles;
 use OCA\Rechnungswerk\Mcp\Tools\CancelInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
+use OCA\Rechnungswerk\Mcp\Tools\CreateCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\GetCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\GetInvoice;
@@ -27,7 +28,7 @@ use OCA\Rechnungswerk\Mcp\Tools\SendInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\UpdateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
 
-/** Bewusst ohne Löschen von Belegen, Angebote, Kunden- und Produktpflege, Einstellungen und Berechtigungen. */
+/** Bewusst ohne Löschen von Belegen und Angeboten, ohne Kundenänderung/-löschung und Produktpflege, Einstellungen und Berechtigungen. */
 class RechnungsWerkTools implements ToolProvider {
 
 	public function __construct(
@@ -36,6 +37,7 @@ class RechnungsWerkTools implements ToolProvider {
 		private ListOpenItems $listOpenItems,
 		private ListCustomers $listCustomers,
 		private GetCustomer $getCustomer,
+		private CreateCustomer $createCustomer,
 		private ListProducts $listProducts,
 		private CreateInvoiceDraft $createInvoiceDraft,
 		private UpdateInvoiceDraft $updateInvoiceDraft,
@@ -57,6 +59,7 @@ class RechnungsWerkTools implements ToolProvider {
 			$this->listOpenItems,
 			$this->listCustomers,
 			$this->getCustomer,
+			$this->createCustomer,
 			$this->listProducts,
 			$this->createInvoiceDraft,
 			$this->updateInvoiceDraft,

@@ -1157,6 +1157,11 @@ OC.L10N.register(
     "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert." : "Les factures récurrentes font partie de WerkPlus. L'exécution planifiée est en pause.",
     "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?" : "La première échéance est dans le passé. Par défaut, la prochaine échéance future est utilisée. Marquer les échéances manquées pour de futurs brouillons ?",
     "Verpasste Termine für spätere Entwürfe vormerken" : "Marquer les échéances manquées pour de futurs brouillons",
-    "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt." : "Tant que la série est en pause, aucune échéance n'est planifiée."
+    "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt." : "Tant que la série est en pause, aucune échéance n'est planifiée.",
+    "Die Kundennummer %s ist bereits vergeben (Kunde %d)." : "Le numéro client %s est déjà attribué (client %d).",
+    "Die USt-IdNr. darf höchstens 64 Zeichen lang sein." : "L'identifiant de TVA ne doit pas dépasser 64 caractères.",
+    "Die PLZ darf höchstens 16 Zeichen lang sein." : "Le code postal ne doit pas dépasser 16 caractères.",
+    "Der Ort darf höchstens 255 Zeichen lang sein." : "La ville ne doit pas dépasser 255 caractères.",
+    "Der Ansprechpartner darf höchstens 255 Zeichen lang sein." : "La personne de contact ne doit pas dépasser 255 caractères."
 },
 "nplurals=2; plural=(n > 1);");

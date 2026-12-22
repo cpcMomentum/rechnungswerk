@@ -18,6 +18,12 @@ Lesen:
 
 Schreiben:
 
+- `create_customer`: einen Kunden mit Name, eigener Kundennummer, Adresse, Land, E-Mail, UStIdNr und
+  Zahlungsziel anlegen. Die Kundennummer wird beim Anlegen und Ändern ohne Beachtung von Groß- und
+  Kleinschreibung geprüft. Bei einer Dublette nennt der Fehler normalerweise die vorhandene Kunden-ID
+  und `CUSTOMER_NUMBER_EXISTS`. Bankdaten,
+  Notizen und Standard-Steuersätze können über MCP nicht gesetzt werden. Fehlende E-Mail oder unvollständige
+  Anschrift werden als `NO_EMAIL` beziehungsweise `ADDRESS_INCOMPLETE` gemeldet, ohne das Anlegen zu stoppen.
 - `create_invoice_draft`, `update_invoice_draft`: Entwürfe anlegen und ändern. Beträge mit Punkt
   als Dezimaltrenner, Steuersatz in Prozent.
 - `commit_invoice`: Entwurf festschreiben (endgültige Nummer, danach unveränderbar).
@@ -52,8 +58,8 @@ Schreiben:
   soll es nur auf Wunsch oder nach Zustimmung der Person tun. Ein unbekannter Name ergibt den Fehler
   `ATTACHMENT_NOT_FOUND`.
 
-Belege löschen, Kunden und Produkte anlegen oder ändern, Angebote samt ihren Anhängen, Einstellungen
-und Berechtigungen gibt es über MCP nicht.
+Belege löschen, Kunden ändern oder löschen, Produkte anlegen oder ändern, Angebote samt ihren Anhängen,
+Einstellungen und Berechtigungen gibt es über MCP nicht. Kunden können mit `create_customer` angelegt werden.
 
 ## Fehlercodes
 
@@ -64,7 +70,8 @@ Ein Anhang mit diesem Namen ist bereits vorhanden. Bitte den vorhandenen zuerst 
 ```
 
 Fehlt der Code an der Fehlerstelle, steht der allgemeine ein: `VALIDATION_FAILED` für ungültige
-Eingaben, `INVOICE_STATE_INVALID` für einen unpassenden Belegzustand. Die Meldung „Not found. The item
+Eingaben, `INVOICE_STATE_INVALID` für einen unpassenden Belegzustand. Eine bereits vergebene Kundennummer
+verwendet `CUSTOMER_NUMBER_EXISTS`. Die Meldung „Not found. The item
 does not exist or is not visible to you." bleibt ohne Code und ist für fehlende, fremde und
 Angebots-IDs gleich. Hinweise der Werkzeuge selbst (fehlende Bestätigung, ungültige Eingabeform,
 Stundengrenze, Nur-Lese-Schlüssel) haben keinen Code. Der Code steht im Text, weil der geteilte MCP-Kern
@@ -139,10 +146,10 @@ Client-ID und Client-Secret des ersten Clients.
 ## Protokoll und Grenzen
 
 Verbinden kann jedes aktive Konto mit Zugriff auf RechnungsWerk. Jede Änderung über MCP steht im
-Audit-Log als `RechnungsWerk MCP: <werkzeug> by <konto> on invoice <id> via client <client-id>`,
+Audit-Log als `RechnungsWerk MCP: <werkzeug> by <konto> on invoice|customer <id> via client <client-id>`,
 ohne Inhalte. In der Belegchronik von RechnungsWerk erscheint die Person, nicht der Schlüssel.
 
-Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Entwürfen, Zahlungen und Anhängen
+Grenzen je Person und Stunde: 1200 Lesezugriffe, 60 Änderungen an Kunden, Entwürfen, Zahlungen und Anhängen
 (hochladen, aus den Dateien anhängen und entfernen), 20 Festschreibungen oder Stornos, 20 E-Mail-Versände.
 
 Eine einzelne MCP-Anfrage darf höchstens 16 MiB groß sein, damit ein Anhang von 10 MB auch als

@@ -27,6 +27,7 @@ use OCA\Rechnungswerk\Mcp\McpStatus;
 use OCA\Rechnungswerk\Mcp\Tools\AttachInvoiceAttachmentFromFiles;
 use OCA\Rechnungswerk\Mcp\Tools\CancelInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
+use OCA\Rechnungswerk\Mcp\Tools\CreateCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\GetCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\GetInvoice;
@@ -82,14 +83,14 @@ class McpGateTest extends TestCase {
 		$this->assertSame(['rw_mcp'], array_values(array_unique($this->flagsAsked)));
 	}
 
-	public function testWithFlagTheEndpointAnswersAndOffersExactlyTheSixteenTools(): void {
+	public function testWithFlagTheEndpointAnswersAndOffersExactlyTheSeventeenTools(): void {
 		$response = $this->post('tools/list');
 
 		$this->assertSame(200, $response->getStatus());
 		$names = array_column(json_decode((string)json_encode($response->getData()['result']), true)['tools'], 'name');
-		$this->assertSame(['attach_invoice_attachment_from_files', 'cancel_invoice', 'commit_invoice', 'create_invoice_draft', 'get_customer', 'get_invoice', 'list_customers', 'list_invoice_attachments', 'list_invoices', 'list_open_items', 'list_products', 'mark_invoice_paid', 'remove_invoice_attachment', 'send_invoice', 'update_invoice_draft', 'upload_invoice_attachment'], $names);
+		$this->assertSame(['attach_invoice_attachment_from_files', 'cancel_invoice', 'commit_invoice', 'create_customer', 'create_invoice_draft', 'get_customer', 'get_invoice', 'list_customers', 'list_invoice_attachments', 'list_invoices', 'list_open_items', 'list_products', 'mark_invoice_paid', 'remove_invoice_attachment', 'send_invoice', 'update_invoice_draft', 'upload_invoice_attachment'], $names);
 		foreach ($names as $name) {
-			$this->assertDoesNotMatchRegularExpression('/delete|destroy|quote|customer_(create|update)|setting|permission|key/', $name);
+			$this->assertDoesNotMatchRegularExpression('/delete|destroy|quote|update_customer|setting|permission|key/', $name);
 		}
 	}
 
@@ -237,6 +238,7 @@ class McpGateTest extends TestCase {
 			$tool(ListOpenItems::class, 'list_open_items'),
 			$tool(ListCustomers::class, 'list_customers'),
 			$tool(GetCustomer::class, 'get_customer'),
+			$tool(CreateCustomer::class, 'create_customer'),
 			$tool(ListProducts::class, 'list_products'),
 			$tool(CreateInvoiceDraft::class, 'create_invoice_draft'),
 			$tool(UpdateInvoiceDraft::class, 'update_invoice_draft'),

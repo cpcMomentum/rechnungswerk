@@ -1156,7 +1156,12 @@
 		"Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert.": "Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert.",
 		"Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?": "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?",
 		"Verpasste Termine für spätere Entwürfe vormerken": "Verpasste Termine für spätere Entwürfe vormerken",
-		"Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt.": "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt."
+		"Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt.": "Solange die Serie angehalten ist, werden für sie keine Termine vorgemerkt.",
+		"Die Kundennummer %s ist bereits vergeben (Kunde %d).": "Die Kundennummer %s ist bereits vergeben (Kunde %d).",
+		"Die USt-IdNr. darf höchstens 64 Zeichen lang sein.": "Die USt-IdNr. darf höchstens 64 Zeichen lang sein.",
+		"Die PLZ darf höchstens 16 Zeichen lang sein.": "Die PLZ darf höchstens 16 Zeichen lang sein.",
+		"Der Ort darf höchstens 255 Zeichen lang sein.": "Der Ort darf höchstens 255 Zeichen lang sein.",
+		"Der Ansprechpartner darf höchstens 255 Zeichen lang sein.": "Der Ansprechpartner darf höchstens 255 Zeichen lang sein."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
