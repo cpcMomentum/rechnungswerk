@@ -829,6 +829,42 @@ class ZugferdServiceTest extends TestCase {
 		);
 	}
 
+	public function testLangeAbsenderzeileWirdImPdfUmgebrochen(): void {
+		$settings = $this->settings();
+		$settings->setCompanyName('Musterfirma Gebäudetechnik und Service GmbH & Co. KG');
+		$settings->setCompanyAddress("Industriestraße Nord 123a\n12345 Neustadt an der Weinstraße");
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertSame(1, preg_match('/\.sender\s*\{([^}]*)\}/', $html, $matches));
+		$this->assertStringNotContainsString('nowrap', $matches[1]);
+		$this->assertStringNotContainsString('overflow', $matches[1]);
+		$this->assertStringContainsString(
+			'<div class="sender"><span>Musterfirma Gebäudetechnik und Service GmbH &amp; Co. KG&nbsp;&middot;</span> <span class="keep">Industriestraße Nord 123a&nbsp;&middot;</span> <span class="keep">12345 Neustadt an der Weinstraße</span></div>',
+			$html,
+		);
+	}
+
+	public function testFirmenadresseUndFusstextBehaltenSonderzeichen(): void {
+		$settings = $this->settings();
+		$settings->setCompanyAddress("ul. Łąkowa 1\n00-001 Warszawa");
+		$settings->setFooterText('Zażółć gęślą jaźń, Åre');
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+
+		$html = $this->renderHtml($invoice, [$this->item(1000000, 1900, 20000)], $settings, false);
+
+		$this->assertStringContainsString('<span class="keep">ul. Łąkowa 1&nbsp;&middot;</span> <span class="keep">00-001 Warszawa</span></div>', $html);
+		$this->assertStringContainsString('Zażółć gęślą jaźń, Åre', $html);
+	}
+
 	/**
 	 * **Der Ansprechpartner gehoert nicht in die Anschrift (#328).**
 	 *
