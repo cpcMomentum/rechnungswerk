@@ -90,6 +90,7 @@ class InvoiceServiceDirectDebitTest extends TestCase {
 			$this->companyClock('2026-12-16T10:00:00Z', 'Europe/Berlin'),
 			$this->createMock(AttachmentService::class),
 			$this->directDebit,
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 

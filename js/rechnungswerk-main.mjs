@@ -7172,6 +7172,7 @@ var x7 = { class: "rw-view rw-view--narrow" }, S7 = { class: "rw-editor-head" },
 				]),
 				n("section", vw, [n("div", yw, [n("h3", null, G(U(y)("rechnungswerk", "Anrede & Einleitung")), 1), !F.value && ee.value.length > 0 ? (X(), z(U(m), {
 					key: 0,
+					forceMenu: "",
 					menuName: U(y)("rechnungswerk", "Vorlage einfügen")
 				}, {
 					icon: N(() => [R(pd, { size: 18 })]),
@@ -7330,6 +7331,7 @@ var x7 = { class: "rw-view rw-view--narrow" }, S7 = { class: "rw-editor-head" },
 				])),
 				n("section", cE, [n("div", lE, [n("h3", null, G(U(y)("rechnungswerk", "Schlusstext")), 1), !F.value && b.value.length > 0 ? (X(), z(U(m), {
 					key: 0,
+					forceMenu: "",
 					menuName: U(y)("rechnungswerk", "Vorlage einfügen")
 				}, {
 					icon: N(() => [R(pd, { size: 18 })]),
@@ -7686,7 +7688,7 @@ var x7 = { class: "rw-view rw-view--narrow" }, S7 = { class: "rw-editor-head" },
 			]);
 		};
 	}
-}), [["__scopeId", "data-v-cd87a4c7"]]), SE = { class: "rw-view" }, CE = { class: "rw-view__head" }, wE = { key: 2 }, TE = { class: "rw-filterbar" }, EE = ["onClick"], eD = { class: "rw-chip__n" }, tD = { class: "rw-table-wrap" }, nD = { class: "rw-table" }, rD = { class: "num" }, iD = ["onClick"], aD = { class: "rw-status-cell" }, oD = { class: "rw-qstatus-text" }, sD = { class: "rw-nowrap" }, cD = { class: "num" }, lD = { class: "rw-col-actions" }, uD = { class: "rw-actions" }, dD = /*#__PURE__*/ Q(/* @__PURE__ */ W({
+}), [["__scopeId", "data-v-e1f62638"]]), SE = { class: "rw-view" }, CE = { class: "rw-view__head" }, wE = { key: 2 }, TE = { class: "rw-filterbar" }, EE = ["onClick"], eD = { class: "rw-chip__n" }, tD = { class: "rw-table-wrap" }, nD = { class: "rw-table" }, rD = { class: "num" }, iD = ["onClick"], aD = { class: "rw-status-cell" }, oD = { class: "rw-qstatus-text" }, sD = { class: "rw-nowrap" }, cD = { class: "num" }, lD = { class: "rw-col-actions" }, uD = { class: "rw-actions" }, dD = /*#__PURE__*/ Q(/* @__PURE__ */ W({
 	__name: "QuotesView",
 	setup(e) {
 		let t = ms(), r = b5(), i = T(""), a = [

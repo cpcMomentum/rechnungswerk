@@ -91,6 +91,7 @@ class InvoiceServiceCompanyDayTest extends TestCase {
 			$this->companyClock($utcInstant, $companyZone),
 			$this->createMock(AttachmentService::class),
 			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 

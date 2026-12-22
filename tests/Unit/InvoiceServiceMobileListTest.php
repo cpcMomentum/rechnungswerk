@@ -64,6 +64,7 @@ class InvoiceServiceMobileListTest extends TestCase {
 			$this->companyClock('2026-12-15 10:00:00'),
 			$this->createMock(AttachmentService::class),
 			$this->createMock(DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 

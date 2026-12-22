@@ -131,4 +131,38 @@ class TextSnippetServiceTest extends TestCase {
 		$this->expectException(NotFoundException::class);
 		$this->service->get(999);
 	}
+
+	public function testDefaultContentReturnsTheDefaultSnippetContent(): void {
+		$snippet = new TextSnippet();
+		$snippet->setOwnerUserId('alice');
+		$snippet->setLabel('Standard');
+		$snippet->setDocType(TextSnippet::DOC_TYPE_INVOICE);
+		$snippet->setSlot(TextSnippet::SLOT_OPENING);
+		$snippet->setContent('Sehr geehrte Damen und Herren,');
+		$snippet->setIsDefault(1);
+		$this->mapper->method('findDefault')
+			->with(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_OPENING)
+			->willReturn($snippet);
+
+		$this->assertSame('Sehr geehrte Damen und Herren,', $this->service->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_OPENING));
+	}
+
+	public function testDefaultContentReturnsNullWithoutDefault(): void {
+		$this->mapper->method('findDefault')->willReturn(null);
+
+		$this->assertNull($this->service->defaultContent(TextSnippet::DOC_TYPE_QUOTE, TextSnippet::SLOT_CLOSING));
+	}
+
+	public function testDefaultContentTreatsEmptyContentAsNull(): void {
+		$snippet = new TextSnippet();
+		$snippet->setOwnerUserId('alice');
+		$snippet->setLabel('Standard');
+		$snippet->setDocType(TextSnippet::DOC_TYPE_INVOICE);
+		$snippet->setSlot(TextSnippet::SLOT_CLOSING);
+		$snippet->setContent("   \n  ");
+		$snippet->setIsDefault(1);
+		$this->mapper->method('findDefault')->willReturn($snippet);
+
+		$this->assertNull($this->service->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_CLOSING));
+	}
 }
