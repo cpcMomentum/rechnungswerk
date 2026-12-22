@@ -80,6 +80,7 @@ class InvoiceControllerRecurringTemplateTest extends TestCase {
 			$this->companyClock('2026-12-21T10:00:00Z'),
 			$this->createMock(AttachmentService::class),
 			$this->createMock(DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 

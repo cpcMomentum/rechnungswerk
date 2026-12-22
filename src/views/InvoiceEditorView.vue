@@ -197,6 +197,7 @@
 			<div class="rw-section-head">
 				<h3>{{ t('rechnungswerk', 'Anrede & Einleitung') }}</h3>
 				<NcActions v-if="!readonly && openingSnippets.length > 0"
+					forceMenu
 					:menuName="t('rechnungswerk', 'Vorlage einfügen')">
 					<template #icon><TextBoxIcon :size="18" /></template>
 					<NcActionButton v-for="s in openingSnippets" :key="s.id" @click="applyOpening(s)">
@@ -327,6 +328,7 @@
 			<div class="rw-section-head">
 				<h3>{{ t('rechnungswerk', 'Schlusstext') }}</h3>
 				<NcActions v-if="!readonly && closingSnippets.length > 0"
+					forceMenu
 					:menuName="t('rechnungswerk', 'Vorlage einfügen')">
 					<template #icon><TextBoxIcon :size="18" /></template>
 					<NcActionButton v-for="s in closingSnippets" :key="s.id" @click="applyClosing(s)">

@@ -79,6 +79,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Rechnungseditor:** Das Summenfeld steht in „Steuer & Summen“ wieder oben rechts neben den Feldern (#528)
 - **Rechnungs-PDF:** Eine lange Absenderzeile über der Empfängeradresse wird umbrochen statt abgeschnitten.
   Firmenadresse und Fußtext verlieren keine Buchstaben wie „ą“ oder „Å“ mehr (#525)
+- **Textbausteine:** Eine Rechnung aus einem Angebot übernimmt die Standard-Textbausteine für Rechnungen, wenn im
+  Angebot kein eigener Text steht. „Vorlage einfügen“ ist auch bei nur einem Baustein sichtbar (#522)
 
 ## [0.10.0] - 2026-12-14
 

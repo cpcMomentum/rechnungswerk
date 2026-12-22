@@ -32,6 +32,18 @@ class TextSnippetService {
 		return $this->mapper->findAll();
 	}
 
+	public function defaultContent(string $docType, string $slot): ?string {
+		$snippet = $this->mapper->findDefault($docType, $slot);
+		if ($snippet === null) {
+			return null;
+		}
+		$content = $snippet->getContent();
+		if ($content === null || trim($content) === '') {
+			return null;
+		}
+		return $content;
+	}
+
 	/**
 	 * @throws NotFoundException
 	 */

@@ -110,7 +110,13 @@ vi.mock('@nextcloud/vue/components/NcBreadcrumb', () => ({ default: { props: ['n
 vi.mock('@nextcloud/vue/components/NcDialog', () => ({
 	default: { name: 'NcDialog', props: ['open'], emits: ['update:open'], template: '<div class="stub-dialog"><slot /><slot name="actions" /></div>' },
 }))
-vi.mock('@nextcloud/vue/components/NcActions', () => ({ default: { template: '<div><slot /></div>' } }))
+vi.mock('@nextcloud/vue/components/NcActions', () => ({
+	default: {
+		name: 'NcActions',
+		props: { forceMenu: Boolean, menuName: String },
+		template: '<div><slot /></div>',
+	},
+}))
 vi.mock('@nextcloud/vue/components/NcActionButton', () => ({
 	default: { name: 'NcActionButton', emits: ['click'], template: '<button class="stub-action" @click="$emit(\'click\', $event)"><slot /></button>' },
 }))
@@ -694,6 +700,20 @@ fromInvoiceId: 3,
 			recipientAddress: 'Nebenstrasse 2',
 			paymentTermDays: 30,
 		}))
+	})
+
+	it('zeigt das Einfüge-Menü auch bei nur einem Baustein', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue(invoiceDraft())
+		mocks.snippets.forSlot.mockReturnValue([{ id: 1, label: 'Baustein', content: 'Text' }])
+		const wrapper = await mountEditor({ id: '3' })
+
+		const actions = wrapper.findAllComponents({ name: 'NcActions' })
+		expect(actions).toHaveLength(2)
+		for (const action of actions) {
+			expect(action.props('forceMenu')).toBe(true)
+			expect(action.props('menuName')).toBe('Vorlage einfügen')
+		}
 	})
 
 	it('fügt Textbausteine ein und verwaltet Notizen', async () => {

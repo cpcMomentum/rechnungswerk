@@ -16,6 +16,7 @@ use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\InvoiceItemMapper;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Db\Settings;
+use OCA\Rechnungswerk\Db\TextSnippet;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
@@ -58,6 +59,7 @@ class InvoiceService {
 		private readonly CompanyClock $clock,
 		private readonly AttachmentService $attachmentService,
 		private readonly DirectDebitService $directDebitService,
+		private readonly TextSnippetService $textSnippetService,
 	) {
 	}
 
@@ -2267,6 +2269,10 @@ class InvoiceService {
 	public function convertToInvoice(int $id, string $userId): array {
 		$this->assertQuoteConvertible($this->assertCommittedQuote($this->findById($id)));
 		$now = new DateTime(); // tz-ok: Zeitstempel, Kalendertage kommen aus CompanyClock
+		$openingDefault = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_OPENING);
+		$closingDefault = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_CLOSING);
+		$quoteOpeningDefault = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_QUOTE, TextSnippet::SLOT_OPENING);
+		$quoteClosingDefault = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_QUOTE, TextSnippet::SLOT_CLOSING);
 
 		$this->db->beginTransaction();
 		try {
@@ -2289,9 +2295,9 @@ class InvoiceService {
 			$invoice->setSpecialTaxCase($quote->getSpecialTaxCase());
 			$invoice->setTaxExemptionReason($quote->getTaxExemptionReason());
 			$invoice->setRoundingAdjustmentCents((int)$quote->getRoundingAdjustmentCents());
-			$invoice->setGreeting($quote->getGreeting());
+			$invoice->setGreeting($this->convertedQuoteText($quote->getGreeting(), $quoteOpeningDefault, $openingDefault));
 			$invoice->setCustomFields($quote->getCustomFields());
-			$invoice->setExtraText($quote->getExtraText());
+			$invoice->setExtraText($this->convertedQuoteText($quote->getExtraText(), $quoteClosingDefault, $closingDefault));
 			// Carry the agreed payment/discount conditions into the invoice draft
 			// (mirrors duplicate()); the user can still adjust them before commit.
 			$invoice->setPaymentTermDays($quote->getPaymentTermDays());
@@ -2341,6 +2347,22 @@ class InvoiceService {
 			throw $e;
 		}
 		return $this->present($invoice);
+	}
+
+	private function convertedQuoteText(?string $quoteText, ?string $quoteDefault, ?string $invoiceDefault): ?string {
+		$text = (string)$quoteText;
+		if (trim($text) === '') {
+			return $invoiceDefault ?? $quoteText;
+		}
+		if ($quoteDefault !== null && $this->sameText($text, $quoteDefault)) {
+			return $invoiceDefault ?? $quoteText;
+		}
+		return $quoteText;
+	}
+
+	private function sameText(string $a, string $b): bool {
+		$normalize = static fn (string $value): string => trim(str_replace(["\r\n", "\r"], "\n", $value));
+		return $normalize($a) === $normalize($b);
 	}
 
 	/**
