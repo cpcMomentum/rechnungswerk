@@ -17,10 +17,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\QueryBuilder\IQueryFunction;
 use OCP\IDBConnection;
 
-/**
- * Mapper tests without a database: the query builder records the WHERE conditions as readable text
- * ("paid_at IS NULL", "due_date < 2026-12-15") so a test can pin the exact rule a mapper builds.
- */
+/** Records WHERE clauses as readable text so mapper tests need no database. */
 trait RecordingQueryBuilder {
 
 	/** @var list<array{select: list<string>, where: list<string>, order: list<string>, maxResults: ?int, firstResult: ?int}> */
@@ -88,7 +85,10 @@ trait RecordingQueryBuilder {
 			$this->queries[$index]['where'][] = $render($clause);
 			return $qb;
 		};
-		$qb->method('where')->willReturnCallback($whereCollector);
+		$qb->method('where')->willReturnCallback(function (string|\Stringable $clause) use ($index, $qb, $render): IQueryBuilder {
+			$this->queries[$index]['where'] = [$render($clause)];
+			return $qb;
+		});
 		$qb->method('andWhere')->willReturnCallback($whereCollector);
 		$orderCollector = function (string $col, string $dir = 'ASC') use ($index, $qb): IQueryBuilder {
 			$this->queries[$index]['order'][] = "$col $dir";

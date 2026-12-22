@@ -20,14 +20,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   einmaligen oder letztmaligen Einzug ist kein erneuter Einzug möglich.
 - **Ansicht „Lastschriften“ (WerkPlus):** Probleme mit Grund und Link zur Rechnung, die Positionen jeder Sammeldatei
   und wann und von wem sie eingereicht oder verworfen wurde; die Rechnungsliste zeigt den Einzugsstand (#334)
-
 - **Schnittstelle für die Handy-App:** Capabilities (`ICapability`), Rechnungsliste mit `search`, `customerId` und
   `paymentStatus`, `GET /api/v1/invoices/open-summary` für offene und überfällige Posten, `limit`/`offset` mit
   `X-Total-Count` bei Rechnungen, Angeboten und Kunden, Kundensuche; Routen und Beträge sind in `docs/api.md`
   beschrieben
 - **Fehlercodes für Angebote und Kunden:** Fehlerantworten der Angebots- und Kunden-Routen tragen wie die der
   Rechnungen ein stabiles `code` neben `error` (`QUOTE_NOT_FOUND`, `CUSTOMER_NOT_FOUND`, `QUOTE_STATE_INVALID`, dazu die
-  bestehenden `VALIDATION_FAILED`, `NOT_AUTHENTICATED`, `FORBIDDEN`, `PDF_GENERATION_FAILED`, `MAIL_SEND_FAILED`);
+  bestehenden `VALIDATION_FAILED`, `NOT_AUTHENTICATED`, `FORBIDDEN`, `PDF_GENERATION_FAILED`, `MAIL_SEND_FAILED`,
+  `NUMBER_FORMAT_INVALID`, `CUSTOMER_NUMBER_EXISTS`);
   `error` bleibt unverändert
 - **Kundenversand:** Anhänge je Beleg mitversenden — bis zu 10 Dateien pro Rechnung, Storno oder
   Angebot (je maximal 10 MB, zusammen maximal 20 MB; PDF, Bilder, Office- und OpenDocument-Formate

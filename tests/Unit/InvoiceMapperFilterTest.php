@@ -26,6 +26,7 @@ class InvoiceMapperFilterTest extends TestCase {
 	/** @param array<string, mixed> $filter @return list<string> */
 	private function whereOf(array $filter): array {
 		(new InvoiceMapper($this->recordingDb()))->findFiltered($filter);
+		$this->assertSame('invoice_type IN [invoice,cancellation]', $this->queries[0]['where'][0] ?? null);
 		return $this->queries[0]['where'];
 	}
 

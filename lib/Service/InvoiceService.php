@@ -115,8 +115,12 @@ class InvoiceService {
 		if ($given('search')) {
 			$filter['search'] = mb_substr(trim((string)$query['search']), 0, self::SEARCH_MAX_LENGTH);
 		}
-		if ($given('customerId')) {
-			$filter['customerId'] = $this->positiveInt((string)$query['customerId'], 'customerId');
+		$customerId = $this->customerFilter($query);
+		if ($customerId !== null) {
+			$filter['customerId'] = $customerId;
+		}
+		if (isset($query['paymentStatus']) && !is_scalar($query['paymentStatus'])) {
+			throw new ValidationException($this->l10n->t('Unbekannter Zahlungsstatus "%1$s". Erlaubt sind paid, unpaid und overdue.', ['…']));
 		}
 		if ($given('paymentStatus')) {
 			$paymentStatus = trim((string)$query['paymentStatus']);
@@ -145,6 +149,18 @@ class InvoiceService {
 			$filter[$key] = $date;
 		}
 		return $filter + ListPaging::parse($query, $this->l10n);
+	}
+
+	/**
+	 * @param array<string, mixed> $query
+	 * @throws ValidationException
+	 */
+	private function customerFilter(array $query): ?int {
+		$value = $query['customerId'] ?? null;
+		if ($value === null || (is_scalar($value) && trim((string)$value) === '')) {
+			return null;
+		}
+		return $this->positiveInt(is_scalar($value) ? (string)$value : '…', 'customerId');
 	}
 
 	/** @throws ValidationException */
@@ -176,9 +192,7 @@ class InvoiceService {
 	 * @throws ValidationException
 	 */
 	public function openSummary(array $query = []): array {
-		$customerId = isset($query['customerId']) && is_scalar($query['customerId']) && trim((string)$query['customerId']) !== ''
-			? $this->positiveInt((string)$query['customerId'], 'customerId')
-			: null;
+		$customerId = $this->customerFilter($query);
 		$today = $this->clock->today();
 		return $this->invoiceMapper->openTotals($today, $customerId) + [
 			'asOf' => $today->format('Y-m-d'),

@@ -19,6 +19,7 @@ use OCA\Rechnungswerk\Service\ArchiveService;
 use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
+use OCA\Rechnungswerk\Service\DirectDebitService;
 use OCA\Rechnungswerk\Service\DocumentStore;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\MailService;
@@ -61,6 +62,7 @@ class QuoteListPagingTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->companyClock('2026-12-15 10:00:00'),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(DirectDebitService::class),
 		);
 	}
 

@@ -63,7 +63,7 @@ class QuoteController extends Controller {
 				['X-Total-Count' => (string)$this->invoiceService->countQuotes()],
 			);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -87,7 +87,7 @@ class QuoteController extends Controller {
 		try {
 			return new DataResponse($this->invoiceService->createQuote($this->userId, $data), Http::STATUS_CREATED);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -103,7 +103,7 @@ class QuoteController extends Controller {
 		} catch (IllegalStateException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -134,7 +134,7 @@ class QuoteController extends Controller {
 		} catch (IllegalStateException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -257,7 +257,7 @@ class QuoteController extends Controller {
 		} catch (IllegalStateException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_STATE_INVALID], Http::STATUS_CONFLICT);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		} catch (AttachmentReadException $e) {
 			// Ein Anhang war nicht lesbar — es wurde bewusst nichts versendet.
 			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::MAIL_SEND_FAILED], Http::STATUS_INTERNAL_SERVER_ERROR);

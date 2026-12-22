@@ -16,6 +16,7 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | Aufruf | Zweck | Scope |
 |---|---|---|
 | `GET /invoices` | Rechnungen auflisten | `invoices:read` |
+| `GET /invoices/open-summary` | offene und überfällige Posten | `invoices:read` |
 | `GET /invoices/{id}` | eine Rechnung lesen | `invoices:read` |
 | `POST /invoices` | Entwurf anlegen | `invoices:create` |
 | `POST /invoices` mit `paymentMethod: sepa_dd` oder `mandateId` | Lastschrift-Entwurf anlegen | `invoices:create` und `mandates:read` |
@@ -412,6 +413,7 @@ antwortet die API mit `404 RECURRING_NOT_FOUND`. Wird eine Serie durch eine Next
 bisherige Schlüsselzuordnung entfernt. Bei einer gleichzeitigen Vorlagenänderung gilt das auch für die Vorlage.
 In Phase 1 gibt es keinen Hintergrundlauf; es werden weder Rechnungen erzeugt noch Meldungen versendet.
 Nach Rückkehr des Flags werden verpasste Termine nur mit ausdrücklichem `catchUp: true` nachgeholt.
+
 ## Handy-App: Zugang mit App-Passwort
 
 Die Handy-App meldet sich per Nextcloud Login Flow v2 an und ruft die Schnittstelle mit einem App-Passwort auf
@@ -487,8 +489,8 @@ Dezimalstring mit Punkt (`"2"`, `"1.5"`). Der deutsche Text mit Komma gilt aussc
 | `POST /quotes/{id}/accept` | Angebot annehmen |
 | `GET /customers`, `GET /customers/{id}` | Kundenliste und Detail |
 
-Fehler von Angeboten und Kunden tragen nur `error` (Text), mit einer Ausnahme: ein unlesbarer Wert in den Listen
-(`400`) trägt zusätzlich `VALIDATION_FAILED`. Bei der Suche ohne Groß-/Kleinschreibung faltet SQLite nur ASCII
+Fehler von Angeboten und Kunden tragen wie die der Rechnungen neben `error` einen `code` (siehe unten).
+Bei der Suche ohne Groß-/Kleinschreibung faltet SQLite nur ASCII
 (MySQL und PostgreSQL auch Umlaute).
 
 ## Fehler
@@ -519,6 +521,7 @@ Kundendaten enthalten.
 | `INVOICE_NOT_FOUND` | 404 | unbekannte ID; ebenso ein Angebot oder, beim Löschen, ein Entwurf, den der Schlüssel nicht selbst angelegt hat |
 | `QUOTE_NOT_FOUND` | 404 | unbekanntes Angebot (Angebots-Routen) |
 | `CUSTOMER_NOT_FOUND` | 404 | unbekannter Kunde (Kunden-Routen) |
+| `CUSTOMER_NUMBER_EXISTS` | 400 | Kundennummer ist schon vergeben, Groß-/Kleinschreibung zählt nicht |
 | `INVOICE_NOT_COMMITTED` | 409 | Vorgang verlangt eine festgeschriebene Rechnung |
 | `INVOICE_ALREADY_COMMITTED` | 409 | Vorgang verlangt einen Entwurf |
 | `INVOICE_CANCELLED` | 409 | Vorgang auf einem stornierten Beleg |

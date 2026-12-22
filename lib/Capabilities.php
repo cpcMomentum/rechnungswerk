@@ -13,11 +13,7 @@ use OCA\Rechnungswerk\AppInfo\Application;
 use OCP\App\IAppManager;
 use OCP\Capabilities\ICapability;
 
-/**
- * Wofür die Handy-App den Server fragt, statt Versionen zu vergleichen: Der Schlüssel
- * steht erst in der Liste, wenn die Schnittstelle da ist. Ein fehlender Eintrag
- * bedeutet "älterer Server", ein unbekannter Schlüssel darf ein Klient ignorieren.
- */
+/** Die Handy-App prüft diese Schlüssel, statt Versionen zu vergleichen. */
 class Capabilities implements ICapability {
 
 	/** @var list<string> */

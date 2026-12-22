@@ -13,6 +13,7 @@ use OCA\Rechnungswerk\Db\CustomerMapper;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\CountryService;
 use OCA\Rechnungswerk\Service\CustomerService;
+use OCA\Rechnungswerk\Service\MandateService;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -27,7 +28,7 @@ class CustomerServiceListTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->mapper = $this->createMock(CustomerMapper::class);
-		$this->service = new CustomerService($this->mapper, new CountryService($this->l10nStub()), $this->l10nStub());
+		$this->service = new CustomerService($this->mapper, new CountryService($this->l10nStub()), $this->l10nStub(), $this->createMock(MandateService::class));
 	}
 
 	public function testWithoutParametersTheWholeBaseIsRead(): void {

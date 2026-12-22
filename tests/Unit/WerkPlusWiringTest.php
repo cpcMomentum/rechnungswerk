@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\BackgroundJob\EntitlementRefreshJob;
+use OCA\Rechnungswerk\Capabilities;
 use OCA\Rechnungswerk\Controller\ApiKeyController;
 use OCA\Rechnungswerk\Controller\PageController;
 use OCA\Rechnungswerk\Notification\Notifier;
@@ -46,6 +47,13 @@ class WerkPlusWiringTest extends TestCase {
 		$context->expects($this->once())->method('registerNotifierService')->with(Notifier::class);
 
 		// Ohne Konstruktor: der Elternteil App braucht einen laufenden Nextcloud-Server.
+		(new \ReflectionClass(Application::class))->newInstanceWithoutConstructor()->register($context);
+	}
+
+	public function testTheCapabilitiesAreRegistered(): void {
+		$context = $this->createMock(IRegistrationContext::class);
+		$context->expects($this->once())->method('registerCapability')->with(Capabilities::class);
+
 		(new \ReflectionClass(Application::class))->newInstanceWithoutConstructor()->register($context);
 	}
 

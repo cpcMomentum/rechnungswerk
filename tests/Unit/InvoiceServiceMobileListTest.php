@@ -19,6 +19,7 @@ use OCA\Rechnungswerk\Service\ArchiveService;
 use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
+use OCA\Rechnungswerk\Service\DirectDebitService;
 use OCA\Rechnungswerk\Service\DocumentStore;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\MailService;
@@ -62,6 +63,7 @@ class InvoiceServiceMobileListTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->companyClock('2026-12-15 10:00:00'),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(DirectDebitService::class),
 		);
 	}
 
@@ -183,6 +185,25 @@ class InvoiceServiceMobileListTest extends TestCase {
 
 		$this->expectException(ValidationException::class);
 		$this->service->openSummary(['customerId' => 'x']);
+	}
+
+	/** @param array<string, mixed> $query */
+	#[DataProvider('arrayFilters')]
+	public function testAnArrayAsFilterIsRefusedInsteadOfIgnored(string $method, array $query): void {
+		$this->invoiceMapper->expects($this->never())->method('openTotals');
+		$this->invoiceMapper->expects($this->never())->method('findAll');
+
+		$this->expectException(ValidationException::class);
+		$this->service->$method($query);
+	}
+
+	/** @return array<string, array{string, array<string, mixed>}> */
+	public static function arrayFilters(): array {
+		return [
+			'summary customer' => ['openSummary', ['customerId' => ['5']]],
+			'list customer' => ['list', ['customerId' => ['5']]],
+			'list payment status' => ['list', ['paymentStatus' => ['paid']]],
+		];
 	}
 
 	/** Die App rechnet mit Zahlen, nicht mit dem Text, den die Oberfläche zeigt. */

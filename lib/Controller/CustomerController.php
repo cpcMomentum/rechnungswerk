@@ -50,7 +50,7 @@ class CustomerController extends Controller {
 				['X-Total-Count' => (string)$this->customerService->count($query)],
 			);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -87,7 +87,7 @@ class CustomerController extends Controller {
 		try {
 			return new DataResponse($this->customerService->create($this->userId, $data), Http::STATUS_CREATED);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 
@@ -101,7 +101,7 @@ class CustomerController extends Controller {
 		} catch (NotFoundException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::CUSTOMER_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (ValidationException $e) {
-			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
 	}
 

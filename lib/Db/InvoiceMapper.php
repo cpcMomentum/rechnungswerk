@@ -127,8 +127,7 @@ class InvoiceMapper extends QBMapper {
 	}
 
 	/**
-	 * Offene Rechnungen (festgeschrieben, nicht bezahlt, keine Stornos) und davon die ueberfaelligen.
-	 * Dieselbe Regel wie der abgeleitete Zahlungsstatus: ueberfaellig heisst Faelligkeit vor $today.
+	 * Dieselbe Regel wie InvoiceService::derivePaymentStatus(), nur in SQL.
 	 *
 	 * @return array{openCount: int, openTotalCents: int, overdueCount: int, overdueTotalCents: int}
 	 */
