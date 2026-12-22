@@ -36,7 +36,7 @@ export interface RecurringPreview {
 	periods: RecurringPreviewPeriod[]
 }
 
-export type RecurringRunStatus = 'created' | 'committed' | 'commit_failed' | 'sending' | 'sent' | 'send_failed'
+export type RecurringRunStatus = 'created' | 'committing' | 'committed' | 'commit_failed' | 'sending' | 'sent' | 'send_failed'
 
 export interface RecurringRunInvoice {
 	id: number
@@ -55,6 +55,8 @@ export interface RecurringRun {
 	status: RecurringRunStatus
 	statusAt: string | null
 	errorCode: string | null
+	/** The step a person still has to do for this invoice. */
+	openFailure: 'commit_failed' | 'send_failed' | null
 	invoice: RecurringRunInvoice | null
 }
 
@@ -77,6 +79,9 @@ export interface RecurringSeries extends RecurringSchedule {
 	updatedAt: string | null
 	template: InvoiceDetail
 	preview?: RecurringPreview
+	/** Only in the list. */
+	openFailure?: 'commit_failed' | 'send_failed' | null
 	/** Only in answers to create and update. */
 	unknownPlaceholders?: string[]
+	warnings?: string[]
 }

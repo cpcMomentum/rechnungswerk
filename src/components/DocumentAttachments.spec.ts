@@ -175,4 +175,12 @@ describe('DocumentAttachments (#489)', () => {
 		expect(w.text()).toContain('20 MB')
 		expect(w.text()).toContain('10 MB')
 	})
+
+	it('bietet nur lesend weder Hinzufügen noch Entfernen an', async () => {
+		api.list.mockResolvedValue({ attachments: [{ name: 'a.pdf', size: 1, mime: 'application/pdf', uploadedAt: 1 }], limits: LIMITS })
+		const wrapper = mount(DocumentAttachments, { props: { kind: 'recurring', documentId: 9, readonly: true } })
+		await vi.waitFor(() => expect(wrapper.text()).toContain('a.pdf'))
+
+		expect(wrapper.findAll('button')).toHaveLength(0)
+	})
 })

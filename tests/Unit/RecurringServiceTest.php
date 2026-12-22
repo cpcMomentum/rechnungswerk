@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Tests\Unit;
 
 use DateTime;
+use OCA\Rechnungswerk\Db\ApiKeyMapper;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceItem;
@@ -26,6 +27,7 @@ use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CompanyClock;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\InvoiceService;
+use OCA\Rechnungswerk\Service\MailService;
 use OCA\Rechnungswerk\Service\RecurrenceCalculator;
 use OCA\Rechnungswerk\Service\RecurringLapse;
 use OCA\Rechnungswerk\Service\RecurringSchedule;
@@ -86,6 +88,12 @@ class RecurringServiceTest extends TestCase {
 		] + $this->template + ['items' => [new InvoiceItem()]]);
 		$this->lapse = $this->createMock(RecurringLapse::class);
 
+		$mail = $this->createMock(MailService::class);
+		$mail->method('isValidAddress')->willReturnCallback(static fn (string $a): bool => str_contains($a, '@'));
+
+		$apiKeys = $this->createMock(ApiKeyMapper::class);
+		$apiKeys->method('isRevoked')->willReturnCallback(static fn (int $id): bool => $id === 8);
+
 		$this->service = new RecurringService(
 			$this->mapper,
 			$this->runs,
@@ -98,6 +106,8 @@ class RecurringServiceTest extends TestCase {
 			$this->entitlements,
 			$this->lapse,
 			new RecurringSchedule(new RecurrenceCalculator()),
+			$mail,
+			$apiKeys,
 		);
 	}
 
@@ -260,11 +270,91 @@ class RecurringServiceTest extends TestCase {
 		$this->service->destroy(9);
 	}
 
-	public function testUpdateRejectsAutomaticModes(): void {
+	public function testSwitchingToCommitNeedsNoAddressAndKeepsTheNextOccurrence(): void {
+		$this->current = $this->series(['nextIndex' => 4, 'nextRunDate' => new DateTime('2026-05-31')]);
+
+		$result = $this->service->update(9, ['mode' => Recurring::MODE_COMMIT]);
+
+		$this->assertSame(Recurring::MODE_COMMIT, $result['mode']);
+		$this->assertSame('2026-05-31', $result['nextRunDate']);
+	}
+
+	public function testSendingAutomaticallyNeedsARecipientAddress(): void {
 		$this->current = $this->series();
+		$this->template = ['recipientEmail' => 'kunde@example.test'];
+		$this->assertSame(Recurring::MODE_COMMIT_SEND, $this->service->update(9, ['mode' => Recurring::MODE_COMMIT_SEND])['mode']);
+
+		// The mode is kept, but this change took the address away.
+		$this->template = ['recipientEmail' => ' '];
+		$this->mapper->expects($this->never())->method('update');
+		$this->expectException(ValidationException::class);
+		$this->service->update(9, ['customerId' => 6]);
+	}
+
+	public function testANewSeriesThatSendsAlsoNeedsAnAddress(): void {
+		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11, 'recipientEmail' => null]);
+		$this->mapper->expects($this->never())->method('insert');
 
 		$this->expectException(ValidationException::class);
-		$this->service->update(9, ['mode' => Recurring::MODE_COMMIT]);
+		$this->service->create('alice', $this->data(['mode' => Recurring::MODE_COMMIT_SEND]));
+	}
+
+	public function testTheInvoiceNumberIsOnlyKnownInTheMail(): void {
+		$this->current = $this->series();
+		$this->template = ['greeting' => 'Zu {rechnungsnummer}'];
+		$this->assertSame(['rechnungsnummer'], $this->service->update(9, [])['unknownPlaceholders']);
+
+		$this->template = [];
+		$this->assertSame(['betrag'], $this->service->update(9, ['mailSubject' => '{rechnungsnummer}', 'mailBody' => '{betrag} {betrag}'])['unknownPlaceholders']);
+	}
+
+	public function testWarningsAboutTheDirectDebitReachTheClient(): void {
+		$warning = ['warnings' => ['PAYMENT_TERM_BELOW_PRENOTICE']];
+		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11] + $warning);
+		$this->invoices->method('updateRecurringTemplate')->willReturn($warning);
+
+		$this->assertSame($warning['warnings'], $this->service->create('alice', $this->data(['paymentMethod' => 'sepa_dd']))['series']['warnings']);
+		$this->assertSame($warning['warnings'], $this->service->update(9, ['paymentTermDays' => 1])['warnings']);
+		$this->assertSame([], $this->service->update(9, ['name' => 'Neu'])['warnings']);
+	}
+
+	public function testOnlyADirectDebitSourceLinksAMandate(): void {
+		$this->invoices->method('get')->willReturnCallback(static fn (int $id): array => ['paymentMethod' => $id === 3 ? 'sepa_dd' : 'transfer']);
+
+		$this->assertTrue($this->service->sourceUsesDirectDebit('3'));
+		$this->assertFalse($this->service->sourceUsesDirectDebit(4));
+		$this->assertFalse($this->service->sourceUsesDirectDebit(null));
+	}
+
+	public function testAttachmentsAreAddressedByTheTemplateAndTakeTheSeriesFromItsKey(): void {
+		$this->current = $this->series(['apiKeyId' => 3]);
+		$this->assertSame(11, $this->service->templateId(9));
+		$this->assertSame(3, $this->current->getApiKeyId());
+
+		$this->assertSame(11, $this->service->claimTemplateForSession(9));
+		$this->assertNull($this->current->getApiKeyId());
+	}
+
+	public function testAttachmentsOfAnEndedSeriesAreFixed(): void {
+		$this->current = $this->series(['status' => Recurring::STATUS_ENDED]);
+
+		$this->expectException(IllegalStateException::class);
+		$this->service->claimTemplateForSession(9);
+	}
+
+	public function testAttachmentsNeedTheFlag(): void {
+		$this->current = $this->series();
+		$this->recurringEnabled = false;
+
+		$this->expectException(FeatureLockedException::class);
+		$this->service->claimTemplateForSession(9);
+	}
+
+	public function testDeletingASeriesRemovesItsAttachments(): void {
+		$this->current = $this->series();
+		$this->invoices->expects($this->once())->method('discardAttachments')->with(11);
+
+		$this->service->destroy(9);
 	}
 
 	public function testCreateFromInvoiceUsesTheTemplateCopierInsideTheSeriesTransaction(): void {
@@ -308,10 +398,7 @@ class RecurringServiceTest extends TestCase {
 			'end before start' => [['endType' => Recurring::END_DATE, 'endDate' => '2026-01-30']],
 			'missing count' => [['endType' => Recurring::END_COUNT]],
 			'no items' => [['items' => []]],
-			'commit mode' => [['mode' => Recurring::MODE_COMMIT]],
-			'commit send mode' => [['mode' => Recurring::MODE_COMMIT_SEND]],
-			'direct debit' => [['paymentMethod' => Invoice::PAYMENT_METHOD_DIRECT_DEBIT]],
-			'mandate' => [['mandateId' => 7]],
+			'unknown mode' => [['mode' => 'sofort']],
 			'old start date' => [['startDate' => '1900-01-01']],
 			'far future start date' => [['startDate' => '9999-12-31']],
 			'large end count' => [['endType' => Recurring::END_COUNT, 'endCount' => '99999999999999999999']],
@@ -762,5 +849,45 @@ class RecurringServiceTest extends TestCase {
 		$this->expectException(ValidationException::class);
 
 		$this->service->runs(9, $query);
+	}
+
+	public function testOpenFailuresAreShownPerSeriesAndPerRun(): void {
+		$this->current = $this->series();
+		$this->runs->method('openFailures')->with([9])->willReturn([
+			['id' => 1, 'recurringId' => 9, 'status' => 'commit_failed'],
+			['id' => 2, 'recurringId' => 9, 'status' => 'send_failed'],
+		]);
+		$this->mapper->method('findFiltered')->willReturn([$this->current]);
+		$this->invoices->method('getRecurringTemplateSummaries')->willReturn([(int)$this->current->getTemplateId() => []]);
+		$this->runs->method('findForSeries')->willReturn(array_map(static function (int $id): RecurringRun {
+			$run = new RecurringRun();
+			$run->setId($id);
+			return $run;
+		}, [3, 2, 1]));
+
+		$this->assertSame(['send_failed'], array_column($this->service->list(), 'openFailure'));
+		$this->assertSame([null, 'send_failed', 'commit_failed'], array_column($this->service->runs(9), 'openFailure'));
+	}
+
+	public function testABlankMailTextMeansTheDefault(): void {
+		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11]);
+
+		$series = $this->service->create('alice', $this->data(['mailSubject' => ' ', 'mailBody' => " \n "]))['series'];
+
+		$this->assertSame([null, null], [$series['mailSubject'], $series['mailBody']]);
+	}
+
+	public function testASeriesPausedByAPersonIsTakenAwayFromItsKey(): void {
+		$this->current = $this->series(['apiKeyId' => 3]);
+		$this->service->pause(9);
+		$this->assertNull($this->current->getApiKeyId());
+
+		$this->current = $this->series(['apiKeyId' => 3]);
+		$this->service->pause(9, 3);
+		$this->assertSame(3, $this->current->getApiKeyId());
+
+		$this->current = $this->series(['apiKeyId' => 8]);
+		$this->service->pause(9);
+		$this->assertSame(8, $this->current->getApiKeyId(), 'resuming must not hide that the key was revoked');
 	}
 }

@@ -478,4 +478,17 @@ class DirectDebitServiceTest extends TestCase {
 		$this->assertNull($this->service()->carryOver($original, $copy));
 		$this->assertSame('cash', $copy->getPaymentMethod());
 	}
+
+	public function testASeriesNeedsAMandateForRecurringPayments(): void {
+		$mandate = $this->mandate();
+		$mandate->setRecurring(0);
+		$original = $this->original($mandate);
+		$template = $this->copyOf($original);
+		$template->setInvoiceType(Invoice::TYPE_RECURRING_TEMPLATE);
+
+		$this->assertNull($this->service()->carryOver($original, $this->copyOf($original)));
+		$this->assertSame(DirectDebitService::WARNING_DIRECT_DEBIT_RESET, $this->service()->carryOver($original, $template));
+		$this->expectException(ValidationException::class);
+		$this->service()->applyToDraft($template, ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
+	}
 }

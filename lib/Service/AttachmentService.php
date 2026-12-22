@@ -38,6 +38,8 @@ class AttachmentService {
 
 	public const KIND_INVOICE = 'invoice';
 	public const KIND_QUOTE = 'quote';
+	/** The template of a series; its files are copied to every invoice the series creates. */
+	public const KIND_RECURRING = 'recurring';
 	public const ROOT = 'attachments';
 
 	public const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -245,6 +247,30 @@ class AttachmentService {
 		$folder->delete();
 	}
 
+	/** Replaces whatever $to holds, so files left over from an aborted run never reach a customer. */
+	public function copyAll(Invoice $from, Invoice $to): void {
+		$this->removeAll($to);
+		$source = $this->folder($from, false);
+		$files = $source?->getDirectoryListing() ?? [];
+		if ($files === []) {
+			return;
+		}
+		$target = $this->folder($to, true);
+		foreach ($files as $file) {
+			$handle = $file->read();
+			if ($handle === false) {
+				throw new AttachmentReadException($this->l10n->t('Ein Anhang der Serie konnte nicht gelesen werden.'));
+			}
+			try {
+				$target->newFile($file->getName(), $handle);
+			} finally {
+				if (is_resource($handle)) {
+					fclose($handle);
+				}
+			}
+		}
+	}
+
 	/**
 	 * Liefert die Anhänge für den Kundenversand. Steckt ein Anhang mit dem
 	 * Namen des Beleg-PDFs, bekommt er beim Versand das Präfix „Anlage-".
@@ -342,9 +368,11 @@ class AttachmentService {
 	}
 
 	private function document(string $kind, int $id, bool $forUpdate): Invoice {
-		$notFoundText = $kind === self::KIND_QUOTE
-			? $this->l10n->t('Angebot nicht gefunden.')
-			: $this->l10n->t('Rechnung nicht gefunden.');
+		$notFoundText = match ($kind) {
+			self::KIND_QUOTE => $this->l10n->t('Angebot nicht gefunden.'),
+			self::KIND_RECURRING => $this->l10n->t('Serie nicht gefunden.'),
+			default => $this->l10n->t('Rechnung nicht gefunden.'),
+		};
 		try {
 			$document = $forUpdate
 				? $this->invoiceMapper->findOneForUpdate($id)
@@ -354,11 +382,12 @@ class AttachmentService {
 		}
 		// Typ-Prüfung pro Endpunkt: eine Rechnungs-ID am Angebots-Endpunkt ergibt
 		// 404 (keine ID-Ausspähung), und der Ordnername passt zum Dokumenttyp.
-		if ($kind === self::KIND_QUOTE) {
-			if ($document->getInvoiceType() !== Invoice::TYPE_QUOTE) {
-				throw (new NotFoundException($notFoundText))->withErrorCode(ErrorCode::INVOICE_NOT_FOUND);
-			}
-		} elseif (!in_array($document->getInvoiceType(), Invoice::INVOICE_TYPES, true)) {
+		$types = match ($kind) {
+			self::KIND_QUOTE => [Invoice::TYPE_QUOTE],
+			self::KIND_RECURRING => [Invoice::TYPE_RECURRING_TEMPLATE],
+			default => Invoice::INVOICE_TYPES,
+		};
+		if (!in_array($document->getInvoiceType(), $types, true)) {
 			throw (new NotFoundException($notFoundText))->withErrorCode(ErrorCode::INVOICE_NOT_FOUND);
 		}
 		return $document;

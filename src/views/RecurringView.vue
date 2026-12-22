@@ -23,7 +23,7 @@
 		<NcLoadingIcon v-if="store.loading && store.series.length === 0" :size="32" />
 		<NcEmptyContent v-else-if="!store.loading && store.series.length === 0"
 			:name="t('rechnungswerk', 'Noch keine Serienrechnungen')"
-			:description="t('rechnungswerk', 'Lege eine Serie aus einer Rechnungsvorlage an. Zu jedem Termin entsteht automatisch ein Entwurf, den eine Person prüft und festschreibt.')">
+			:description="t('rechnungswerk', 'Lege eine Serie aus einer Rechnungsvorlage an. Zu jedem Termin entsteht automatisch eine Rechnung, als Entwurf zur Prüfung oder gleich festgeschrieben.')">
 			<template #icon><CalendarClockOutlineIcon :size="20" /></template>
 		</NcEmptyContent>
 
@@ -51,6 +51,9 @@
 							</span>
 							<span v-if="item.lastErrorCode" class="rw-status-note">
 								{{ t('rechnungswerk', 'Letzter Lauf fehlgeschlagen') }}
+							</span>
+							<span v-if="item.openFailure" class="rw-status-note">
+								{{ item.openFailure === 'commit_failed' ? t('rechnungswerk', 'Festschreiben gescheitert') : t('rechnungswerk', 'Versand gescheitert') }}
 							</span>
 						</td>
 						<td>{{ item.name }}</td>

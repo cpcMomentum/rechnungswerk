@@ -828,4 +828,69 @@ class AttachmentServiceTest extends TestCase {
 		);
 		return $service;
 	}
+
+	// --- copyAll ------------------------------------------------------------
+
+	private function invoiceWithId(int $id): Invoice {
+		$invoice = new Invoice();
+		$invoice->setId($id);
+		return $invoice;
+	}
+
+	/** @param array<string, ISimpleFolder> $folders by path */
+	private function folders(array $folders): void {
+		$appData = $this->createMock(IAppData::class);
+		$appData->method('getFolder')->willReturnCallback(
+			static fn (string $path): ISimpleFolder => $folders[$path] ?? throw new FilesNotFoundException('nope'),
+		);
+		$appData->method('newFolder')->willReturn($this->createMock(ISimpleFolder::class));
+		$this->service = new AttachmentService($appData, $this->invoiceMapper, $this->db, $this->mimeTypeDetector, $this->l10nStub(), $this->logger);
+	}
+
+	public function testCopyAllTakesEveryFileOverAndDropsLeftovers(): void {
+		$copied = [];
+		$file = $this->storedFile('Preisliste.pdf', 4, 1);
+		$file->method('read')->willReturnCallback(static function () {
+			$handle = fopen('php://memory', 'r+b');
+			fwrite($handle, 'PDF!');
+			rewind($handle);
+			return $handle;
+		});
+		$source = $this->createMock(ISimpleFolder::class);
+		$source->method('getDirectoryListing')->willReturn([$file]);
+		$source->expects($this->never())->method('delete');
+		$leftover = $this->storedFile('fremd.pdf', 1, 1);
+		$leftover->expects($this->once())->method('delete');
+		$old = $this->createMock(ISimpleFolder::class);
+		$old->method('getDirectoryListing')->willReturn([$leftover]);
+		$old->method('newFile')->willReturnCallback(function (string $name, $content) use (&$copied): ISimpleFile {
+			$copied[$name] = stream_get_contents($content);
+			return $this->createMock(ISimpleFile::class);
+		});
+		$this->folders(['attachments/11' => $source, 'attachments/500' => $old]);
+
+		$this->service->copyAll($this->invoiceWithId(11), $this->invoiceWithId(500));
+
+		$this->assertSame(['Preisliste.pdf' => 'PDF!'], $copied);
+	}
+
+	public function testCopyAllFailsWhenAFileCannotBeRead(): void {
+		$file = $this->storedFile('Preisliste.pdf', 4, 1);
+		$file->method('read')->willReturn(false);
+		$source = $this->createMock(ISimpleFolder::class);
+		$source->method('getDirectoryListing')->willReturn([$file]);
+		$this->folders(['attachments/11' => $source]);
+
+		$this->expectException(AttachmentReadException::class);
+		$this->service->copyAll($this->invoiceWithId(11), $this->invoiceWithId(500));
+	}
+
+	public function testATemplateIsOnlyReachableAsASeries(): void {
+		$this->document(11, Invoice::TYPE_RECURRING_TEMPLATE);
+		$this->folder->method('getDirectoryListing')->willReturn([]);
+		$this->assertSame([], $this->service->list(AttachmentService::KIND_RECURRING, 11));
+
+		$this->expectException(NotFoundException::class);
+		$this->service->list(AttachmentService::KIND_INVOICE, 11);
+	}
 }

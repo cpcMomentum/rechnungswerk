@@ -25,7 +25,7 @@ class RecurringDraftFactory {
 	) {
 	}
 
-	public function create(Recurring $series): Invoice {
+	public function create(Recurring $series): RecurringDraft {
 		$period = $this->calculator->performancePeriod(
 			$series->getStartDate(), $series->getAnchorDay(), $series->getIntervalMonths(),
 			(int)$series->getNextIndex(), $series->getBillingMode(), $series->getPeriodType(),
@@ -37,6 +37,11 @@ class RecurringDraftFactory {
 			$period['start'],
 			$period['end'],
 		);
+	}
+
+	/** For a draft whose transaction was rolled back: its files are not covered by that. */
+	public function discard(Invoice $draft): void {
+		$this->invoices->discardAttachments((int)$draft->getId());
 	}
 
 	private function customer(Recurring $series): ?Customer {

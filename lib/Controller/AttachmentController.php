@@ -15,6 +15,7 @@ use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\PermissionService;
+use OCA\Rechnungswerk\Service\RecurringService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -26,7 +27,7 @@ use OCP\Util;
 use Psr\Log\LoggerInterface;
 
 /**
- * Anhänge für den Kundenversand, je Beleg (Rechnung oder Angebot).
+ * Anhänge für den Kundenversand, je Beleg (Rechnung oder Angebot) oder Serie.
  *
  * Nur mit Sitzung erreichbar (kein #[PublicPage]); Maschinenzugang ist ein
  * Folgethema. Löschen per ?name= statt Pfadsegment: Endungen wie foto.png
@@ -39,6 +40,9 @@ class AttachmentController extends Controller {
 		ErrorCode::FORBIDDEN => Http::STATUS_FORBIDDEN,
 		ErrorCode::SCOPE_MISSING => Http::STATUS_FORBIDDEN,
 		ErrorCode::INVOICE_NOT_FOUND => Http::STATUS_NOT_FOUND,
+		ErrorCode::RECURRING_NOT_FOUND => Http::STATUS_NOT_FOUND,
+		ErrorCode::RECURRING_STATE_INVALID => Http::STATUS_CONFLICT,
+		ErrorCode::RECURRING_FEATURE_LOCKED => Http::STATUS_FORBIDDEN,
 		ErrorCode::ATTACHMENT_NOT_FOUND => Http::STATUS_NOT_FOUND,
 		ErrorCode::VALIDATION_FAILED => Http::STATUS_BAD_REQUEST,
 		ErrorCode::ATTACHMENT_EXISTS => Http::STATUS_CONFLICT,
@@ -54,6 +58,7 @@ class AttachmentController extends Controller {
 		private readonly PermissionService $permissions,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
+		private readonly RecurringService $recurring,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -90,13 +95,37 @@ class AttachmentController extends Controller {
 		return $this->destroy(AttachmentService::KIND_QUOTE, $id, $name);
 	}
 
+	#[NoAdminRequired]
+	public function indexRecurring(int $id): DataResponse {
+		return $this->index(AttachmentService::KIND_RECURRING, $id);
+	}
+
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: 60, period: 3600)]
+	public function uploadRecurring(int $id): DataResponse {
+		return $this->upload(AttachmentService::KIND_RECURRING, $id);
+	}
+
+	#[NoAdminRequired]
+	public function destroyRecurring(int $id, string $name = ''): DataResponse {
+		return $this->destroy(AttachmentService::KIND_RECURRING, $id, $name);
+	}
+
+	/** Series are addressed by their own id, their files belong to the template. */
+	private function documentId(string $kind, int $id, bool $write): int {
+		if ($kind !== AttachmentService::KIND_RECURRING) {
+			return $id;
+		}
+		return $write ? $this->recurring->claimTemplateForSession($id) : $this->recurring->templateId($id);
+	}
+
 	private function index(string $kind, int $id): DataResponse {
 		if (($rejection = $this->guardAccess()) !== null) {
 			return $rejection;
 		}
 		try {
 			return new DataResponse([
-				'attachments' => $this->attachments->list($kind, $id),
+				'attachments' => $this->attachments->list($kind, $this->documentId($kind, $id, false)),
 				'limits' => $this->attachments->limits(),
 			]);
 		} catch (NotFoundException $e) {
@@ -147,7 +176,7 @@ class AttachmentController extends Controller {
 			);
 		}
 		try {
-			return new DataResponse($this->attachments->add($kind, $id, (string)($file['name'] ?? ''), $tmpName), Http::STATUS_CREATED);
+			return new DataResponse($this->attachments->add($kind, $this->documentId($kind, $id, true), (string)($file['name'] ?? ''), $tmpName), Http::STATUS_CREATED);
 		} catch (CodedException $e) {
 			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
@@ -164,10 +193,12 @@ class AttachmentController extends Controller {
 			return $this->failMessage(ErrorCode::VALIDATION_FAILED, $this->l10n->t('Es wurde kein Dateiname übermittelt.'), Http::STATUS_BAD_REQUEST);
 		}
 		try {
-			$this->attachments->remove($kind, $id, $name);
+			$this->attachments->remove($kind, $this->documentId($kind, $id, true), $name);
 			return new DataResponse(null, Http::STATUS_NO_CONTENT);
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::ATTACHMENT_NOT_FOUND, Http::STATUS_NOT_FOUND);
+		} catch (CodedException $e) {
+			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: Anhang-Löschen fehlgeschlagen', ['document' => $id, 'exception' => $e]);
 			return new DataResponse(['error' => $this->l10n->t('Das Löschen ist fehlgeschlagen.')], Http::STATUS_INTERNAL_SERVER_ERROR);

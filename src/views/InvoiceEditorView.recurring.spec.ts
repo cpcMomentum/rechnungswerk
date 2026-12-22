@@ -141,7 +141,7 @@ vi.mock('@/components/ConfirmDialog.vue', () => ({
 vi.mock('@/components/SendInvoiceDialog.vue', () => ({
 	default: { name: 'SendInvoiceDialog', props: ['open'], emits: ['send', 'close'], template: '<div class="stub-send-dialog" />' },
 }))
-vi.mock('@/components/DocumentAttachments.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/DocumentAttachments.vue', () => ({ default: { name: 'DocumentAttachments', props: ['kind', 'documentId', 'readonly'], template: '<div />' } }))
 vi.mock('@/components/PaymentMethodField.vue', () => ({
 	default: {
 		name: 'PaymentMethodField',
@@ -433,24 +433,18 @@ fromInvoiceId: 3,
 		expect(wrapper.text()).toContain('Neue Serie')
 	})
 
-	it('blendet SEPA und Mandate in Serien aus und sendet Überweisung', async () => {
-		const sepaSeries = {
-			...series(),
-			template: { ...template(), paymentMethod: 'sepa_dd', mandateId: 7 },
-		}
+	it('speichert eine Serie mit Lastschrift samt Mandat und zeigt den Hinweis zur Vorabankündigung', async () => {
+		const sepaSeries = { ...series(), template: { ...template(), paymentMethod: 'sepa_dd', mandateId: 7 } }
 		mocks.recurring.get.mockResolvedValue(sepaSeries)
-		mocks.recurring.update.mockResolvedValue(sepaSeries)
+		mocks.recurring.update.mockResolvedValue({ ...sepaSeries, warnings: ['PAYMENT_TERM_BELOW_PRENOTICE'] })
 		const wrapper = await mountEditor()
-
-		expect(wrapper.text()).not.toContain('SEPA-Lastschrift')
-		expect(wrapper.text()).not.toContain('Mandat')
+		const before = wrapper.html()
 		await button(wrapper, 'Speichern').trigger('click')
 		await flushPromises()
 
-		expect(mocks.recurring.update).toHaveBeenCalledWith(1, expect.objectContaining({
-			paymentMethod: 'transfer',
-			mandateId: null,
-		}))
+		expect(mocks.recurring.update).toHaveBeenCalledWith(1, expect.objectContaining({ paymentMethod: 'sepa_dd', mandateId: 7 }))
+		expect(before).not.toContain('Vorabankündigung')
+		expect(wrapper.html()).toContain('Vorabankündigung')
 	})
 
 	it('erhält Bargeld als Zahlungsart bei Serien', async () => {
@@ -1135,5 +1129,86 @@ fromInvoiceId: 3,
 		const link = wrapper.find('.stub-link')
 		expect(link.attributes('data-to')).toContain('recurring-detail')
 		expect(link.attributes('data-to')).toContain('"id":"5"')
+	})
+
+	it('zeigt gescheiterte Läufe, solange niemand sie erledigt hat, und versendete Rechnungen', async () => {
+		mocks.recurring.runs.mockResolvedValue([
+			run({ id: 1, status: 'commit_failed', openFailure: 'commit_failed' }),
+			run({ id: 2, status: 'send_failed', openFailure: 'send_failed' }),
+			run({ id: 3, status: 'send_failed', openFailure: null, invoice: { id: 7, number: 'RE-1', status: 'committed', totalCents: 1 } }),
+			run({ id: 4, status: 'sent', openFailure: null, invoice: { id: 8, number: 'RE-2', status: 'committed', totalCents: 1 } }),
+		])
+		const wrapper = await mountEditor()
+
+		expect(wrapper.findAll('[data-test="recurring-run-status"]').map(cell => cell.text()))
+			.toEqual(['Festschreiben gescheitert', 'Versand gescheitert', 'Festgeschrieben', 'Festgeschrieben'])
+		expect(wrapper.text().match(/an den Kunden gesendet/g)).toHaveLength(1)
+	})
+
+	it.each([
+		['commit_failed', 'VALIDATION_FAILED', 'Schreibe die Rechnung von Hand fest'],
+		['send_failed', 'MAIL_SEND_FAILED', 'nicht automatisch an den Kunden gesendet'],
+		['send_failed', 'RECURRING_SEND_UNCLEAR', 'ist unklar'],
+	])('nennt an der Rechnung den offenen Fehler (%s, %s)', async (status, errorCode, text) => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue({ ...committedInvoice(), recurringId: 1 })
+		mocks.recurring.runs.mockResolvedValue([run({ invoiceId: 3, status, errorCode, openFailure: status }), run({ id: 2, invoiceId: 4, status: 'sent' })])
+		const wrapper = await mountEditor({ id: '3' })
+
+		expect(mocks.recurring.runs).toHaveBeenCalledWith(1)
+		expect(wrapper.find('[data-test="automation-failure"]').html()).toContain(text)
+	})
+
+	it('erinnert nach dem Festschreiben von Hand an den Versand', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue({ ...invoiceDraft(), recurringId: 1 })
+		mocks.recurring.runs.mockResolvedValueOnce([run({ invoiceId: 3, status: 'commit_failed', openFailure: 'commit_failed' })])
+			.mockResolvedValue([run({ invoiceId: 3, status: 'commit_failed', openFailure: 'send_failed' })])
+		mocks.invoice.update.mockResolvedValue({ ...invoiceDraft(), recurringId: 1 })
+		mocks.invoice.commit.mockResolvedValue({ ...committedInvoice(), recurringId: 1 })
+		const wrapper = await mountEditor({ id: '3' })
+		expect(wrapper.find('[data-test="automation-failure"]').html()).toContain('Schreibe die Rechnung von Hand fest')
+
+		await button(wrapper, 'Festschreiben').trigger('click')
+		await flushPromises()
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[data-test="automation-failure"]').html()).toContain('Bitte sende sie von Hand')
+	})
+
+	it('zeigt nach dem Versand von Hand keinen Fehler mehr', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue({ ...committedInvoice(), recurringId: 1 })
+		mocks.recurring.runs.mockResolvedValue([run({ invoiceId: 3, status: 'send_failed', openFailure: 'send_failed' })])
+		const wrapper = await mountEditor({ id: '3' })
+
+		wrapper.findComponent({ name: 'SendInvoiceDialog' }).vm.$emit('send', { to: 'a@example.test', subject: 'x', body: 'y' })
+		await flushPromises()
+
+		expect(wrapper.find('[data-test="automation-failure"]').exists()).toBe(false)
+	})
+
+	it('speichert Modus und Mailtext und belegt sie wie im Versanddialog vor', async () => {
+		mocks.recurring.get.mockResolvedValue({ ...series(), template: { ...template(), greeting: 'Guten Tag,', extraText: 'Viele Grüße' } })
+		const wrapper = await mountEditor()
+
+		await wrapper.find('[data-test="recurring-mode"]').setValue('commit_send')
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(mocks.recurring.update).toHaveBeenCalledWith(1, expect.objectContaining({
+			mode: 'commit_send',
+mailSubject: 'Rechnung {rechnungsnummer}',
+mailBody: 'Guten Tag,\n\nViele Grüße',
+		}))
+	})
+
+	it('verwaltet die Anhänge der Serie unter ihrer eigenen ID, bei beendeten nur lesend', async () => {
+		const wrapper = await mountEditor()
+		expect(wrapper.findComponent({ name: 'DocumentAttachments' }).props()).toMatchObject({ kind: 'recurring', documentId: 1, readonly: false })
+
+		mocks.recurring.get.mockResolvedValue({ ...series(), status: 'ended' })
+		expect((await mountEditor()).findComponent({ name: 'DocumentAttachments' }).props('readonly')).toBe(true)
 	})
 })

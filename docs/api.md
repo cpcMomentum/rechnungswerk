@@ -376,10 +376,36 @@ Nutzer, die Rechnungen bearbeiten dürfen.
 ## Serienrechnungen
 
 Serien und ihre Vorlagen werden über `/recurring` verwaltet. Die Oberfläche und Maschinenklienten verwenden dieselben
-Endpunkte und dieselbe Servicelogik. Fällige aktive Serien erzeugen im Hintergrund genau einen Rechnungsentwurf je Termin.
-Eine Person prüft die Entwürfe und schreibt sie fest; automatisch festgeschrieben oder versendet wird nicht (`mode` ist
-immer `draft`).
-SEPA-Lastschrift und Mandatsdaten bleiben für Serien gesperrt; die Vorlage verwendet nur Überweisung oder Bargeld.
+Endpunkte und dieselbe Servicelogik. Fällige aktive Serien erzeugen im Hintergrund genau eine Rechnung je Termin. Was dann
+mit ihr geschieht, legt `mode` fest:
+
+| `mode` | Zum Termin | Zusätzliche Scopes |
+|---|---|---|
+| `draft` (Vorgabe) | Entwurf, den eine Person prüft und festschreibt | keine |
+| `commit` | Rechnung wird festgeschrieben, samt DATEV-Übergabe und Ablage wie von Hand | `invoices:commit` |
+| `commit_send` | dazu geht sie per E-Mail an `recipientEmail` der Rechnung; bei verknüpftem Kunden ist das die Adresse aus dem Kundenstamm am Termin | `invoices:commit` und `invoices:send` |
+
+Fehlt ein Scope, antwortet die API mit `403 SCOPE_MISSING`. `commit_send` verlangt beim Speichern eine gültige
+`recipientEmail` in der Vorlage, sonst `400 VALIDATION_FAILED`. Eine Änderung von `mode` gilt ab dem nächsten Termin.
+
+Festgeschrieben wird nur am Tag des Termins. Nachgeholte Termine bleiben in jedem Modus Entwürfe. Jeder Schritt wird
+genau einmal versucht: Scheitert das Festschreiben, bleibt der Entwurf; scheitert der Versand, bleibt die Rechnung
+festgeschrieben. In beiden Fällen bekommt die zuständige Person eine Nextcloud-Meldung und schließt von Hand ab.
+
+`mailSubject` (höchstens 255 Zeichen) und `mailBody` gelten je Serie und kennen neben den Platzhaltern unten auch
+`{rechnungsnummer}`. Ohne eigene Angabe lautet der Betreff „Rechnung {rechnungsnummer}“, der Text besteht wie im
+Versanddialog aus Anrede und Schlusstext der Rechnung.
+
+Anhänge, die in der Oberfläche an der Serie hinterlegt sind, übernimmt jede erzeugte Rechnung. Mit API-Schlüssel sind sie
+weder lesbar noch änderbar; wer sie in der Oberfläche ändert, löst die Serie von ihrem Schlüssel.
+
+`paymentMethod: "sepa_dd"` mit `mandateId` macht aus der Serie eine Lastschrift-Serie. Es gelten die Regeln von
+`POST /invoices`: Der Schlüssel braucht zusätzlich `mandates:read` (sonst `403 SCOPE_MISSING`), auch wenn das Mandat über
+`fromInvoiceId` hereinkommt, und ohne `sepa_export` antwortet die API mit `403 KEY_GATE_CLOSED` und
+`"feature": "sepa_export"`. Die Antwort nach dem Speichern nennt Hinweise wie `PAYMENT_TERM_BELOW_PRENOTICE` unter
+`warnings`. Eine Serie braucht ein Mandat für wiederkehrende Zahlungen; ein Einmal-Mandat ergibt `400 VALIDATION_FAILED`. `mandateId`
+und `directDebit` der Vorlage sieht ein Schlüssel nur mit `mandates:read`. Ist das Mandat zum Termin nicht mehr verwendbar oder fehlt die Freischaltung, entsteht in jedem Modus ein
+Entwurf mit Zahlungsart Überweisung, und die zuständige Person wird benachrichtigt.
 
 | Aufruf | Body / Parameter | Verhalten |
 |---|---|---|
@@ -412,12 +438,28 @@ ausdrücklich ab. War nur der Hintergrunddienst des Servers aus, werden verpasst
 Abrechnung und Leistungszeitraum bleiben änderbar.
 
 `GET /recurring/{id}/runs` liefert je Lauf `id`, `recurringId`, `runDate`, `occurrenceIndex`, `catchUp`, `invoiceId`, `status`,
-`statusAt`, `errorCode` und `invoice` mit `id`, `number`, `status`
+`statusAt`, `errorCode`, `openFailure` und `invoice` mit `id`, `number`, `status`
 und `totalCents`. `invoice` ist `null`, wenn der Entwurf gelöscht wurde. Erzeugte Rechnungen tragen die Serie im Feld
 `recurringId`, die Rechnungsliste lässt sich mit dem gleichnamigen Filter darauf eingrenzen.
 Stornobelege tragen das Feld nicht.
 
-Schlägt ein Lauf fehl, steht `lastErrorCode: "RECURRING_RUN_FAILED"` an der Serie und der Server versucht es stündlich
+| `status` | Bedeutung |
+|---|---|
+| `created` | Entwurf angelegt |
+| `committing`, `sending` | Festschreiben oder Versand läuft gerade |
+| `committed` | festgeschrieben |
+| `sent` | festgeschrieben und an den Kunden gesendet |
+| `commit_failed` | Festschreiben gescheitert, Grund in `errorCode` |
+| `send_failed` | Versand gescheitert; bei `errorCode: "RECURRING_SEND_UNCLEAR"` ist offen, ob die E-Mail hinausging |
+
+Der Status hält fest, was der Lauf getan hat, und ändert sich durch spätere Handarbeit nicht. `openFailure`
+nennt, was eine Person noch tun muss: `commit_failed` (festschreiben), `send_failed` (senden) oder `null`. Wird in einer
+Serie mit `commit_send` ein gescheiterter Entwurf von Hand festgeschrieben, bleibt der Versand als `send_failed` offen. `GET /recurring` nennt je Serie unter
+`openFailure` den jüngsten offenen Fehler (`commit_failed`, `send_failed` oder `null`). Bricht ein Lauf ab, wird er nach
+20 Minuten vermerkt (`RECURRING_INTERRUPTED` oder `RECURRING_SEND_UNCLEAR`), der zuständigen Person gemeldet und nicht
+wiederholt. Ohne `rw_recurring` geschieht das erst, wenn das Flag zurück ist.
+
+Lässt sich schon der Entwurf nicht anlegen, steht `lastErrorCode: "RECURRING_RUN_FAILED"` an der Serie und der Server versucht es stündlich
 erneut. Hat die zuständige Person keinen Zugriff mehr, hält die Serie mit `pauseReason: "owner_no_access"` an; wer sie
 fortsetzt, übernimmt sie.
 
@@ -429,12 +471,14 @@ Die Scopes `recurring:read` und `recurring:write` sind in der API-Schlüssel-Ver
 `rw_recurring` gültig. Lesen, Pausieren und Löschen funktionieren dann weiter. Anlegen, Bearbeiten, Beenden und Fortsetzen
 antworten ohne das Flag mit `403 RECURRING_FEATURE_LOCKED`, `feature: "rw_recurring"` und dem WerkPlus-Hinweis.
 Für jeden Aufruf mit API-Schlüssel bleibt zusätzlich die Freischaltung `api_keys` erforderlich. `recurring:write`
-führt zu Entwürfen auch ohne `invoices:create`. Ein Schlüssel kann nur Serien bearbeiten, pausieren, fortsetzen, beenden
+führt im Modus `draft` zu Entwürfen auch ohne `invoices:create`. Ein Schlüssel kann nur Serien bearbeiten, pausieren, fortsetzen, beenden
 oder löschen, die er selbst angelegt hat; bei einer fremden Serie antwortet die API mit `404 RECURRING_NOT_FOUND`.
-Wird eine Serie durch eine Nextcloud-Sitzung bearbeitet, wird ihre bisherige Schlüsselzuordnung entfernt. Bei einer
+Wird eine Serie durch eine Nextcloud-Sitzung bearbeitet oder angehalten, wird ihre bisherige Schlüsselzuordnung entfernt. Bei einer
 gleichzeitigen Vorlagenänderung gilt das auch für die Vorlage. Wird ein Schlüssel widerrufen, laufen die mit ihm
-angelegten Serien weiter; sie lassen sich in der Oberfläche anhalten oder beenden. Wird die Serie auf einen anderen Kunden gelegt, fallen nicht mitgesendete Empfängerfelder weg.
-Ohne das Flag entstehen keine Entwürfe. Kommt es zurück, geht es mit dem nächsten Termin weiter; Termine aus der Zeit
+angelegten Serien weiter, erzeugen aber in jedem Modus nur noch Entwürfe; die zuständige Person wird benachrichtigt. Endet
+nur die Freischaltung `api_keys`, laufen sie unverändert weiter. Wer
+die Serie in der Oberfläche speichert, löst sie vom Schlüssel und schaltet das automatische Festschreiben wieder ein. Wird die Serie auf einen anderen Kunden gelegt, fallen nicht mitgesendete Empfängerfelder weg.
+Ohne das Flag entstehen keine Rechnungen. Kommt es zurück, geht es mit dem nächsten Termin weiter; Termine aus der Zeit
 ohne Flag werden nicht nachgeholt.
 
 ## Handy-App: Zugang mit App-Passwort

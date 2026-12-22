@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Db\Invoice;
+use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Exception\CodedException;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\FeatureLockedException;
@@ -49,12 +51,12 @@ class RecurringController extends Controller {
 			return $r;
 		}
 		try {
-			return new DataResponse($this->recurringService->list([
+			return new DataResponse(array_map($this->visible(...), $this->recurringService->list([
 				'status' => $this->request->getParam('status'),
 				'customerId' => $this->request->getParam('customerId'),
 				'limit' => $this->request->getParam('limit'),
 				'offset' => $this->request->getParam('offset'),
-			]));
+			])));
 		} catch (FeatureLockedException $e) {
 			return $this->locked($e);
 		} catch (ValidationException $e) {
@@ -68,7 +70,7 @@ class RecurringController extends Controller {
 		if (($r = $this->guard->access('recurring:read')) !== null) {
 			return $r;
 		}
-		return $this->run(fn (): DataResponse => new DataResponse($this->recurringService->get($id)));
+		return $this->run(fn (): DataResponse => new DataResponse($this->visible($this->recurringService->get($id))));
 	}
 
 	#[PublicPage]
@@ -80,14 +82,20 @@ class RecurringController extends Controller {
 		if ($this->hasFromInvoice($data) && ($r = $this->guard->alsoRequire('invoices:read')) !== null) {
 			return $r;
 		}
+		if (($r = $this->guardMode($data['mode'] ?? null)) !== null) {
+			return $r;
+		}
 		try {
+			if (($r = $this->guardMandate($data) ?? $this->guardSource($data)) !== null) {
+				return $r;
+			}
 			$result = $this->recurringService->create(
 				(string)$this->guard->userId(),
 				$data,
 				$this->authContext->getApiKeyId(),
 				$this->request->getHeader('Idempotency-Key'),
 			);
-			return new DataResponse($result['series'], $result['created'] ? Http::STATUS_CREATED : Http::STATUS_OK);
+			return new DataResponse($this->visible($result['series']), $result['created'] ? Http::STATUS_CREATED : Http::STATUS_OK);
 		} catch (FeatureLockedException $e) {
 			return $this->locked($e);
 		} catch (ValidationException $e) {
@@ -106,11 +114,11 @@ class RecurringController extends Controller {
 		if (($r = $this->guard->edit('recurring:write')) !== null) {
 			return $r;
 		}
-		return $this->run(fn (): DataResponse => new DataResponse($this->recurringService->update(
+		return $this->run(fn (): DataResponse => $this->guardMode($data['mode'] ?? null) ?? $this->guardMandate($data) ?? new DataResponse($this->visible($this->recurringService->update(
 			$id,
 			$data,
 			$this->apiKeyId(),
-		)));
+		))));
 	}
 
 	#[PublicPage]
@@ -131,7 +139,7 @@ class RecurringController extends Controller {
 		if (($r = $this->guard->edit('recurring:write')) !== null) {
 			return $r;
 		}
-		return $this->run(fn (): DataResponse => new DataResponse($this->recurringService->pause($id, $this->apiKeyId())));
+		return $this->run(fn (): DataResponse => new DataResponse($this->visible($this->recurringService->pause($id, $this->apiKeyId()))));
 	}
 
 	#[PublicPage]
@@ -140,12 +148,12 @@ class RecurringController extends Controller {
 		if (($r = $this->guard->edit('recurring:write')) !== null) {
 			return $r;
 		}
-		return $this->run(fn (): DataResponse => new DataResponse($this->recurringService->resume(
+		return $this->run(fn (): DataResponse => new DataResponse($this->visible($this->recurringService->resume(
 			$id,
 			(string)$this->guard->userId(),
 			$data['catchUp'] ?? false,
 			$this->apiKeyId(),
-		)));
+		))));
 	}
 
 	#[PublicPage]
@@ -154,7 +162,7 @@ class RecurringController extends Controller {
 		if (($r = $this->guard->edit('recurring:write')) !== null) {
 			return $r;
 		}
-		return $this->run(fn (): DataResponse => new DataResponse($this->recurringService->end($id, $this->apiKeyId())));
+		return $this->run(fn (): DataResponse => new DataResponse($this->visible($this->recurringService->end($id, $this->apiKeyId()))));
 	}
 
 	#[PublicPage]
@@ -176,6 +184,48 @@ class RecurringController extends Controller {
 			'limit' => $this->request->getParam('limit'),
 			'offset' => $this->request->getParam('offset'),
 		])));
+	}
+
+	/** Without this a key could have invoices committed and sent that it may not commit or send itself. */
+	private function guardMode(mixed $mode): ?DataResponse {
+		return match ($mode) {
+			Recurring::MODE_COMMIT => $this->guard->alsoRequire('invoices:commit'),
+			Recurring::MODE_COMMIT_SEND => $this->guard->alsoRequire('invoices:commit') ?? $this->guard->alsoRequire('invoices:send'),
+			default => null,
+		};
+	}
+
+	/** @param array<string, mixed> $data */
+	private function guardMandate(array $data): ?DataResponse {
+		$linksMandate = ($data['paymentMethod'] ?? null) === Invoice::PAYMENT_METHOD_DIRECT_DEBIT
+			|| !in_array($data['mandateId'] ?? null, [null, ''], true);
+		return $linksMandate ? $this->guard->alsoRequire('mandates:read') : null;
+	}
+
+	/**
+	 * A direct debit invoice passes its mandate on to the series unless the request sets another payment method.
+	 *
+	 * @param array<string, mixed> $data
+	 */
+	private function guardSource(array $data): ?DataResponse {
+		if (!$this->hasFromInvoice($data) || array_key_exists('paymentMethod', $data)) {
+			return null;
+		}
+		$rejection = $this->guard->alsoRequire('mandates:read');
+		return $rejection !== null && $this->recurringService->sourceUsesDirectDebit($data['fromInvoiceId']) ? $rejection : null;
+	}
+
+	/**
+	 * Without mandates:read a key sees that a series collects by direct debit, but not from which account.
+	 *
+	 * @param array<string, mixed> $series
+	 * @return array<string, mixed>
+	 */
+	private function visible(array $series): array {
+		if (isset($series['template']) && $this->guard->alsoRequire('mandates:read') !== null) {
+			unset($series['template']['mandateId'], $series['template']['directDebit']);
+		}
+		return $series;
 	}
 
 	/** @param array<string, mixed> $data */

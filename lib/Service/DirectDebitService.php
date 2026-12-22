@@ -83,6 +83,9 @@ class DirectDebitService {
 		if ($mandate === null || !$this->usable($mandate) || !$this->fitsCustomer($mandate, $invoice)) {
 			throw $this->invalid($this->l10n->t('Das Mandat ist nicht verwendbar: Es fehlt, ist widerrufen oder verfallen oder gehört zu einem anderen Kunden.'));
 		}
+		if (!$this->fitsDocument($mandate, $invoice)) {
+			throw $this->invalid($this->l10n->t('Eine Serie braucht ein Mandat für wiederkehrende Zahlungen.'));
+		}
 		$invoice->setMandateId($mandateId);
 		$this->snapshot($invoice, $mandate, $settings);
 	}
@@ -116,7 +119,7 @@ class DirectDebitService {
 		$mandateId = $original->getMandateId();
 		$mandate = $mandateId !== null ? $this->mandateMapper->find($mandateId) : null;
 		if (!$this->entitlementService->hasFeature(self::FLAG)
-			|| $mandate === null || !$this->usable($mandate) || !$this->fitsCustomer($mandate, $copy)) {
+			|| $mandate === null || !$this->usable($mandate) || !$this->fitsCustomer($mandate, $copy) || !$this->fitsDocument($mandate, $copy)) {
 			$copy->setPaymentMethod(Invoice::PAYMENT_METHOD_TRANSFER);
 			$this->clear($copy);
 			return self::WARNING_DIRECT_DEBIT_RESET;
@@ -194,6 +197,11 @@ class DirectDebitService {
 	/** A customer's mandate only for that customer; an invoice without customer only takes mandates without one. */
 	private function fitsCustomer(Mandate $mandate, Invoice $invoice): bool {
 		return $mandate->getCustomerId() === null || $mandate->getCustomerId() === $invoice->getCustomerId();
+	}
+
+	/** A one-off mandate is used up by the first collection. */
+	private function fitsDocument(Mandate $mandate, Invoice $document): bool {
+		return $document->getInvoiceType() !== Invoice::TYPE_RECURRING_TEMPLATE || $mandate->getRecurring() === 1;
 	}
 
 	/** @throws FeatureLockedException */

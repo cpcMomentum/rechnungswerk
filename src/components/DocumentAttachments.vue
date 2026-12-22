@@ -10,7 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 			<li v-for="attachment in attachments" :key="attachment.name" class="attachments__item">
 				<span class="attachments__name">{{ attachment.name }}</span>
 				<span class="attachments__size">{{ formatFileSize(attachment.size) }}</span>
-				<NcButton variant="tertiary"
+				<NcButton v-if="!readonly" variant="tertiary"
 					:aria-label="t('rechnungswerk', 'Anhang {name} entfernen', { name: attachment.name })"
 					@click="removeAttachment(attachment.name)">
 					<template #icon><DeleteIcon :size="20" /></template>
@@ -31,7 +31,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 		<NcNoteCard v-if="error" type="error" :text="error" />
 
-		<p v-if="store.limits !== null" class="attachments__limits">
+		<p v-if="!readonly && store.limits !== null" class="attachments__limits">
 			{{ t('rechnungswerk', 'Je Beleg höchstens {count} Anhänge, zusammen {total}; pro Datei maximal {size}.', {
 				count: store.limits.maxCount,
 				total: formatFileSize(store.limits.maxTotalSize),
@@ -39,7 +39,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 			}) }}
 		</p>
 
-		<NcButton variant="secondary" @click="pick">
+		<NcButton v-if="!readonly" variant="secondary" @click="pick">
 			<template #icon><PaperclipIcon :size="20" /></template>
 			{{ t('rechnungswerk', 'Datei hinzufügen') }}
 		</NcButton>
@@ -63,6 +63,7 @@ import { formatFileSize } from '@/utils/fileSize'
 const props = defineProps<{
 	kind: AttachmentKind
 	documentId: number
+	readonly?: boolean
 }>()
 
 const store = useAttachmentStore()

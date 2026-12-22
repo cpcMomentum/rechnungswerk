@@ -36,6 +36,7 @@ use OCP\DB\Types;
 class RecurringRun extends Entity implements JsonSerializable {
 
 	public const STATUS_CREATED = 'created';
+	public const STATUS_COMMITTING = 'committing';
 	public const STATUS_COMMITTED = 'committed';
 	public const STATUS_COMMIT_FAILED = 'commit_failed';
 	public const STATUS_SENDING = 'sending';
@@ -43,6 +44,7 @@ class RecurringRun extends Entity implements JsonSerializable {
 	public const STATUS_SEND_FAILED = 'send_failed';
 	public const STATUSES = [
 		self::STATUS_CREATED,
+		self::STATUS_COMMITTING,
 		self::STATUS_COMMITTED,
 		self::STATUS_COMMIT_FAILED,
 		self::STATUS_SENDING,

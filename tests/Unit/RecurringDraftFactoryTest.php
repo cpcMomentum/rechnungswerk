@@ -17,6 +17,7 @@ use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\RecurrenceCalculator;
+use OCA\Rechnungswerk\Service\RecurringDraft;
 use OCA\Rechnungswerk\Service\RecurringDraftFactory;
 use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\TestCase;
@@ -29,14 +30,14 @@ class RecurringDraftFactoryTest extends TestCase {
 	private function create(CustomerMapper $customers, ?int $customerId): void {
 		$invoices = $this->createMock(InvoiceService::class);
 		$invoices->method('createFromRecurringTemplate')->willReturnCallback(
-			function (Recurring $series, ?Customer $customer, callable $render, DateTimeInterface $start, DateTimeInterface $end): Invoice {
+			function (Recurring $series, ?Customer $customer, callable $render, DateTimeInterface $start, DateTimeInterface $end): RecurringDraft {
 				$this->passed = [
 					'customer' => $customer,
 					'text' => $render('Miete {leistungsmonat} {jahr}'),
 					'start' => $start->format('Y-m-d'),
 					'end' => $end->format('Y-m-d'),
 				];
-				return new Invoice();
+				return new RecurringDraft(new Invoice(), false);
 			},
 		);
 		$series = new Recurring();

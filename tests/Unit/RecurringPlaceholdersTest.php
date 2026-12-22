@@ -65,4 +65,12 @@ class RecurringPlaceholdersTest extends TestCase {
 
 		$this->assertSame('2026 für {leistungsjahr}', RecurringPlaceholders::render($text, $this->start(), $this->end()));
 	}
+
+	public function testTheInvoiceNumberIsFilledOnlyWhenThereIsOne(): void {
+		$day = new \DateTime('2026-03-01');
+		$this->assertSame('Nr. RE-1', RecurringPlaceholders::render('Nr. {rechnungsnummer}', $day, $day, 'RE-1'));
+		$this->assertSame('Nr. {rechnungsnummer}', RecurringPlaceholders::render('Nr. {rechnungsnummer}', $day, $day));
+		$this->assertSame(['rechnungsnummer'], RecurringPlaceholders::unknown('{rechnungsnummer}'));
+		$this->assertSame([], RecurringPlaceholders::unknown('{rechnungsnummer}', true));
+	}
 }

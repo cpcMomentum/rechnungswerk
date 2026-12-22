@@ -10,7 +10,7 @@
 
 import { apiDelete, apiGet, apiUpload } from './client'
 
-export type AttachmentKind = 'invoice' | 'quote'
+export type AttachmentKind = 'invoice' | 'quote' | 'recurring'
 
 export interface AttachmentInfo {
 	name: string
@@ -27,7 +27,7 @@ export interface AttachmentLimits {
 }
 
 function basePath(kind: AttachmentKind, id: number): string {
-	return kind === 'quote' ? `/quotes/${id}/attachments` : `/invoices/${id}/attachments`
+	return `/${{ invoice: 'invoices', quote: 'quotes', recurring: 'recurring' }[kind]}/${id}/attachments`
 }
 
 export const listAttachments = (kind: AttachmentKind, id: number): Promise<{ attachments: AttachmentInfo[], limits: AttachmentLimits }> =>

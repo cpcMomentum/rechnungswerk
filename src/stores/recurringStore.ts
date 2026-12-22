@@ -32,7 +32,8 @@ export const useRecurringStore = defineStore('recurring', () => {
 		if (index === -1) {
 			series.value.push(item)
 		} else {
-			series.value[index] = item
+			// Only the list answers with openFailure.
+			series.value[index] = { openFailure: series.value[index].openFailure, ...item }
 		}
 	}
 

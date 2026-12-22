@@ -64,6 +64,9 @@ return [
 		['name' => 'attachment#indexQuote',     'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'GET'],
 		['name' => 'attachment#uploadQuote',    'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'POST'],
 		['name' => 'attachment#destroyQuote',   'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'DELETE'],
+		['name' => 'attachment#indexRecurring',   'url' => '/api/v1/recurring/{id}/attachments', 'verb' => 'GET'],
+		['name' => 'attachment#uploadRecurring',  'url' => '/api/v1/recurring/{id}/attachments', 'verb' => 'POST'],
+		['name' => 'attachment#destroyRecurring', 'url' => '/api/v1/recurring/{id}/attachments', 'verb' => 'DELETE'],
 
 		// E-Rechnungen prüfen: eigene festgeschriebene Rechnung oder hochgeladene fremde E-Rechnung, nur Sitzung
 		['name' => 'e_invoice_check#check',        'url' => '/api/v1/einvoice-check',            'verb' => 'POST'],

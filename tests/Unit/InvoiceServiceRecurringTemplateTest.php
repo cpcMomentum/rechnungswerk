@@ -31,6 +31,7 @@ use OCA\Rechnungswerk\Service\DocumentStore;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\MailService;
 use OCA\Rechnungswerk\Service\NumberFormatMessage;
+use OCA\Rechnungswerk\Service\RecurringDraft;
 use OCA\Rechnungswerk\Service\SettingsService;
 use OCA\Rechnungswerk\Service\ZugferdService;
 use OCP\IDBConnection;
@@ -46,7 +47,9 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 	private InvoiceMapper&MockObject $invoiceMapper;
 	private InvoiceItemMapper&MockObject $itemMapper;
 	private AuditService&MockObject $audit;
+	private AttachmentService&MockObject $attachments;
 	private InvoiceService $service;
+	private bool $mandateUsable = true;
 	private ?Invoice $current = null;
 	private ?Invoice $locked = null;
 	/** @var array<int, Invoice> */
@@ -64,7 +67,11 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 		$settingsService = $this->createMock(SettingsService::class);
 		$settingsService->method('getCompany')->willReturn(new Settings());
 		$directDebit = $this->createMock(DirectDebitService::class);
-		$directDebit->method('carryOver')->willReturnCallback(static function (Invoice $from, Invoice $to): ?string {
+		$directDebit->method('carryOver')->willReturnCallback(function (Invoice $from, Invoice $to): ?string {
+			if (!$this->mandateUsable) {
+				$to->setPaymentMethod(Invoice::PAYMENT_METHOD_TRANSFER);
+				return DirectDebitService::WARNING_DIRECT_DEBIT_RESET;
+			}
 			$to->setPaymentMethod($from->getPaymentMethod());
 			$to->setMandateId($from->getMandateId());
 			$to->setSepaMandateRef($from->getSepaMandateRef());
@@ -92,6 +99,7 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 			return $item;
 		});
 
+		$this->attachments = $this->createMock(AttachmentService::class);
 		$this->service = new InvoiceService(
 			$this->invoiceMapper,
 			$this->itemMapper,
@@ -107,7 +115,7 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 			$this->l10nStub(),
 			$this->audit,
 			$this->companyClock('2026-12-21T10:00:00Z'),
-			$this->createMock(AttachmentService::class),
+			$this->attachments,
 			$directDebit,
 			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
@@ -163,7 +171,7 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 		return $this->service->createFromRecurringTemplate(
 			$this->series(), $customer, static fn (string $text): string => str_replace('{leistungsmonat}', 'März', $text),
 			new DateTime('2026-03-01'), new DateTime('2026-03-31'),
-		);
+		)->invoice;
 	}
 
 	private function filledTemplate(): Invoice {
@@ -218,6 +226,27 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 		$this->assertSame('Zeitraum März', $line->getDescription());
 		$this->assertSame('Miete {leistungsmonat}', $this->items[7][0]->getName());
 		$this->assertSame('Leistungen im {leistungsmonat}', $template->getGreeting());
+	}
+
+	public function testAGeneratedDraftGetsTheFilesOfTheTemplate(): void {
+		$template = $this->filledTemplate();
+		$copies = [];
+		$this->attachments->method('copyAll')->willReturnCallback(function (Invoice $from, Invoice $to) use (&$copies): void {
+			$copies[] = [$from->getId(), $to->getId()];
+		});
+
+		$draft = $this->draft($template);
+
+		$this->assertSame([[7, $draft->getId()]], $copies);
+	}
+
+	public function testWithoutItsFilesADraftIsNotKept(): void {
+		$template = $this->filledTemplate();
+		$this->attachments->method('copyAll')->willThrowException(new \RuntimeException('Platte voll'));
+		$this->attachments->expects($this->once())->method('removeAll')->with($this->callback(static fn (Invoice $i): bool => $i->getId() === 100));
+
+		$this->expectException(\RuntimeException::class);
+		$this->draft($template);
 	}
 
 	public function testAGeneratedDraftTakesTheCurrentCustomerData(): void {
@@ -300,7 +329,7 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 		$draft = $this->service->createFromRecurringTemplate(
 			$this->series(), null, static fn (string $text): string => str_replace('{leistungsmonat}', str_repeat('ü', 20), $text),
 			new DateTime('2026-03-01'), new DateTime('2026-03-31'),
-		);
+		)->invoice;
 
 		$this->assertSame(255, mb_strlen((string)$this->items[$draft->getId()][0]->getName()));
 	}
@@ -364,25 +393,43 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 		$this->assertSame(Invoice::STATUS_COMMITTED, $source->getStatus());
 	}
 
-	public function testTemplateFromInvoiceNeverCarriesSepaData(): void {
-		$source = $this->sourceInvoice();
-		$source->setPaymentMethod(Invoice::PAYMENT_METHOD_DIRECT_DEBIT);
-		$source->setMandateId(7);
-		$source->setSepaMandateRef('MANDATE-7');
-		$source->setSepaDebtorIban('DE02120300000000202051');
-		$source->setSepaCreditorId('DE98ZZZ09999999999');
-		$source->setSepaScheme('CORE');
-		$this->current = $source;
+	private function directDebit(Invoice $invoice): Invoice {
+		$invoice->setPaymentMethod(Invoice::PAYMENT_METHOD_DIRECT_DEBIT);
+		$invoice->setMandateId(7);
+		$invoice->setSepaMandateRef('MANDATE-7');
+		return $invoice;
+	}
+
+	public function testATemplateFromADirectDebitInvoiceKeepsItsMandate(): void {
+		$this->current = $this->directDebit($this->sourceInvoice());
 
 		$created = $this->service->createRecurringTemplateFromInvoice(3, 'alice', []);
 		$template = $this->stored[(int)$created['id']];
 
-		$this->assertSame(Invoice::PAYMENT_METHOD_TRANSFER, $template->getPaymentMethod());
-		$this->assertNull($template->getMandateId());
-		$this->assertNull($template->getSepaMandateRef());
-		$this->assertNull($template->getSepaDebtorIban());
-		$this->assertNull($template->getSepaCreditorId());
-		$this->assertNull($template->getSepaScheme());
+		$this->assertSame([Invoice::PAYMENT_METHOD_DIRECT_DEBIT, 7], [$template->getPaymentMethod(), $template->getMandateId()]);
+		$this->assertSame([], $created['warnings']);
+	}
+
+	public function testATemplateFromAnInvoiceWithAnUnusableMandateSaysThatItFellBack(): void {
+		$this->mandateUsable = false;
+		$this->current = $this->directDebit($this->sourceInvoice());
+
+		$this->assertSame(['DIRECT_DEBIT_RESET_TO_TRANSFER'], $this->service->createRecurringTemplateFromInvoice(3, 'alice', [])['warnings']);
+		$this->assertSame([], $this->service->createRecurringTemplateFromInvoice(3, 'alice', ['paymentMethod' => 'transfer'])['warnings']);
+	}
+
+	public function testAGeneratedDraftCollectsWithTheMandateOrSaysThatItCannot(): void {
+		$this->current = $this->directDebit($this->filledTemplate());
+		$create = fn (): RecurringDraft => $this->service->createFromRecurringTemplate(
+			$this->series(), null, static fn (string $text): string => $text, new DateTime('2026-03-01'), new DateTime('2026-03-31'),
+		);
+
+		$usable = $create();
+		$this->mandateUsable = false;
+		$reset = $create();
+
+		$this->assertSame([Invoice::PAYMENT_METHOD_DIRECT_DEBIT, 7, false], [$usable->invoice->getPaymentMethod(), $usable->invoice->getMandateId(), $usable->directDebitReset]);
+		$this->assertSame([Invoice::PAYMENT_METHOD_TRANSFER, true], [$reset->invoice->getPaymentMethod(), $reset->directDebitReset]);
 	}
 
 	public function testTemplateFromCashInvoiceKeepsCash(): void {

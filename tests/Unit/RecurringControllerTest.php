@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Tests\Unit;
 
 use OCA\Rechnungswerk\Controller\RecurringController;
+use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\FeatureLockedException;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
@@ -389,5 +390,82 @@ class RecurringControllerTest extends TestCase {
 		$request->method('getParam')->willReturnCallback(static fn (string $name): mixed => $filters[$name] ?? null);
 
 		return new RecurringController($request, $context, $this->service, $permissions);
+	}
+
+	/** @return array<string, array{string, list<string>, bool}> */
+	public static function modesAndScopes(): array {
+		return [
+			'draft' => [Recurring::MODE_DRAFT, [], true],
+			'commit without the right' => [Recurring::MODE_COMMIT, ['invoices:send'], false],
+			'commit' => [Recurring::MODE_COMMIT, ['invoices:commit'], true],
+			'send without commit' => [Recurring::MODE_COMMIT_SEND, ['invoices:send'], false],
+			'send without send' => [Recurring::MODE_COMMIT_SEND, ['invoices:commit'], false],
+			'send' => [Recurring::MODE_COMMIT_SEND, ['invoices:commit', 'invoices:send'], true],
+		];
+	}
+
+	/** @param list<string> $scopes */
+	#[DataProvider('modesAndScopes')]
+	public function testAKeyNeedsTheRightsItsSeriesWouldUse(string $mode, array $scopes, bool $allowed): void {
+		$this->service->expects($this->exactly($allowed ? 1 : 0))->method('create')->willReturn(['series' => ['id' => 9], 'created' => true]);
+		$this->service->expects($this->exactly($allowed ? 1 : 0))->method('update')->willReturn(['id' => 9]);
+		$controller = $this->controller(machine: true, scopes: ['recurring:write', ...$scopes], apiKeyId: 3);
+
+		foreach ([$controller->create(['mode' => $mode]), $controller->update(9, ['mode' => $mode])] as $response) {
+			$this->assertSame($allowed, $response->getStatus() < 300);
+			$this->assertSame($allowed ? null : 'SCOPE_MISSING', $response->getData()['code'] ?? null);
+		}
+	}
+
+	/** @return array<string, array{array<string, mixed>, bool}> */
+	public static function mandateRequests(): array {
+		return [
+			'direct debit' => [['paymentMethod' => 'sepa_dd'], true],
+			'mandate' => [['mandateId' => 7], true],
+			'from a direct debit invoice' => [['fromInvoiceId' => 3], true],
+			'from it, but as a transfer' => [['fromInvoiceId' => 3, 'paymentMethod' => 'transfer'], false],
+			'transfer' => [['paymentMethod' => 'transfer', 'mandateId' => null], false],
+		];
+	}
+
+	/** @param array<string, mixed> $data */
+	#[DataProvider('mandateRequests')]
+	public function testLinkingAMandateNeedsTheRightToReadMandates(array $data, bool $needed): void {
+		$this->service->method('sourceUsesDirectDebit')->willReturn(true);
+		$this->service->method('create')->willReturn(['series' => ['id' => 9], 'created' => true]);
+		$scopes = ['recurring:write', 'invoices:read'];
+
+		$without = $this->controller(machine: true, scopes: $scopes, apiKeyId: 3)->create($data);
+		$with = $this->controller(machine: true, scopes: [...$scopes, 'mandates:read'], apiKeyId: 3)->create($data);
+
+		$this->assertSame($needed ? 'SCOPE_MISSING' : null, $without->getData()['code'] ?? null);
+		$this->assertSame(201, $with->getStatus());
+	}
+
+	public function testTheMissingSepaFlagIsNamed(): void {
+		$this->service->method('update')->willThrowException(new FeatureLockedException('SEPA', 'sepa_export'));
+
+		$response = $this->controller()->update(9, ['paymentMethod' => 'sepa_dd']);
+
+		$this->assertSame([403, 'KEY_GATE_CLOSED', 'sepa_export'], [$response->getStatus(), $response->getData()['code'], $response->getData()['feature']]);
+	}
+
+	public function testMandateDataIsOnlyShownToThoseWhoMayReadMandates(): void {
+		$series = ['id' => 9, 'template' => ['paymentMethod' => 'sepa_dd', 'mandateId' => 7, 'directDebit' => ['ibanMasked' => 'DE89']]];
+		$this->service->method('list')->willReturn([$series]);
+		$this->service->method('get')->willReturn($series);
+
+		$without = $this->controller(machine: true, scopes: ['recurring:read'], apiKeyId: 3);
+		$this->assertSame(['paymentMethod' => 'sepa_dd'], $without->show(9)->getData()['template']);
+		$this->assertSame(['paymentMethod' => 'sepa_dd'], $without->index()->getData()[0]['template']);
+		$this->assertSame($series, $this->controller(machine: true, scopes: ['recurring:read', 'mandates:read'], apiKeyId: 3)->show(9)->getData());
+		$this->assertSame($series, $this->controller()->show(9)->getData());
+	}
+
+	public function testAnUpdateDoesNotRevealAnythingAboutAForeignInvoice(): void {
+		$this->service->expects($this->never())->method('sourceUsesDirectDebit');
+		$this->service->method('update')->willReturn(['id' => 9]);
+
+		$this->assertSame(200, $this->controller(machine: true, scopes: ['recurring:write'], apiKeyId: 3)->update(9, ['fromInvoiceId' => 3])->getStatus());
 	}
 }

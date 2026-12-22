@@ -20,6 +20,9 @@ export function customerMailSubject(type: InvoiceType, number: string | null | u
 	return nr !== '' ? `${SUBJECT_TITLE[type]} ${nr}` : SUBJECT_WITHOUT_NUMBER[type]
 }
 
+/** Placeholder instead of a number: a series fills it in once the invoice is committed. */
+export const RECURRING_MAIL_SUBJECT = customerMailSubject('invoice', '{rechnungsnummer}')
+
 export function customerMailFallbackBody(isQuote: boolean): string {
 	return isQuote
 		? 'anbei erhalten Sie unser Angebot als PDF.'
