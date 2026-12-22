@@ -22,6 +22,8 @@ use DOMXPath;
  * (BR-DEC / format errors) and yields null.
  */
 abstract class AbstractExtractor {
+	private const MAX_RATE_BP = 10000;
+
 	protected DOMXPath $xpath;
 
 	/** @var array<string, string> BT => raw value of amounts that could not be read exactly */
@@ -40,6 +42,13 @@ abstract class AbstractExtractor {
 	abstract protected function read(DOMElement $root): array;
 
 	abstract public function specificationId(DOMElement $root): ?string;
+
+	/** @return array{lines: int, allowancesCharges: int, vatBreakdown: int} */
+	abstract public function counts(DOMXPath $xpath, DOMElement $root): array;
+
+	protected function isTrue(?string $value): bool {
+		return in_array(strtolower((string)$value), ['true', '1'], true);
+	}
 
 	protected function text(string $query, ?DOMNode $context = null): ?string {
 		$nodes = $this->xpath->query($query, $context);
@@ -105,8 +114,9 @@ abstract class AbstractExtractor {
 			return null;
 		}
 		$bp = Decimal::toBasisPoints($raw);
-		if ($bp === null) {
+		if ($bp === null || abs($bp) > self::MAX_RATE_BP) {
 			$this->malformed[$term] = $raw;
+			return null;
 		}
 		return $bp;
 	}

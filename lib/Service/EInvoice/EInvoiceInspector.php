@@ -16,6 +16,7 @@ use horstoeko\zugferd\ZugferdSettings;
 use OCA\Rechnungswerk\Exception\EInvoiceInspectionException;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCP\IL10N;
+use Smalot\PdfParser\Config;
 
 /**
  * Reads an e-invoice (ZUGFeRD/Factur-X PDF, CII or UBL XML) and pre-checks it:
@@ -29,6 +30,9 @@ class EInvoiceInspector {
 	public const MAX_BYTES = 10 * 1024 * 1024;
 	/** Real invoices have far fewer positions; the cap keeps the check and the response bounded. */
 	public const MAX_LINES = 1000;
+	public const MAX_ALLOWANCES = 1000;
+	public const MAX_VAT_ENTRIES = 100;
+	public const PDF_DECODE_LIMIT = 32 * 1024 * 1024;
 	private const MAX_SCHEMA_FINDINGS = 25;
 
 	/** Profile kind → bundled Factur-X schema (horstoeko/zugferd). */
@@ -82,19 +86,21 @@ class EInvoiceInspector {
 			throw $this->reject(ErrorCode::EINVOICE_NOT_FOUND, $this->l10n->t('Die Datei enthält keine E-Rechnung im Format CII oder UBL.'));
 		}
 
-		$model = $extractor->extract($xpath, $root);
-		$malformed = $model['_malformed'];
-		unset($model['_malformed']);
-
-		if (count($model['lines']) > self::MAX_LINES) {
+		$counts = $extractor->counts($xpath, $root);
+		if ($counts['lines'] > self::MAX_LINES) {
 			throw $this->reject(ErrorCode::EINVOICE_TOO_LARGE, $this->l10n->t('Die E-Rechnung enthält mehr als %s Positionen und wird nicht geprüft.', [(string)self::MAX_LINES]));
 		}
+		if ($counts['allowancesCharges'] > self::MAX_ALLOWANCES || $counts['vatBreakdown'] > self::MAX_VAT_ENTRIES) {
+			throw $this->reject(ErrorCode::EINVOICE_TOO_LARGE, $this->l10n->t('Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft.'));
+		}
+
+		$model = $extractor->extract($xpath, $root);
 
 		$specificationId = $model['document']['specificationId'];
 		$profile = $this->profile($specificationId);
 
 		$schemaFindings = $syntax === 'CII' ? $this->schemaFindings($dom, $profile['kind']) : [];
-		$result = (new BusinessRules($this->l10n))->check($model, $profile['kind'], $malformed);
+		$result = (new BusinessRules($this->l10n))->check($model, $profile['kind'], $model['_malformed'], $this->needsElectronicAddresses($profile));
 
 		// The Factur-X schema is binding for ZUGFeRD; XRechnung CII is checked by KoSIT against the full CII schema.
 		$schemaIsBinding = !in_array($profile['kind'], ['xrechnung', 'unknown'], true);
@@ -108,12 +114,21 @@ class EInvoiceInspector {
 			'profile' => $profile,
 			'errors' => $errors,
 			'warnings' => $warnings,
-			'invoice' => $model,
+			'invoice' => array_filter($model, static fn (string $key) => !str_starts_with($key, '_'), ARRAY_FILTER_USE_KEY),
 		];
+	}
+
+	/** @param array{id: ?string, kind: string, label: string} $profile */
+	private function needsElectronicAddresses(array $profile): bool {
+		return preg_match('/^XRechnung (\d+)/', $profile['label'], $m) === 1 && (int)$m[1] >= 3;
 	}
 
 	/** Seam for tests: the embedded-XML extraction is the only PDF dependency. */
 	protected function xmlFromPdf(string $pdf): string {
+		$config = ZugferdSettings::getPdfParserConfig() ?? new Config();
+		$config->setDecodeMemoryLimit(self::PDF_DECODE_LIMIT);
+		$config->setRetainImageContent(false);
+		ZugferdSettings::setPdfParserConfig($config);
 		try {
 			$xml = ZugferdDocumentPdfReader::getXmlFromContent($pdf);
 		} catch (\Throwable) {

@@ -1,7 +1,6 @@
 OC.L10N.register(
     "rechnungswerk",
     {
-    "Serienvorlage" : "Serienvorlage",
     "\"%1$s\" ist kein gültiger Preis. Das Komma trennt die Nachkommastellen, der Punkt die Tausender: 1.234,56 oder 0,3456. Erlaubt sind bis zu %2$s Nachkommastellen." : "\"%1$s\" ist kein gültiger Preis. Das Komma trennt die Nachkommastellen, der Punkt die Tausender: 1.234,56 oder 0,3456. Erlaubt sind bis zu %2$s Nachkommastellen.",
     "\"%1$s\" ist keine gültige Menge. Das Komma trennt die Nachkommastellen, der Punkt die Tausender: 12,5 oder 1.000 (eintausend). Erlaubt sind bis zu %2$s Nachkommastellen." : "\"%1$s\" ist keine gültige Menge. Das Komma trennt die Nachkommastellen, der Punkt die Tausender: 12,5 oder 1.000 (eintausend). Erlaubt sind bis zu %2$s Nachkommastellen.",
     "\"%s\" ist kein gültiges Land. Bitte aus der Liste wählen." : "\"%s\" ist kein gültiges Land. Bitte aus der Liste wählen.",
@@ -1182,7 +1181,6 @@ OC.L10N.register(
     "%s: Der Steuerbetrag (BT-117) muss 0 sein." : "%s: Der Steuerbetrag (BT-117) muss 0 sein.",
     "%s: Der Befreiungsgrund (BT-120 oder BT-121) fehlt." : "%s: Der Befreiungsgrund (BT-120 oder BT-121) fehlt.",
     "%s: Ein Befreiungsgrund (BT-120/BT-121) ist bei dieser Kategorie nicht erlaubt." : "%s: Ein Befreiungsgrund (BT-120/BT-121) ist bei dieser Kategorie nicht erlaubt.",
-    "Zu %s gibt es Positionen, aber keinen Eintrag in der Umsatzsteueraufschlüsselung (BG-23)." : "Zu %s gibt es Positionen, aber keinen Eintrag in der Umsatzsteueraufschlüsselung (BG-23).",
     "%s: Der Steuerbetrag (BT-117) muss Bemessungsgrundlage mal Steuersatz sein." : "%s: Der Steuerbetrag (BT-117) muss Bemessungsgrundlage mal Steuersatz sein.",
     "XRechnung: Die Zahlungsanweisungen (BG-16) mit Zahlungsart (BT-81) fehlen." : "XRechnung: Die Zahlungsanweisungen (BG-16) mit Zahlungsart (BT-81) fehlen.",
     "XRechnung: Der Kontakt des Verkäufers (BG-6) fehlt." : "XRechnung: Der Kontakt des Verkäufers (BG-6) fehlt.",
@@ -1319,6 +1317,25 @@ OC.L10N.register(
     "Der Wert für %1$s liegt außerhalb des erlaubten Bereichs." : "Der Wert für %1$s liegt außerhalb des erlaubten Bereichs.",
     "Bitte eine ganze Zahl für %1$s angeben." : "Bitte eine ganze Zahl für %1$s angeben.",
     "Der Wert für %1$s ist ungültig." : "Der Wert für %1$s ist ungültig.",
-    "Der Wert für %1$s ist zu lang." : "Der Wert für %1$s ist zu lang."
+    "Der Wert für %1$s ist zu lang." : "Der Wert für %1$s ist zu lang.",
+    "Serienvorlage" : "Serienvorlage",
+    "%1$s enthält „%2$s“. Das ist keine gültige Zahl." : "%1$s enthält „%2$s“. Das ist keine gültige Zahl.",
+    "Nachlass oder Zuschlag %s: Der Betrag (BT-92 bzw. BT-99) fehlt." : "Nachlass oder Zuschlag %s: Der Betrag (BT-92 bzw. BT-99) fehlt.",
+    "Nachlass oder Zuschlag %s: Die Umsatzsteuerkategorie (BT-95 bzw. BT-102) fehlt." : "Nachlass oder Zuschlag %s: Die Umsatzsteuerkategorie (BT-95 bzw. BT-102) fehlt.",
+    "Die Umsatzsteuerkategorie (BT-118) in der Umsatzsteueraufschlüsselung fehlt." : "Die Umsatzsteuerkategorie (BT-118) in der Umsatzsteueraufschlüsselung fehlt.",
+    "%s: Die Bemessungsgrundlage (BT-116) fehlt." : "%s: Die Bemessungsgrundlage (BT-116) fehlt.",
+    "%s: Der Steuerbetrag (BT-117) fehlt." : "%s: Der Steuerbetrag (BT-117) fehlt.",
+    "%s: Der Steuersatz (BT-119) fehlt." : "%s: Der Steuersatz (BT-119) fehlt.",
+    "Die Umsatzsteuerkategorie „%1$s“ (%2$s) ist unbekannt." : "Die Umsatzsteuerkategorie „%1$s“ (%2$s) ist unbekannt.",
+    "%1$s: Der Steuersatz (%2$s) muss größer als 0 sein." : "%1$s: Der Steuersatz (%2$s) muss größer als 0 sein.",
+    "%1$s: Der Steuersatz (%2$s) muss 0 sein." : "%1$s: Der Steuersatz (%2$s) muss 0 sein.",
+    "Zu %s gibt es Positionen, Nachlässe oder Zuschläge, aber keinen Eintrag in der Umsatzsteueraufschlüsselung (BG-23)." : "Zu %s gibt es Positionen, Nachlässe oder Zuschläge, aber keinen Eintrag in der Umsatzsteueraufschlüsselung (BG-23).",
+    "%s: Der Verkäufer braucht eine USt-IdNr. (BT-31)." : "%s: Der Verkäufer braucht eine USt-IdNr. (BT-31).",
+    "%s: Der Verkäufer braucht eine USt-IdNr. (BT-31) oder eine Steuernummer (BT-32)." : "%s: Der Verkäufer braucht eine USt-IdNr. (BT-31) oder eine Steuernummer (BT-32).",
+    "%s: Die USt-IdNr. (BT-48) oder Registernummer (BT-47) des Käufers fehlt." : "%s: Die USt-IdNr. (BT-48) oder Registernummer (BT-47) des Käufers fehlt.",
+    "%s: Die USt-IdNr. des Käufers (BT-48) fehlt." : "%s: Die USt-IdNr. des Käufers (BT-48) fehlt.",
+    "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt." : "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt.",
+    "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt.",
+    "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft."
 },
 "nplurals=2; plural=(n != 1);");

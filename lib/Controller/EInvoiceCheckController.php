@@ -34,6 +34,7 @@ use Psr\Log\LoggerInterface;
  * temporary file and never stored.
  */
 class EInvoiceCheckController extends Controller {
+	private const MAX_SECONDS = 30;
 
 	public function __construct(
 		IRequest $request,
@@ -48,7 +49,7 @@ class EInvoiceCheckController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[UserRateLimit(limit: 120, period: 3600)]
+	#[UserRateLimit(limit: 60, period: 3600)]
 	public function check(): DataResponse {
 		if (($rejection = $this->guardAccess()) !== null) {
 			return $rejection;
@@ -80,6 +81,7 @@ class EInvoiceCheckController extends Controller {
 			return $this->failMessage(ErrorCode::VALIDATION_FAILED, $this->l10n->t('Die Datei ist nicht vollständig angekommen.'), Http::STATUS_BAD_REQUEST);
 		}
 
+		$this->limitRuntime();
 		try {
 			return new DataResponse($this->inspector->inspect($content) + ['fileName' => basename((string)($file['name'] ?? ''))]);
 		} catch (EInvoiceInspectionException $e) {
@@ -91,13 +93,14 @@ class EInvoiceCheckController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[UserRateLimit(limit: 120, period: 3600)]
+	#[UserRateLimit(limit: 60, period: 3600)]
 	public function checkInvoice(int $id): DataResponse {
 		if (($rejection = $this->guardAccess()) !== null) {
 			return $rejection;
 		}
 		try {
 			$pdf = $this->invoiceService->generatePdf($id);
+			$this->limitRuntime();
 			return new DataResponse($this->inspector->inspect($pdf['content']) + ['fileName' => $pdf['filename']]);
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
@@ -114,6 +117,13 @@ class EInvoiceCheckController extends Controller {
 	/** Seam for tests: Util::uploadLimit() needs the Nextcloud container. */
 	protected function serverUploadLimit(): int {
 		return (int)Util::uploadLimit();
+	}
+
+	/** Nextcloud allows an hour; a crafted file must not occupy a PHP worker that long. */
+	protected function limitRuntime(): void {
+		if (function_exists('set_time_limit')) {
+			set_time_limit(self::MAX_SECONDS);
+		}
 	}
 
 	/** Seam for tests: is_uploaded_file() is always false on the CLI. */

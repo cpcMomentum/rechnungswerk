@@ -183,6 +183,33 @@ describe('EInvoiceCheckView', () => {
 		expect(wrapper.find('.stub-note--success').text()).toContain('PDF mit eingebetteter E-Rechnung')
 	})
 
+	it('does not invent a currency when the invoice names none', async () => {
+		const withoutCurrency = report()
+		withoutCurrency.invoice.document.currency = null
+		checkEInvoiceFile.mockResolvedValue(withoutCurrency)
+		const wrapper = mount(EInvoiceCheckView)
+
+		await choose(wrapper, new File(['x'], 'a.xml'))
+
+		expect(wrapper.find('[data-test="totals"]').text()).not.toMatch(/€|EUR/)
+	})
+
+	it('keeps the result of the last chosen file when an earlier check answers later', async () => {
+		let answerFirst: (r: EInvoiceReport) => void = () => {}
+		checkEInvoiceFile.mockReturnValueOnce(new Promise(resolve => { answerFirst = resolve }))
+		checkEInvoiceFile.mockResolvedValueOnce(report({ fileName: 'zweite.xml' }))
+		const wrapper = mount(EInvoiceCheckView)
+		const drop = (name: string) => wrapper.find('[data-test="drop"]').trigger('drop', { dataTransfer: { files: [new File(['x'], name)] } })
+
+		await drop('erste.xml')
+		await drop('zweite.xml')
+		await flushPromises()
+		answerFirst(report({ fileName: 'erste.xml' }))
+		await flushPromises()
+
+		expect(wrapper.find('.stub-note--success').text()).toContain('zweite.xml')
+	})
+
 	it('ignores an invalid invoice id', async () => {
 		route.query = { invoice: 'abc' }
 		mount(EInvoiceCheckView)

@@ -14,7 +14,7 @@ namespace OCA\Rechnungswerk\Service\EInvoice;
  * amounts to integer cents, percentages to basis points.
  */
 final class Decimal {
-	private const PATTERN = '/^([+-]?)(\d{1,15})(?:\.(\d{1,20}))?$/';
+	private const PATTERN = '/^([+-]?)(?=\.?\d)(\d{0,12})(?:\.(\d{0,20}))?$/';
 
 	private function __construct() {
 	}

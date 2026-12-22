@@ -25,6 +25,9 @@ class BusinessRules {
 		'S' => 'S', 'Z' => 'Z', 'E' => 'E', 'AE' => 'AE', 'K' => 'IC', 'G' => 'G', 'O' => 'O', 'L' => 'IG', 'M' => 'IP',
 	];
 
+	private const TAXED = ['S', 'L', 'M'];
+	private const ZERO_RATED = ['Z', 'E', 'AE', 'K', 'G'];
+
 	/** Categories without VAT that need an exemption reason (BT-120/BT-121). */
 	private const NEEDS_EXEMPTION_REASON = ['E', 'AE', 'K', 'G', 'O'];
 
@@ -52,7 +55,7 @@ class BusinessRules {
 	 * @param array<string, string> $malformed
 	 * @return array{errors: list<array{rule: ?string, message: string, fields: list<string>}>, warnings: list<array{rule: ?string, message: string, fields: list<string>}>}
 	 */
-	public function check(array $model, string $profileKind, array $malformed = []): array {
+	public function check(array $model, string $profileKind, array $malformed = [], bool $electronicAddressesRequired = false): array {
 		$this->errors = [];
 		$this->warnings = [];
 
@@ -64,12 +67,14 @@ class BusinessRules {
 		} else {
 			$this->checkParties($model);
 			$this->checkLines($model['lines']);
+			$this->checkAllowancesCharges($model['allowancesCharges']);
 			$this->checkTotals($model);
 			$this->checkVatBreakdown($model);
+			$this->checkVatCategories($model);
 		}
 
 		if ($profileKind === 'xrechnung') {
-			$this->checkXRechnung($model);
+			$this->checkXRechnung($model, $electronicAddressesRequired);
 		}
 
 		return ['errors' => $this->cap($this->errors, false), 'warnings' => $this->cap($this->warnings, true)];
@@ -98,6 +103,10 @@ class BusinessRules {
 	/** @param array<string, string> $malformed */
 	private function checkDecimals(array $malformed): void {
 		foreach ($malformed as $term => $raw) {
+			if ($term === 'BT-129' || $term === 'BT-146') {
+				$this->error('BR-DEC', $this->l10n->t('%1$s enthält „%2$s“. Das ist keine gültige Zahl.', [$term, $raw]), [$term]);
+				continue;
+			}
 			$this->error('BR-DEC', $this->l10n->t('%1$s enthält „%2$s“. Erlaubt ist eine Zahl mit höchstens zwei Nachkommastellen.', [$term, $raw]), [$term]);
 		}
 	}
@@ -170,6 +179,15 @@ class BusinessRules {
 		}
 	}
 
+	/** @param list<array<string, mixed>> $entries */
+	private function checkAllowancesCharges(array $entries): void {
+		foreach ($entries as $index => $ac) {
+			$number = (string)($index + 1);
+			$this->required($ac['amountCents'], $ac['charge'] ? 'BR-36' : 'BR-31', $this->l10n->t('Nachlass oder Zuschlag %s: Der Betrag (BT-92 bzw. BT-99) fehlt.', [$number]), $ac['charge'] ? 'BT-99' : 'BT-92');
+			$this->required($ac['vatCategory'], $ac['charge'] ? 'BR-37' : 'BR-32', $this->l10n->t('Nachlass oder Zuschlag %s: Die Umsatzsteuerkategorie (BT-95 bzw. BT-102) fehlt.', [$number]), $ac['charge'] ? 'BT-102' : 'BT-95');
+		}
+	}
+
 	/** @param array<string, mixed> $model */
 	private function checkTotals(array $model): void {
 		$t = $model['totals'];
@@ -202,8 +220,8 @@ class BusinessRules {
 		}
 
 		$taxSum = $this->sum(array_column($model['vatBreakdown'], 'taxCents'));
-		if ($taxSum !== null && $t['taxTotalCents'] !== null && $taxSum !== $t['taxTotalCents']) {
-			$this->mismatch('BR-CO-14', $this->l10n->t('Die Umsatzsteuer gesamt (BT-110) muss der Summe der Steuerbeträge je Kategorie (BT-117) entsprechen.'), $t['taxTotalCents'], $taxSum, ['BT-110', 'BT-117']);
+		if ($taxSum !== null && $taxSum !== ($t['taxTotalCents'] ?? 0)) {
+			$this->mismatch('BR-CO-14', $this->l10n->t('Die Umsatzsteuer gesamt (BT-110) muss der Summe der Steuerbeträge je Kategorie (BT-117) entsprechen.'), $t['taxTotalCents'] ?? 0, $taxSum, ['BT-110', 'BT-117']);
 		}
 
 		if ($t['grandTotalCents'] !== null && $t['taxBasisTotalCents'] !== null) {
@@ -234,8 +252,13 @@ class BusinessRules {
 			return;
 		}
 
+		$expectedBases = $this->expectedBases($model);
 		foreach ($breakdown as $vat) {
 			$category = (string)($vat['category'] ?? '');
+			if ($category === '') {
+				$this->error('BR-47', $this->l10n->t('Die Umsatzsteuerkategorie (BT-118) in der Umsatzsteueraufschlüsselung fehlt.'), ['BT-118']);
+				continue;
+			}
 			$infix = self::CATEGORY_RULES[$category] ?? null;
 			if ($infix === null) {
 				$this->error('BR-CL-17', $this->l10n->t('Die Umsatzsteuerkategorie „%s“ (BT-118) ist unbekannt.', [$category]), ['BT-118']);
@@ -243,13 +266,20 @@ class BusinessRules {
 			}
 			$label = $this->vatLabel($category, $vat['rateBp']);
 
-			$expectedBasis = $this->expectedBasis($model, $category, $vat['rateBp']);
+			$this->required($vat['basisCents'], 'BR-45', $this->l10n->t('%s: Die Bemessungsgrundlage (BT-116) fehlt.', [$label]), 'BT-116');
+			$this->required($vat['taxCents'], 'BR-46', $this->l10n->t('%s: Der Steuerbetrag (BT-117) fehlt.', [$label]), 'BT-117');
+			if ($category !== 'O') {
+				$this->required($vat['rateBp'], 'BR-48', $this->l10n->t('%s: Der Steuersatz (BT-119) fehlt.', [$label]), 'BT-119');
+			}
+
+			$key = $this->basisKey($category, $vat['rateBp']);
+			$expectedBasis = array_key_exists($key, $expectedBases) ? $expectedBases[$key] : 0;
 			if ($vat['basisCents'] !== null && $expectedBasis !== null && $expectedBasis !== $vat['basisCents']) {
 				$this->mismatch('BR-' . $infix . '-08', $this->l10n->t('%s: Die Bemessungsgrundlage (BT-116) muss der Summe der Positionen dieser Kategorie zuzüglich Zuschläge und abzüglich Nachlässe entsprechen.', [$label]), $vat['basisCents'], $expectedBasis, ['BT-116']);
 			}
 
 			if ($vat['taxCents'] !== null) {
-				if ($category === 'S' || $category === 'L' || $category === 'M') {
+				if (in_array($category, self::TAXED, true)) {
 					$this->checkTaxAmount($infix, $label, $vat);
 				} elseif ($vat['taxCents'] !== 0) {
 					$this->error('BR-' . $infix . '-09', $this->l10n->t('%s: Der Steuerbetrag (BT-117) muss 0 sein.', [$label]), ['BT-117']);
@@ -264,23 +294,79 @@ class BusinessRules {
 				$this->error('BR-' . $infix . '-10', $this->l10n->t('%s: Ein Befreiungsgrund (BT-120/BT-121) ist bei dieser Kategorie nicht erlaubt.', [$label]), ['BT-120', 'BT-121']);
 			}
 		}
+	}
 
+	/** @param array<string, mixed> $model */
+	private function checkVatCategories(array $model): void {
 		$known = [];
-		foreach ($breakdown as $vat) {
-			$known[$this->vatKey($vat['category'], $vat['rateBp'])] = true;
+		$used = [];
+		foreach ($model['vatBreakdown'] as $vat) {
+			$known[$this->basisKey((string)$vat['category'], $vat['rateBp'])] = true;
+			$used[(string)$vat['category']] = true;
 		}
+		$entries = [];
+		foreach ($this->summedLines($model) as $line) {
+			$entries[] = [$line['vatCategory'], $line['vatRateBp'], '05', 'BR-CL-18', 'BT-151', 'BT-152'];
+		}
+		foreach ($model['allowancesCharges'] as $ac) {
+			$entries[] = $ac['charge']
+				? [$ac['vatCategory'], $ac['vatRateBp'], '07', 'BR-CL-17', 'BT-102', 'BT-103']
+				: [$ac['vatCategory'], $ac['vatRateBp'], '06', 'BR-CL-17', 'BT-95', 'BT-96'];
+		}
+
 		$reported = [];
-		foreach ($model['lines'] as $line) {
-			$category = $line['vatCategory'];
-			if ($category === null || !isset(self::CATEGORY_RULES[$category])) {
+		foreach ($entries as [$category, $rateBp, $rateRule, $codeRule, $categoryTerm, $rateTerm]) {
+			if ($category === null) {
 				continue;
 			}
-			$key = $this->vatKey($category, $category === 'O' ? null : $line['vatRateBp']);
-			$byCategory = $category === 'O' ? array_filter($breakdown, static fn (array $v) => $v['category'] === 'O') !== [] : isset($known[$key]);
-			if (!$byCategory && !isset($reported[$key])) {
-				$reported[$key] = true;
-				$this->error('BR-' . self::CATEGORY_RULES[$category] . '-01', $this->l10n->t('Zu %s gibt es Positionen, aber keinen Eintrag in der Umsatzsteueraufschlüsselung (BG-23).', [$this->vatLabel($category, $line['vatRateBp'])]), ['BG-23']);
+			$infix = self::CATEGORY_RULES[$category] ?? null;
+			if ($infix === null) {
+				$this->error($codeRule, $this->l10n->t('Die Umsatzsteuerkategorie „%1$s“ (%2$s) ist unbekannt.', [$category, $categoryTerm]), [$categoryTerm]);
+				continue;
 			}
+			$used[$category] = true;
+			$label = $this->vatLabel($category, $rateBp);
+			if ($category === 'S' && ($rateBp === null || $rateBp <= 0)) {
+				$this->error('BR-S-' . $rateRule, $this->l10n->t('%1$s: Der Steuersatz (%2$s) muss größer als 0 sein.', [$label, $rateTerm]), [$rateTerm]);
+			} elseif (in_array($category, self::ZERO_RATED, true) && $rateBp !== 0) {
+				$this->error('BR-' . $infix . '-' . $rateRule, $this->l10n->t('%1$s: Der Steuersatz (%2$s) muss 0 sein.', [$label, $rateTerm]), [$rateTerm]);
+			}
+			$key = $this->basisKey($category, $rateBp);
+			if ($model['vatBreakdown'] !== [] && !isset($known[$key]) && !isset($reported[$key])) {
+				$reported[$key] = true;
+				$this->error('BR-' . $infix . '-01', $this->l10n->t('Zu %s gibt es Positionen, Nachlässe oder Zuschläge, aber keinen Eintrag in der Umsatzsteueraufschlüsselung (BG-23).', [$label]), ['BG-23']);
+			}
+		}
+		foreach (array_keys($used) as $category) {
+			$this->checkPartiesForCategory($model, (string)$category);
+		}
+	}
+
+	/** @param array<string, mixed> $model */
+	private function checkPartiesForCategory(array $model, string $category): void {
+		$infix = self::CATEGORY_RULES[$category] ?? null;
+		if ($infix === null || $category === 'O') {
+			return;
+		}
+		$label = $this->vatLabel($category, null);
+		$seller = $model['seller'];
+		$buyer = $model['buyer'];
+		$vatId = $seller['vatId'] ?? $model['_taxRepresentativeVatId'];
+		if ($category === 'K' || $category === 'G') {
+			$this->required($vatId, 'BR-' . $infix . '-02', $this->l10n->t('%s: Der Verkäufer braucht eine USt-IdNr. (BT-31).', [$label]), 'BT-31');
+		} elseif ($vatId === null && $seller['taxNumber'] === null) {
+			$this->error('BR-' . $infix . '-02', $this->l10n->t('%s: Der Verkäufer braucht eine USt-IdNr. (BT-31) oder eine Steuernummer (BT-32).', [$label]), ['BT-31', 'BT-32']);
+		}
+		if ($category === 'AE' && $buyer['vatId'] === null && $buyer['legalId'] === null) {
+			$this->error('BR-AE-02', $this->l10n->t('%s: Die USt-IdNr. (BT-48) oder Registernummer (BT-47) des Käufers fehlt.', [$label]), ['BT-48', 'BT-47']);
+		}
+		if ($category === 'K') {
+			$this->required($buyer['vatId'], 'BR-IC-02', $this->l10n->t('%s: Die USt-IdNr. des Käufers (BT-48) fehlt.', [$label]), 'BT-48');
+			$doc = $model['document'];
+			if ($doc['deliveryDate'] === null && $doc['periodStart'] === null && $doc['periodEnd'] === null) {
+				$this->error('BR-IC-11', $this->l10n->t('%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt.', [$label]), ['BT-72', 'BG-14']);
+			}
+			$this->required($model['_deliveryCountry'], 'BR-IC-12', $this->l10n->t('%s: Das Bestimmungsland der Lieferung (BT-80) fehlt.', [$label]), 'BT-80');
 		}
 	}
 
@@ -304,27 +390,24 @@ class BusinessRules {
 		}
 	}
 
-	/** @param array<string, mixed> $model */
-	private function expectedBasis(array $model, string $category, ?int $rateBp): ?int {
-		$matches = fn (?string $c, ?int $r): bool => $c === $category && ($category === 'O' || $r === $rateBp);
-		$sum = 0;
+	/**
+	 * @param array<string, mixed> $model
+	 * @return array<string, ?int> null when an amount of that category is missing
+	 */
+	private function expectedBases(array $model): array {
+		$bases = [];
+		$add = function (?string $category, ?int $rateBp, ?int $cents) use (&$bases): void {
+			$key = $this->basisKey((string)$category, $rateBp);
+			$current = array_key_exists($key, $bases) ? $bases[$key] : 0;
+			$bases[$key] = $cents === null || $current === null ? null : $current + $cents;
+		};
 		foreach ($this->summedLines($model) as $line) {
-			if ($matches($line['vatCategory'], $line['vatRateBp'])) {
-				if ($line['netAmountCents'] === null) {
-					return null;
-				}
-				$sum += $line['netAmountCents'];
-			}
+			$add($line['vatCategory'], $line['vatRateBp'], $line['netAmountCents']);
 		}
 		foreach ($model['allowancesCharges'] as $ac) {
-			if ($matches($ac['vatCategory'], $ac['vatRateBp'])) {
-				if ($ac['amountCents'] === null) {
-					return null;
-				}
-				$sum += $ac['charge'] ? $ac['amountCents'] : -$ac['amountCents'];
-			}
+			$add($ac['vatCategory'], $ac['vatRateBp'], $ac['charge'] || $ac['amountCents'] === null ? $ac['amountCents'] : -$ac['amountCents']);
 		}
-		return $sum;
+		return $bases;
 	}
 
 	/**
@@ -339,7 +422,7 @@ class BusinessRules {
 	}
 
 	/** @param array<string, mixed> $model */
-	private function checkXRechnung(array $model): void {
+	private function checkXRechnung(array $model, bool $electronicAddressesRequired): void {
 		$seller = $model['seller'];
 		$buyer = $model['buyer'];
 		$this->required($model['payment']['meansCode'], 'BR-DE-1', $this->l10n->t('XRechnung: Die Zahlungsanweisungen (BG-16) mit Zahlungsart (BT-81) fehlen.'), 'BT-81');
@@ -357,14 +440,14 @@ class BusinessRules {
 		$this->required($model['document']['buyerReference'], 'BR-DE-15', $this->l10n->t('XRechnung: Die Käuferreferenz bzw. Leitweg-ID (BT-10) fehlt.'), 'BT-10');
 
 		$categories = array_column($model['vatBreakdown'], 'category');
-		if (array_intersect($categories, self::DE16_CATEGORIES) !== [] && $seller['vatId'] === null && $seller['taxNumber'] === null) {
+		if (array_intersect($categories, self::DE16_CATEGORIES) !== [] && $seller['vatId'] === null && $seller['taxNumber'] === null && !$model['_hasTaxRepresentative']) {
 			$this->error('BR-DE-16', $this->l10n->t('XRechnung: Der Verkäufer braucht eine USt-IdNr. (BT-31) oder eine Steuernummer (BT-32).'), ['BT-31', 'BT-32']);
 		}
 		if ($seller['electronicAddress'] === null) {
-			$this->warning(null, $this->l10n->t('XRechnung 3: Die elektronische Adresse des Verkäufers (BT-34) fehlt.'), ['BT-34']);
+			$this->finding($electronicAddressesRequired, 'PEPPOL-EN16931-R020', $this->l10n->t('XRechnung 3: Die elektronische Adresse des Verkäufers (BT-34) fehlt.'), ['BT-34']);
 		}
 		if ($buyer['electronicAddress'] === null) {
-			$this->warning(null, $this->l10n->t('XRechnung 3: Die elektronische Adresse des Käufers (BT-49) fehlt.'), ['BT-49']);
+			$this->finding($electronicAddressesRequired, 'PEPPOL-EN16931-R010', $this->l10n->t('XRechnung 3: Die elektronische Adresse des Käufers (BT-49) fehlt.'), ['BT-49']);
 		}
 	}
 
@@ -417,8 +500,8 @@ class BusinessRules {
 		return $this->l10n->t('Kategorie %1$s (%2$s %%)', [$category, $rate]);
 	}
 
-	private function vatKey(?string $category, ?int $rateBp): string {
-		return ($category ?? '') . '|' . ($rateBp === null ? '' : (string)$rateBp);
+	private function basisKey(string $category, ?int $rateBp): string {
+		return $category === 'O' ? 'O' : $category . '|' . ($rateBp ?? '');
 	}
 
 	private function isDate(string $value): bool {
@@ -436,5 +519,14 @@ class BusinessRules {
 	/** @param list<string> $fields */
 	private function warning(?string $rule, string $message, array $fields): void {
 		$this->warnings[] = ['rule' => $rule, 'message' => $message, 'fields' => $fields];
+	}
+
+	/** @param list<string> $fields */
+	private function finding(bool $isError, string $rule, string $message, array $fields): void {
+		if ($isError) {
+			$this->error($rule, $message, $fields);
+		} else {
+			$this->warning($rule, $message, $fields);
+		}
 	}
 }

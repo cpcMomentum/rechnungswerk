@@ -51,7 +51,7 @@ class EInvoiceCheckControllerTest extends TestCase {
 	}
 
 	private function controller(?string $userId = 'nutzer', bool $uploaded = true): EInvoiceCheckController {
-		$controller = $this->createPartialMock(EInvoiceCheckController::class, ['isUploadedTempFile', 'serverUploadLimit']);
+		$controller = $this->createPartialMock(EInvoiceCheckController::class, ['isUploadedTempFile', 'serverUploadLimit', 'limitRuntime']);
 		$controller->method('isUploadedTempFile')->willReturn($uploaded);
 		$controller->method('serverUploadLimit')->willReturn(512 * 1024 * 1024);
 		$controller->__construct($this->request, $userId, $this->inspector, $this->invoices, $this->permissions, $this->l10nStub(), $this->logger);
@@ -213,6 +213,18 @@ class EInvoiceCheckControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame('RE-1.pdf', $response->getData()['fileName']);
+	}
+
+	public function testBothChecksLimitTheirRuntime(): void {
+		$this->permissions->method('hasAccess')->willReturn(true);
+		$this->request->method('getUploadedFile')->willReturn($this->uploadedFile('a.xml', '<x/>'));
+		$this->inspector->method('inspect')->willReturn(self::REPORT);
+		$this->invoices->method('generatePdf')->willReturn(['content' => '%PDF', 'filename' => 'a.pdf']);
+		$controller = $this->controller();
+		$controller->expects($this->exactly(2))->method('limitRuntime');
+
+		$controller->check();
+		$controller->checkInvoice(5);
 	}
 
 	public function testCheckInvoiceNotFound(): void {

@@ -28,6 +28,15 @@ class CiiExtractor extends AbstractExtractor {
 		return $this->text('rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID', $root);
 	}
 
+	public function counts(DOMXPath $xpath, DOMElement $root): array {
+		$settlement = 'rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/';
+		return [
+			'lines' => (int)$xpath->evaluate('count(rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem)', $root),
+			'allowancesCharges' => (int)$xpath->evaluate("count({$settlement}ram:SpecifiedTradeAllowanceCharge) + count({$settlement}ram:SpecifiedLogisticsServiceCharge)", $root),
+			'vatBreakdown' => (int)$xpath->evaluate("count({$settlement}ram:ApplicableTradeTax)", $root),
+		];
+	}
+
 	protected function read(DOMElement $root): array {
 		$doc = $this->elements('rsm:ExchangedDocument', $root)[0] ?? null;
 		$tx = $this->elements('rsm:SupplyChainTradeTransaction', $root)[0] ?? null;
@@ -57,6 +66,9 @@ class CiiExtractor extends AbstractExtractor {
 			],
 			'seller' => $this->party($agreement === null ? null : ($this->elements('ram:SellerTradeParty', $agreement)[0] ?? null)),
 			'buyer' => $this->party($agreement === null ? null : ($this->elements('ram:BuyerTradeParty', $agreement)[0] ?? null)),
+			'_deliveryCountry' => $delivery === null ? null : $this->text('ram:ShipToTradeParty/ram:PostalTradeAddress/ram:CountryID', $delivery),
+			'_hasTaxRepresentative' => $agreement !== null && $this->elements('ram:SellerTaxRepresentativeTradeParty', $agreement) !== [],
+			'_taxRepresentativeVatId' => $agreement === null ? null : $this->text("ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration/ram:ID[@schemeID='VA']", $agreement),
 			'payment' => $this->payment($settlement, $terms),
 			'totals' => $this->totals($settlement, $currency),
 			'vatBreakdown' => $settlement === null ? [] : array_map(fn (DOMElement $tax) => [
@@ -67,13 +79,7 @@ class CiiExtractor extends AbstractExtractor {
 				'exemptionReason' => $this->text('ram:ExemptionReason', $tax),
 				'exemptionCode' => $this->text('ram:ExemptionReasonCode', $tax),
 			], $this->elements('ram:ApplicableTradeTax', $settlement)),
-			'allowancesCharges' => $settlement === null ? [] : array_map(fn (DOMElement $ac) => [
-				'charge' => strtolower((string)$this->text('ram:ChargeIndicator/udt:Indicator', $ac)) === 'true',
-				'amountCents' => $this->amount('BT-92', $this->text('ram:ActualAmount', $ac)),
-				'reason' => $this->text('ram:Reason', $ac),
-				'vatCategory' => $this->text('ram:CategoryTradeTax/ram:CategoryCode', $ac),
-				'vatRateBp' => $this->rate('BT-96', $this->text('ram:CategoryTradeTax/ram:RateApplicablePercent', $ac)),
-			], $this->elements('ram:SpecifiedTradeAllowanceCharge', $settlement)),
+			'allowancesCharges' => $settlement === null ? [] : $this->allowancesCharges($settlement),
 			'lines' => $tx === null ? [] : array_map(fn (DOMElement $line) => [
 				'id' => $this->text('ram:AssociatedDocumentLineDocument/ram:LineID', $line),
 				'note' => $this->text('ram:AssociatedDocumentLineDocument/ram:IncludedNote/ram:Content', $line),
@@ -87,6 +93,27 @@ class CiiExtractor extends AbstractExtractor {
 				'vatRateBp' => $this->rate('BT-152', $this->text('ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:RateApplicablePercent', $line)),
 			], $this->elements('ram:IncludedSupplyChainTradeLineItem', $tx)),
 		];
+	}
+
+	/** @return list<array{charge: bool, amountCents: ?int, reason: ?string, vatCategory: ?string, vatRateBp: ?int}> */
+	private function allowancesCharges(DOMElement $settlement): array {
+		$result = array_map(fn (DOMElement $ac) => [
+			'charge' => $this->isTrue($this->text('ram:ChargeIndicator/udt:Indicator', $ac)),
+			'amountCents' => $this->amount('BT-92', $this->text('ram:ActualAmount', $ac)),
+			'reason' => $this->text('ram:Reason', $ac),
+			'vatCategory' => $this->text('ram:CategoryTradeTax/ram:CategoryCode', $ac),
+			'vatRateBp' => $this->rate('BT-96', $this->text('ram:CategoryTradeTax/ram:RateApplicablePercent', $ac)),
+		], $this->elements('ram:SpecifiedTradeAllowanceCharge', $settlement));
+		foreach ($this->elements('ram:SpecifiedLogisticsServiceCharge', $settlement) as $freight) {
+			$result[] = [
+				'charge' => true,
+				'amountCents' => $this->amount('BT-99', $this->text('ram:AppliedAmount', $freight)),
+				'reason' => $this->text('ram:Description', $freight),
+				'vatCategory' => $this->text('ram:AppliedTradeTax/ram:CategoryCode', $freight),
+				'vatRateBp' => $this->rate('BT-103', $this->text('ram:AppliedTradeTax/ram:RateApplicablePercent', $freight)),
+			];
+		}
+		return $result;
 	}
 
 	/** @return array<string, string|bool|null> */

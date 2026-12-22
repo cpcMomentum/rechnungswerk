@@ -298,8 +298,8 @@ class EInvoiceInspectorTest extends TestCase {
 		$start = (int)strpos($xml, '<ram:IncludedSupplyChainTradeLineItem>');
 		$end = (int)strpos($xml, '</ram:IncludedSupplyChainTradeLineItem>') + strlen('</ram:IncludedSupplyChainTradeLineItem>');
 		$info = str_replace(
-			['<ram:LineID>1</ram:LineID>', '<ram:LineTotalAmount>200.00</ram:LineTotalAmount>'],
-			['<ram:LineID>2</ram:LineID><ram:LineStatusCode>1</ram:LineStatusCode><ram:LineStatusReasonCode>INFORMATION</ram:LineStatusReasonCode>', '<ram:LineTotalAmount>50.00</ram:LineTotalAmount>'],
+			['<ram:LineID>1</ram:LineID>', '<ram:LineTotalAmount>200.00</ram:LineTotalAmount>', '<ram:RateApplicablePercent>19.00</ram:RateApplicablePercent>'],
+			['<ram:LineID>2</ram:LineID><ram:LineStatusCode>1</ram:LineStatusCode><ram:LineStatusReasonCode>INFORMATION</ram:LineStatusReasonCode>', '<ram:LineTotalAmount>50.00</ram:LineTotalAmount>', '<ram:RateApplicablePercent>5.00</ram:RateApplicablePercent>'],
 			substr($xml, $start, $end - $start),
 		);
 		$xml = substr_replace($xml, $info, $end, 0);
@@ -354,7 +354,7 @@ class EInvoiceInspectorTest extends TestCase {
 		$this->expectRejection(ErrorCode::EINVOICE_TOO_LARGE, fn () => $this->inspector->inspect(str_repeat(' ', EInvoiceInspector::MAX_BYTES + 1)));
 	}
 
-	/** Eine kleine PDF darf kein riesiges eingebettetes XML enthalten (M1). */
+	/** Eine kleine PDF darf kein riesiges eingebettetes XML enthalten. */
 	public function testPdfWithOversizedEmbeddedXmlIsRejected(): void {
 		$inspector = new class($this->l10nStub()) extends EInvoiceInspector {
 			protected function xmlFromPdf(string $pdf): string {
@@ -415,10 +415,236 @@ class EInvoiceInspectorTest extends TestCase {
 
 		$report = $this->inspector->inspect($xml);
 
+		$this->assertSame([], $report['errors'], json_encode($report['errors'], JSON_UNESCAPED_UNICODE));
 		$this->assertSame('381', $report['invoice']['document']['typeCode']);
 		$this->assertSame('2026-12-14', $report['invoice']['document']['dueDate']);
 		$this->assertCount(2, $report['invoice']['lines']);
 		$this->assertSame('10', $report['invoice']['lines'][0]['quantity']);
+	}
+
+	/** @param array<string, string> $changes regular expression => replacement, each must match */
+	#[DataProvider('ublMutations')]
+	public function testEachRuleCatchesItsViolation(string $rule, array $changes): void {
+		$this->assertRule($rule, $this->inspector->inspect($this->mutate($this->fixture('xrechnung-ubl.xml'), $changes)));
+	}
+
+	/** @return array<string, array{0: string, 1: array<string, string>}> */
+	public static function ublMutations(): array {
+		$supplier = '#(<cac:AccountingSupplierParty>.*?)';
+		$customer = '#(<cac:AccountingCustomerParty>.*?)';
+		$firstLine = '#(<cac:InvoiceLine>.*?)';
+		$firstVat = '#(<cac:TaxSubtotal>.*?)';
+		$charge = '#(<cac:AllowanceCharge>.*?)';
+		$sellerTaxId = '#<cac:PartyTaxScheme>.*?</cac:PartyTaxScheme>#s';
+		return [
+			'issue date missing' => ['BR-03', ['#<cbc:IssueDate>.*?</cbc:IssueDate>#' => '']],
+			'issue date invalid' => ['BR-03', ['#2026-11-30</cbc:IssueDate>#' => '2026-13-30</cbc:IssueDate>']],
+			'type code' => ['BR-04', ['#<cbc:InvoiceTypeCode>.*?</cbc:InvoiceTypeCode>#' => '']],
+			'currency missing' => ['BR-05', ['#<cbc:DocumentCurrencyCode>.*?</cbc:DocumentCurrencyCode>#' => '']],
+			'currency invalid' => ['BR-CL-04', ['#>EUR</cbc:DocumentCurrencyCode>#' => '>Euro</cbc:DocumentCurrencyCode>']],
+			'seller name' => ['BR-06', ['#<cbc:RegistrationName>Lieferant GmbH</cbc:RegistrationName>#' => '']],
+			'buyer name' => ['BR-07', ['#<cbc:RegistrationName>Kunde AG</cbc:RegistrationName>#' => '']],
+			'seller address' => ['BR-08', [$supplier . '<cac:PostalAddress>.*?</cac:PostalAddress>#s' => '$1']],
+			'seller country' => ['BR-09', [$supplier . '<cac:Country>.*?</cac:Country>#s' => '$1']],
+			'buyer address' => ['BR-10', [$customer . '<cac:PostalAddress>.*?</cac:PostalAddress>#s' => '$1']],
+			'buyer country' => ['BR-11', [$customer . '<cac:Country>.*?</cac:Country>#s' => '$1']],
+			'country code' => ['BR-CL-14', [$customer . '>DE</cbc:IdentificationCode>#s' => '$1>Deutschland</cbc:IdentificationCode>']],
+			'line total missing' => ['BR-12', ['#(<cac:LegalMonetaryTotal>\s*)<cbc:LineExtensionAmount.*?</cbc:LineExtensionAmount>#s' => '$1']],
+			'net total missing' => ['BR-13', ['#<cbc:TaxExclusiveAmount.*?</cbc:TaxExclusiveAmount>#' => '']],
+			'gross total missing' => ['BR-14', ['#<cbc:TaxInclusiveAmount.*?</cbc:TaxInclusiveAmount>#' => '']],
+			'amount due missing' => ['BR-15', ['#<cbc:PayableAmount.*?</cbc:PayableAmount>#' => '']],
+			'no lines' => ['BR-16', ['#<cac:InvoiceLine>.*</cac:InvoiceLine>#s' => '']],
+			'line id' => ['BR-21', [$firstLine . '<cbc:ID>1</cbc:ID>#s' => '$1']],
+			'line quantity' => ['BR-22', [$firstLine . '<cbc:InvoicedQuantity.*?</cbc:InvoicedQuantity>#s' => '$1']],
+			'line unit' => ['BR-23', ['# unitCode="HUR"#' => '']],
+			'line net amount' => ['BR-24', [$firstLine . '<cbc:LineExtensionAmount.*?</cbc:LineExtensionAmount>#s' => '$1']],
+			'line name' => ['BR-25', ['#<cbc:Name>Montage</cbc:Name>#' => '']],
+			'line price' => ['BR-26', [$firstLine . '<cac:Price>.*?</cac:Price>#s' => '$1']],
+			'negative price' => ['BR-27', ['#>80.00</cbc:PriceAmount>#' => '>-80.00</cbc:PriceAmount>']],
+			'charge amount' => ['BR-36', [$charge . '<cbc:Amount.*?</cbc:Amount>#s' => '$1']],
+			'charge category' => ['BR-37', [$charge . '<cac:TaxCategory>.*?</cac:TaxCategory>#s' => '$1']],
+			'allowance amount' => ['BR-31', ['#>true</cbc:ChargeIndicator>#' => '>false</cbc:ChargeIndicator>', $charge . '<cbc:Amount.*?</cbc:Amount>#s' => '$1']],
+			'allowance category' => ['BR-32', ['#>true</cbc:ChargeIndicator>#' => '>false</cbc:ChargeIndicator>', $charge . '<cac:TaxCategory>.*?</cac:TaxCategory>#s' => '$1']],
+			'breakdown basis' => ['BR-45', [$firstVat . '<cbc:TaxableAmount.*?</cbc:TaxableAmount>#s' => '$1']],
+			'breakdown tax' => ['BR-46', [$firstVat . '<cbc:TaxAmount.*?</cbc:TaxAmount>#s' => '$1']],
+			'breakdown category' => ['BR-47', [$firstVat . '<cbc:ID>S</cbc:ID>#s' => '$1']],
+			'breakdown rate' => ['BR-48', [$firstVat . '<cbc:Percent>19</cbc:Percent>#s' => '$1']],
+			'breakdown category unknown' => ['BR-CL-17', [$firstVat . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>XX</cbc:ID>']],
+			'charge category unknown' => ['BR-CL-17', [$charge . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>XX</cbc:ID>']],
+			'line category unknown' => ['BR-CL-18', [$firstLine . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>XX</cbc:ID>']],
+			'line category missing' => ['BR-CO-04', [$firstLine . '<cac:ClassifiedTaxCategory>.*?</cac:ClassifiedTaxCategory>#s' => '$1']],
+			'vat id without country' => ['BR-CO-09', ['#DE111222333#' => '111222333']],
+			'sum of allowances' => ['BR-CO-11', ['#(<cbc:ChargeTotalAmount)#' => '<cbc:AllowanceTotalAmount currencyID="EUR">5.00</cbc:AllowanceTotalAmount>$1']],
+			'sum of charges' => ['BR-CO-12', ['#>10.00</cbc:ChargeTotalAmount>#' => '>11.00</cbc:ChargeTotalAmount>']],
+			'net total' => ['BR-CO-13', ['#>860.00</cbc:TaxExclusiveAmount>#' => '>861.00</cbc:TaxExclusiveAmount>']],
+			'tax total missing although tax is due' => ['BR-CO-14', ['#<cbc:TaxAmount currencyID="EUR">157.40</cbc:TaxAmount>#' => '', '#>1017.40</cbc:TaxInclusiveAmount>#' => '>860.00</cbc:TaxInclusiveAmount>', '#>1000.00</cbc:PayableAmount>#' => '>842.60</cbc:PayableAmount>']],
+			'no breakdown' => ['BR-CO-18', ['#<cac:TaxSubtotal>.*</cac:TaxSubtotal>#s' => '']],
+			'seller without any id' => ['BR-CO-26', [$sellerTaxId => '', '#<cbc:CompanyID>HRB 4711</cbc:CompanyID>#' => '']],
+			'charge without breakdown entry' => ['BR-S-01', [$charge . '<cbc:Percent>19</cbc:Percent>#s' => '$1<cbc:Percent>5</cbc:Percent>']],
+			'line without breakdown entry' => ['BR-S-01', [$firstLine . '<cbc:Percent>19</cbc:Percent>#s' => '$1<cbc:Percent>5</cbc:Percent>']],
+			'seller tax id' => ['BR-S-02', [$sellerTaxId => '']],
+			'line rate zero' => ['BR-S-05', [$firstLine . '<cbc:Percent>19</cbc:Percent>#s' => '$1<cbc:Percent>0</cbc:Percent>']],
+			'line rate missing' => ['BR-S-05', [$firstLine . '<cbc:Percent>19</cbc:Percent>#s' => '$1']],
+			'allowance rate zero' => ['BR-S-06', ['#>true</cbc:ChargeIndicator>#' => '>false</cbc:ChargeIndicator>', $charge . '<cbc:Percent>19</cbc:Percent>#s' => '$1<cbc:Percent>0</cbc:Percent>']],
+			'charge rate zero' => ['BR-S-07', [$charge . '<cbc:Percent>19</cbc:Percent>#s' => '$1<cbc:Percent>0</cbc:Percent>']],
+			'zero rated line with a rate' => ['BR-Z-05', [$firstLine . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>Z</cbc:ID>']],
+			'exempt line with a rate' => ['BR-E-05', [$firstLine . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>E</cbc:ID>']],
+			'export with only a seller tax number' => ['BR-G-02', [$supplier . '<cbc:ID>VAT</cbc:ID>#s' => '$1<cbc:ID>FC</cbc:ID>', $firstLine . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>G</cbc:ID>']],
+			'intra-community with only a seller tax number' => ['BR-IC-02', [
+				$supplier . '<cbc:ID>VAT</cbc:ID>#s' => '$1<cbc:ID>FC</cbc:ID>',
+				$customer . '(<cac:PartyLegalEntity>)#s' => '$1<cac:PartyTaxScheme><cbc:CompanyID>FR12345678901</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>$2',
+				$firstLine . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>K</cbc:ID>',
+			]],
+			'reverse charge without buyer id' => ['BR-AE-02', [$firstLine . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>AE</cbc:ID>']],
+			'intra-community without buyer id' => ['BR-IC-02', [$firstLine . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>K</cbc:ID>']],
+			'intra-community without delivery' => ['BR-IC-11', [$firstVat . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>K</cbc:ID>', '#<cac:InvoicePeriod>.*?</cac:InvoicePeriod>#s' => '']],
+			'intra-community without destination' => ['BR-IC-12', [$firstVat . '<cbc:ID>S</cbc:ID>#s' => '$1<cbc:ID>K</cbc:ID>']],
+			'payment means' => ['BR-DE-1', ['#<cac:PaymentMeans>.*?</cac:PaymentMeans>#s' => '']],
+			'seller city' => ['BR-DE-3', ['#<cbc:CityName>Hamburg</cbc:CityName>#' => '']],
+			'seller post code' => ['BR-DE-4', ['#<cbc:PostalZone>20095</cbc:PostalZone>#' => '']],
+			'contact name' => ['BR-DE-5', ['#<cbc:Name>Max Lieferant</cbc:Name>#' => '']],
+			'contact phone' => ['BR-DE-6', ['#<cbc:Telephone>.*?</cbc:Telephone>#' => '']],
+			'contact mail' => ['BR-DE-7', ['#<cbc:ElectronicMail>.*?</cbc:ElectronicMail>#' => '']],
+			'buyer city' => ['BR-DE-8', ['#<cbc:CityName>Köln</cbc:CityName>#' => '']],
+			'buyer post code' => ['BR-DE-9', ['#<cbc:PostalZone>50667</cbc:PostalZone>#' => '']],
+			'xrechnung seller tax id' => ['BR-DE-16', [$sellerTaxId => '']],
+			'buyer electronic address' => ['PEPPOL-EN16931-R010', [$customer . '<cbc:EndpointID.*?</cbc:EndpointID>#s' => '$1']],
+			'seller electronic address' => ['PEPPOL-EN16931-R020', [$supplier . '<cbc:EndpointID.*?</cbc:EndpointID>#s' => '$1']],
+		];
+	}
+
+	/** @param array<string, string> $changes */
+	#[DataProvider('validVariants')]
+	public function testValidVariantsStayFreeOfErrors(array $changes): void {
+		$report = $this->inspector->inspect($this->mutate($this->fixture('xrechnung-ubl.xml'), $changes));
+
+		$this->assertSame([], $report['errors'], json_encode($report['errors'], JSON_UNESCAPED_UNICODE));
+	}
+
+	/** @return array<string, array{0: array<string, string>}> */
+	public static function validVariants(): array {
+		return [
+			'boolean written as 1' => [['#>true</cbc:ChargeIndicator>#' => '>1</cbc:ChargeIndicator>']],
+			'document discount instead of a charge' => [[
+				'#>true</cbc:ChargeIndicator>#' => '>false</cbc:ChargeIndicator>',
+				'#cbc:ChargeTotalAmount#' => 'cbc:AllowanceTotalAmount',
+				'#>860.00<#' => '>840.00<',
+				'#>810.00<#' => '>790.00<',
+				'#>153.90<#' => '>150.10<',
+				'#>157.40<#' => '>153.60<',
+				'#>1017.40<#' => '>993.60<',
+				'#>1000.00<#' => '>976.20<',
+			]],
+			'decimal without fraction digits' => [['#>80.00</cbc:PriceAmount>#' => '>80.</cbc:PriceAmount>']],
+			'tax representative instead of a seller tax id' => [[
+				'#<cac:PartyTaxScheme>.*?</cac:PartyTaxScheme>#s' => '',
+				'#</cac:AccountingCustomerParty>#' => '$0<cac:TaxRepresentativeParty><cac:PartyTaxScheme><cbc:CompanyID>DE999888777</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme></cac:TaxRepresentativeParty>',
+			]],
+		];
+	}
+
+	public function testOlderXRechnungOnlyWarnsAboutElectronicAddresses(): void {
+		$report = $this->inspector->inspect($this->mutate($this->fixture('xrechnung-ubl.xml'), [
+			'#xrechnung_3.0#' => 'xrechnung_2.3',
+			'#<cbc:EndpointID.*?</cbc:EndpointID>#' => '',
+		]));
+
+		$this->assertSame([], $report['errors'], json_encode($report['errors'], JSON_UNESCAPED_UNICODE));
+		$this->assertCount(2, $report['warnings']);
+	}
+
+	public function testExtendedLogisticsChargeCountsAsCharge(): void {
+		$xml = $this->mutate($this->sampleXml('standard'), [
+			'#<ram:ID>urn:cen.eu:en16931:2017</ram:ID>#' => '<ram:ID>urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended</ram:ID>',
+			'#(<ram:SpecifiedTradePaymentTerms>)#' => '<ram:SpecifiedLogisticsServiceCharge><ram:Description>Fracht</ram:Description><ram:AppliedAmount>10.00</ram:AppliedAmount><ram:AppliedTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>19.00</ram:RateApplicablePercent></ram:AppliedTradeTax></ram:SpecifiedLogisticsServiceCharge>$1',
+		]);
+
+		$report = $this->inspector->inspect($xml);
+
+		$this->assertSame([['charge' => true, 'amountCents' => 1000, 'reason' => 'Fracht', 'vatCategory' => 'S', 'vatRateBp' => 1900]], $report['invoice']['allowancesCharges']);
+		$this->assertRule('BR-CO-12', $report);
+	}
+
+	#[DataProvider('oversized')]
+	public function testTooManyEntriesAreRejectedBeforeTheyAreRead(string $element, int $count): void {
+		$xml = $this->mutate($this->fixture('xrechnung-ubl.xml'), [
+			$element === 'cac:TaxSubtotal' ? '#</cac:TaxTotal>#' : '#</ubl:Invoice>#' => str_repeat("<$element/>", $count) . '$0',
+		]);
+
+		$this->expectRejection(ErrorCode::EINVOICE_TOO_LARGE, fn () => $this->inspector->inspect($xml));
+	}
+
+	/** @return array<string, array{0: string, 1: int}> */
+	public static function oversized(): array {
+		return [
+			'lines' => ['cac:InvoiceLine', EInvoiceInspector::MAX_LINES],
+			'allowances and charges' => ['cac:AllowanceCharge', EInvoiceInspector::MAX_ALLOWANCES],
+			'vat breakdown' => ['cac:TaxSubtotal', EInvoiceInspector::MAX_VAT_ENTRIES],
+		];
+	}
+
+	public function testHugeNumbersAreReportedInsteadOfCrashing(): void {
+		$report = $this->inspector->inspect($this->mutate($this->fixture('xrechnung-ubl.xml'), [
+			'#>810.00</cbc:TaxableAmount>#' => '>999999999999999.00</cbc:TaxableAmount>',
+			'#<cbc:Percent>7</cbc:Percent>#' => '<cbc:Percent>99999999999</cbc:Percent>',
+		]));
+
+		$this->assertRule('BR-DEC', $report);
+	}
+
+	public function testLargestAmountWithAnAbsurdRateDoesNotCrash(): void {
+		$report = $this->inspector->inspect($this->mutate($this->fixture('xrechnung-ubl.xml'), [
+			'#>810.00</cbc:TaxableAmount>#' => '>999999999999.00</cbc:TaxableAmount>',
+			'#<cbc:Percent>19</cbc:Percent>#' => '<cbc:Percent>950</cbc:Percent>',
+		]));
+
+		$this->assertRule('BR-DEC', $report);
+	}
+
+	public function testMissingLineAmountDoesNotAlsoBlameTheTaxBasis(): void {
+		$report = $this->inspector->inspect($this->mutate($this->fixture('xrechnung-ubl.xml'), [
+			'#(<cac:InvoiceLine>.*?)<cbc:LineExtensionAmount.*?</cbc:LineExtensionAmount>#s' => '$1',
+		]));
+
+		$this->assertSame(['BR-24', 'BR-24'], array_column($report['errors'], 'rule'));
+	}
+
+	public function testCiiTaxRepresentativeReplacesTheSellerTaxId(): void {
+		$representative = static fn (string $registration): string => '$0<ram:SellerTaxRepresentativeTradeParty><ram:Name>Vertreter</ram:Name>' . $registration . '</ram:SellerTaxRepresentativeTradeParty>';
+		$changes = [
+			'#<ram:ID>urn:cen.eu:en16931:2017</ram:ID>#' => '<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>',
+			'#<ram:SpecifiedTaxRegistration>.*?</ram:SpecifiedTaxRegistration>#s' => '',
+		];
+		$rules = fn (string $registration): array => array_column($this->inspector->inspect($this->mutate(
+			$this->sampleXml('standard'),
+			$changes + ['#</ram:BuyerTradeParty>#' => $representative($registration)],
+		))['errors'], 'rule');
+
+		$withVatId = $rules('<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">DE999888777</ram:ID></ram:SpecifiedTaxRegistration>');
+		$this->assertNotContains('BR-S-02', $withVatId);
+		$this->assertNotContains('BR-DE-16', $withVatId);
+		$this->assertContains('BR-S-02', $rules(''));
+	}
+
+	public function testDoctypeInUtf16IsRejected(): void {
+		$xml = '<?xml version="1.0" encoding="UTF-16LE"?><!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/hostname">]><x>&a;</x>';
+
+		$this->expectRejection(ErrorCode::EINVOICE_UNREADABLE, fn () => $this->inspector->inspect(mb_convert_encoding($xml, 'UTF-16LE', 'UTF-8')));
+	}
+
+	public function testPdfStreamsAreDecodedWithALimit(): void {
+		$this->expectRejection(ErrorCode::EINVOICE_NOT_FOUND, fn () => $this->inspector->inspect('%PDF-1.7 kaputt'));
+
+		$this->assertSame(EInvoiceInspector::PDF_DECODE_LIMIT, \horstoeko\zugferd\ZugferdSettings::getPdfParserConfig()?->getDecodeMemoryLimit());
+	}
+
+	/** @param array<string, string> $changes */
+	private function mutate(string $xml, array $changes): string {
+		foreach ($changes as $pattern => $replacement) {
+			$xml = (string)preg_replace($pattern, $replacement, $xml, -1, $count);
+			$this->assertGreaterThan(0, $count, 'Kein Treffer: ' . $pattern);
+		}
+		return $xml;
 	}
 
 	private function sampleXml(string $name): string {

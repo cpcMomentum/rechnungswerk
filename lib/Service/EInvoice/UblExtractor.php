@@ -28,6 +28,14 @@ class UblExtractor extends AbstractExtractor {
 		return $this->text('cbc:CustomizationID', $root);
 	}
 
+	public function counts(DOMXPath $xpath, DOMElement $root): array {
+		return [
+			'lines' => (int)$xpath->evaluate('count(cac:InvoiceLine) + count(cac:CreditNoteLine)', $root),
+			'allowancesCharges' => (int)$xpath->evaluate('count(cac:AllowanceCharge)', $root),
+			'vatBreakdown' => (int)$xpath->evaluate('count(cac:TaxTotal/cac:TaxSubtotal)', $root),
+		];
+	}
+
 	protected function read(DOMElement $root): array {
 		$creditNote = $root->namespaceURI === self::NS_CREDIT_NOTE;
 		$currency = $this->text('cbc:DocumentCurrencyCode', $root);
@@ -54,6 +62,9 @@ class UblExtractor extends AbstractExtractor {
 			],
 			'seller' => $this->party($seller),
 			'buyer' => $this->party($this->elements('cac:AccountingCustomerParty/cac:Party', $root)[0] ?? null),
+			'_deliveryCountry' => $this->text('cac:Delivery/cac:DeliveryLocation/cac:Address/cac:Country/cbc:IdentificationCode', $root),
+			'_hasTaxRepresentative' => $this->elements('cac:TaxRepresentativeParty', $root) !== [],
+			'_taxRepresentativeVatId' => $this->text("cac:TaxRepresentativeParty/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID", $root),
 			'payment' => [
 				'meansCode' => $means === null ? null : $this->text('cbc:PaymentMeansCode', $means),
 				'remittanceInformation' => $means === null ? null : $this->text('cbc:PaymentID', $means),
@@ -75,7 +86,7 @@ class UblExtractor extends AbstractExtractor {
 				'exemptionCode' => $this->text('cac:TaxCategory/cbc:TaxExemptionReasonCode', $sub),
 			], $this->elements('cac:TaxTotal/cac:TaxSubtotal', $root)),
 			'allowancesCharges' => array_map(fn (DOMElement $ac) => [
-				'charge' => strtolower((string)$this->text('cbc:ChargeIndicator', $ac)) === 'true',
+				'charge' => $this->isTrue($this->text('cbc:ChargeIndicator', $ac)),
 				'amountCents' => $this->amount('BT-92', $this->text('cbc:Amount', $ac)),
 				'reason' => $this->text('cbc:AllowanceChargeReason', $ac),
 				'vatCategory' => $this->text('cac:TaxCategory/cbc:ID', $ac),

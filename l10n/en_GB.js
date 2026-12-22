@@ -1,7 +1,6 @@
 OC.L10N.register(
     "rechnungswerk",
     {
-    "Serienvorlage" : "Recurring invoice template",
     "\"%1$s\" ist kein gültiger Preis. Das Komma trennt die Nachkommastellen, der Punkt die Tausender: 1.234,56 oder 0,3456. Erlaubt sind bis zu %2$s Nachkommastellen." : "\"%1$s\" is not a valid price. The comma separates the decimals, the dot the thousands: 1.234,56 or 0,3456. Up to %2$s decimals are allowed.",
     "\"%1$s\" ist keine gültige Menge. Das Komma trennt die Nachkommastellen, der Punkt die Tausender: 12,5 oder 1.000 (eintausend). Erlaubt sind bis zu %2$s Nachkommastellen." : "\"%1$s\" is not a valid quantity. The comma separates the decimals, the dot the thousands: 12,5 or 1.000 (one thousand). Up to %2$s decimals are allowed.",
     "\"%s\" ist kein gültiges Land. Bitte aus der Liste wählen." : "\"%s\" is not a valid country. Please pick one from the list.",
@@ -1182,7 +1181,6 @@ OC.L10N.register(
     "%s: Der Steuerbetrag (BT-117) muss 0 sein." : "%s: the VAT amount (BT-117) must be 0.",
     "%s: Der Befreiungsgrund (BT-120 oder BT-121) fehlt." : "%s: the exemption reason (BT-120 or BT-121) is missing.",
     "%s: Ein Befreiungsgrund (BT-120/BT-121) ist bei dieser Kategorie nicht erlaubt." : "%s: an exemption reason (BT-120/BT-121) is not allowed for this category.",
-    "Zu %s gibt es Positionen, aber keinen Eintrag in der Umsatzsteueraufschlüsselung (BG-23)." : "There are lines in %s but no entry in the VAT breakdown (BG-23).",
     "%s: Der Steuerbetrag (BT-117) muss Bemessungsgrundlage mal Steuersatz sein." : "%s: the VAT amount (BT-117) must be the taxable amount times the rate.",
     "XRechnung: Die Zahlungsanweisungen (BG-16) mit Zahlungsart (BT-81) fehlen." : "XRechnung: the payment instructions (BG-16) with payment means (BT-81) are missing.",
     "XRechnung: Der Kontakt des Verkäufers (BG-6) fehlt." : "XRechnung: the seller contact (BG-6) is missing.",
@@ -1319,6 +1317,25 @@ OC.L10N.register(
     "Der Wert für %1$s liegt außerhalb des erlaubten Bereichs." : "The value for %1$s is outside the allowed range.",
     "Bitte eine ganze Zahl für %1$s angeben." : "Please enter a whole number for %1$s.",
     "Der Wert für %1$s ist ungültig." : "The value for %1$s is invalid.",
-    "Der Wert für %1$s ist zu lang." : "The value for %1$s is too long."
+    "Der Wert für %1$s ist zu lang." : "The value for %1$s is too long.",
+    "Serienvorlage" : "Recurring invoice template",
+    "%1$s enthält „%2$s“. Das ist keine gültige Zahl." : "%1$s contains \"%2$s\". This is not a valid number.",
+    "Nachlass oder Zuschlag %s: Der Betrag (BT-92 bzw. BT-99) fehlt." : "Allowance or charge %s: The amount (BT-92 or BT-99) is missing.",
+    "Nachlass oder Zuschlag %s: Die Umsatzsteuerkategorie (BT-95 bzw. BT-102) fehlt." : "Allowance or charge %s: The VAT category (BT-95 or BT-102) is missing.",
+    "Die Umsatzsteuerkategorie (BT-118) in der Umsatzsteueraufschlüsselung fehlt." : "The VAT category (BT-118) in the VAT breakdown is missing.",
+    "%s: Die Bemessungsgrundlage (BT-116) fehlt." : "%s: The taxable amount (BT-116) is missing.",
+    "%s: Der Steuerbetrag (BT-117) fehlt." : "%s: The tax amount (BT-117) is missing.",
+    "%s: Der Steuersatz (BT-119) fehlt." : "%s: The VAT rate (BT-119) is missing.",
+    "Die Umsatzsteuerkategorie „%1$s“ (%2$s) ist unbekannt." : "The VAT category \"%1$s\" (%2$s) is unknown.",
+    "%1$s: Der Steuersatz (%2$s) muss größer als 0 sein." : "%1$s: The VAT rate (%2$s) must be greater than 0.",
+    "%1$s: Der Steuersatz (%2$s) muss 0 sein." : "%1$s: The VAT rate (%2$s) must be 0.",
+    "Zu %s gibt es Positionen, Nachlässe oder Zuschläge, aber keinen Eintrag in der Umsatzsteueraufschlüsselung (BG-23)." : "There are lines, allowances or charges for %s but no entry in the VAT breakdown (BG-23).",
+    "%s: Der Verkäufer braucht eine USt-IdNr. (BT-31)." : "%s: The seller needs a VAT ID (BT-31).",
+    "%s: Der Verkäufer braucht eine USt-IdNr. (BT-31) oder eine Steuernummer (BT-32)." : "%s: The seller needs a VAT ID (BT-31) or a tax number (BT-32).",
+    "%s: Die USt-IdNr. (BT-48) oder Registernummer (BT-47) des Käufers fehlt." : "%s: The buyer's VAT ID (BT-48) or registration number (BT-47) is missing.",
+    "%s: Die USt-IdNr. des Käufers (BT-48) fehlt." : "%s: The buyer's VAT ID (BT-48) is missing.",
+    "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt." : "%s: The delivery date (BT-72) or the invoicing period (BG-14) is missing.",
+    "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s: The destination country of the delivery (BT-80) is missing.",
+    "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "The e-invoice contains too many allowances, charges or tax entries and is not checked."
 },
 "nplurals=2; plural=(n != 1);");

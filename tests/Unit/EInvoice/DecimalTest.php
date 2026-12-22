@@ -30,6 +30,10 @@ class DecimalTest extends TestCase {
 			'text' => ['abc', null],
 			'empty' => ['', null],
 			'null' => [null, null],
+			'trailing point' => ['80.', 8000],
+			'leading point' => ['.5', 50],
+			'only a point' => ['.', null],
+			'thirteen digits' => ['1234567890123', null],
 			'too many digits' => ['12345678901234567', null],
 		];
 	}

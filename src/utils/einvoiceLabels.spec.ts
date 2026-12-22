@@ -18,6 +18,7 @@ describe('einvoiceLabels', () => {
 	it('falls back to the raw code', () => {
 		expect(documentTypeLabel('999')).toBe('999')
 		expect(unitLabel('XYZ')).toBe('XYZ')
+		expect(unitLabel('constructor')).toBe('constructor')
 		expect(codeLabel({}, null)).toBe('—')
 	})
 

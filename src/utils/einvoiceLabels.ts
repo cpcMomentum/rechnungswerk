@@ -14,8 +14,7 @@ export function codeLabel(labels: Record<string, string>, code: string | null): 
 	if (code === null || code === '') {
 		return '—'
 	}
-	const label = labels[code]
-	return label === undefined ? code : `${label} (${code})`
+	return Object.hasOwn(labels, code) ? `${labels[code]} (${code})` : code
 }
 
 export const documentTypeLabel = (code: string | null): string => codeLabel({

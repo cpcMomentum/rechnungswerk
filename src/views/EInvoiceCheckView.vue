@@ -228,12 +228,11 @@ function money(cents: number | null): string {
 	if (cents === null) {
 		return '—'
 	}
-	const currency = report.value?.invoice.document.currency
-	try {
-		return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency && /^[A-Z]{3}$/.test(currency) ? currency : 'EUR' }).format(cents / 100)
-	} catch {
-		return (cents / 100).toFixed(2)
-	}
+	const currency = report.value?.invoice.document.currency ?? ''
+	const format: Intl.NumberFormatOptions = /^[A-Z]{3}$/.test(currency)
+		? { style: 'currency', currency }
+		: { minimumFractionDigits: 2 }
+	return new Intl.NumberFormat(undefined, format).format(cents / 100)
 }
 
 /** Begriffe, zu denen es einen Fehler gibt; ihre Zeilen werden markiert. */
@@ -370,16 +369,26 @@ function onDrop(event: DragEvent) {
 	}
 }
 
+let latestRun = 0
+
 async function run(request: () => Promise<EInvoiceReport>) {
+	const current = ++latestRun
 	loading.value = true
 	error.value = ''
 	report.value = null
 	try {
-		report.value = await request()
+		const result = await request()
+		if (current === latestRun) {
+			report.value = result
+		}
 	} catch (e) {
-		error.value = (e as { message?: string }).message ?? t('rechnungswerk', 'Die Prüfung ist fehlgeschlagen.')
+		if (current === latestRun) {
+			error.value = (e as { message?: string }).message ?? t('rechnungswerk', 'Die Prüfung ist fehlgeschlagen.')
+		}
 	} finally {
-		loading.value = false
+		if (current === latestRun) {
+			loading.value = false
+		}
 	}
 }
 
