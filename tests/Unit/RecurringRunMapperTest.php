@@ -24,7 +24,7 @@ class RecurringRunMapperTest extends TestCase {
 	private array $columns = [];
 	/** @var list<array{mixed, mixed}> */
 	private array $parameters = [];
-	private int $countResult = 0;
+	private int|false $countResult = 0;
 
 	private function mapper(): RecurringRunMapper {
 		$this->columns = [];
@@ -39,14 +39,14 @@ class RecurringRunMapperTest extends TestCase {
 
 		$result = $this->createMock(IResult::class);
 		$result->method('fetch')->willReturn(false);
-		$result->method('fetchOne')->willReturnCallback(fn (): int => $this->countResult);
+		$result->method('fetchOne')->willReturnCallback(fn (): int|false => $this->countResult);
 		$result->method('closeCursor')->willReturn(true);
 
 		$func = $this->createMock(IFunctionBuilder::class);
 		$func->method('count')->willReturn($this->createMock(IQueryFunction::class));
 
 		$qb = $this->createMock(IQueryBuilder::class);
-		foreach (['select', 'from', 'where'] as $method) {
+		foreach (['select', 'from', 'where', 'andWhere'] as $method) {
 			$qb->method($method)->willReturnSelf();
 		}
 		$qb->method('expr')->willReturn($expr);
@@ -70,5 +70,14 @@ class RecurringRunMapperTest extends TestCase {
 		$this->assertSame(3, $mapper->countByRecurringId(7));
 		$this->assertSame(['recurring_id'], $this->columns);
 		$this->assertSame([[7, IQueryBuilder::PARAM_INT]], $this->parameters);
+	}
+
+	public function testHasRunLooksForTheOccurrenceOfOneSeries(): void {
+		$mapper = $this->mapper();
+		$this->countResult = false;
+		$this->assertFalse($mapper->hasRun(7, 2));
+		$this->assertSame(['recurring_id', 'occurrence_index'], $this->columns);
+		$this->countResult = 11;
+		$this->assertTrue($mapper->hasRun(7, 2));
 	}
 }

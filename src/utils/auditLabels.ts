@@ -12,6 +12,8 @@ export function auditActionLabel(action: string): string {
 	case 'update': return t('rechnungswerk', 'Geändert')
 	case 'delete': return t('rechnungswerk', 'Gelöscht')
 	case 'recurring_pause': return t('rechnungswerk', 'Serie angehalten')
+	case 'recurring_create': return t('rechnungswerk', 'Rechnung aus Serie angelegt')
+	case 'recurring_takeover': return t('rechnungswerk', 'Serie übernommen')
 	case 'recurring_resume': return t('rechnungswerk', 'Serie fortgesetzt')
 	case 'recurring_end': return t('rechnungswerk', 'Serie beendet')
 	case 'commit': return t('rechnungswerk', 'Festgeschrieben')

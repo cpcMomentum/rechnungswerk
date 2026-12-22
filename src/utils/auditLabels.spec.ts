@@ -17,6 +17,8 @@ describe('auditActionLabel', () => {
 
 	it('benennt Serienaktionen und Vorlagen korrekt', () => {
 		expect(auditActionLabel('recurring_pause')).toBe('Serie angehalten')
+		expect(auditActionLabel('recurring_create')).toBe('Rechnung aus Serie angelegt')
+		expect(auditActionLabel('recurring_takeover')).toBe('Serie übernommen')
 		expect(auditActionLabel('recurring_resume')).toBe('Serie fortgesetzt')
 		expect(auditActionLabel('recurring_end')).toBe('Serie beendet')
 		expect(auditDocumentLabel({ documentId: 7, documentType: 'recurring_template', documentNumber: null } as AuditEntry))

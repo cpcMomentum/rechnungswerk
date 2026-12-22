@@ -142,6 +142,7 @@ class RecurringController extends Controller {
 		}
 		return $this->run(fn (): DataResponse => new DataResponse($this->recurringService->resume(
 			$id,
+			(string)$this->guard->userId(),
 			$data['catchUp'] ?? false,
 			$this->apiKeyId(),
 		)));

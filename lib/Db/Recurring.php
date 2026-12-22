@@ -32,6 +32,8 @@ use OCP\DB\Types;
  * @method void setStartDate(\DateTime $startDate)
  * @method string getBillingMode()
  * @method void setBillingMode(string $billingMode)
+ * @method ?string getPeriodType()
+ * @method void setPeriodType(?string $periodType)
  * @method string getEndType()
  * @method void setEndType(string $endType)
  * @method ?int getEndCount()
@@ -77,6 +79,9 @@ class Recurring extends Entity implements JsonSerializable {
 		self::STATUS_ENDED,
 	];
 
+	public const PAUSE_MANUAL = 'manual';
+	public const PAUSE_OWNER_NO_ACCESS = 'owner_no_access';
+
 	public const MODE_DRAFT = 'draft';
 	public const MODE_COMMIT = 'commit';
 	public const MODE_COMMIT_SEND = 'commit_send';
@@ -91,6 +96,13 @@ class Recurring extends Entity implements JsonSerializable {
 	public const BILLING_MODES = [
 		self::BILLING_ADVANCE,
 		self::BILLING_ARREARS,
+	];
+
+	public const PERIOD_CALENDAR = 'calendar';
+	public const PERIOD_FROM_RUN = 'from_run';
+	public const PERIOD_TYPES = [
+		self::PERIOD_CALENDAR,
+		self::PERIOD_FROM_RUN,
 	];
 
 	public const END_NONE = 'none';
@@ -110,6 +122,7 @@ class Recurring extends Entity implements JsonSerializable {
 	protected ?int $anchorDay = null;
 	protected ?\DateTime $startDate = null;
 	protected ?string $billingMode = null;
+	protected ?string $periodType = null;
 	protected ?string $endType = null;
 	protected ?int $endCount = null;
 	protected ?\DateTime $endDate = null;
@@ -136,6 +149,7 @@ class Recurring extends Entity implements JsonSerializable {
 		$this->addType('anchorDay', Types::SMALLINT);
 		$this->addType('startDate', Types::DATE);
 		$this->addType('billingMode', Types::STRING);
+		$this->addType('periodType', Types::STRING);
 		$this->addType('endType', Types::STRING);
 		$this->addType('endCount', Types::INTEGER);
 		$this->addType('endDate', Types::DATE);
@@ -172,6 +186,7 @@ class Recurring extends Entity implements JsonSerializable {
 			'anchorDay' => $this->getAnchorDay(),
 			'startDate' => $this->formatDate($this->getStartDate()),
 			'billingMode' => $this->getBillingMode(),
+			'periodType' => $this->getPeriodType(),
 			'endType' => $this->getEndType(),
 			'endCount' => $this->getEndCount(),
 			'endDate' => $this->formatDate($this->getEndDate()),

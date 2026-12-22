@@ -26,6 +26,7 @@ class RecurringMapperTest extends TestCase {
 	private array $paging = [];
 	private int $andWheres = 0;
 	private bool $locked = false;
+	private string $order = '';
 
 	private function mapper(): RecurringMapper {
 		$this->columns = [];
@@ -39,12 +40,22 @@ class RecurringMapperTest extends TestCase {
 			$this->columns[] = $column;
 			return 'EQ(' . $column . ')';
 		});
+		foreach (['neq', 'lt', 'lte', 'notIn'] as $method) {
+			$expr->method($method)->willReturnCallback(function (string $column) use ($method): string {
+				$this->columns[] = $method . ':' . $column;
+				return $method;
+			});
+		}
 		$result = $this->createMock(IResult::class);
 		$result->method('fetch')->willReturn(false);
 		$result->method('closeCursor')->willReturn(true);
 
 		$qb = $this->createMock(IQueryBuilder::class);
-		foreach (['select', 'from', 'where', 'orderBy', 'addOrderBy'] as $method) {
+		$qb->method('orderBy')->willReturnCallback(function (string $column, ?string $direction = null) use ($qb): IQueryBuilder {
+			$this->order = $column . ' ' . $direction;
+			return $qb;
+		});
+		foreach (['select', 'from', 'where', 'addOrderBy'] as $method) {
 			$qb->method($method)->willReturnSelf();
 		}
 		$qb->method('andWhere')->willReturnCallback(function () use ($qb): IQueryBuilder {
@@ -111,5 +122,25 @@ class RecurringMapperTest extends TestCase {
 		$this->assertSame([], $this->columns);
 		$this->assertSame(0, $this->andWheres);
 		$this->assertSame(['max' => 100, 'first' => 0], $this->paging);
+	}
+
+	public function testDueSeriesAreActiveAndNotExcluded(): void {
+		$today = new \DateTime('2026-03-01');
+		$this->assertSame([], $this->mapper()->findDue($today, [4, 5], 50));
+		$this->assertSame(['status', 'lte:next_run_date', 'notIn:id'], $this->columns);
+		$this->assertSame([
+			['active', IQueryBuilder::PARAM_STR],
+			[$today, IQueryBuilder::PARAM_DATE_MUTABLE],
+			[[4, 5], IQueryBuilder::PARAM_INT_ARRAY],
+		], $this->parameters);
+		$this->assertSame(['max' => 50], $this->paging);
+		$this->assertSame('next_run_date DESC', $this->order);
+	}
+
+	public function testOverdueSeriesIncludePausedButNotEndedOnes(): void {
+		$today = new \DateTime('2026-03-01');
+		$this->assertSame([], $this->mapper()->findOverdue($today));
+		$this->assertSame(['neq:status', 'lt:next_run_date'], $this->columns);
+		$this->assertSame([['ended', IQueryBuilder::PARAM_STR], [$today, IQueryBuilder::PARAM_DATE_MUTABLE]], $this->parameters);
 	}
 }

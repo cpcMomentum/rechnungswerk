@@ -1298,7 +1298,6 @@ OC.L10N.register(
     "Nur eine angehaltene Serie kann fortgesetzt werden." : "Nur eine angehaltene Serie kann fortgesetzt werden.",
     "Serienrechnungen sind Teil von WerkPlus." : "Serienrechnungen sind Teil von WerkPlus.",
     "Serie nicht gefunden." : "Serie nicht gefunden.",
-    "Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden." : "Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden.",
     "Eine beendete Serie kann nicht mehr geändert werden." : "Eine beendete Serie kann nicht mehr geändert werden.",
     "Eine Serie mit bereits erzeugten Läufen kann nicht gelöscht werden. Beende sie stattdessen." : "Eine Serie mit bereits erzeugten Läufen kann nicht gelöscht werden. Beende sie stattdessen.",
     "Der Serienname ist ungültig." : "Der Serienname ist ungültig.",
@@ -1339,6 +1338,16 @@ OC.L10N.register(
     "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt.",
     "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft.",
     "Quellcode (AGPL)" : "Quellcode (AGPL)",
-    "Leer lassen, wenn das Konto auf den Firmennamen läuft." : "Leer lassen, wenn das Konto auf den Firmennamen läuft."
+    "Leer lassen, wenn das Konto auf den Firmennamen läuft." : "Leer lassen, wenn das Konto auf den Firmennamen läuft.",
+    "Intervall, Ankertag und erster Termin einer Serie mit bereits erzeugten Rechnungen können nicht geändert werden." : "Intervall, Ankertag und erster Termin einer Serie mit bereits erzeugten Rechnungen können nicht geändert werden.",
+    "Ein neuer Rechnungsentwurf aus einer Serie liegt bereit." : "Ein neuer Rechnungsentwurf aus einer Serie liegt bereit.",
+    "%s neue Rechnungsentwürfe aus Serien liegen bereit." : "%s neue Rechnungsentwürfe aus Serien liegen bereit.",
+    "Bitte prüfen und festschreiben." : "Bitte prüfen und festschreiben.",
+    "Für die Serie „%s“ konnte kein Entwurf angelegt werden." : "Für die Serie „%s“ konnte kein Entwurf angelegt werden.",
+    "RechnungsWerk versucht es stündlich erneut. Bleibt der Fehler, prüfe bitte die Vorlage der Serie." : "RechnungsWerk versucht es stündlich erneut. Bleibt der Fehler, prüfe bitte die Vorlage der Serie.",
+    "Die Serie „%s“ wurde angehalten." : "Die Serie „%s“ wurde angehalten.",
+    "Die zuständige Person hat keinen Zugriff mehr auf RechnungsWerk. Wer die Serie fortsetzt, übernimmt sie." : "Die zuständige Person hat keinen Zugriff mehr auf RechnungsWerk. Wer die Serie fortsetzt, übernimmt sie.",
+    "Rechnung aus Serie angelegt" : "Rechnung aus Serie angelegt",
+    "Serie übernommen" : "Serie übernommen"
 },
 "nplurals=2; plural=(n != 1);");

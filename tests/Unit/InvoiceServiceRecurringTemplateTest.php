@@ -11,10 +11,12 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 
 use DateTime;
 use OCA\Rechnungswerk\Db\AuditEntry;
+use OCA\Rechnungswerk\Db\Customer;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\InvoiceItemMapper;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
+use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
@@ -146,6 +148,166 @@ class InvoiceServiceRecurringTemplateTest extends TestCase {
 		$item->setSortOrder(0);
 		$this->items[3] = [$item];
 		return $invoice;
+	}
+
+	private function series(): Recurring {
+		$series = new Recurring();
+		$series->setId(9);
+		$series->setOwnerUserId('bob');
+		$series->setTemplateId(7);
+		return $series;
+	}
+
+	private function draft(Invoice $template, ?Customer $customer = null): Invoice {
+		$this->current = $template;
+		return $this->service->createFromRecurringTemplate(
+			$this->series(), $customer, static fn (string $text): string => str_replace('{leistungsmonat}', 'März', $text),
+			new DateTime('2026-03-01'), new DateTime('2026-03-31'),
+		);
+	}
+
+	private function filledTemplate(): Invoice {
+		$template = $this->template();
+		$template->setApiKeyId(5);
+		$template->setRecipientName('Alt GmbH');
+		$template->setRecipientAddress('Alte Straße 1');
+		$template->setRecipientPostalCode('10115');
+		$template->setRecipientCity('Berlin');
+		$template->setRecipientCountry('DE');
+		$template->setRecipientEmail('alt@example.test');
+		$template->setRecipientVatId('DE111');
+		$template->setGreeting('Leistungen im {leistungsmonat}');
+		$template->setExtraText('Danke für {leistungsmonat}');
+		$template->setPerformanceDate(new DateTime('2025-01-01'));
+		$item = new InvoiceItem();
+		$item->setInvoiceId(7);
+		$item->setName('Miete {leistungsmonat}');
+		$item->setDescription('Zeitraum {leistungsmonat}');
+		$item->setQuantity('1.000');
+		$item->setUnitPriceE4(1200000);
+		$item->setTaxRateBp(1900);
+		$item->setLineTotalCents(12000);
+		$item->setSortOrder(0);
+		$this->items[7] = [$item];
+		return $template;
+	}
+
+	public function testAGeneratedDraftIsAnOrdinaryInvoiceOfTheSeriesOwner(): void {
+		$draft = $this->draft($this->filledTemplate());
+
+		$this->assertSame(Invoice::TYPE_INVOICE, $draft->getInvoiceType());
+		$this->assertSame(Invoice::STATUS_DRAFT, $draft->getStatus());
+		$this->assertSame('bob', $draft->getOwnerUserId());
+		$this->assertSame(9, $draft->getRecurringId());
+		$this->assertNull($draft->getApiKeyId());
+		$this->assertNull($draft->getNumber());
+		$this->assertSame(14280, $draft->getTotalCents());
+	}
+
+	public function testAGeneratedDraftCarriesItsOwnPeriodAndRenderedTexts(): void {
+		$template = $this->filledTemplate();
+		$draft = $this->draft($template);
+
+		$this->assertNull($draft->getPerformanceDate());
+		$this->assertSame('2026-03-01', $draft->getPerformancePeriodStart()?->format('Y-m-d'));
+		$this->assertSame('2026-03-31', $draft->getPerformancePeriodEnd()?->format('Y-m-d'));
+		$this->assertSame('Leistungen im März', $draft->getGreeting());
+		$this->assertSame('Danke für März', $draft->getExtraText());
+		$line = $this->items[$draft->getId()][0];
+		$this->assertSame('Miete März', $line->getName());
+		$this->assertSame('Zeitraum März', $line->getDescription());
+		$this->assertSame('Miete {leistungsmonat}', $this->items[7][0]->getName());
+		$this->assertSame('Leistungen im {leistungsmonat}', $template->getGreeting());
+	}
+
+	public function testAGeneratedDraftTakesTheCurrentCustomerData(): void {
+		$customer = new Customer();
+		$customer->setName('Neu GmbH');
+		$customer->setCustomerNumber('K-7');
+		$customer->setAddress('Neue Straße 2');
+		$customer->setPostalCode('20095');
+		$customer->setCity('Hamburg');
+		$customer->setCountry('AT');
+
+		$draft = $this->draft($this->filledTemplate(), $customer);
+
+		$this->assertSame('Neu GmbH', $draft->getRecipientName());
+		$this->assertSame('K-7', $draft->getRecipientCustomerNumber());
+		$this->assertSame('Neue Straße 2', $draft->getRecipientAddress());
+		$this->assertSame('20095', $draft->getRecipientPostalCode());
+		$this->assertSame('Hamburg', $draft->getRecipientCity());
+		$this->assertSame('AT', $draft->getRecipientCountry());
+		$this->assertSame('alt@example.test', $draft->getRecipientEmail());
+		$this->assertSame('DE111', $draft->getRecipientVatId());
+	}
+
+	public function testACustomerWithoutAnAddressKeepsTheTemplateAddress(): void {
+		$customer = new Customer();
+		$customer->setName('Neu GmbH');
+		$customer->setCountry('DE');
+
+		$draft = $this->draft($this->filledTemplate(), $customer);
+
+		$this->assertSame('Neu GmbH', $draft->getRecipientName());
+		$this->assertSame('Alte Straße 1', $draft->getRecipientAddress());
+		$this->assertSame('Berlin', $draft->getRecipientCity());
+	}
+
+	public function testSwitchingTheCustomerDropsTheRecipientDataOfThePreviousOne(): void {
+		$template = $this->filledTemplate();
+		$template->setCustomerId(5);
+		$this->current = $template;
+
+		$this->service->updateRecurringTemplate(7, ['customerId' => 6, 'recipientName' => 'Neu']);
+
+		$this->assertSame('Neu', $template->getRecipientName());
+		$this->assertNull($template->getRecipientEmail());
+		$this->assertNull($template->getRecipientVatId());
+		$this->assertNull($template->getRecipientAddress());
+	}
+
+	public function testKeepingTheCustomerKeepsTheRecipientData(): void {
+		$template = $this->filledTemplate();
+		$template->setCustomerId(5);
+		$this->current = $template;
+
+		$this->service->updateRecurringTemplate(7, ['customerId' => 5, 'greeting' => 'Hallo']);
+
+		$this->assertSame('alt@example.test', $template->getRecipientEmail());
+	}
+
+	public function testATemplateFromAnInvoiceOfAnotherCustomerTakesNoneOfItsRecipientData(): void {
+		$source = $this->sourceInvoice();
+		$source->setCustomerId(5);
+		$source->setRecipientEmail('alt@example.test');
+		$this->current = $source;
+
+		$this->service->createRecurringTemplateFromInvoice(3, 'alice', ['customerId' => 6]);
+		$other = end($this->stored);
+		$this->service->createRecurringTemplateFromInvoice(3, 'alice', ['customerId' => 5]);
+		$same = end($this->stored);
+
+		$this->assertNull($other->getRecipientEmail());
+		$this->assertNull($other->getRecipientName());
+		$this->assertSame('alt@example.test', $same->getRecipientEmail());
+	}
+
+	public function testANameThatGrowsWhenRenderedStillFitsItsColumn(): void {
+		$template = $this->filledTemplate();
+		$this->items[7][0]->setName(str_repeat('ä', 239) . '{leistungsmonat}');
+		$this->current = $template;
+
+		$draft = $this->service->createFromRecurringTemplate(
+			$this->series(), null, static fn (string $text): string => str_replace('{leistungsmonat}', str_repeat('ü', 20), $text),
+			new DateTime('2026-03-01'), new DateTime('2026-03-31'),
+		);
+
+		$this->assertSame(255, mb_strlen((string)$this->items[$draft->getId()][0]->getName()));
+	}
+
+	public function testOnlyATemplateCanBecomeASeriesDraft(): void {
+		$this->expectException(NotFoundException::class);
+		$this->draft($this->sourceInvoice());
 	}
 
 	public function testEveryInvoiceEntryPointRejectsATemplateAsNotFound(): void {

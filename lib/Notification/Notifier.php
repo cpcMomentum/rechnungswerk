@@ -31,6 +31,11 @@ class Notifier implements INotifier {
 	public const OBJECT_TRIAL = 'werkplus_trial';
 	public const SUBJECT_WERKPLUS_END = 'werkplus_end';
 	public const OBJECT_WERKPLUS_END = 'werkplus_end';
+	public const SUBJECT_RECURRING_DRAFTS = 'recurring_drafts';
+	public const SUBJECT_RECURRING_FAILED = 'recurring_failed';
+	public const SUBJECT_RECURRING_PAUSED = 'recurring_paused';
+	public const OBJECT_RECURRING_DRAFTS = 'recurring_drafts';
+	public const OBJECT_RECURRING = 'recurring';
 
 	public function __construct(
 		private readonly IFactory $l10nFactory,
@@ -57,6 +62,9 @@ class Notifier implements INotifier {
 		$l10n = $this->l10nFactory->get(Application::APP_ID, $languageCode);
 		if ($notification->getSubject() === self::SUBJECT_WERKPLUS_END) {
 			return $this->prepareWerkPlusEnd($notification, $l10n);
+		}
+		if (in_array($notification->getSubject(), [self::SUBJECT_RECURRING_DRAFTS, self::SUBJECT_RECURRING_FAILED, self::SUBJECT_RECURRING_PAUSED], true)) {
+			return $this->prepareRecurring($notification, $l10n);
 		}
 		if ($notification->getSubject() !== self::SUBJECT_TRIAL) {
 			throw new UnknownNotificationException();
@@ -101,6 +109,32 @@ class Notifier implements INotifier {
 			->setLink(WerkPlusLinks::BUY, IAction::TYPE_WEB)
 			->setPrimary(true);
 		$notification->addParsedAction($renew);
+		return $notification;
+	}
+
+	private function prepareRecurring(INotification $notification, IL10N $l10n): INotification {
+		$params = $notification->getSubjectParameters();
+		$name = (string)($params['name'] ?? '');
+		$path = '/recurring/' . (int)($params['recurringId'] ?? 0);
+		switch ($notification->getSubject()) {
+			case self::SUBJECT_RECURRING_DRAFTS:
+				$count = (int)($params['count'] ?? 0);
+				$path = $count === 1 ? '/invoices/' . (int)($params['invoiceId'] ?? 0) : '/invoices';
+				$notification->setParsedSubject($count === 1
+					? $l10n->t('Ein neuer Rechnungsentwurf aus einer Serie liegt bereit.')
+					: $l10n->t('%s neue Rechnungsentwürfe aus Serien liegen bereit.', [(string)$count]));
+				$notification->setParsedMessage($l10n->t('Bitte prüfen und festschreiben.'));
+				break;
+			case self::SUBJECT_RECURRING_FAILED:
+				$notification->setParsedSubject($l10n->t('Für die Serie „%s“ konnte kein Entwurf angelegt werden.', [$name]));
+				$notification->setParsedMessage($l10n->t('RechnungsWerk versucht es stündlich erneut. Bleibt der Fehler, prüfe bitte die Vorlage der Serie.'));
+				break;
+			default:
+				$notification->setParsedSubject($l10n->t('Die Serie „%s“ wurde angehalten.', [$name]));
+				$notification->setParsedMessage($l10n->t('Die zuständige Person hat keinen Zugriff mehr auf RechnungsWerk. Wer die Serie fortsetzt, übernimmt sie.'));
+		}
+		$notification->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
+		$notification->setLink($this->urlGenerator->linkToRouteAbsolute(Application::APP_ID . '.page.index') . '#' . $path);
 		return $notification;
 	}
 

@@ -95,4 +95,16 @@ class RecurringEntityTest extends TestCase {
 		$this->assertSame('SMTP_FAILED', $json['errorCode']);
 		$this->assertSame(Types::SMALLINT, $run->getFieldTypes()['catchUp']);
 	}
+
+	public function testRecurringPeriodTypeIsSerialized(): void {
+		$recurring = new Recurring();
+		$recurring->setPeriodType(Recurring::PERIOD_FROM_RUN);
+
+		$this->assertSame(['calendar', 'from_run'], Recurring::PERIOD_TYPES);
+		$this->assertSame('from_run', $recurring->jsonSerialize()['periodType']);
+		$this->assertSame(Types::STRING, $recurring->getFieldTypes()['periodType']);
+
+		$default = new Recurring();
+		$this->assertNull($default->jsonSerialize()['periodType']);
+	}
 }

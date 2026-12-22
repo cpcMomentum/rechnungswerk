@@ -40,6 +40,7 @@ class NotifierTest extends TestCase {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('imagePath')->willReturn('/apps/rechnungswerk/img/app-dark.svg');
 		$urlGenerator->method('getAbsoluteURL')->willReturnCallback(static fn (string $path) => 'https://cloud.example' . $path);
+		$urlGenerator->method('linkToRouteAbsolute')->with('rechnungswerk.page.index')->willReturn('https://cloud.example/apps/rechnungswerk/');
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
 		$l10nFactory = $this->createMock(IFactory::class);
@@ -76,6 +77,27 @@ class NotifierTest extends TestCase {
 	public function testForeignAppIsRejected(): void {
 		$this->expectException(UnknownNotificationException::class);
 		$this->notifier->prepare($this->notification('files', Notifier::SUBJECT_TRIAL), 'de');
+	}
+
+	/** @return array<string, array{string, array<string, int|string>, string, string}> */
+	public static function recurringSubjects(): array {
+		$base = 'https://cloud.example/apps/rechnungswerk/#';
+		return [
+			'one draft' => [Notifier::SUBJECT_RECURRING_DRAFTS, ['count' => 1, 'invoiceId' => 7], 'Ein neuer Rechnungsentwurf aus einer Serie liegt bereit.', $base . '/invoices/7'],
+			'several drafts' => [Notifier::SUBJECT_RECURRING_DRAFTS, ['count' => 3, 'invoiceId' => 7], '3 neue Rechnungsentwürfe aus Serien liegen bereit.', $base . '/invoices'],
+			'failure' => [Notifier::SUBJECT_RECURRING_FAILED, ['recurringId' => 4, 'name' => 'Miete'], 'Für die Serie „Miete“ konnte kein Entwurf angelegt werden.', $base . '/recurring/4'],
+			'paused' => [Notifier::SUBJECT_RECURRING_PAUSED, ['recurringId' => 4, 'name' => 'Miete'], 'Die Serie „Miete“ wurde angehalten.', $base . '/recurring/4'],
+		];
+	}
+
+	/** @param array<string, int|string> $params */
+	#[DataProvider('recurringSubjects')]
+	public function testRecurringMessagesNameTheCaseAndLinkToIt(string $subject, array $params, string $text, string $link): void {
+		$notification = $this->notification('rechnungswerk', $subject, $params);
+		$notification->expects($this->once())->method('setParsedSubject')->with($text)->willReturnSelf();
+		$notification->expects($this->once())->method('setLink')->with($link)->willReturnSelf();
+
+		$this->notifier->prepare($notification, 'de');
 	}
 
 	public function testUnknownSubjectIsRejected(): void {

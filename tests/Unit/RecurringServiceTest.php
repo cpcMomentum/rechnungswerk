@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 use DateTime;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\Invoice;
+use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Db\RecurringMapper;
 use OCA\Rechnungswerk\Db\RecurringRunMapper;
@@ -25,6 +26,8 @@ use OCA\Rechnungswerk\Service\CompanyClock;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\RecurrenceCalculator;
+use OCA\Rechnungswerk\Service\RecurringLapse;
+use OCA\Rechnungswerk\Service\RecurringSchedule;
 use OCA\Rechnungswerk\Service\RecurringService;
 use OCP\IDBConnection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -46,6 +49,9 @@ class RecurringServiceTest extends TestCase {
 	private ?Recurring $current = null;
 	private ?Recurring $inserted = null;
 	private int $runCount = 0;
+	private RecurringLapse&MockObject $lapse;
+	/** @var array<string, mixed> */
+	private array $template = [];
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -76,8 +82,8 @@ class RecurringServiceTest extends TestCase {
 		$this->invoices->method('getRecurringTemplate')->willReturnCallback(fn (int $id): array => [
 			'id' => $id,
 			'invoiceType' => Invoice::TYPE_RECURRING_TEMPLATE,
-			'items' => [['name' => 'Miete']],
-		]);
+		] + $this->template + ['items' => [new InvoiceItem()]]);
+		$this->lapse = $this->createMock(RecurringLapse::class);
 
 		$this->service = new RecurringService(
 			$this->mapper,
@@ -89,6 +95,8 @@ class RecurringServiceTest extends TestCase {
 			$this->companyClock('2026-03-15T10:00:00Z'),
 			$this->l10nStub(),
 			$this->entitlements,
+			$this->lapse,
+			new RecurringSchedule(new RecurrenceCalculator()),
 		);
 	}
 
@@ -130,6 +138,7 @@ class RecurringServiceTest extends TestCase {
 		$series->setAnchorDay(31);
 		$series->setStartDate(new DateTime('2026-01-31'));
 		$series->setBillingMode(Recurring::BILLING_ADVANCE);
+		$series->setPeriodType(Recurring::PERIOD_CALENDAR);
 		$series->setEndType(Recurring::END_NONE);
 		$series->setEndCount(null);
 		$series->setEndDate(null);
@@ -198,8 +207,8 @@ class RecurringServiceTest extends TestCase {
 
 		$this->assertSame('2026-03-31', $result['series']['nextRunDate']);
 		$this->assertSame([
-			'dates' => ['2026-03-31', '2026-04-30', '2026-05-31'],
-		], $result['series']['preview']);
+			'2026-03-31', '2026-04-30', '2026-05-31',
+		], $result['series']['preview']['dates']);
 	}
 
 	public function testCreateSkipsPastOccurrencesByDefault(): void {
@@ -228,7 +237,7 @@ class RecurringServiceTest extends TestCase {
 			try {
 				match ($operation) {
 					'update' => $this->service->update(9, ['name' => 'Neu']),
-					'resume' => $this->service->resume(9),
+					'resume' => $this->service->resume(9, 'alice'),
 					'end' => $this->service->end(9),
 				};
 				$this->fail('Ohne rw_recurring ist ' . $operation . ' gesperrt.');
@@ -310,6 +319,7 @@ class RecurringServiceTest extends TestCase {
 			'mail body too long' => [['mailBody' => str_repeat('x', 10001)]],
 			'mail body control character' => [['mailBody' => "Text\0Zusatz"]],
 			'name control character' => [['name' => "Miete\nZusatz"]],
+			'period type' => [['periodType' => 'woche']],
 			'invalid catchUp' => [['catchUp' => 'ja']],
 			'anchor mismatch' => [['startDate' => '2026-01-15', 'anchorDay' => 1]],
 		];
@@ -335,6 +345,78 @@ class RecurringServiceTest extends TestCase {
 		} catch (IllegalStateException $e) {
 			$this->assertSame(ErrorCode::RECURRING_STATE_INVALID, $e->getErrorCode());
 		}
+	}
+
+	public function testTheEndOfARunningSeriesCanBeChangedWithoutRepeatingAnOccurrence(): void {
+		$this->current = $this->series([
+			'anchorDay' => 15, 'startDate' => new DateTime('2026-01-15'),
+			'nextIndex' => 3, 'nextRunDate' => new DateTime('2026-04-15'),
+		]);
+		$this->runCount = 3;
+
+		$result = $this->service->update(9, ['endType' => Recurring::END_DATE, 'endDate' => '2026-06-30']);
+
+		$this->assertSame(3, $result['nextIndex']);
+		$this->assertSame('2026-04-15', $result['nextRunDate']);
+		$this->assertSame('2026-06-30', $result['endDate']);
+	}
+
+	public function testAnEndBeforeTheNextOccurrenceEndsARunningSeries(): void {
+		$this->current = $this->series(['nextIndex' => 3, 'nextRunDate' => new DateTime('2026-04-30')]);
+		$this->runCount = 3;
+
+		$result = $this->service->update(9, ['endType' => Recurring::END_DATE, 'endDate' => '2026-04-01']);
+
+		$this->assertSame(Recurring::STATUS_ENDED, $result['status']);
+		$this->assertNull($result['nextRunDate']);
+	}
+
+	public function testThePerformancePeriodOfARunningSeriesCanBeCorrected(): void {
+		$this->current = $this->series(['nextIndex' => 3, 'nextRunDate' => new DateTime('2026-04-30')]);
+		$this->runCount = 3;
+
+		$result = $this->service->update(9, [
+			'billingMode' => Recurring::BILLING_ARREARS, 'periodType' => Recurring::PERIOD_FROM_RUN,
+		]);
+
+		$this->assertSame(Recurring::BILLING_ARREARS, $result['billingMode']);
+		$this->assertSame(Recurring::PERIOD_FROM_RUN, $result['periodType']);
+		$this->assertSame(3, $result['nextIndex']);
+	}
+
+	public function testPeriodTypeDefaultsToCalendarMonthsAndIsShownInThePreview(): void {
+		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11]);
+
+		$result = $this->service->create('alice', $this->data());
+
+		$this->assertSame(Recurring::PERIOD_CALENDAR, $result['series']['periodType']);
+		$this->assertSame(
+			['date' => '2026-03-31', 'start' => '2026-03-01', 'end' => '2026-03-31'],
+			$result['series']['preview']['periods'][0],
+		);
+	}
+
+	public function testUnknownPlaceholdersAreReportedOnSave(): void {
+		$item = new InvoiceItem();
+		$item->setName('Miete {leistungsmonat}');
+		$item->setDescription('{monat} {foo}');
+		$this->template = ['greeting' => 'Hallo {monat}', 'extraText' => '{jahr}', 'items' => [$item]];
+		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11]);
+
+		$result = $this->service->create('alice', $this->data());
+
+		$this->assertSame(['monat', 'foo'], $result['series']['unknownPlaceholders']);
+	}
+
+	public function testALapseIsSettledBeforeEveryGatedChange(): void {
+		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11]);
+		$this->lapse->expects($this->exactly(3))->method('settle');
+
+		$this->service->create('alice', $this->data());
+		$this->current = $this->series();
+		$this->service->update(9, ['name' => 'Neu']);
+		$this->current = $this->series(['status' => Recurring::STATUS_PAUSED]);
+		$this->service->resume(9, 'alice', true);
 	}
 
 	public function testScheduleChangeWithoutRunsStartsAtTheNextFutureOccurrence(): void {
@@ -378,8 +460,8 @@ class RecurringServiceTest extends TestCase {
 		$result = $this->service->update(9, ['name' => 'Neue Miete']);
 
 		$this->assertSame([
-			'dates' => ['2026-01-31', '2026-02-28', '2026-03-31'],
-		], $result['preview']);
+			'2026-01-31', '2026-02-28', '2026-03-31',
+		], $result['preview']['dates']);
 	}
 
 	public function testListLoadsTemplatesInOneBatch(): void {
@@ -470,6 +552,22 @@ class RecurringServiceTest extends TestCase {
 		}
 	}
 
+	public function testResumingASeriesWhoseOwnerLeftHandsItOver(): void {
+		$this->current = $this->series(['status' => Recurring::STATUS_PAUSED, 'pauseReason' => Recurring::PAUSE_OWNER_NO_ACCESS, 'apiKeyId' => 4]);
+		$actions = [];
+		$this->audit->method('recordRecurring')->willReturnCallback(static function (string $action) use (&$actions): void {
+			$actions[] = $action;
+		});
+		$this->service->resume(9, 'bob');
+		$this->assertSame('bob', $this->current->getOwnerUserId());
+		$this->assertNull($this->current->getApiKeyId());
+		$this->assertSame([AuditEntry::RECURRING_RESUME, AuditEntry::RECURRING_TAKEOVER], $actions);
+
+		$this->current = $this->series(['status' => Recurring::STATUS_PAUSED, 'pauseReason' => Recurring::PAUSE_MANUAL]);
+		$this->service->resume(9, 'bob');
+		$this->assertSame('alice', $this->current->getOwnerUserId());
+	}
+
 	public function testResumeSkipsMissedOccurrencesAndRespectsTheEndCount(): void {
 		$this->current = $this->series([
 			'status' => Recurring::STATUS_PAUSED,
@@ -479,7 +577,7 @@ class RecurringServiceTest extends TestCase {
 			'endCount' => 3,
 		]);
 
-		$result = $this->service->resume(9);
+		$result = $this->service->resume(9, 'alice');
 
 		$this->assertSame(Recurring::STATUS_ACTIVE, $result['status']);
 		$this->assertSame(2, $result['nextIndex']);
@@ -495,7 +593,7 @@ class RecurringServiceTest extends TestCase {
 			'endCount' => 3,
 		]);
 
-		$result = $this->service->resume(9);
+		$result = $this->service->resume(9, 'alice');
 
 		$this->assertSame(Recurring::STATUS_ENDED, $result['status']);
 		$this->assertNull($result['nextRunDate']);
@@ -509,7 +607,8 @@ class RecurringServiceTest extends TestCase {
 
 		$result = $this->service->preview(9);
 
-		$this->assertSame(['dates' => ['2026-01-31', '2026-02-28']], $result);
+		$this->assertSame(['2026-01-31', '2026-02-28'], $result['dates']);
+		$this->assertCount(2, $result['periods']);
 	}
 
 	public function testDeleteWithRunsIsAConflict(): void {
@@ -553,7 +652,7 @@ class RecurringServiceTest extends TestCase {
 
 		$this->service->update(9, ['name' => 'Neue Miete']);
 		$this->service->pause(9);
-		$this->service->resume(9);
+		$this->service->resume(9, 'alice');
 		$this->service->end(9);
 		$this->service->destroy(9);
 
@@ -584,7 +683,7 @@ class RecurringServiceTest extends TestCase {
 		$this->current = $this->series(['apiKeyId' => 3, 'status' => Recurring::STATUS_PAUSED]);
 
 		$this->expectException(NotFoundException::class);
-		$this->service->resume(9, false, 4);
+		$this->service->resume(9, 'alice', false, 4);
 	}
 
 	public function testForeignKeyCannotEndASeries(): void {

@@ -89,6 +89,48 @@ class NotificationServiceTest extends TestCase {
 		$this->assertSame(['admin', 'zweitadmin'], $recipients);
 	}
 
+	/** @return array<string, array{callable(NotificationService): void, list<string>, string, array<string, int|string>}> */
+	public static function recurringMessages(): array {
+		return [
+			'drafts go to the owner' => [
+				static fn (NotificationService $s) => $s->notifyRecurringDrafts('alice', [7, 8]),
+				['alice'], Notifier::SUBJECT_RECURRING_DRAFTS, ['count' => 2, 'invoiceId' => 7],
+			],
+			'a failure goes to the owner' => [
+				static fn (NotificationService $s) => $s->notifyRecurringFailed('alice', 4, 'Miete'),
+				['alice'], Notifier::SUBJECT_RECURRING_FAILED, ['recurringId' => 4, 'name' => 'Miete'],
+			],
+			'a paused series goes to the admins' => [
+				static fn (NotificationService $s) => $s->notifyAdminsAboutPausedSeries(4, 'Miete'),
+				['admin', 'zweitadmin'], Notifier::SUBJECT_RECURRING_PAUSED, ['recurringId' => 4, 'name' => 'Miete'],
+			],
+		];
+	}
+
+	/**
+	 * @param callable(NotificationService): void $send
+	 * @param list<string> $expected
+	 * @param array<string, int|string> $params
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('recurringMessages')]
+	public function testRecurringMessagesReachTheRightPeople(callable $send, array $expected, string $subject, array $params): void {
+		$recipients = [];
+		$notification = $this->createMock(INotification::class);
+		foreach (['setApp', 'setDateTime', 'setObject'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		$notification->method('setUser')->willReturnCallback(function (string $uid) use (&$recipients, $notification) {
+			$recipients[] = $uid;
+			return $notification;
+		});
+		$notification->expects($this->exactly(count($expected)))->method('setSubject')->with($subject, $params)->willReturnSelf();
+		$this->notificationManager->method('createNotification')->willReturn($notification);
+
+		$send($this->serviceWithAdmins($this->createMock(LoggerInterface::class), 'admin', 'zweitadmin'));
+
+		$this->assertSame($expected, $recipients);
+	}
+
 	public function testWithoutAdminGroupNothingIsSent(): void {
 		$groupManager = $this->createMock(IGroupManager::class);
 		$groupManager->method('get')->willReturn(null);
