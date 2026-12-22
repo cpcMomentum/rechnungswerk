@@ -1338,6 +1338,7 @@ OC.L10N.register(
     "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt." : "%s : la date de livraison (BT-72) ou la période de facturation (BG-14) est manquante.",
     "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s : le pays de destination de la livraison (BT-80) est manquant.",
     "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "La facture électronique contient trop de remises, de frais ou d'entrées de TVA et n'est pas vérifiée.",
-    "Quellcode (AGPL)" : "Code source (AGPL)"
+    "Quellcode (AGPL)" : "Code source (AGPL)",
+    "Leer lassen, wenn das Konto auf den Firmennamen läuft." : "Laisser vide si le compte est au nom de l'entreprise."
 },
 "nplurals=2; plural=(n > 1);");

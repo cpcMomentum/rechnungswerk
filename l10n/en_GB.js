@@ -1338,6 +1338,7 @@ OC.L10N.register(
     "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt." : "%s: The delivery date (BT-72) or the invoicing period (BG-14) is missing.",
     "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s: The destination country of the delivery (BT-80) is missing.",
     "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "The e-invoice contains too many allowances, charges or tax entries and is not checked.",
-    "Quellcode (AGPL)" : "Source code (AGPL)"
+    "Quellcode (AGPL)" : "Source code (AGPL)",
+    "Leer lassen, wenn das Konto auf den Firmennamen läuft." : "Leave empty if the account is in the company's name."
 },
 "nplurals=2; plural=(n != 1);");

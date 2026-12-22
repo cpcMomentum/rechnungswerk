@@ -49,7 +49,7 @@ class GirocodeService {
 			return null;
 		}
 		$iban = strtoupper((string)preg_replace('/\s+/', '', (string)$settings->getIban()));
-		$name = trim((string)$settings->getCompanyName());
+		$name = trim($settings->effectiveAccountHolder());
 		if ($iban === '' || $name === '') {
 			return null;
 		}

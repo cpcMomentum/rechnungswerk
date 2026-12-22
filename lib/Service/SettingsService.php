@@ -145,7 +145,7 @@ class SettingsService {
 
 		$stringFields = [
 			'companyName', 'companyAddress', 'vatId', 'taxNumber', 'registerNumber', 'iban', 'bic',
-			'bankName', 'contactPerson', 'contactPhone', 'contactEmail',
+			'bankName', 'accountHolder', 'contactPerson', 'contactPhone', 'contactEmail',
 			'accentColor', 'numberFormat', 'quoteNumberFormat', 'fileNameFormat', 'archiveSubfolder', 'datevUploadMail',
 			'smtpFromName', 'smtpFromEmail', 'smtpHost', 'smtpUser',
 			'imapHost', 'imapUser',
@@ -497,7 +497,7 @@ class SettingsService {
 		// Column-length limits mirror the migration schema.
 		$maxLengths = [
 			'companyName' => 255, 'vatId' => 64, 'taxNumber' => 64, 'registerNumber' => 128, 'iban' => 34,
-			'bic' => 16, 'bankName' => 255, 'accentColor' => 9, 'numberFormat' => 64,
+			'bic' => 16, 'bankName' => 255, 'accountHolder' => 70, 'accentColor' => 9, 'numberFormat' => 64,
 			'quoteNumberFormat' => 64,
 			'fileNameFormat' => 128, 'archiveSubfolder' => 64,
 			'contactPerson' => 255, 'contactPhone' => 64, 'contactEmail' => 255,
@@ -512,6 +512,10 @@ class SettingsService {
 			if ($value !== null && (!is_string($value) || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1)) {
 				throw new ValidationException($this->l10n->t('Feld "%s" enthält ungültige Zeichen.', [$field]));
 			}
+		}
+		$holder = $data['accountHolder'] ?? null;
+		if ($holder !== null && (!is_string($holder) || preg_match('/[\x00-\x1F\x7F]/', $holder) === 1)) {
+			throw new ValidationException($this->l10n->t('Feld "%s" enthält ungültige Zeichen.', ['accountHolder']));
 		}
 		foreach ($maxLengths as $field => $max) {
 			if (array_key_exists($field, $data) && $data[$field] !== null && mb_strlen((string)$data[$field]) > $max) {

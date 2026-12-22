@@ -69,6 +69,10 @@
 				<!-- Bank -->
 				<section v-show="activeSection === 'bank'" class="rw-section">
 					<h3>{{ t('rechnungswerk', 'Bankverbindung') }}</h3>
+					<label class="rw-field"><span>{{ t('rechnungswerk', 'Kontoinhaber') }}</span>
+						<input v-model="form.accountHolder" class="rw-input" type="text" maxlength="70"
+							:placeholder="form.companyName ?? ''" /></label>
+					<p class="rw-hint">{{ t('rechnungswerk', 'Leer lassen, wenn das Konto auf den Firmennamen läuft.') }}</p>
 					<div class="rw-form-row">
 						<label class="rw-field"><span>{{ t('rechnungswerk', 'IBAN') }}</span>
 							<input v-model="form.iban" class="rw-input" type="text" /></label>
@@ -975,6 +979,7 @@ function hydrate() {
 		iban: s.iban,
 		bic: s.bic,
 		bankName: s.bankName,
+		accountHolder: s.accountHolder,
 		contactPerson: s.contactPerson,
 		contactPhone: s.contactPhone,
 		contactEmail: s.contactEmail,

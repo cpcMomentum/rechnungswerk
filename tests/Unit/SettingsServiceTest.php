@@ -557,6 +557,48 @@ class SettingsServiceTest extends TestCase {
 		$this->service->save($data);
 	}
 
+	public function testSaveStoresTheAccountHolder(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save(['accountHolder' => 'Erika Muster']);
+
+		$this->assertSame('Erika Muster', $saved->getAccountHolder());
+		$this->assertSame('Erika Muster', $saved->jsonSerialize()['accountHolder']);
+	}
+
+	public function testSaveRejectsTooLongAccountHolder(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['accountHolder' => str_repeat('x', 71)]);
+	}
+
+	public function testSaveRejectsControlCharactersInTheAccountHolder(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+		foreach (["Erika\nDE00", "Erika\rMuster", "Erika\tMuster", "Erika\x01", ['Erika']] as $holder) {
+			try {
+				$this->service->save(['accountHolder' => $holder]);
+				$this->fail('accepted: ' . json_encode($holder));
+			} catch (ValidationException $e) {
+				$this->assertStringContainsString('accountHolder', $e->getMessage());
+			}
+		}
+	}
+
+	public function testEffectiveAccountHolderFallsBackToTheCompanyName(): void {
+		$settings = $this->existing();
+		$settings->setCompanyName('Muster GmbH');
+
+		$this->assertSame('Muster GmbH', $settings->effectiveAccountHolder());
+
+		$settings->setAccountHolder("   \n  ");
+		$this->assertSame('Muster GmbH', $settings->effectiveAccountHolder());
+
+		$settings->setAccountHolder('Erika Muster');
+		$this->assertSame('Erika Muster', $settings->effectiveAccountHolder());
+	}
+
 	private function existing(): Settings {
 		$settings = new Settings();
 		$settings->setOwnerUserId('alice');

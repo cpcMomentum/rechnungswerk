@@ -398,6 +398,25 @@ class InvoiceLayoutTest extends TestCase {
 		], $this->footerLines($this->html($this->invoice(), $s)));
 	}
 
+	public function testFooterShowsTheAccountHolderBeforeTheBankName(): void {
+		$s = $this->settings();
+		$s->setAccountHolder('Erika Muster');
+
+		$lines = $this->footerLines($this->html($this->invoice(), $s));
+
+		$this->assertStringStartsWith('Kontoinhaber Erika Muster | Sparkasse Berlin', $lines[1]);
+	}
+
+	public function testFooterStaysUnchangedWithoutAnAccountHolder(): void {
+		$s = $this->settings();
+		$s->setAccountHolder("  \n ");
+
+		$lines = $this->footerLines($this->html($this->invoice(), $s));
+
+		$this->assertStringStartsWith('Sparkasse Berlin | IBAN', $lines[1]);
+		$this->assertStringNotContainsString('Kontoinhaber', $this->footer($this->html($this->invoice(), $s)));
+	}
+
 	public function testFooterBreaksOnlyBetweenTwoDetails(): void {
 		$html = $this->html($this->invoice(), $this->settings());
 
