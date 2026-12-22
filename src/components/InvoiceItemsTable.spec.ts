@@ -96,7 +96,7 @@ describe('Positionstabelle — Produkt füllt die leere Zeile (#347)', () => {
 		w.findComponent({ name: 'ProductPicker' }).vm.$emit('select', produkt('Beratungsstunde'))
 		await w.vm.$nextTick()
 
-		const nachher = w.props('items') as EditorItem[]
+		const nachher = w.vm.items as EditorItem[]
 		expect(nachher).toHaveLength(1)
 		expect(nachher[0].name).toBe('Beratungsstunde')
 	})
@@ -108,7 +108,7 @@ describe('Positionstabelle — Produkt füllt die leere Zeile (#347)', () => {
 		w.findComponent({ name: 'ProductPicker' }).vm.$emit('select', produkt('Beratungsstunde'))
 		await w.vm.$nextTick()
 
-		const nachher = w.props('items') as EditorItem[]
+		const nachher = w.vm.items as EditorItem[]
 		expect(nachher).toHaveLength(2)
 		expect(nachher[0].name).toBe('Eigene Leistung')
 		expect(nachher[1].name).toBe('Beratungsstunde')
@@ -120,7 +120,7 @@ describe('Positionstabelle — Produkt füllt die leere Zeile (#347)', () => {
 
 		await w.find('.rw-toolbar button').trigger('click')
 
-		expect(w.props('items') as EditorItem[]).toHaveLength(1)
+		expect(w.vm.items as EditorItem[]).toHaveLength(1)
 	})
 })
 
