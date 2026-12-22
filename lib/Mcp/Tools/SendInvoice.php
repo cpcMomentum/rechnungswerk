@@ -99,7 +99,7 @@ class SendInvoice extends InvoiceWriteTool {
 			return [ToolResult::error('The invoice has no recipient e-mail. The user can send it from RechnungsWerk.'), null];
 		}
 		try {
-			$this->access->send($caller->userId, $id, $to, $arguments['subject'], $arguments['body']);
+			$attachments = $this->access->send($caller->userId, $id, $to, $arguments['subject'], $arguments['body']);
 		} catch (AttachmentReadException $e) {
 			// Fail closed: eine Mail ohne die erwarteten Anhänge wäre still falsch.
 			return [ToolResult::error('Not sent: an attachment stored on the invoice could not be read. Nothing was sent; the user can check the attachments in RechnungsWerk.'), null];
@@ -111,6 +111,12 @@ class SendInvoice extends InvoiceWriteTool {
 			return [ToolResult::error('Sending failed. Nothing was sent; the user can check the mail settings in RechnungsWerk.'), null];
 		}
 
-		return [ToolResult::ok(['sent' => true, 'sent_to' => $to, 'invoice_id' => $id]), $id];
+		return [ToolResult::ok([
+			'sent' => true,
+			'sent_to' => $to,
+			'invoice_id' => $id,
+			'attachment_count' => count($attachments),
+			'attachments' => $attachments,
+		]), $id];
 	}
 }

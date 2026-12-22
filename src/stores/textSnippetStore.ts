@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -21,8 +21,7 @@ function sortSnippets(list: TextSnippet[]): void {
 		a.docType.localeCompare(b.docType)
 		|| a.slot.localeCompare(b.slot)
 		|| a.sortOrder - b.sortOrder
-		|| a.label.localeCompare(b.label),
-	)
+		|| a.label.localeCompare(b.label),)
 }
 
 export const useTextSnippetStore = defineStore('textSnippet', () => {

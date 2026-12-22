@@ -296,7 +296,8 @@ class InvoiceMapper extends QBMapper {
 	public function findPendingDatev(): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
-			->where($qb->expr()->in('datev_status', $qb->createNamedParameter(
+			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->in('datev_status', $qb->createNamedParameter(
 				[Invoice::DATEV_PENDING, Invoice::DATEV_SENDING],
 				IQueryBuilder::PARAM_STR_ARRAY,
 			)));
@@ -380,6 +381,37 @@ class InvoiceMapper extends QBMapper {
 		}
 		$result->closeCursor();
 		return $numbers;
+	}
+
+	/** @return Invoice[] unpaid direct debit invoices due by $until that are in no batch file or came back */
+	public function findDirectDebitDue(\DateTime $until): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
+			->andWhere($qb->expr()->eq('payment_method', $qb->createNamedParameter(Invoice::PAYMENT_METHOD_DIRECT_DEBIT)))
+			->andWhere($qb->expr()->isNull('paid_at'))
+			->andWhere($qb->expr()->gt('total_cents', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->orX(
+				$qb->expr()->isNull('debit_status'),
+				$qb->expr()->eq('debit_status', $qb->createNamedParameter(Invoice::DEBIT_RETURNED)),
+			))
+			->andWhere($qb->expr()->lte('due_date', $qb->createNamedParameter($until, IQueryBuilder::PARAM_DATE_MUTABLE)))
+			->orderBy('due_date', 'ASC')->addOrderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
+	/** @param int[] $ids @return Invoice[] */
+	public function findRecurringTemplatesByIds(array $ids): array {
+		$templates = [];
+		foreach (array_chunk(array_values(array_unique($ids)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')->from($this->tableName)
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_RECURRING_TEMPLATE, IQueryBuilder::PARAM_STR)));
+			$templates = array_merge($templates, $this->findEntities($qb));
+		}
+		return $templates;
 	}
 
 	/**

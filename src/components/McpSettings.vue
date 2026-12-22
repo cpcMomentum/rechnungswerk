@@ -8,6 +8,7 @@
 			{{ t('rechnungswerk', 'Claude kann RechnungsWerk über MCP lesen, Rechnungsentwürfe anlegen, festschreiben, stornieren und versenden, immer mit den Rechten der angemeldeten Person. Löschen, Angebote und Einstellungen bleiben der Oberfläche vorbehalten.') }}
 		</p>
 
+		<NcNoteCard v-if="restricted" type="info" :text="t('rechnungswerk', 'Diesen Bereich verwalten Nextcloud-Server-Administratoren.')" />
 		<NcNoteCard v-if="loadError" type="error" :text="loadError" />
 
 		<template v-if="status">
@@ -139,6 +140,7 @@ import WerkPlusUnlockLink from '@/components/WerkPlusUnlockLink.vue'
 const status = ref<McpStatus | null>(null)
 const busy = ref(false)
 const loadError = ref('')
+const restricted = ref(false)
 const actionError = ref('')
 const days = ref('')
 const daysError = ref('')
@@ -148,9 +150,12 @@ async function load(): Promise<void> {
 		status.value = await McpService.get()
 		days.value = String(status.value.keyDays)
 	} catch (e: unknown) {
-		loadError.value = (e as { response?: { status?: number } }).response?.status === 403
-			? t('rechnungswerk', 'Den KI-Zugriff schalten nur Nextcloud-Administratoren ein.')
-			: t('rechnungswerk', 'Der Stand des KI-Zugriffs konnte nicht geladen werden.')
+		// 403 ist hier kein Fehler: der Endpunkt lässt bewusst nur Nextcloud-Server-Admins zu.
+		if ((e as { response?: { status?: number } }).response?.status === 403) {
+			restricted.value = true
+		} else {
+			loadError.value = t('rechnungswerk', 'Der Stand des KI-Zugriffs konnte nicht geladen werden.')
+		}
 	}
 }
 

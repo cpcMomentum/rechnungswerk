@@ -29,6 +29,9 @@ use Psr\Log\LoggerInterface;
 
 class InvoiceService {
 
+	use IdempotencyKeyTrait;
+	use RecurringPhaseOneTrait;
+
 	public const LIST_LIMIT_MAX = ListPaging::LIMIT_MAX;
 	public const IDEMPOTENCY_KEY_MAX = 255;
 	public const DATEV_SEND_LEASE_SECONDS = 1200;
@@ -54,6 +57,7 @@ class InvoiceService {
 		private readonly AuditService $auditService,
 		private readonly CompanyClock $clock,
 		private readonly AttachmentService $attachmentService,
+		private readonly DirectDebitService $directDebitService,
 	) {
 	}
 
@@ -93,23 +97,6 @@ class InvoiceService {
 			$data['quoteStatus'] = $this->deriveQuoteStatus($invoice);
 			return $data;
 		}, $invoices);
-	}
-
-	/**
-	 * Gespeichert wird nur der Hash samt Urheber: so trifft der Schluessel eines Klienten nie die Rechnung eines anderen.
-	 *
-	 * @throws ValidationException
-	 */
-	private function idempotencyHash(string $userId, ?int $apiKeyId, ?string $key): ?string {
-		$key = trim((string)$key);
-		if ($key === '') {
-			return null;
-		}
-		if (mb_strlen($key) > self::IDEMPOTENCY_KEY_MAX) {
-			throw new ValidationException($this->l10n->t('Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein.', [(string)self::IDEMPOTENCY_KEY_MAX]));
-		}
-		$scope = $apiKeyId !== null ? 'key:' . $apiKeyId : 'user:' . $userId;
-		return hash('sha256', $scope . "\n" . $key);
 	}
 
 	/**
@@ -226,6 +213,8 @@ class InvoiceService {
 		$invoice->setCreatedAt($now);
 		$invoice->setUpdatedAt($now);
 		$this->applyHeader($invoice, $data);
+		$settings = $this->settingsService->getCompany();
+		$this->directDebitService->applyToDraft($invoice, $data, $settings);
 		// Positionen VOR der Transaktion auswerten: eine unlesbare Menge oder ein
 		// unlesbarer Preis soll die Datenbank gar nicht erst anfassen, so wie es
 		// beim Empfaengerland in applyHeader() schon der Fall ist (#180).
@@ -234,6 +223,7 @@ class InvoiceService {
 		// dieselbe Ueberlegung wie in commit().
 		$warnings = [];
 		$items = $this->extractItems($data, $warnings);
+		array_push($warnings, ...$this->directDebitService->warnings($invoice, $settings));
 
 		$existing = $idempotencyHash !== null ? $this->invoiceMapper->findByIdempotencyKey($idempotencyHash) : null;
 		if ($existing !== null) {
@@ -287,10 +277,14 @@ class InvoiceService {
 	 */
 	public function update(int $id, array $data): array {
 		// Fast 404/409 outside the transaction for a quick user-visible error.
-		$this->assertDraft($this->findById($id));
+		$invoice = $this->findById($id);
+		$this->assertNotRecurringTemplate($invoice);
+		$this->assertDraft($invoice);
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
 		$warnings = [];
 		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings) : null;
+		// Outside the transaction: a failed INSERT of a missing settings row would abort it on PostgreSQL.
+		$settings = $this->settingsService->getCompany();
 
 		$this->db->beginTransaction();
 		try {
@@ -298,8 +292,13 @@ class InvoiceService {
 			// between our pre-check and this write and leave a committed
 			// invoice with its status overwritten back to draft.
 			$invoice = $this->findByIdForUpdate($id);
+			$this->assertNotRecurringTemplate($invoice);
 			$this->assertDraft($invoice);
 			$this->applyHeader($invoice, $data);
+			if ($invoice->getInvoiceType() === Invoice::TYPE_INVOICE) {
+				$this->directDebitService->applyToDraft($invoice, $data, $settings);
+				array_push($warnings, ...$this->directDebitService->warnings($invoice, $settings));
+			}
 			if ($items !== null) {
 				$this->replaceItems($invoice, $items);
 			}
@@ -338,7 +337,7 @@ class InvoiceService {
 	 * @throws IllegalStateException
 	 */
 	public function delete(int $id, ?int $apiKeyId = null): void {
-		$this->findById($id); // Fast 404 before opening a transaction.
+		$this->assertNotRecurringTemplate($this->findById($id)); // Fast 404 before opening a transaction.
 
 		$this->db->beginTransaction();
 		try {
@@ -346,6 +345,7 @@ class InvoiceService {
 			// slipping through: without this a committed (GoBD-relevant)
 			// invoice could be deleted by a concurrent in-flight delete call.
 			$invoice = $this->findByIdForUpdate($id);
+			$this->assertNotRecurringTemplate($invoice);
 			$this->assertCreatedByKey($invoice, $apiKeyId);
 			$this->assertDraft($invoice);
 			$this->itemMapper->deleteByInvoice((int)$invoice->getId());
@@ -406,6 +406,7 @@ class InvoiceService {
 			// otherwise both pass the pre-check and each reserve a number,
 			// leaving a gap in the sequence (GoBD violation).
 			$invoice = $this->findByIdForUpdate($id);
+			$this->assertInvoiceType($invoice);
 			$this->assertDraft($invoice);
 
 			$today = $this->clock->today();
@@ -418,6 +419,7 @@ class InvoiceService {
 				$due->modify('+' . (int)$invoice->getPaymentTermDays() . ' days');
 				$invoice->setDueDate($due);
 			}
+			$this->directDebitService->prepareCommit($invoice, $settings);
 			$invoice->setCommittedAt($now);
 			$invoice->setUpdatedAt($now);
 			$this->recomputeTotals($invoice);
@@ -751,7 +753,7 @@ class InvoiceService {
 		try {
 			// Lock the original and re-check inside the transaction so a double
 			// cancel cannot create two storno documents for the same invoice.
-			$original = $this->assertCancellable($this->findByIdForUpdate($id));
+			$original = $this->assertCancellable($this->assertInvoiceType($this->findByIdForUpdate($id)));
 			$originalItems = $this->itemMapper->findByInvoice((int)$original->getId());
 
 			$storno = new Invoice();
@@ -874,45 +876,9 @@ class InvoiceService {
 			$copy->setInvoiceType(Invoice::TYPE_INVOICE);
 			$copy->setCreatedAt($now);
 			$copy->setUpdatedAt($now);
-			$this->copyRecipient($original, $copy);
-			$copy->setSellerContactPerson($original->getSellerContactPerson());
-			$copy->setSellerContactPhone($original->getSellerContactPhone());
-			$copy->setSellerContactEmail($original->getSellerContactEmail());
-			$copy->setSpecialTaxCase($original->getSpecialTaxCase());
-			$copy->setTaxExemptionReason($original->getTaxExemptionReason());
-			$copy->setRoundingAdjustmentCents((int)$original->getRoundingAdjustmentCents());
-			$copy->setGreeting($original->getGreeting());
-			$copy->setCustomFields($original->getCustomFields());
-			$copy->setReferenceNumber($original->getReferenceNumber());
-			$copy->setOrderNumber($original->getOrderNumber());
-			$copy->setBuyerReference($original->getBuyerReference());
-			$copy->setContractNumber($original->getContractNumber());
-			$copy->setProjectReference($original->getProjectReference());
-			// Content the user wants to keep as a starting point (editable). These
-			// are exactly the fields cancel() drops but a template must carry over.
-			$copy->setExtraText($original->getExtraText());
-			$copy->setPaymentTermDays($original->getPaymentTermDays());
-			$copy->setDiscountTerms($original->getDiscountTerms());
-			$copy->setPerformanceDate($original->getPerformanceDate());
-			$copy->setPerformancePeriodStart($original->getPerformancePeriodStart());
-			$copy->setPerformancePeriodEnd($original->getPerformancePeriodEnd());
+			$reset = $this->copyDocumentHeader($original, $copy);
 			$copy = $this->invoiceMapper->insert($copy);
-
-			foreach ($originalItems as $item) {
-				$line = new InvoiceItem();
-				$line->setInvoiceId((int)$copy->getId());
-				$line->setProductId($item->getProductId());
-				$line->setName($item->getName());
-				$line->setDescription($item->getDescription());
-				$line->setQuantity($item->getQuantity());
-				$line->setUnitCode($item->getUnitCode());
-				$line->setUnitLabel($item->getUnitLabel());
-				$line->setUnitPriceE4($item->getUnitPriceE4());
-				$line->setTaxRateBp($item->getTaxRateBp());
-				$line->setLineTotalCents($item->getLineTotalCents());
-				$line->setSortOrder($item->getSortOrder());
-				$this->itemMapper->insert($line);
-			}
+			$this->copyDocumentItems($copy, $originalItems);
 			$this->recomputeTotals($copy, null, $this->labelsFromBreakdown($original->getTaxBreakdown()));
 			$this->invoiceMapper->update($copy);
 
@@ -925,7 +891,239 @@ class InvoiceService {
 			throw $e;
 		}
 
-		return $this->present($copy);
+		return $this->present($copy) + ['warnings' => $reset !== null ? [$reset] : []];
+	}
+
+	public function createRecurringTemplate(string $userId, array $data, ?int $apiKeyId = null, bool $manageTransaction = true): array {
+		$this->assertPhaseOnePaymentData($data);
+		$now = new DateTime(); // tz-ok: Zeitstempel
+		$template = new Invoice();
+		$template->setOwnerUserId($userId);
+		$template->setApiKeyId($apiKeyId);
+		$template->setStatus(Invoice::STATUS_DRAFT);
+		$template->setInvoiceType(Invoice::TYPE_RECURRING_TEMPLATE);
+		$template->setCreatedAt($now);
+		$template->setUpdatedAt($now);
+		$this->applyHeader($template, $data);
+		$settings = $this->settingsService->getCompany();
+		$this->directDebitService->applyToDraft($template, $data, $settings);
+		$warnings = [];
+		$items = $this->extractItems($data, $warnings);
+		if ($items === []) {
+			throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
+		}
+		array_push($warnings, ...$this->directDebitService->warnings($template, $settings));
+
+		if ($manageTransaction) {
+			$this->db->beginTransaction();
+		}
+		try {
+			$template = $this->invoiceMapper->insert($template);
+			$this->replaceItems($template, $items);
+			$this->recomputeTotals($template);
+			$this->invoiceMapper->update($template);
+			$this->auditService->record(AuditEntry::CREATE, $template);
+			if ($manageTransaction) {
+				$this->db->commit();
+				$this->auditService->flush();
+			}
+		} catch (\Throwable $e) {
+			if ($manageTransaction) {
+				$this->db->rollBack();
+			}
+			$this->auditService->discard();
+			throw $e;
+		}
+
+		return $this->present($template) + ['warnings' => $warnings];
+	}
+
+	public function createRecurringTemplateFromInvoice(int $id, string $userId, array $data, ?int $apiKeyId = null, bool $manageTransaction = true): array {
+		$this->assertPhaseOnePaymentData($data);
+		$source = $this->assertRecurringSource($this->findById($id));
+		$sourceItems = $this->itemMapper->findByInvoice((int)$source->getId());
+		$warnings = [];
+		$requestedItems = array_key_exists('items', $data) ? $this->extractItems($data, $warnings) : null;
+		if (($requestedItems ?? $sourceItems) === []) {
+			throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
+		}
+		$settings = $this->settingsService->getCompany();
+		$now = new DateTime(); // tz-ok: Zeitstempel
+		$template = new Invoice();
+		$template->setOwnerUserId($userId);
+		$template->setApiKeyId($apiKeyId);
+		$template->setStatus(Invoice::STATUS_DRAFT);
+		$template->setInvoiceType(Invoice::TYPE_RECURRING_TEMPLATE);
+		$template->setCreatedAt($now);
+		$template->setUpdatedAt($now);
+		if ($manageTransaction) {
+			$this->db->beginTransaction();
+		}
+		try {
+			$source = $this->assertRecurringSource($this->findByIdForUpdate($id));
+			$sourceItems = $this->itemMapper->findByInvoice((int)$source->getId());
+			if (($requestedItems ?? $sourceItems) === []) {
+				throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
+			}
+			$this->copyDocumentHeader($source, $template);
+			$this->clearRecurringPaymentData($template, $data);
+			$this->applyHeader($template, $data);
+			$this->directDebitService->applyToDraft($template, $data, $settings);
+			$template = $this->invoiceMapper->insert($template);
+			if ($requestedItems === null) {
+				$this->copyDocumentItems($template, $sourceItems);
+			} else {
+				$this->replaceItems($template, $requestedItems);
+			}
+			$this->recomputeTotals($template, null, $this->labelsFromBreakdown($source->getTaxBreakdown()));
+			$this->invoiceMapper->update($template);
+			$this->auditService->record(AuditEntry::CREATE, $template);
+			if ($manageTransaction) {
+				$this->db->commit();
+				$this->auditService->flush();
+			}
+		} catch (\Throwable $e) {
+			if ($manageTransaction) {
+				$this->db->rollBack();
+			}
+			$this->auditService->discard();
+			throw $e;
+		}
+
+		array_push($warnings, ...$this->directDebitService->warnings($template, $settings));
+		return $this->present($template) + ['warnings' => $warnings];
+	}
+
+	/** @return array<string, mixed> */
+	public function getRecurringTemplate(int $id): array {
+		return $this->present($this->assertRecurringTemplate($this->findById($id)));
+	}
+
+	/**
+	 * @param int[] $ids
+	 * @return array<int, array<string, mixed>> templates indexed by id
+	 */
+	public function getRecurringTemplateSummaries(array $ids): array {
+		$ids = array_values(array_unique(array_map('intval', $ids)));
+		if ($ids === []) {
+			return [];
+		}
+		$templates = $this->invoiceMapper->findRecurringTemplatesByIds($ids);
+		$itemsByInvoice = $this->itemMapper->findByInvoiceIds(array_map(
+			static fn (Invoice $template): int => (int)$template->getId(),
+			$templates,
+		));
+		$relatedIds = [];
+		foreach ($templates as $template) {
+			foreach ([$template->getRelatedInvoiceId(), $template->getRelatedQuoteId()] as $relatedId) {
+				if ($relatedId !== null) {
+					$relatedIds[] = (int)$relatedId;
+				}
+			}
+		}
+		$numbersById = $relatedIds === [] ? [] : $this->invoiceMapper->findNumbersByIds($relatedIds);
+		$result = [];
+		foreach ($templates as $template) {
+			$id = (int)$template->getId();
+			$data = $template->jsonSerialize();
+			$data['items'] = $itemsByInvoice[$id] ?? [];
+			$relatedInvoiceId = $template->getRelatedInvoiceId();
+			$relatedQuoteId = $template->getRelatedQuoteId();
+			$data['relatedNumber'] = $relatedInvoiceId === null ? null : ($numbersById[(int)$relatedInvoiceId] ?? null);
+			$data['relatedQuoteNumber'] = $relatedQuoteId === null ? null : ($numbersById[(int)$relatedQuoteId] ?? null);
+			$data['paymentStatus'] = $this->derivePaymentStatus($template);
+			$data['quoteStatus'] = $this->deriveQuoteStatus($template);
+			$result[$id] = $data;
+		}
+		return $result;
+	}
+
+	public function updateRecurringTemplate(int $id, array $data, ?int $apiKeyId = null, bool $manageTransaction = true): array {
+		$this->assertPhaseOnePaymentData($data);
+		$template = $this->assertRecurringTemplate($this->findById($id));
+		$this->assertDraft($template);
+		$warnings = [];
+		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings) : null;
+		if ($items !== null && $items === []) {
+			throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
+		}
+		$settings = $this->settingsService->getCompany();
+
+		if ($manageTransaction) {
+			$this->db->beginTransaction();
+		}
+		try {
+			$template = $this->assertRecurringTemplate($this->findByIdForUpdate($id));
+			$this->assertDraft($template);
+			if ($items === null && $this->itemMapper->findByInvoice((int)$template->getId()) === []) {
+				throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
+			}
+			$this->clearRecurringPaymentData($template, $data);
+			$this->applyHeader($template, $data);
+			$this->directDebitService->applyToDraft($template, $data, $settings);
+			array_push($warnings, ...$this->directDebitService->warnings($template, $settings));
+			if ($items !== null) {
+				$this->replaceItems($template, $items);
+			}
+			$this->recomputeTotals($template);
+			$template->setUpdatedAt(new DateTime());
+			if ($apiKeyId === null) {
+				$template->setApiKeyId(null);
+			}
+			$this->invoiceMapper->update($template);
+			$this->auditService->record(AuditEntry::UPDATE, $template);
+			if ($manageTransaction) {
+				$this->db->commit();
+				$this->auditService->flush();
+			}
+		} catch (\Throwable $e) {
+			if ($manageTransaction) {
+				$this->db->rollBack();
+			}
+			$this->auditService->discard();
+			throw $e;
+		}
+
+		return $this->present($template) + ['warnings' => $warnings];
+	}
+
+	public function deleteRecurringTemplate(int $id, ?int $apiKeyId = null, bool $manageTransaction = true): void {
+		$template = $this->assertRecurringTemplate($this->findById($id));
+		$this->assertCreatedByKey($template, $apiKeyId);
+		$this->assertDraft($template);
+
+		if ($manageTransaction) {
+			$this->db->beginTransaction();
+		}
+		try {
+			$template = $this->assertRecurringTemplate($this->findByIdForUpdate($id));
+			$this->assertCreatedByKey($template, $apiKeyId);
+			$this->assertDraft($template);
+			$this->itemMapper->deleteByInvoice((int)$template->getId());
+			$this->invoiceMapper->delete($template);
+			$this->auditService->record(AuditEntry::DELETE, $template);
+			if ($manageTransaction) {
+				$this->db->commit();
+				$this->auditService->flush();
+			}
+		} catch (\Throwable $e) {
+			if ($manageTransaction) {
+				$this->db->rollBack();
+			}
+			$this->auditService->discard();
+			throw $e;
+		}
+
+		if ($manageTransaction) {
+			try {
+				$this->attachmentService->removeAll($template);
+			} catch (\Throwable $e) {
+				$this->logger->warning('Rechnungswerk: Anhang-Ablage konnte nicht bereinigt werden', [
+					'invoice' => $template->getId(),
+					'exception' => $e,
+				]);
+			}
+		}
 	}
 
 	/**
@@ -1072,6 +1270,55 @@ class InvoiceService {
 	private function assertInvoiceType(Invoice $invoice): Invoice {
 		if (!in_array($invoice->getInvoiceType(), Invoice::INVOICE_TYPES, true)) {
 			throw new NotFoundException($this->l10n->t('Rechnung nicht gefunden.'));
+		}
+		return $invoice;
+	}
+
+	/** @throws NotFoundException */
+	private function assertNotRecurringTemplate(Invoice $invoice): Invoice {
+		if ($invoice->getInvoiceType() === Invoice::TYPE_RECURRING_TEMPLATE) {
+			throw new NotFoundException($this->l10n->t('Rechnung nicht gefunden.'));
+		}
+		return $invoice;
+	}
+
+	/** @param array<string, mixed> $data */
+	private function clearRecurringPaymentData(Invoice $template, array $data): void {
+		$method = $template->getPaymentMethod();
+		if (array_key_exists('paymentMethod', $data)) {
+			$requested = $data['paymentMethod'];
+			$method = $requested === null || $requested === ''
+				? Invoice::PAYMENT_METHOD_TRANSFER
+				: (string)$requested;
+		}
+		if ($method === Invoice::PAYMENT_METHOD_DIRECT_DEBIT) {
+			$method = Invoice::PAYMENT_METHOD_TRANSFER;
+		}
+		$template->setPaymentMethod($method);
+		$template->setMandateId(null);
+		$template->setSepaMandateRef(null);
+		$template->setSepaDebtorIban(null);
+		$template->setSepaCreditorId(null);
+		$template->setSepaScheme(null);
+		$template->setDebitStatus(null);
+	}
+
+	private function assertRecurringSource(Invoice $invoice): Invoice {
+		$invoice = $this->assertInvoiceType($invoice);
+		if ($invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
+			throw new IllegalStateException($this->l10n->t('Nur Rechnungen können als Serienvorlage übernommen werden.'));
+		}
+		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED) {
+			throw (new IllegalStateException($this->l10n->t('Nur festgeschriebene Rechnungen können als Serienvorlage übernommen werden.')))
+				->withErrorCode(ErrorCode::RECURRING_STATE_INVALID);
+		}
+		return $invoice;
+	}
+
+	/** @throws NotFoundException */
+	private function assertRecurringTemplate(Invoice $invoice): Invoice {
+		if ($invoice->getInvoiceType() !== Invoice::TYPE_RECURRING_TEMPLATE) {
+			throw new NotFoundException($this->l10n->t('Serienvorlage nicht gefunden.'));
 		}
 		return $invoice;
 	}
@@ -1285,6 +1532,49 @@ class InvoiceService {
 		$to->setRecipientCustomerNumber($from->getRecipientCustomerNumber());
 		$to->setRecipientContactPerson($from->getRecipientContactPerson());
 		$to->setRecipientPhone($from->getRecipientPhone());
+	}
+
+	private function copyDocumentHeader(Invoice $from, Invoice $to): ?string {
+		$this->copyRecipient($from, $to);
+		$to->setSellerContactPerson($from->getSellerContactPerson());
+		$to->setSellerContactPhone($from->getSellerContactPhone());
+		$to->setSellerContactEmail($from->getSellerContactEmail());
+		$to->setSpecialTaxCase($from->getSpecialTaxCase());
+		$to->setTaxExemptionReason($from->getTaxExemptionReason());
+		$to->setRoundingAdjustmentCents((int)$from->getRoundingAdjustmentCents());
+		$to->setGreeting($from->getGreeting());
+		$to->setCustomFields($from->getCustomFields());
+		$to->setReferenceNumber($from->getReferenceNumber());
+		$to->setOrderNumber($from->getOrderNumber());
+		$to->setBuyerReference($from->getBuyerReference());
+		$to->setContractNumber($from->getContractNumber());
+		$to->setProjectReference($from->getProjectReference());
+		$to->setExtraText($from->getExtraText());
+		$to->setPaymentTermDays($from->getPaymentTermDays());
+		$to->setDiscountTerms($from->getDiscountTerms());
+		$to->setPerformanceDate($from->getPerformanceDate());
+		$to->setPerformancePeriodStart($from->getPerformancePeriodStart());
+		$to->setPerformancePeriodEnd($from->getPerformancePeriodEnd());
+		return $this->directDebitService->carryOver($from, $to);
+	}
+
+	/** @param InvoiceItem[] $items */
+	private function copyDocumentItems(Invoice $copy, array $items): void {
+		foreach ($items as $item) {
+			$line = new InvoiceItem();
+			$line->setInvoiceId((int)$copy->getId());
+			$line->setProductId($item->getProductId());
+			$line->setName($item->getName());
+			$line->setDescription($item->getDescription());
+			$line->setQuantity($item->getQuantity());
+			$line->setUnitCode($item->getUnitCode());
+			$line->setUnitLabel($item->getUnitLabel());
+			$line->setUnitPriceE4($item->getUnitPriceE4());
+			$line->setTaxRateBp($item->getTaxRateBp());
+			$line->setLineTotalCents($item->getLineTotalCents());
+			$line->setSortOrder($item->getSortOrder());
+			$this->itemMapper->insert($line);
+		}
 	}
 
 	/**
@@ -1510,12 +1800,12 @@ class InvoiceService {
 	 * @throws IllegalStateException
 	 */
 	public function markPaid(int $id, ?string $date = null): array {
-		$invoice = $this->assertPayable($this->findById($id));
+		$invoice = $this->assertNotScheduled($this->assertPayable($this->assertInvoiceType($this->findById($id))));
 		$paidAt = $this->parseDate($date) ?? $this->clock->today();
 
 		$this->db->beginTransaction();
 		try {
-			$invoice = $this->assertPayable($this->findByIdForUpdate($id));
+			$invoice = $this->assertNotScheduled($this->assertPayable($this->assertInvoiceType($this->findByIdForUpdate($id))));
 			$invoice->setPaidAt($paidAt);
 			$invoice->setUpdatedAt(new DateTime());
 			$this->invoiceMapper->update($invoice);
@@ -1539,11 +1829,11 @@ class InvoiceService {
 	 * @throws IllegalStateException
 	 */
 	public function markUnpaid(int $id): array {
-		$this->assertPayable($this->findById($id));
+		$this->assertPayable($this->assertInvoiceType($this->findById($id)));
 
 		$this->db->beginTransaction();
 		try {
-			$invoice = $this->assertPayable($this->findByIdForUpdate($id));
+			$invoice = $this->assertPayable($this->assertInvoiceType($this->findByIdForUpdate($id)));
 			$invoice->setPaidAt(null);
 			$invoice->setUpdatedAt(new DateTime());
 			$this->invoiceMapper->update($invoice);
@@ -1568,6 +1858,19 @@ class InvoiceService {
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED
 			|| $invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
 			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können storniert werden.'));
+		}
+		if ($invoice->getDebitStatus() === Invoice::DEBIT_SCHEDULED) {
+			throw (new IllegalStateException($this->l10n->t('Die Rechnung steckt in einer offenen Sammeldatei. Erst die Sammeldatei verwerfen, dann stornieren.')))
+				->withErrorCode(ErrorCode::DIRECT_DEBIT_SCHEDULED);
+		}
+		return $invoice;
+	}
+
+	/** A payment recorded while the collection is still pending would end in a double collection. */
+	private function assertNotScheduled(Invoice $invoice): Invoice {
+		if ($invoice->getDebitStatus() === Invoice::DEBIT_SCHEDULED) {
+			throw (new IllegalStateException($this->l10n->t('Die Rechnung steckt in einer offenen Sammeldatei und wird eingezogen. Als bezahlt markieren lässt sie sich erst nach dem Einreichen oder Verwerfen der Datei.')))
+				->withErrorCode(ErrorCode::DIRECT_DEBIT_SCHEDULED);
 		}
 		return $invoice;
 	}

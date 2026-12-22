@@ -85,8 +85,23 @@
 						{{ t('rechnungswerk', 'Girocode (Bezahl-QR-Code) auf Rechnungen anzeigen') }}
 					</NcCheckboxRadioSwitch>
 					<p class="rw-hint">
-						{{ t('rechnungswerk', 'Druckt einen EPC-QR-Code neben die Bankverbindung: Kunden scannen ihn mit der Banking-App, Empfänger, Betrag und Verwendungszweck sind vorausgefüllt. Erscheint nur auf Rechnungen mit positivem Betrag, nicht auf Stornobelegen.') }}
+						{{ t('rechnungswerk', 'Druckt einen EPC-QR-Code neben die Bankverbindung: Kunden scannen ihn mit der Banking-App, Empfänger, Betrag und Verwendungszweck sind vorausgefüllt. Erscheint nur auf Rechnungen zum Überweisen mit positivem Betrag, nicht auf Stornobelegen, Lastschrift- oder Bar-Rechnungen.') }}
 					</p>
+					<template v-if="showSepa">
+						<h3>{{ t('rechnungswerk', 'SEPA-Lastschrift') }}</h3>
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Gläubiger-ID') }}</span>
+							<input v-model="form.sepaCreditorId" class="rw-input" type="text" maxlength="35"
+								:placeholder="t('rechnungswerk', 'z. B. DE98ZZZ09999999999')" /></label>
+						<div class="rw-form-row">
+							<label class="rw-field"><span>{{ t('rechnungswerk', 'Vorabankündigung (Kalendertage)') }}</span>
+								<input v-model.number="form.sepaPrenoticeDays" class="rw-input" type="number" min="1" max="60" step="1" /></label>
+							<label class="rw-field"><span>{{ t('rechnungswerk', 'Einreichungsvorlauf (Bankarbeitstage)') }}</span>
+								<input v-model.number="form.sepaLeadDays" class="rw-input" type="number" min="1" max="10" step="1" /></label>
+						</div>
+						<p class="rw-hint">
+							{{ t('rechnungswerk', 'Eingezogen wird auf das Konto oben. Die Rechnung kündigt den Einzug an; 14 Tage sind die Regel, kürzer nur, wenn es mit dem Kunden vereinbart ist. Der Vorlauf gibt an, wie viele Bankarbeitstage vor dem Einzugsdatum die Datei bei der Bank sein muss.') }}
+						</p>
+					</template>
 				</section>
 
 				<!-- Branding -->
@@ -509,7 +524,7 @@
 					<ApiKeysSection />
 				</section>
 
-				<section v-show="activeSection === 'mcp'" class="rw-section">
+				<section v-if="sectionVisible('mcp')" v-show="activeSection === 'mcp'" class="rw-section">
 					<h3>{{ t('rechnungswerk', 'KI-Zugriff über MCP') }}</h3>
 					<McpSettings />
 				</section>
@@ -607,6 +622,7 @@ import ApiKeysSection from '@/components/ApiKeysSection.vue'
 import McpSettings from '@/components/McpSettings.vue'
 import WerkPlusSettings from '@/components/WerkPlusSettings.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { usePermissionStore } from '@/stores/permissionStore'
 import { INFO_FIELDS, SMALL_BUSINESS_NOTE_DEFAULT, type InfoField, type LogoPosition, type Settings, type TaxRateOption } from '@/types/api'
 import { testSmtp, setLogo, deleteLogo, logoUrl, setArchiveFolder, deleteArchiveFolder, type SettingsSave } from '@/api/settings'
 import { getPermissions, updatePermissions, searchPrincipals, type Principal } from '@/api/permissions'
@@ -614,11 +630,16 @@ import { formatTaxRate, formatTaxRateInput, parseTaxRatePercent } from '@/utils/
 import { DEFAULT_ACCENT, textColorOn, whiteWouldFail } from '@/utils/colorUtils'
 import { previewInvoiceNumber } from '@/utils/invoiceNumber'
 import { previewFileName } from '@/utils/fileName'
+import { sepaEnabled } from '@/werkplusFeatures'
+import { isSettingsSectionVisible } from '@/utils/settingsAccess'
 
 type SettingsForm = Omit<Settings, 'id' | 'numberCounter' | 'numberCounterYear' | 'quoteNumberCounter' | 'quoteNumberCounterYear'>
 
 const router = useRouter()
 const store = useSettingsStore()
+const permissionStore = usePermissionStore()
+const showSepa = sepaEnabled()
+const sectionVisible = (key: string): boolean => isSettingsSectionVisible(key, permissionStore.info)
 
 /** Editable tax-rate list for the settings form. */
 const taxRateRows = ref<{ percentInput: string; label: string }[]>([])
@@ -691,8 +712,10 @@ const hasSellerIdentifier = computed(() => !!form.value?.vatId?.trim() || !!form
  * folgt der Frage, wonach jemand sucht — nicht der Reihenfolge, in der die
  * Abschnitte historisch entstanden sind.
  *
- * Keine Rechtepruefung je Bereich: Die gesamte Seite ist admin-only (siehe
- * `isAdmin` am Navigationseintrag in App.vue), wer sie sieht, sieht alles.
+ * Die Seite ist admin-only (siehe `isAdmin` am Navigationseintrag in App.vue),
+ * zu admin zaehlen aber auch App-Admins. Bereiche, deren Endpunkte nur
+ * Nextcloud-Server-Admins zulassen (KI-Zugriff ueber MCP), blendet
+ * `isSettingsSectionVisible` fuer alle anderen aus.
  */
 const navGroups = computed<SettingsGroup[]>(() => [
 	{
@@ -742,7 +765,7 @@ const navGroups = computed<SettingsGroup[]>(() => [
 			{ key: 'mcp', label: t('rechnungswerk', 'KI-Zugriff über MCP'), icon: RobotOutlineIcon },
 		],
 	},
-])
+].map(group => ({ ...group, items: group.items.filter(item => sectionVisible(item.key)) })))
 
 /** Der offene Bereich. Startet beim ersten, wie in projektwerk. */
 const activeSection = ref('firma')
@@ -996,6 +1019,7 @@ function hydrate() {
 		greetingDefault: s.greetingDefault,
 		introDefault: s.introDefault,
 		closingDefault: s.closingDefault,
+		...(showSepa ? { sepaCreditorId: s.sepaCreditorId ?? '', sepaPrenoticeDays: s.sepaPrenoticeDays, sepaLeadDays: s.sepaLeadDays } : {}),
 	}
 }
 

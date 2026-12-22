@@ -1,0 +1,63 @@
+name: sepa
+
+# Kein paths-Filter: als Required-Check muss er auf jedem PR melden.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # DK-Anlage 3 V26.11: Schemadateien GBIC_5 (ebics.de, Ergänzende Dokumente)
+  DK_TVS_URL: 'https://www.ebics.de/fileadmin/unsecured/anlage3/anlage3_sepa_schema/DK-TVS_SEPA_GBIC_5zzglISO_Originale.zip'
+  DK_TVS_SHA256: 'dabcb6e0329a746726bad92dda2a6f7aec1ddad0d5796d643bbc40d896206ace'
+  PAIN008_XSD_SHA256: 'f0d9429a114f496d78644a0b734452aa0e33ad4ae082fcbf806923fe138ad754'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    name: pain.008 (DK GBIC_5)
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Abhaengigkeiten
+        # Exactly the versions from composer.lock; the lock is resolved for the platform PHP 8.2 from composer.json.
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: DK-Schema laden
+        run: |
+          mkdir -p build/xsd
+          curl -fsSL -o build/dk-tvs.zip "$DK_TVS_URL"
+          echo "${DK_TVS_SHA256}  build/dk-tvs.zip" | sha256sum -c -
+          unzip -q -o build/dk-tvs.zip pain.008.001.08_GBIC_5.xsd -d build/xsd
+          echo "${PAIN008_XSD_SHA256}  build/xsd/pain.008.001.08_GBIC_5.xsd" | sha256sum -c -
+
+      - name: Sammeldateien erzeugen und pruefen
+        env:
+          RW_PAIN008_XSD: ${{ github.workspace }}/build/xsd/pain.008.001.08_GBIC_5.xsd
+          RW_PAIN008_SAMPLES_DIR: ${{ github.workspace }}/build/pain008
+        run: |
+          vendor/bin/phpunit -c tests/phpunit.xml --fail-on-skipped --filter 'Pain008BuilderTest|SepaBatchServiceTest'
+          ls build/pain008/*.xml
+
+      - name: Beispieldateien anhaengen
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pain008-samples
+          path: build/pain008
+          if-no-files-found: ignore

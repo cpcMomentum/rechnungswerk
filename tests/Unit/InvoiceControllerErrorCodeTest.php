@@ -257,4 +257,31 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 		$this->assertSame(ErrorCode::FORBIDDEN, $this->controller(allowed: false)->sendToDatev(7)->getData()['code']);
 		$this->assertSame(ErrorCode::NOT_AUTHENTICATED, $this->controller(userId: null)->sendToDatev(7)->getData()['code']);
 	}
+
+	public function testDirectDebitWithoutTheLicenseAnswers403OnCreateUpdateAndCommit(): void {
+		$controller = $this->controller();
+		$locked = new \OCA\Rechnungswerk\Exception\FeatureLockedException('Für SEPA-Lastschriften ist WerkPlus nötig.', 'sepa_export');
+		$this->service->method('create')->willThrowException($locked);
+		$this->service->method('updateInvoice')->willThrowException($locked);
+		$this->service->method('commit')->willThrowException($locked);
+
+		foreach ([$controller->create(['paymentMethod' => 'sepa_dd']), $controller->update(7, ['paymentMethod' => 'sepa_dd']), $controller->commit(7)] as $response) {
+			$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+			$this->assertSame('KEY_GATE_CLOSED', $response->getData()['code']);
+			$this->assertSame('sepa_export', $response->getData()['feature']);
+			$this->assertTrue($response->getData()['werkplusLimit']);
+		}
+	}
+
+	public function testAnIncompleteDirectDebitAnswers409WithItsOwnCode(): void {
+		$controller = $this->controller();
+		$this->service->method('commit')->willThrowException(
+			(new IllegalStateException('Das Mandat ist widerrufen.'))->withErrorCode(\OCA\Rechnungswerk\Exception\ErrorCode::DIRECT_DEBIT_NOT_READY)
+		);
+
+		$response = $controller->commit(7);
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame('DIRECT_DEBIT_NOT_READY', $response->getData()['code']);
+	}
 }

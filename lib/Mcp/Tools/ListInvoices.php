@@ -9,12 +9,14 @@ declare(strict_types=1);
 
 namespace OCA\Rechnungswerk\Mcp\Tools;
 
+use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Mcp\Core\AuthenticatedCaller;
 use OCA\Rechnungswerk\Mcp\Core\Cursor;
 use OCA\Rechnungswerk\Mcp\Core\Tool;
 use OCA\Rechnungswerk\Mcp\Core\ToolResult;
 use OCA\Rechnungswerk\Mcp\InvoiceAccess;
 use OCA\Rechnungswerk\Mcp\InvoicePresenter;
+use OCA\Rechnungswerk\Mcp\ToolError;
 use OCA\Rechnungswerk\Exception\ValidationException;
 
 class ListInvoices implements Tool {
@@ -69,7 +71,7 @@ class ListInvoices implements Tool {
 		try {
 			$rows = $this->access->invoices($caller->userId, array_intersect_key($arguments, ['status' => 1, 'from' => 1, 'to' => 1]));
 		} catch (ValidationException $e) {
-			return ToolResult::error($e->getMessage());
+			return ToolError::coded($e);
 		}
 		$rows = array_values(array_filter($rows, static fn (array $row): bool => self::matches($row, $arguments)));
 
@@ -85,6 +87,9 @@ class ListInvoices implements Tool {
 	}
 
 	private static function matches(array $row, array $arguments): bool {
+		if (!in_array($row['invoiceType'] ?? 'invoice', Invoice::INVOICE_TYPES, true)) {
+			return false;
+		}
 		if (isset($arguments['customer_id']) && ($row['customerId'] ?? null) !== $arguments['customer_id']) {
 			return false;
 		}

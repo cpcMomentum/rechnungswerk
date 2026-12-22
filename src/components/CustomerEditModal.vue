@@ -100,6 +100,12 @@
 				</label>
 			</div>
 
+			<div v-if="customer && showSepa" class="form-section">
+				<h3>{{ t('rechnungswerk', 'SEPA-Mandate') }}</h3>
+				<p class="hint">{{ t('rechnungswerk', 'Mandate kommen über die Schnittstelle herein. Hier lassen sie sich ansehen und widerrufen.') }}</p>
+				<CustomerMandates :customerId="customer.id" />
+			</div>
+
 			<div class="form-section">
 				<h3>{{ t('rechnungswerk', 'Vorgaben für neue Rechnungen') }}</h3>
 				<div class="row">
@@ -138,6 +144,8 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import CountrySelect from '@/components/CountrySelect.vue'
+import CustomerMandates from '@/components/CustomerMandates.vue'
+import { sepaEnabled } from '@/werkplusFeatures'
 import { type Customer } from '@/types/api'
 import { useSettingsStore } from '@/stores/settingsStore'
 import type { CustomerCreate } from '@/api/customers'
@@ -145,6 +153,7 @@ import { escCloses } from '@/utils/modalEsc'
 import { formatTaxRate } from '@/utils/money'
 
 const store = useSettingsStore()
+const showSepa = sepaEnabled()
 
 const props = defineProps<{
 	open: boolean
@@ -184,9 +193,23 @@ type Form = {
 }
 
 const blank = (): Form => ({
-	customerNumber: '', name: '', vatId: '', supplierNumber: '', addressAddition: '', address: '', postalCode: '', city: '',
-	country: 'DE', contactPerson: '', phone: '', email: '', bankAccountHolder: '',
-	iban: '', bic: '', bankName: '', note: '',
+	customerNumber: '',
+name: '',
+vatId: '',
+supplierNumber: '',
+addressAddition: '',
+address: '',
+postalCode: '',
+city: '',
+	country: 'DE',
+contactPerson: '',
+phone: '',
+email: '',
+bankAccountHolder: '',
+	iban: '',
+bic: '',
+bankName: '',
+note: '',
 })
 
 const form = reactive<Form>(blank())

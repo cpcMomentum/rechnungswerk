@@ -19,22 +19,28 @@ use OCA\Rechnungswerk\Mcp\Core\McpEndpoint;
 use OCA\Rechnungswerk\Mcp\Core\McpRateLimiter;
 use OCA\Rechnungswerk\Mcp\Core\McpKeyStore;
 use OCA\Rechnungswerk\Mcp\Core\McpSettings;
+use OCA\Rechnungswerk\Mcp\Core\McpRequestLimit;
 use OCA\Rechnungswerk\Mcp\Core\RequestBody;
 use OCA\Rechnungswerk\Mcp\Core\SchemaValidator;
 use OCA\Rechnungswerk\Mcp\Core\ToolRegistry;
 use OCA\Rechnungswerk\Mcp\McpStatus;
+use OCA\Rechnungswerk\Mcp\Tools\AttachInvoiceAttachmentFromFiles;
 use OCA\Rechnungswerk\Mcp\Tools\CancelInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
+use OCA\Rechnungswerk\Mcp\Tools\CreateCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\GetCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\GetInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\ListCustomers;
+use OCA\Rechnungswerk\Mcp\Tools\ListInvoiceAttachments;
 use OCA\Rechnungswerk\Mcp\Tools\ListInvoices;
 use OCA\Rechnungswerk\Mcp\Tools\ListOpenItems;
 use OCA\Rechnungswerk\Mcp\Tools\ListProducts;
 use OCA\Rechnungswerk\Mcp\Tools\MarkInvoicePaid;
+use OCA\Rechnungswerk\Mcp\Tools\RemoveInvoiceAttachment;
 use OCA\Rechnungswerk\Mcp\Tools\SendInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\UpdateInvoiceDraft;
+use OCA\Rechnungswerk\Mcp\Tools\UploadInvoiceAttachment;
 use OCA\Rechnungswerk\Mcp\RechnungsWerkMcp;
 use OCA\Rechnungswerk\Mcp\RechnungsWerkTools;
 use OCA\Rechnungswerk\Service\EntitlementService;
@@ -60,6 +66,7 @@ class McpGateTest extends TestCase {
 		'mcp_allowed_clients' => 'claude',
 	];
 	private bool $licensed = true;
+	private string $contentLength = '';
 	/** @var list<string> */
 	private array $flagsAsked = [];
 
@@ -76,14 +83,14 @@ class McpGateTest extends TestCase {
 		$this->assertSame(['rw_mcp'], array_values(array_unique($this->flagsAsked)));
 	}
 
-	public function testWithFlagTheEndpointAnswersAndOffersExactlyTheTwelveTools(): void {
+	public function testWithFlagTheEndpointAnswersAndOffersExactlyTheSeventeenTools(): void {
 		$response = $this->post('tools/list');
 
 		$this->assertSame(200, $response->getStatus());
 		$names = array_column(json_decode((string)json_encode($response->getData()['result']), true)['tools'], 'name');
-		$this->assertSame(['cancel_invoice', 'commit_invoice', 'create_invoice_draft', 'get_customer', 'get_invoice', 'list_customers', 'list_invoices', 'list_open_items', 'list_products', 'mark_invoice_paid', 'send_invoice', 'update_invoice_draft'], $names);
+		$this->assertSame(['attach_invoice_attachment_from_files', 'cancel_invoice', 'commit_invoice', 'create_customer', 'create_invoice_draft', 'get_customer', 'get_invoice', 'list_customers', 'list_invoice_attachments', 'list_invoices', 'list_open_items', 'list_products', 'mark_invoice_paid', 'remove_invoice_attachment', 'send_invoice', 'update_invoice_draft', 'upload_invoice_attachment'], $names);
 		foreach ($names as $name) {
-			$this->assertDoesNotMatchRegularExpression('/delete|destroy|quote|customer_(create|update)|setting|permission|key/', $name);
+			$this->assertDoesNotMatchRegularExpression('/delete|destroy|quote|update_customer|setting|permission|key/', $name);
 		}
 	}
 
@@ -145,6 +152,22 @@ class McpGateTest extends TestCase {
 		$this->assertCount(1, $status->status()['problems']);
 		$this->assertStringContainsString('refresh_expire_time', $status->status()['problems'][0]);
 		$this->assertCount(2, $status->problemTexts());
+	}
+
+	public function testTheAppRaisesTheRequestLimitForUploads(): void {
+		$app = $this->app();
+		$request = $this->createStub(IRequest::class);
+		$request->method('getHeader')->willReturnCallback(fn (string $name): string => $name === 'Content-Length' ? $this->contentLength : '');
+		$body = new RequestBody($app, $request);
+
+		$this->assertInstanceOf(McpRequestLimit::class, $app);
+		$this->assertSame(16 * 1024 * 1024, $app->maxRequestBytes());
+		$this->assertSame(16 * 1024 * 1024, $body->limit());
+		$this->assertLessThanOrEqual(RequestBody::CEILING_BYTES, $body->limit());
+		$this->contentLength = (string)(16 * 1024 * 1024);
+		$this->assertFalse($body->declaredTooLarge());
+		$this->contentLength = (string)(16 * 1024 * 1024 + 1);
+		$this->assertTrue($body->declaredTooLarge());
 	}
 
 	public function testAdminCanSwitchOnWithFlag(): void {
@@ -215,6 +238,7 @@ class McpGateTest extends TestCase {
 			$tool(ListOpenItems::class, 'list_open_items'),
 			$tool(ListCustomers::class, 'list_customers'),
 			$tool(GetCustomer::class, 'get_customer'),
+			$tool(CreateCustomer::class, 'create_customer'),
 			$tool(ListProducts::class, 'list_products'),
 			$tool(CreateInvoiceDraft::class, 'create_invoice_draft'),
 			$tool(UpdateInvoiceDraft::class, 'update_invoice_draft'),
@@ -222,6 +246,10 @@ class McpGateTest extends TestCase {
 			$tool(CancelInvoice::class, 'cancel_invoice'),
 			$tool(SendInvoice::class, 'send_invoice'),
 			$tool(MarkInvoicePaid::class, 'mark_invoice_paid'),
+			$tool(ListInvoiceAttachments::class, 'list_invoice_attachments'),
+			$tool(UploadInvoiceAttachment::class, 'upload_invoice_attachment'),
+			$tool(RemoveInvoiceAttachment::class, 'remove_invoice_attachment'),
+			$tool(AttachInvoiceAttachmentFromFiles::class, 'attach_invoice_attachment_from_files'),
 		);
 	}
 

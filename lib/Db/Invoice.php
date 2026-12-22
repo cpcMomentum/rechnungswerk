@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Db;
 
 use JsonSerializable;
+use OCA\Rechnungswerk\Service\Iban;
 use OCP\AppFramework\Db\Entity;
 use OCP\DB\Types;
 
@@ -94,6 +95,8 @@ use OCP\DB\Types;
  * @method void setDocumentBackfilled(?int $documentBackfilled)
  * @method ?int getRelatedQuoteId()
  * @method void setRelatedQuoteId(?int $relatedQuoteId)
+ * @method ?int getRecurringId()
+ * @method void setRecurringId(?int $recurringId)
  * @method int getSubtotalCents()
  * @method void setSubtotalCents(int $subtotalCents)
  * @method int getTotalCents()
@@ -134,6 +137,20 @@ use OCP\DB\Types;
  * @method void setCommittedAt(?\DateTime $committedAt)
  * @method ?\DateTime getPaidAt()
  * @method void setPaidAt(?\DateTime $paidAt)
+ * @method ?string getPaymentMethod()
+ * @method void setPaymentMethod(?string $paymentMethod)
+ * @method ?int getMandateId()
+ * @method void setMandateId(?int $mandateId)
+ * @method ?string getSepaMandateRef()
+ * @method void setSepaMandateRef(?string $sepaMandateRef)
+ * @method ?string getSepaDebtorIban()
+ * @method void setSepaDebtorIban(?string $sepaDebtorIban)
+ * @method ?string getSepaCreditorId()
+ * @method void setSepaCreditorId(?string $sepaCreditorId)
+ * @method ?string getSepaScheme()
+ * @method void setSepaScheme(?string $sepaScheme)
+ * @method ?string getDebitStatus()
+ * @method void setDebitStatus(?string $debitStatus)
  * @method ?\DateTime getCreatedAt()
  * @method void setCreatedAt(?\DateTime $createdAt)
  * @method ?\DateTime getUpdatedAt()
@@ -154,11 +171,13 @@ class Invoice extends Entity implements JsonSerializable {
 	public const TYPE_CANCELLATION = 'cancellation';
 	/** Quotes (#111) live on the same table as a third document type. */
 	public const TYPE_QUOTE = 'quote';
+	public const TYPE_RECURRING_TEMPLATE = 'recurring_template';
 
 	public const TYPES = [
 		self::TYPE_INVOICE,
 		self::TYPE_CANCELLATION,
 		self::TYPE_QUOTE,
+		self::TYPE_RECURRING_TEMPLATE,
 	];
 
 	/** Document types that behave like real invoices (own sequential number circle). */
@@ -205,6 +224,16 @@ class Invoice extends Entity implements JsonSerializable {
 		self::SPECIAL_TAX_EXPORT,
 		self::SPECIAL_TAX_EXEMPT_DOMESTIC,
 	];
+
+	public const PAYMENT_METHOD_TRANSFER = 'transfer';
+	public const PAYMENT_METHOD_DIRECT_DEBIT = 'sepa_dd';
+	public const PAYMENT_METHOD_CASH = 'cash';
+	public const PAYMENT_METHODS = [self::PAYMENT_METHOD_TRANSFER, self::PAYMENT_METHOD_DIRECT_DEBIT, self::PAYMENT_METHOD_CASH];
+
+	/** Direct debit progress; null means not yet in a batch file. */
+	public const DEBIT_SCHEDULED = 'scheduled';
+	public const DEBIT_SUBMITTED = 'submitted';
+	public const DEBIT_RETURNED = 'returned';
 
 	/**
 	 * Derived payment status (#117), not stored — computed from paidAt and the
@@ -290,6 +319,7 @@ class Invoice extends Entity implements JsonSerializable {
 	 */
 	protected ?int $documentBackfilled = null;
 	protected ?int $relatedQuoteId = null;
+	protected ?int $recurringId = null;
 	protected ?int $subtotalCents = null;
 	protected ?int $totalCents = null;
 	protected ?int $roundingAdjustmentCents = null;
@@ -310,6 +340,16 @@ class Invoice extends Entity implements JsonSerializable {
 	protected ?string $idempotencyKey = null;
 	protected ?\DateTime $committedAt = null;
 	protected ?\DateTime $paidAt = null;
+	/** null means transfer (invoices from before payment methods existed). */
+	protected ?string $paymentMethod = null;
+	protected ?int $mandateId = null;
+	/** Snapshot taken from the mandate and settings; frozen at commit, so a later revocation never changes the document. */
+	protected ?string $sepaMandateRef = null;
+	/** Already shortened (Iban::maskForDocument), never the full IBAN. */
+	protected ?string $sepaDebtorIban = null;
+	protected ?string $sepaCreditorId = null;
+	protected ?string $sepaScheme = null;
+	protected ?string $debitStatus = null;
 	protected ?\DateTime $createdAt = null;
 	protected ?\DateTime $updatedAt = null;
 
@@ -356,6 +396,7 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('documentFrozenAt', Types::DATETIME);
 		$this->addType('documentBackfilled', Types::SMALLINT);
 		$this->addType('relatedQuoteId', Types::INTEGER);
+		$this->addType('recurringId', Types::INTEGER);
 		$this->addType('subtotalCents', Types::INTEGER);
 		$this->addType('totalCents', Types::INTEGER);
 		$this->addType('roundingAdjustmentCents', Types::INTEGER);
@@ -374,8 +415,19 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('datevResponseRaw', Types::TEXT);
 		$this->addType('committedAt', Types::DATETIME);
 		$this->addType('paidAt', Types::DATETIME);
+		$this->addType('paymentMethod', Types::STRING);
+		$this->addType('mandateId', Types::INTEGER);
+		$this->addType('sepaMandateRef', Types::STRING);
+		$this->addType('sepaDebtorIban', Types::STRING);
+		$this->addType('sepaCreditorId', Types::STRING);
+		$this->addType('sepaScheme', Types::STRING);
+		$this->addType('debitStatus', Types::STRING);
 		$this->addType('createdAt', Types::DATETIME);
 		$this->addType('updatedAt', Types::DATETIME);
+	}
+
+	public function effectivePaymentMethod(): string {
+		return $this->paymentMethod ?? self::PAYMENT_METHOD_TRANSFER;
 	}
 
 	/** @return list<array{rateBp: int, netCents: int, taxCents: int}> */
@@ -478,6 +530,7 @@ class Invoice extends Entity implements JsonSerializable {
 			'documentFrozenAt' => $this->getDocumentFrozenAt()?->format(DATE_ATOM),
 			'documentBackfilled' => (bool)$this->getDocumentBackfilled(),
 			'relatedQuoteId' => $this->getRelatedQuoteId(),
+			'recurringId' => $this->getRecurringId(),
 			'subtotalCents' => $this->getSubtotalCents(),
 			'totalCents' => $this->getTotalCents(),
 			'roundingAdjustmentCents' => (int)$this->getRoundingAdjustmentCents(),
@@ -494,6 +547,15 @@ class Invoice extends Entity implements JsonSerializable {
 			'datevStatusAt' => $this->formatDateTime($this->getDatevStatusAt()),
 			'committedAt' => $this->formatDateTime($this->getCommittedAt()),
 			'paidAt' => $this->formatDateTime($this->getPaidAt()),
+			'paymentMethod' => $this->effectivePaymentMethod(),
+			'mandateId' => $this->getMandateId(),
+			'directDebit' => $this->effectivePaymentMethod() === self::PAYMENT_METHOD_DIRECT_DEBIT ? [
+				'mandateReference' => $this->getSepaMandateRef(),
+				'ibanMasked' => ($this->getSepaDebtorIban() ?? '') !== '' ? Iban::mask((string)$this->getSepaDebtorIban()) : null,
+				'creditorId' => $this->getSepaCreditorId(),
+				'scheme' => $this->getSepaScheme(),
+				'status' => $this->getDebitStatus(),
+			] : null,
 			'createdAt' => $this->formatDateTime($this->getCreatedAt()),
 			'updatedAt' => $this->formatDateTime($this->getUpdatedAt()),
 		];

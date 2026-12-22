@@ -97,4 +97,16 @@ class CustomerMapper extends QBMapper {
 			->where($qb->expr()->eq('customer_number', $qb->createNamedParameter($customerNumber, IQueryBuilder::PARAM_STR)));
 		return $this->findEntity($qb);
 	}
+
+	/** @return Customer[] */
+	public function findAllByNumberIgnoringCase(string $customerNumber): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq(
+				$qb->func()->lower('customer_number'),
+				$qb->createNamedParameter(mb_strtolower($customerNumber, 'UTF-8'), IQueryBuilder::PARAM_STR),
+			));
+
+		return $this->findEntities($qb);
+	}
 }

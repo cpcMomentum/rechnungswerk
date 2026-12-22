@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -14,6 +14,8 @@ import CustomersView from '@/views/CustomersView.vue'
 import MyContactView from '@/views/MyContactView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 import AuditView from '@/views/AuditView.vue'
+import SepaBatchesView from '@/views/SepaBatchesView.vue'
+import RecurringView from '@/views/RecurringView.vue'
 
 const routes: RouteRecordRaw[] = [
 	{ path: '/', redirect: { name: 'invoices' } },
@@ -25,6 +27,10 @@ const routes: RouteRecordRaw[] = [
 	{ path: '/quotes', name: 'quotes', component: QuotesView },
 	{ path: '/quotes/new', name: 'quote-new', component: InvoiceEditorView },
 	{ path: '/quotes/:id', name: 'quote-detail', component: InvoiceEditorView, props: true },
+	{ path: '/recurring', name: 'recurring', component: RecurringView },
+	{ path: '/recurring/new', name: 'recurring-new', component: InvoiceEditorView },
+	{ path: '/recurring/:id', name: 'recurring-detail', component: InvoiceEditorView, props: true },
+	{ path: '/sepa-batches', name: 'sepa-batches', component: SepaBatchesView },
 	{ path: '/customers', name: 'customers', component: CustomersView },
 	{ path: '/reports', name: 'reports', component: ReportsView },
 	{ path: '/products', name: 'products', component: ProductsView },

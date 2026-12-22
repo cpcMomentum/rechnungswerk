@@ -202,10 +202,10 @@ class AttachmentService {
 	 * @throws NotFoundException|IllegalStateException
 	 */
 	public function remove(string $kind, int $id, string $name): void {
-		// Nur exakte, bereits bereinigte Namen: kein Trennzeichen und keine
+		// Nur exakte, bereits bereinigte Namen: kein Trenn- oder Steuerzeichen und kein
 		// Sondername erreicht den Dateibaum (NCs validateFilename würde sonst
 		// mit 500 statt 404 antworten).
-		if ($name === '' || $name === '.' || $name === '..'
+		if ($name === '' || $name === '.' || $name === '..' || preg_match('/[\x00-\x1f\x7f]/', $name) === 1
 			|| basename($name) !== $name || str_contains($name, '/') || str_contains($name, '\\')) {
 			throw (new NotFoundException($this->l10n->t('Anhang nicht gefunden.')))
 				->withErrorCode(ErrorCode::ATTACHMENT_NOT_FOUND);

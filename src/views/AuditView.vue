@@ -38,7 +38,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 					<tr v-for="entry in entries" :key="entry.id">
 						<td class="rw-muted">{{ auditTime(entry.createdAt) }}</td>
 						<td>
-							<router-link v-if="entry.documentExists" :to="documentRoute(entry)">
+							<router-link v-if="entry.documentExists && entry.documentType !== 'recurring_template'" :to="documentRoute(entry)">
 								{{ auditDocumentLabel(entry) }}
 							</router-link>
 							<template v-else>{{ auditDocumentLabel(entry) }}</template>
@@ -64,7 +64,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import { getAudit, type AuditEntry } from '@/api/audit'
-import { auditActionLabel, auditActor, auditDocumentLabel, auditTime } from '@/utils/auditLabels'
+import { auditActionLabel, auditActor, auditDocumentLabel, auditDocumentRoute, auditTime } from '@/utils/auditLabels'
 
 const PAGE_SIZE = 50
 
@@ -76,8 +76,7 @@ const hasMore = ref(false)
 const error = ref('')
 
 function documentRoute(entry: AuditEntry) {
-	const name = entry.documentType === 'quote' ? 'quote-detail' : 'invoice-detail'
-	return { name, params: { id: String(entry.documentId) } }
+	return auditDocumentRoute(entry) ?? { name: 'audit', params: {} }
 }
 
 let latest = 0

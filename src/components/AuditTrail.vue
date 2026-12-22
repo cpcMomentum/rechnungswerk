@@ -25,7 +25,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { getDocumentAudit, type AuditEntry } from '@/api/audit'
 import { auditActionLabel, auditActor, auditTime } from '@/utils/auditLabels'
 
-const props = defineProps<{ documentId: number, refreshKey: number }>()
+const props = defineProps<{ documentId: number, documentType: string, refreshKey: number }>()
 
 const entries = ref<AuditEntry[]>([])
 const loaded = ref(false)
@@ -37,7 +37,7 @@ async function load(): Promise<void> {
 	const request = ++latest
 	error.value = ''
 	try {
-		const result = await getDocumentAudit(props.documentId)
+		const result = await getDocumentAudit(props.documentId, props.documentType)
 		if (request === latest) {
 			entries.value = result
 		}
@@ -52,7 +52,7 @@ async function load(): Promise<void> {
 	}
 }
 
-watch(() => [props.documentId, props.refreshKey], load, { immediate: true })
+watch(() => [props.documentId, props.documentType, props.refreshKey], load, { immediate: true })
 </script>
 
 <style scoped>

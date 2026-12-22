@@ -1,9 +1,9 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Invoice, InvoiceDetail } from '@/types/api'
+import type { Invoice, InvoiceDetail, PaymentMethod } from '@/types/api'
 import { apiDelete, apiGet, apiPatch, apiPost, apiUrl } from './client'
 
 export interface InvoiceItemInput {
@@ -55,6 +55,8 @@ export interface InvoiceInput {
 	extraText?: string | null
 	notes?: string[]
 	paymentTermDays?: number | null
+	paymentMethod?: PaymentMethod
+	mandateId?: number | null
 	roundingAdjustmentCents?: number
 	discountTerms?: string | null
 	/** Quote validity date "gültig bis" (#111); quotes only. */

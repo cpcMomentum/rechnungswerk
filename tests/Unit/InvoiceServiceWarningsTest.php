@@ -76,6 +76,7 @@ class InvoiceServiceWarningsTest extends TestCase {
 			$this->audit,
 			$this->companyClock(),
 			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 		);
 	}
 
