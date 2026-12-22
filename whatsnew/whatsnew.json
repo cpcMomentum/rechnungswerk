@@ -47,9 +47,9 @@
 				"fr": "Accès IA via MCP"
 			},
 			"text": {
-				"de": "KI-Werkzeuge wie Claude, Cursor oder VS Code können über MCP Rechnungen, offene Posten, Kunden und Produkte lesen sowie Entwürfe anlegen und ändern, Rechnungen festschreiben, stornieren, versenden und als bezahlt markieren, jeweils mit den Rechten der angemeldeten Person. Jede Änderung steht im Protokoll.",
-				"en": "AI tools such as Claude, Cursor or VS Code can use MCP to read invoices, open items, customers and products, create and edit drafts, and finalise, cancel, send and mark invoices as paid, always with the rights of the signed-in person. Every change is recorded in the log.",
-				"fr": "Des outils d'IA comme Claude, Cursor ou VS Code peuvent, via MCP, lire les factures, les impayés, les clients et les produits, créer et modifier des brouillons, ainsi que valider, annuler, envoyer des factures et les marquer comme payées, toujours avec les droits de la personne connectée. Chaque modification figure dans le journal."
+				"de": "KI-Werkzeuge wie Claude, Cursor oder VS Code können über MCP Rechnungen, offene Posten, Kunden und Produkte lesen sowie Entwürfe anlegen und ändern, Rechnungen festschreiben, stornieren, versenden und als bezahlt markieren, jeweils mit den Rechten der angemeldeten Person. Jede Änderung steht im Protokoll. Diesen Bereich verwalten Nextcloud-Server-Administratoren.",
+				"en": "AI tools such as Claude, Cursor or VS Code can use MCP to read invoices, open items, customers and products, create and edit drafts, and finalise, cancel, send and mark invoices as paid, always with the rights of the signed-in person. Every change is recorded in the log. This area is managed by Nextcloud server administrators.",
+				"fr": "Des outils d'IA comme Claude, Cursor ou VS Code peuvent, via MCP, lire les factures, les impayés, les clients et les produits, créer et modifier des brouillons, ainsi que valider, annuler, envoyer des factures et les marquer comme payées, toujours avec les droits de la personne connectée. Chaque modification figure dans le journal. Cette section est gérée par les administrateurs du serveur Nextcloud."
 			},
 			"icon": "star",
 			"where": {
@@ -57,7 +57,7 @@
 				"en": "Administration › AI access through MCP",
 				"fr": "Administration › Accès IA via MCP"
 			},
-			"adminOnly": true,
+			"adminOnly": false,
 			"plus": true
 		},
 		{
