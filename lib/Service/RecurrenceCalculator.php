@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Service;
 use DateTimeImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
+use OCA\Rechnungswerk\Db\Recurring;
 
 class RecurrenceCalculator {
 
@@ -77,6 +78,64 @@ class RecurrenceCalculator {
 		}
 
 		return false;
+	}
+
+	/**
+	 * @return array{start: DateTimeImmutable, end: DateTimeImmutable}
+	 */
+	public function performancePeriod(DateTimeInterface $startDate, int $anchorDay, int $intervalMonths, int $index, string $billingMode, string $periodType): array {
+		$this->validateIntervalAndAnchor($intervalMonths, $anchorDay);
+		if ($index < 0) {
+			throw new InvalidArgumentException('Occurrence index must not be negative.');
+		}
+		if (!in_array($billingMode, Recurring::BILLING_MODES, true)) {
+			throw new InvalidArgumentException('Billing mode must be advance or arrears.');
+		}
+		if (!in_array($periodType, Recurring::PERIOD_TYPES, true)) {
+			throw new InvalidArgumentException('Period type must be calendar or from_run.');
+		}
+
+		$run = $this->runDate($startDate, $anchorDay, $intervalMonths, $index);
+		if ($periodType === Recurring::PERIOD_CALENDAR) {
+			$first = $this->firstOfMonth($run);
+			if ($billingMode === Recurring::BILLING_ADVANCE) {
+				return [
+					'start' => $first,
+					'end' => $this->lastOfMonth($first->modify('+' . ($intervalMonths - 1) . ' months')),
+				];
+			}
+			return [
+				'start' => $first->modify('-' . $intervalMonths . ' months'),
+				'end' => $this->lastOfMonth($first->modify('-1 month')),
+			];
+		}
+
+		if ($billingMode === Recurring::BILLING_ADVANCE) {
+			$next = $this->runDate($startDate, $anchorDay, $intervalMonths, $index + 1);
+			return ['start' => $run, 'end' => $next->modify('-1 day')];
+		}
+
+		$previous = $index === 0
+			? $this->computedRunDate($run, $anchorDay, $intervalMonths, -$intervalMonths)
+			: $this->runDate($startDate, $anchorDay, $intervalMonths, $index - 1);
+		return ['start' => $previous, 'end' => $run->modify('-1 day')];
+	}
+
+	private function firstOfMonth(DateTimeImmutable $date): DateTimeImmutable {
+		return $date->modify('first day of this month')->setTime(0, 0);
+	}
+
+	private function lastOfMonth(DateTimeImmutable $date): DateTimeImmutable {
+		return $date->modify('last day of this month')->setTime(0, 0);
+	}
+
+	private function computedRunDate(DateTimeImmutable $reference, int $anchorDay, int $intervalMonths, int $offsetMonths): DateTimeImmutable {
+		$monthIndex = (int)$reference->format('Y') * 12 + (int)$reference->format('n') - 1 + $offsetMonths;
+		$year = intdiv($monthIndex, 12);
+		$month = $monthIndex % 12 + 1;
+		$firstOfMonth = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), $reference->getTimezone());
+		$day = min($anchorDay, (int)$firstOfMonth->format('t'));
+		return new DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day), $reference->getTimezone());
 	}
 
 	private function validateIntervalAndAnchor(int $intervalMonths, int $anchorDay): void {
