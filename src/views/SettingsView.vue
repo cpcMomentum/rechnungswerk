@@ -1468,12 +1468,14 @@ function fail(e: unknown, fallback: string) {
 	font-weight: 600;
 }
 .rw-logo {
+	flex-wrap: wrap;
 	display: flex;
 	align-items: center;
 	gap: 16px;
 	margin-top: 4px;
 }
 .rw-archive-folder {
+	flex-wrap: wrap;
 	display: flex;
 	align-items: center;
 	gap: 16px;

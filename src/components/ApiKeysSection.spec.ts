@@ -114,6 +114,14 @@ describe('ApiKeysSection', () => {
 		expect(wrapper.find('table').text()).toContain('Rechnungen anlegen, Rechnungen lesen')
 	})
 
+	it('legt die Tabelle in einen Scroll-Wrapper', async () => {
+		getApiKeys.mockResolvedValue([KEY])
+		const wrapper = mount(ApiKeysSection)
+		await flushPromises()
+
+		expect(wrapper.find('.rw-api-keys__wrap > .rw-api-keys__table').exists()).toBe(true)
+	})
+
 	it('zeigt widerrufene Schlüssel ohne Widerrufs-Knopf', async () => {
 		getApiKeys.mockResolvedValue([{ ...KEY, revokedAt: 1759999999 }])
 		const wrapper = mount(ApiKeysSection)

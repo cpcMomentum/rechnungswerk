@@ -11763,8 +11763,8 @@ var pV = {
 	rateLimit: n
 } }), iW = (e) => hm(`/api-keys/${e}`), aW = { class: "rw-api-keys" }, oW = { class: "rw-hint" }, sW = { class: "rw-api-keys__plaintext" }, cW = {
 	key: 2,
-	class: "rw-api-keys__table"
-}, lW = { class: "rw-api-keys__actions-head" }, uW = { class: "rw-api-keys__scopes" }, dW = {
+	class: "rw-api-keys__wrap"
+}, lW = { class: "rw-api-keys__table" }, uW = { class: "rw-api-keys__actions-head" }, dW = {
 	key: 3,
 	class: "rw-hint"
 }, fW = { class: "rw-api-keys__modal" }, pW = { class: "field" }, mW = ["placeholder"], hW = { class: "rw-hint" }, gW = { class: "field" }, _W = ["value"], vW = { class: "field" }, yW = ["placeholder"], bW = { class: "rw-api-keys__actions" }, xW = 1e4, SW = /*#__PURE__*/ Q(/* @__PURE__ */ W({
@@ -11851,20 +11851,20 @@ var pV = {
 				]),
 				_: 1
 			})) : J("", !0),
-			i.value.length > 0 ? (X(), H("table", cW, [n("thead", null, [n("tr", null, [
+			i.value.length > 0 ? (X(), H("div", cW, [n("table", lW, [n("thead", null, [n("tr", null, [
 				n("th", null, G(U(y)("rechnungswerk", "Name")), 1),
 				n("th", null, G(U(y)("rechnungswerk", "Schlüssel")), 1),
 				n("th", null, G(U(y)("rechnungswerk", "Rechte")), 1),
 				n("th", null, G(U(y)("rechnungswerk", "Anfragen pro Minute")), 1),
 				n("th", null, G(U(y)("rechnungswerk", "Zuletzt verwendet")), 1),
-				n("th", null, [n("span", lW, G(U(y)("rechnungswerk", "Aktionen")), 1)])
+				n("th", null, [n("span", uW, G(U(y)("rechnungswerk", "Aktionen")), 1)])
 			])]), n("tbody", null, [(X(!0), H(I, null, l(i.value, (e) => (X(), H("tr", {
 				key: e.id,
 				class: q({ "rw-api-keys__row--revoked": e.revokedAt !== null })
 			}, [
 				n("td", null, G(e.name), 1),
 				n("td", null, [n("code", null, G(e.keyPrefix) + "…", 1)]),
-				n("td", null, [n("span", uW, G(e.scopes.map(ee).join(", ")), 1)]),
+				n("td", null, G(e.scopes.map(ee).join(", ")), 1),
 				n("td", null, G(e.rateLimit ?? U(y)("rechnungswerk", "Standard (60)")), 1),
 				n("td", null, [e.revokedAt === null ? e.lastUsedAt ? (X(), H(I, { key: 1 }, [V(G(function(e) {
 					return (/* @__PURE__ */ new Date(e * 1e3)).toLocaleDateString();
@@ -11878,7 +11878,7 @@ var pV = {
 					default: N(() => [V(G(U(y)("rechnungswerk", "Widerrufen")), 1)]),
 					_: 1
 				}, 8, ["disabled", "onClick"])) : J("", !0)])
-			], 2))), 128))])])) : (X(), H("p", dW, G(U(y)("rechnungswerk", "Noch kein API-Schlüssel angelegt.")), 1)),
+			], 2))), 128))])])])) : (X(), H("p", dW, G(U(y)("rechnungswerk", "Noch kein API-Schlüssel angelegt.")), 1)),
 			R(U(Y), {
 				variant: "primary",
 				disabled: u.value,
@@ -11959,7 +11959,7 @@ var pV = {
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-079e17d1"]]), CW = se("/apps/rechnungswerk/api/v1/settings/mcp"), wW = {
+}), [["__scopeId", "data-v-6e12905f"]]), CW = se("/apps/rechnungswerk/api/v1/settings/mcp"), wW = {
 	async get() {
 		return (await lr.get(CW)).data;
 	},
@@ -13771,7 +13771,7 @@ var xK = ["mcp"], SK = { class: "rw-view rw-view--narrow" }, CK = { class: "rw-s
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-a913772d"]]), aQ = { class: "rw-view" }, oQ = { class: "rw-view__head" }, sQ = { class: "rw-view__actions" }, cQ = ["placeholder", "aria-label"], lQ = { class: "rw-hint" }, uQ = {
+}), [["__scopeId", "data-v-3a4433d2"]]), aQ = { class: "rw-view" }, oQ = { class: "rw-view__head" }, sQ = { class: "rw-view__actions" }, cQ = ["placeholder", "aria-label"], lQ = { class: "rw-hint" }, uQ = {
 	key: 2,
 	class: "rw-table-wrap"
 }, dQ = { class: "rw-table" }, fQ = { class: "rw-muted" }, pQ = 50, mQ = /* @__PURE__ */ W({
