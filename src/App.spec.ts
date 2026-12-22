@@ -10,10 +10,17 @@ import type { PermissionInfo } from '@/api/permissions'
 
 const getPermissionInfo = vi.fn<() => Promise<PermissionInfo>>()
 const openArchive = vi.fn()
+const links = vi.hoisted(() => ({
+	buy: '',
+	features: '',
+	trial: '',
+	source: 'https://werkwolke.de/quellcode?app=rechnungswerk&version=0.10.0',
+}))
 
 vi.mock('@/api/permissions', () => ({
 	getPermissionInfo: () => getPermissionInfo(),
 }))
+vi.mock('@/werkplusLinks', () => ({ werkplusLinks: () => links }))
 const sepa = vi.fn<() => boolean>(() => false)
 const openBatches = vi.fn<() => boolean>(() => false)
 vi.mock('@/werkplusFeatures', () => ({ sepaEnabled: () => sepa(), sepaOpenBatches: () => openBatches() }))
@@ -68,13 +75,13 @@ describe('App-Navigation', () => {
 	it('ordnet den Fuss nach dem Design-System', async () => {
 		const wrapper = await mountApp({ isAdmin: true, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
 
-		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen', 'Verwaltung'])
+		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen', 'Verwaltung', 'Quellcode (AGPL)'])
 	})
 
 	it('blendet die Verwaltung fuer Nicht-Admins aus', async () => {
 		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
 
-		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen'])
+		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen', 'Quellcode (AGPL)'])
 	})
 
 	it('oeffnet bei „Neuerungen" das Archiv, ohne die Seite zu wechseln', async () => {

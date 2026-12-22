@@ -9,10 +9,12 @@ declare(strict_types=1);
 
 namespace OCA\Rechnungswerk\Tests\Unit;
 
+use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Controller\PageController;
 use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Db\SepaBatchMapper;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
@@ -41,8 +43,10 @@ class PageControllerTest extends TestCase {
 		} else {
 			$batches->method('countOpen')->willReturn($openBatches);
 		}
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getAppVersion')->with(Application::APP_ID)->willReturn('0.10.0');
 
-		(new PageController($this->createMock(IRequest::class), $state, $apiKeys, $entitlement, $batches))->index();
+		(new PageController($this->createMock(IRequest::class), $state, $apiKeys, $entitlement, $batches, $appManager))->index();
 		return $provided;
 	}
 
@@ -52,6 +56,15 @@ class PageControllerTest extends TestCase {
 		$this->assertSame(ApiKeyService::SCOPES, $provided['apiKeyScopes']);
 		$this->assertTrue($provided['sepaEnabled']);
 		$this->assertArrayHasKey('werkplusLinks', $provided);
+	}
+
+	public function testThePageHandsTheSourceLinkWithTheInstalledVersion(): void {
+		$provided = $this->provided(sepa: true);
+
+		$this->assertSame(
+			'https://werkwolke.de/quellcode?app=rechnungswerk&version=0.10.0',
+			$provided['werkplusLinks']['source'],
+		);
 	}
 
 	public function testWithoutTheSepaLicenseTheFrontendGetsNoSepa(): void {

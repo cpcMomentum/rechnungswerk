@@ -20,6 +20,7 @@ use OCA\Rechnungswerk\Service\AuthContext;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCA\Rechnungswerk\Service\WerkPlusLinks;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Services\IInitialState;
@@ -37,9 +38,12 @@ class WerkPlusWiringTest extends TestCase {
 			$provided[$key] = $value;
 		});
 
-		(new PageController($this->createMock(IRequest::class), $initialState, $this->createMock(ApiKeyService::class), $this->createMock(EntitlementService::class), $this->createMock(\OCA\Rechnungswerk\Db\SepaBatchMapper::class)))->index();
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getAppVersion')->with(Application::APP_ID)->willReturn('0.10.0');
 
-		$this->assertSame(WerkPlusLinks::all(), $provided['werkplusLinks']);
+		(new PageController($this->createMock(IRequest::class), $initialState, $this->createMock(ApiKeyService::class), $this->createMock(EntitlementService::class), $this->createMock(\OCA\Rechnungswerk\Db\SepaBatchMapper::class), $appManager))->index();
+
+		$this->assertSame(WerkPlusLinks::forPage('0.10.0'), $provided['werkplusLinks']);
 	}
 
 	public function testTheNotifierIsRegistered(): void {
