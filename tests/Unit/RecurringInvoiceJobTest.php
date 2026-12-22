@@ -15,7 +15,6 @@ use OCA\Rechnungswerk\Service\RecurringRunner;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
-use OCP\IServerContainer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -47,7 +46,9 @@ class RecurringInvoiceJobTest extends TestCase {
 		$jobs->method('add')->willReturnCallback(static function (string $job) use (&$added): void {
 			$added[] = $job;
 		});
-		$container = $this->createMock(IServerContainer::class);
+		// The declared container type differs between Nextcloud versions.
+		$containerType = (string)(new \ReflectionMethod(IBootContext::class, 'getServerContainer'))->getReturnType();
+		$container = $this->createMock($containerType);
 		$container->method('get')->with(IJobList::class)->willReturn($jobs);
 		$context = $this->createMock(IBootContext::class);
 		$context->method('getServerContainer')->willReturn($container);
