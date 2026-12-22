@@ -77,6 +77,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Fixed
 
+- **Hintergrundjobs:** DATEV-Bestätigung, Nachziehen der Belege und Lizenzabgleich halten jetzt ihren Abstand ein. Bisher
+  setzte jeder Seitenaufruf sie zurück, sodass sie bei jedem Cron-Lauf starteten
 - **API-Schlüssel:** Die Tabelle passt wieder in ihre Karte und zeigt alle Rechte ungekürzt, „Widerrufen“ ist
   erreichbar. Auf dem Handy wird die Karte nicht mehr breiter als der Bildschirm (#517)
 - **Rechnungseditor:** Das Summenfeld steht in „Steuer & Summen“ wieder oben rechts neben den Feldern (#528)

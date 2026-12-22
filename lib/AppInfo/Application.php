@@ -33,6 +33,14 @@ use OCP\User\Events\UserDeletedEvent;
 class Application extends App implements IBootstrap {
 	public const APP_ID = 'rechnungswerk';
 
+	private const BACKGROUND_JOBS = [
+		DatevConfirmationJob::class,
+		// Stays registered to catch documents whose freezing failed on finalize.
+		DocumentBackfillJob::class,
+		EntitlementRefreshJob::class,
+		RecurringInvoiceJob::class,
+	];
+
 	public function __construct() {
 		parent::__construct(self::APP_ID);
 
@@ -56,17 +64,12 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function boot(IBootContext $context): void {
-		// Register the DATEV confirmation poller.
 		$jobList = $context->getServerContainer()->get(IJobList::class);
-		$jobList->add(DatevConfirmationJob::class);
-		// Zieht die Belege des Bestands nach (#181, Schritt 3). Bleibt dauerhaft
-		// registriert: er faengt auch die seltenen Faelle ein, in denen das
-		// Einfrieren beim Festschreiben fehlschlaegt.
-		$jobList->add(DocumentBackfillJob::class);
-		$jobList->add(EntitlementRefreshJob::class);
-		// add() resets the last run and the reservation of an existing job, which would defeat its interval and lock.
-		if (!$jobList->has(RecurringInvoiceJob::class, null)) {
-			$jobList->add(RecurringInvoiceJob::class);
+		foreach (self::BACKGROUND_JOBS as $job) {
+			// add() resets the last run and the reservation of an existing job, which would defeat its interval and lock.
+			if (!$jobList->has($job, null)) {
+				$jobList->add($job);
+			}
 		}
 	}
 }
