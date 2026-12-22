@@ -41,6 +41,12 @@
 		     verspräche die Ablage für den Bestand mehr, als sie halten kann. -->
 		<NcNoteCard v-if="!isQuote && invoice?.documentBackfilled" type="info"
 			:text="t('rechnungswerk', 'Dieser Beleg wurde nicht beim Festschreiben abgelegt, sondern später aus dem Datensatz erzeugt. Beträge, Positionen und Steuerausweis stimmen; Firmendaten und Layout entsprechen dem heutigen Stand, nicht dem von damals.')" />
+		<NcNoteCard v-if="!isRecurring && invoice?.recurringId != null" type="info">
+			{{ t('rechnungswerk', 'Diese Rechnung wurde aus einer Serie erzeugt.') }}
+			<router-link class="rw-doc-link" :to="{ name: 'recurring-detail', params: { id: String(invoice.recurringId) } }">
+				{{ t('rechnungswerk', 'Serie öffnen') }}
+			</router-link>
+		</NcNoteCard>
 
 		<!-- Kopfdaten -->
 		<section v-if="!isRecurring" class="rw-section">
@@ -90,22 +96,27 @@
 			</div>
 			<div class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Intervall') }}</span>
-					<select v-model.number="schedule.intervalMonths" class="rw-input" data-test="recurring-interval" :disabled="readonly">
+					<select v-model.number="schedule.intervalMonths" class="rw-input" data-test="recurring-interval" :disabled="readonly || hasRuns">
 						<option :value="1">{{ t('rechnungswerk', 'monatlich') }}</option>
 						<option :value="3">{{ t('rechnungswerk', 'vierteljährlich') }}</option>
 						<option :value="6">{{ t('rechnungswerk', 'halbjährlich') }}</option>
 						<option :value="12">{{ t('rechnungswerk', 'jährlich') }}</option>
 					</select></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Termin am Tag des Monats') }}</span>
-					<input v-model.number="schedule.anchorDay" class="rw-input" type="number" min="1" max="31" step="1" data-test="recurring-anchor" :readonly="readonly" /></label>
+					<input v-model.number="schedule.anchorDay" class="rw-input" type="number" min="1" max="31" step="1" data-test="recurring-anchor" :readonly="readonly || hasRuns" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Erster Termin') }}</span>
-					<input v-model="schedule.startDate" class="rw-input" type="date" data-test="recurring-start" :readonly="readonly" @change="syncRecurringAnchorDay" /></label>
+					<input v-model="schedule.startDate" class="rw-input" type="date" data-test="recurring-start" :readonly="readonly || hasRuns" @change="syncRecurringAnchorDay" /></label>
 			</div>
 			<div class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Abrechnung') }}</span>
-					<select v-model="schedule.billingMode" class="rw-input" :disabled="readonly">
+					<select v-model="schedule.billingMode" class="rw-input" data-test="recurring-billing" :disabled="readonly">
 						<option value="advance">{{ t('rechnungswerk', 'im Voraus') }}</option>
 						<option value="arrears">{{ t('rechnungswerk', 'im Nachhinein') }}</option>
+					</select></label>
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Leistungszeitraum') }}</span>
+					<select v-model="schedule.periodType" class="rw-input" data-test="recurring-period-type" :disabled="readonly">
+						<option value="calendar">{{ t('rechnungswerk', 'volle Kalendermonate') }}</option>
+						<option value="from_run">{{ t('rechnungswerk', 'ab dem Termin') }}</option>
 					</select></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Ende der Serie') }}</span>
 					<select v-model="schedule.endType" class="rw-input" data-test="recurring-end-type" :disabled="readonly">
@@ -122,12 +133,56 @@
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Enddatum') }}</span>
 					<input v-model="schedule.endDate" class="rw-input" type="date" :readonly="readonly" /></label>
 			</div>
-			<NcNoteCard type="info" :text="t('rechnungswerk', 'In dieser Phase werden nur Rechnungsentwürfe vorbereitet. Automatisches Festschreiben und Versenden folgen in einer späteren Phase.')" />
-			<div v-if="recurringPreview.length > 0" class="rw-recurring-preview">
+			<NcNoteCard type="info"
+				:text="t('rechnungswerk', 'Zu jedem Termin entsteht automatisch ein Rechnungsentwurf. Eine Person prüft ihn und schreibt ihn fest.')" />
+			<p class="rw-hint">{{ t('rechnungswerk', 'Platzhalter in Anrede, Positionen und Schlusstext: {placeholders}. Sie werden je Termin durch den Leistungszeitraum ersetzt.',
+				{ placeholders: '{leistungsmonat}, {quartal}, {jahr}, {zeitraum_von}, {zeitraum_bis}' }) }}</p>
+			<NcNoteCard v-if="unknownPlaceholders.length > 0" type="warning"
+				:text="t('rechnungswerk', 'Unbekannte Platzhalter in der Vorlage: {names}. Prüfe bitte die Vorlage der Serie; sie werden nicht ersetzt.',
+					{ names: unknownPlaceholders.join(', ') })" />
+			<div v-if="recurringPreviewPeriods.length > 0" class="rw-recurring-preview">
 				<span>{{ t('rechnungswerk', 'Nächste drei Termine') }}:</span>
-				<ol><li v-for="date in recurringPreview" :key="date">{{ formatIsoDate(date) }}</li></ol>
+				<ol>
+					<li v-for="period in recurringPreviewPeriods" :key="period.date">
+						{{ t('rechnungswerk', '{date}: Leistungszeitraum {start} bis {end}', {
+							date: formatIsoDate(period.date), start: formatIsoDate(period.start), end: formatIsoDate(period.end),
+						}) }}
+					</li>
+				</ol>
 			</div>
 			<p v-else class="rw-hint">{{ t('rechnungswerk', 'Die nächsten drei Termine werden nach dem Speichern gezeigt.') }}</p>
+		</section>
+
+		<section v-if="isRecurring && recurring" class="rw-section">
+			<h3>{{ t('rechnungswerk', 'Erzeugte Rechnungen') }}</h3>
+			<p v-if="recurringRuns.length === 0" class="rw-hint">{{ t('rechnungswerk', 'Für diese Serie wurde noch keine Rechnung erzeugt.') }}</p>
+			<div v-else class="rw-table-wrap">
+				<table class="rw-table">
+					<thead>
+						<tr>
+							<th>{{ t('rechnungswerk', 'Termin') }}</th>
+							<th>{{ t('rechnungswerk', 'Status') }}</th>
+							<th>{{ t('rechnungswerk', 'Rechnung') }}</th>
+							<th class="num">{{ t('rechnungswerk', 'Betrag') }}</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="run in recurringRuns" :key="run.id">
+							<td>{{ formatIsoDate(run.runDate) }}</td>
+							<td>{{ runStatusLabel(run.status) }}</td>
+							<td>
+								<router-link v-if="run.invoice" class="rw-doc-link" :to="{ name: 'invoice-detail', params: { id: String(run.invoice.id) } }">
+									{{ run.invoice.number ?? t('rechnungswerk', 'Entwurf') }}
+								</router-link>
+								<span v-else>{{ t('rechnungswerk', 'gelöscht') }}</span>
+							</td>
+							<td class="num">{{ run.invoice ? formatCents(run.invoice.totalCents) : '—' }}</td>
+							<td>{{ run.catchUp ? t('rechnungswerk', 'nachgeholt') : '' }}</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
 		</section>
 
 		<!-- Empfänger -->
@@ -479,12 +534,12 @@
 			@close="dialog = null" @confirm="doRevise" />
 		<ConfirmDialog :open="dialog === 'catchUp'"
 			:name="t('rechnungswerk', 'Verpasste Termine nachholen')"
-			:message="t('rechnungswerk', 'Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine für spätere Entwürfe vormerken?')"
+			:message="t('rechnungswerk', 'Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine als Entwürfe nachholen?')"
 			:confirmLabel="t('rechnungswerk', 'Speichern')"
 			@close="closeCatchUp" @confirm="confirmCatchUp">
 			<label class="rw-resume-choice">
 				<input v-model="catchUp" type="checkbox" data-test="recurring-catch-up" />
-				{{ t('rechnungswerk', 'Verpasste Termine für spätere Entwürfe vormerken') }}
+				{{ t('rechnungswerk', 'Verpasste Termine als Entwürfe nachholen') }}
 			</label>
 		</ConfirmDialog>
 		<ConfirmDialog :open="dialog === 'leave'"
@@ -576,7 +631,7 @@ import { computeTotals, lineTotalCents } from '@/utils/invoiceCalc'
 import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, sendInvoiceToDatev, type InvoiceInput } from '@/api/invoices'
 import { downloadQuotePdf, quotePreviewUrl, sendQuote } from '@/api/quotes'
 import { getMyContact } from '@/api/me'
-import type { RecurringSchedule, RecurringSeries } from '@/types/recurring'
+import type { RecurringPreviewPeriod, RecurringRun, RecurringRunStatus, RecurringSchedule, RecurringSeries } from '@/types/recurring'
 import { makeRecurringInput, scheduleFromSeries } from '@/utils/recurring'
 import { formatIsoDate } from '@/utils/dateFormat'
 import type { RecurringInput } from '@/api/recurring'
@@ -622,7 +677,9 @@ const detailRoute = computed(() => (isRecurring.value ? 'recurring-detail' : isQ
 
 const invoice = ref<InvoiceDetail | null>(null)
 const recurring = ref<RecurringSeries | null>(null)
-const recurringPreview = ref<string[]>([])
+const recurringPreviewPeriods = ref<RecurringPreviewPeriod[]>([])
+const recurringRuns = ref<RecurringRun[]>([])
+const unknownPlaceholders = ref<string[]>([])
 const recurringFromInvoiceId = ref<number | null>(null)
 const seriesName = ref('')
 const emptySchedule = (): RecurringSchedule => ({
@@ -630,6 +687,7 @@ const emptySchedule = (): RecurringSchedule => ({
 	anchorDay: 1,
 	startDate: '',
 	billingMode: 'advance',
+	periodType: 'calendar',
 	endType: 'none',
 	endCount: null,
 	endDate: null,
@@ -736,6 +794,9 @@ const dueDatePreview = computed(() => {
 
 const canEdit = computed(() => permissionStore.info?.canEdit === true)
 const recurringLocked = computed(() => isRecurring.value && !recurringEnabled())
+// After the first run the rhythm of a series is fixed: interval, anchor day and
+// first occurrence can no longer change, the rest of the schedule still can.
+const hasRuns = computed(() => recurringRuns.value.length > 0)
 const readonly = computed(() => isRecurring.value
 	? !canEdit.value || recurringLocked.value || recurring.value?.status === 'ended'
 	: invoice.value !== null && invoice.value.status !== 'draft')
@@ -764,6 +825,14 @@ const statusLabel = computed(() => {
 	return t('rechnungswerk', INVOICE_STATUS_LABELS[invoice.value.status])
 })
 const typeLabel = computed(() => invoice.value ? t('rechnungswerk', INVOICE_TYPE_LABELS[invoice.value.invoiceType]) : '')
+const runStatusLabel = (status: RecurringRunStatus): string => ({
+	created: t('rechnungswerk', 'Entwurf'),
+	committed: t('rechnungswerk', 'Festgeschrieben'),
+	commit_failed: t('rechnungswerk', 'Festschreiben fehlgeschlagen'),
+	sending: t('rechnungswerk', 'Wird gesendet'),
+	sent: t('rechnungswerk', 'Gesendet'),
+	send_failed: t('rechnungswerk', 'Versand fehlgeschlagen'),
+}[status] ?? status)
 const datevStatusLabel = computed(() => {
 	const map: Record<string, string> = {
 		pending: t('rechnungswerk', 'DATEV: gesendet'),
@@ -923,7 +992,9 @@ watch(() => [route.name, props.id] as const, async ([, newId]) => {
 function resetEditor() {
 	invoice.value = null
 	recurring.value = null
-	recurringPreview.value = []
+	recurringPreviewPeriods.value = []
+	recurringRuns.value = []
+	unknownPlaceholders.value = []
 	recurringFromInvoiceId.value = null
 	seriesName.value = ''
 	Object.assign(schedule, emptySchedule())
@@ -1055,11 +1126,14 @@ async function load(id: number, token: number = navToken) {
 	if (isRecurring.value) {
 		series = await recurringStore.get(id)
 		const preview = await recurringStore.preview(id)
+		const runs = await recurringStore.runs(id)
 		if (token !== navToken) {
 			return
 		}
 		detail = series.template
-		recurringPreview.value = preview.dates
+		recurringPreviewPeriods.value = preview.periods ?? []
+		recurringRuns.value = runs
+		unknownPlaceholders.value = []
 	} else {
 		// Quotes and invoices share ids but have different endpoints.
 		detail = await docStore.value.get(id)
@@ -1083,6 +1157,18 @@ async function load(id: number, token: number = navToken) {
 
 function addNote() {
 	notes.value.push('')
+}
+
+/** Runs of a saved series, newest first; no-op for unsaved editors. */
+async function loadRuns(seriesId: number) {
+	try {
+		const runs = await recurringStore.runs(seriesId)
+		if (seriesId === (recurring.value?.id ?? null)) {
+			recurringRuns.value = runs
+		}
+	} catch {
+		// The run list is supplementary; a failing fetch must not block saving.
+	}
 }
 function removeNote(i: number) {
 	notes.value.splice(i, 1)
@@ -1183,6 +1269,16 @@ function buildInput(): InvoiceInput {
 
 let leaveTarget: string | null = null
 
+/** True only if the run rhythm itself changed, not merely the template or the end. */
+function runRhythmChanged(): boolean {
+	if (savedSchedule === null) {
+		return true
+	}
+	return schedule.intervalMonths !== savedSchedule.intervalMonths
+		|| schedule.anchorDay !== savedSchedule.anchorDay
+		|| schedule.startDate !== savedSchedule.startDate
+}
+
 function shouldConfirmCatchUp(): boolean {
 	if (!isRecurring.value || schedule.startDate === '') {
 		return false
@@ -1191,9 +1287,8 @@ function shouldConfirmCatchUp(): boolean {
 	if (!today || schedule.startDate >= today) {
 		return false
 	}
-	// A template-only edit does not change the already stored schedule.
-	return recurring.value === null || savedSchedule === null
-		|| JSON.stringify(schedule) !== JSON.stringify(savedSchedule)
+	// A template-only edit or a new end does not change the already stored rhythm.
+	return recurring.value === null || runRhythmChanged()
 }
 
 function currentEditorInput(): InvoiceInput | RecurringInput {
@@ -1274,8 +1369,10 @@ async function save(confirmed = false): Promise<InvoiceDetail | RecurringSeries 
 			invoice.value = saved.template
 			seriesName.value = saved.name
 			Object.assign(schedule, scheduleFromSeries(saved))
-			recurringPreview.value = saved.preview?.dates ?? []
+			recurringPreviewPeriods.value = saved.preview?.periods ?? []
+			unknownPlaceholders.value = saved.unknownPlaceholders ?? []
 			recurringFromInvoiceId.value = null
+			loadRuns(saved.id)
 			// Before the replace below, so switching to the detail route does not ask.
 			markSaved(JSON.stringify(makeRecurringInput(buildInput(), saved.name, schedule, null, catchUp.value)))
 			if (created) {
@@ -1702,5 +1799,14 @@ function fail(e: unknown, fallback: string) {
 }
 .rw-resume-choice input {
 	margin-top: 3px;
+}
+.rw-doc-link {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+.rw-doc-link:hover,
+.rw-doc-link:focus-visible {
+	color: var(--color-primary-element);
+	text-decoration-style: solid;
 }
 </style>

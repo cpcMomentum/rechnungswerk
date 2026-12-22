@@ -77,6 +77,10 @@ class InvoiceMapperFilterTest extends TestCase {
 		$this->assertContains('customer_id = 42', $this->whereOf(['customerId' => 42]));
 	}
 
+	public function testRecurringIdFiltersOnTheSeriesColumn(): void {
+		$this->assertContains('recurring_id = 7', $this->whereOf(['recurringId' => 7]));
+	}
+
 	public function testExistingFiltersStayAsTheyWere(): void {
 		$where = $this->whereOf(['orderNumber' => 'O1', 'referenceNumber' => 'R1', 'status' => 'committed', 'from' => new DateTime('2026-01-01'), 'to' => new DateTime('2026-01-31')]);
 

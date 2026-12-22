@@ -143,6 +143,22 @@ class InvoiceServiceListFilterTest extends TestCase {
 		$this->assertSame(['offset' => 10, 'limit' => InvoiceService::LIST_LIMIT_MAX], $captured[1]);
 	}
 
+	public function testRecurringIdIsPassedOnExactly(): void {
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')
+			->with(['recurringId' => 7])
+			->willReturn([]);
+
+		$this->assertSame([], $this->service->list(['recurringId' => ' 7 ']));
+	}
+
+	public function testInvalidRecurringIdIsRefused(): void {
+		$this->invoiceMapper->expects($this->never())->method('findFiltered');
+		$this->invoiceMapper->expects($this->never())->method('findAll');
+
+		$this->expectException(ValidationException::class);
+		$this->service->list(['recurringId' => 'abc']);
+	}
+
 	/** @return array<string, array{array<string, string>}> */
 	public static function unreadable(): array {
 		return [

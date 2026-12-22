@@ -5,19 +5,21 @@
 
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { RecurringPreview, RecurringSeries } from '@/types/recurring'
+import type { RecurringPreview, RecurringRun, RecurringSeries } from '@/types/recurring'
 import {
 	createRecurring as apiCreate,
 	deleteRecurring as apiDelete,
 	endRecurring as apiEnd,
 	getRecurring as apiGet,
 	listRecurring as apiList,
+	listRecurringRuns as apiRuns,
 	pauseRecurring as apiPause,
 	previewRecurring as apiPreview,
 	resumeRecurring as apiResume,
 	updateRecurring as apiUpdate,
 	type RecurringInput,
 	type RecurringQuery,
+	type RecurringRunsQuery,
 	type RecurringUpdateInput,
 } from '@/api/recurring'
 
@@ -93,5 +95,7 @@ export const useRecurringStore = defineStore('recurring', () => {
 
 	const preview = (id: number): Promise<RecurringPreview> => apiPreview(id)
 
-	return { series, loading, fetchAll, get, create, update, remove, pause, resume, end, preview }
+	const runs = (id: number, query: RecurringRunsQuery = {}): Promise<RecurringRun[]> => apiRuns(id, query)
+
+	return { series, loading, fetchAll, get, create, update, remove, pause, resume, end, preview, runs }
 })

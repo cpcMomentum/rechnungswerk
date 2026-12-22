@@ -9,11 +9,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Added
 
-- **Serienrechnungen (Phase 1, #20):** Serien und Rechnungsvorlagen lassen sich in der Oberfläche und über die
-  REST-Endpunkte `/recurring` mit Zeitplan, Vorschau, Pause, Fortsetzen, Beenden und `catchUp` verwalten. API-Schlüssel
-  erhalten die Scopes `recurring:read` und `recurring:write`. Die Funktion ist an `rw_recurring` gebunden: Ohne Flag
-  bleiben Serien lesbar, pausierbar und löschbar; Anlegen, Bearbeiten, Beenden und Fortsetzen sind gesperrt. In dieser Phase
-  werden noch keine Rechnungen automatisch erzeugt; SEPA/Mandate und automatische Modi bleiben gesperrt.
+- **Serienrechnungen (#20):** Serien und Rechnungsvorlagen lassen sich in der Oberfläche und über die
+  REST-Endpunkte `/recurring` mit Zeitplan, Leistungszeitraum, Vorschau, Pause, Fortsetzen, Beenden und `catchUp`
+  verwalten. Fällige Termine erzeugen im Hintergrund Rechnungsentwürfe, die eine Person prüft und festschreibt; die Läufe
+  sind über `/recurring/{id}/runs` einsehbar. API-Schlüssel erhalten die Scopes `recurring:read` und `recurring:write`.
+  Die Funktion ist an `rw_recurring` gebunden: Ohne Flag bleiben Serien lesbar, pausierbar und löschbar; Anlegen,
+  Bearbeiten, Beenden und Fortsetzen sind gesperrt. Automisches Festschreiben und Versenden sowie SEPA/Mandate bleiben
+  gesperrt.
 - **Rücklastschriften:** Eine zurückgekommene Lastschrift lässt sich an der Rechnung oder in der Sammeldatei
   erfassen, mit optionalem Grund, auch ohne WerkPlus-Freischaltung. Die Rechnung wird wieder fällig, ein erfasster
   Zahlungseingang wird zurückgenommen (bei stornierten Rechnungen nicht), das Mandat wird nicht verändert. Nach einem

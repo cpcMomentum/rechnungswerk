@@ -134,7 +134,7 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 		$controller = $this->controller();
 		$this->request->method('getParam')->willReturnMap([['orderNumber', null, 'WP-1'], ['referenceNumber', null, 'WP-2026-000123'], ['status', null, ['draft']]]);
 		$this->service->expects($this->once())->method('list')
-			->with(['orderNumber' => 'WP-1', 'referenceNumber' => 'WP-2026-000123', 'status' => ['draft'], 'from' => null, 'to' => null, 'limit' => null, 'offset' => null, 'search' => null, 'customerId' => null, 'paymentStatus' => null])
+			->with(['orderNumber' => 'WP-1', 'referenceNumber' => 'WP-2026-000123', 'status' => ['draft'], 'from' => null, 'to' => null, 'limit' => null, 'offset' => null, 'search' => null, 'customerId' => null, 'paymentStatus' => null, 'recurringId' => null])
 			->willReturn([]);
 
 		$response = $controller->index();

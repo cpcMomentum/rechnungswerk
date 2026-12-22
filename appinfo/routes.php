@@ -54,6 +54,7 @@ return [
 		['name' => 'recurring#resume',   'url' => '/api/v1/recurring/{id}/resume',  'verb' => 'POST'],
 		['name' => 'recurring#end',      'url' => '/api/v1/recurring/{id}/end',     'verb' => 'POST'],
 		['name' => 'recurring#preview',  'url' => '/api/v1/recurring/{id}/preview', 'verb' => 'GET'],
+		['name' => 'recurring#runs',     'url' => '/api/v1/recurring/{id}/runs',    'verb' => 'GET'],
 
 		// Anhänge für den Kundenversand — nur mit Sitzung, kein Maschinenzugang.
 		// Löschen per ?name=: Endungen wie .png würden sonst von statische-Datei-Regeln abgefangen.

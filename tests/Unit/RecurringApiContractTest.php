@@ -37,6 +37,7 @@ class RecurringApiContractTest extends TestCase {
 			'POST /api/v1/recurring/{id}/resume',
 			'POST /api/v1/recurring/{id}/end',
 			'GET /api/v1/recurring/{id}/preview',
+			'GET /api/v1/recurring/{id}/runs',
 		] as $expected) {
 			$this->assertContains($expected, $actual);
 		}

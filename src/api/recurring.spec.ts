@@ -25,6 +25,7 @@ import {
 	endRecurring,
 	getRecurring,
 	listRecurring,
+	listRecurringRuns,
 	pauseRecurring,
 	previewRecurring,
 	resumeRecurring,
@@ -37,6 +38,7 @@ const input = {
 	anchorDay: 1,
 	startDate: '2027-01-01',
 	billingMode: 'advance' as const,
+	periodType: 'calendar' as const,
 	endType: 'none' as const,
 	mode: 'draft' as const,
 	items: [],
@@ -61,6 +63,13 @@ describe('recurring API', () => {
 
 		expect(api.get).toHaveBeenNthCalledWith(1, '/recurring/12')
 		expect(api.get).toHaveBeenNthCalledWith(2, '/recurring/12/preview')
+	})
+
+	it('holt die Läufe einer Serie mit Paginierung', async () => {
+		api.get.mockResolvedValue([])
+		await listRecurringRuns(12, { limit: 25, offset: 50 })
+
+		expect(api.get).toHaveBeenCalledWith('/recurring/12/runs?limit=25&offset=50')
 	})
 
 	it('legt mit dem verschachtelten data-Payload und Idempotenz-Header an', async () => {

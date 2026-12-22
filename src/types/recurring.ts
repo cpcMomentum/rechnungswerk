@@ -8,6 +8,7 @@ import type { InvoiceDetail } from '@/types/api'
 export type RecurringStatus = 'active' | 'paused' | 'ended'
 export type RecurringMode = 'draft' | 'commit' | 'commit_send'
 export type RecurringBillingMode = 'advance' | 'arrears'
+export type RecurringPeriodType = 'calendar' | 'from_run'
 export type RecurringEndType = 'none' | 'count' | 'date'
 
 export interface RecurringSchedule {
@@ -15,6 +16,8 @@ export interface RecurringSchedule {
 	anchorDay: number
 	startDate: string
 	billingMode: RecurringBillingMode
+	/** Leistungszeitraum je Termin; null = Vorgabe 'calendar'. */
+	periodType: RecurringPeriodType | null
 	endType: RecurringEndType
 	endCount?: number | null
 	endDate?: string | null
@@ -23,8 +26,40 @@ export interface RecurringSchedule {
 	mailBody?: string | null
 }
 
+/** Ein geplanter Termin mit seinem Leistungszeitraum. */
+export interface RecurringPreviewPeriod {
+	date: string
+	start: string
+	end: string
+}
+
 export interface RecurringPreview {
 	dates: string[]
+	periods: RecurringPreviewPeriod[]
+}
+
+export type RecurringRunStatus = 'created' | 'committed' | 'commit_failed' | 'sending' | 'sent' | 'send_failed'
+
+/** Die Rechnung eines Laufs, gekürzt wie sie der runs-Endpunkt liefert. */
+export interface RecurringRunInvoice {
+	id: number
+	number: string | null
+	status: string
+	totalCents: number
+}
+
+/** Ein geplanter oder erzeugter Termin einer Serie (GET /recurring/{id}/runs). */
+export interface RecurringRun {
+	id: number
+	recurringId: number
+	runDate: string | null
+	occurrenceIndex: number
+	catchUp: boolean
+	invoiceId: number | null
+	status: RecurringRunStatus
+	statusAt: string | null
+	errorCode: string | null
+	invoice: RecurringRunInvoice | null
 }
 
 export interface RecurringSeries extends RecurringSchedule {
@@ -46,4 +81,6 @@ export interface RecurringSeries extends RecurringSchedule {
 	updatedAt: string | null
 	template: InvoiceDetail
 	preview?: RecurringPreview
+	/** Nur in Antworten auf Anlegen und Ändern: Platzhalter der Vorlage ohne Zuordnung. */
+	unknownPlaceholders?: string[]
 }

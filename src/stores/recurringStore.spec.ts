@@ -104,6 +104,7 @@ intervalMonths: 1,
 anchorDay: 1,
 startDate: '2027-01-01',
 			billingMode: 'advance',
+periodType: 'calendar',
 endType: 'none',
 mode: 'draft',
 		})

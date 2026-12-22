@@ -33,6 +33,18 @@ class RecurringRunMapper extends QBMapper {
 		}
 	}
 
+	/** @return RecurringRun[] newest occurrence first */
+	public function findForSeries(int $recurringId, int $limit, int $offset): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('recurring_id', $qb->createNamedParameter($recurringId, IQueryBuilder::PARAM_INT)))
+			->orderBy('occurrence_index', 'DESC')
+			->addOrderBy('id', 'DESC')
+			->setMaxResults($limit)
+			->setFirstResult($offset);
+		return $this->findEntities($qb);
+	}
+
 	public function countByRecurringId(int $recurringId): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count('*', 'cnt'))->from($this->tableName)
