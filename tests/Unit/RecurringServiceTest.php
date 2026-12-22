@@ -748,4 +748,19 @@ class RecurringServiceTest extends TestCase {
 
 		$this->service->runs(9, ['limit' => '50', 'offset' => '20']);
 	}
+
+	/** @return array<string, array{array<string, mixed>}> */
+	public static function invalidPages(): array {
+		return ['limit 0' => [['limit' => '0']], 'limit too high' => [['limit' => '501']], 'limit text' => [['limit' => 'x']], 'negative offset' => [['offset' => '-1']]];
+	}
+
+	/** @param array<string, mixed> $query */
+	#[\PHPUnit\Framework\Attributes\DataProvider('invalidPages')]
+	public function testRunsRejectAnInvalidPage(array $query): void {
+		$this->current = $this->series();
+		$this->runs->expects($this->never())->method('findForSeries');
+		$this->expectException(ValidationException::class);
+
+		$this->service->runs(9, $query);
+	}
 }

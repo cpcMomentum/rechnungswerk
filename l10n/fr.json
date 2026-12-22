@@ -1347,11 +1347,10 @@
 		"Diese Rechnung wurde aus einer Serie erzeugt.": "Cette facture a été générée par une série.",
 		"Serie öffnen": "Ouvrir la série",
 		"volle Kalendermonate": "mois calendaires complets",
-		"ab dem Termin": "à partir de la date d'échéance",
-		"Zu jedem Termin entsteht automatisch ein Rechnungsentwurf. Eine Person prüft ihn und schreibt ihn fest.": "Un brouillon de facture est créé automatiquement pour chaque échéance. Une personne le vérifie et le finalise.",
-		"Platzhalter in Anrede, Positionen und Schlusstext: {placeholders}. Sie werden je Termin durch den Leistungszeitraum ersetzt.": "Espace réservés dans la salutation, les positions et le texte de conclusion : {placeholders}. Ils sont remplacés pour chaque échéance par la période de performance.",
-		"Unbekannte Platzhalter in der Vorlage: {names}. Prüfe bitte die Vorlage der Serie; sie werden nicht ersetzt.": "Espace réservés inconnus dans le modèle : {names}. Veuillez vérifier le modèle de la série ; ils ne seront pas remplacés.",
-		"{date}: Leistungszeitraum {start} bis {end}": "{date} : période de performance du {start} au {end}",
+		"Zu jedem Termin entsteht automatisch ein Rechnungsentwurf. Eine Person prüft ihn und schreibt ihn fest.": "Un brouillon de facture est créé automatiquement pour chaque échéance. Une personne le vérifie et le valide définitivement.",
+		"Platzhalter in Anrede, Positionen und Schlusstext: {placeholders}. Sie werden je Termin durch den Leistungszeitraum ersetzt.": "Espaces réservés dans la formule de politesse, les lignes et le texte de conclusion : {placeholders}. Ils sont remplacés pour chaque échéance par la période de facturation.",
+		"Unbekannte Platzhalter in der Vorlage: {names}. Prüfe bitte die Vorlage der Serie; sie werden nicht ersetzt.": "Espaces réservés inconnus dans le modèle : {names}. Veuillez vérifier le modèle de la série ; ils ne seront pas remplacés.",
+		"{date}: Leistungszeitraum {start} bis {end}": "{date} : période de facturation du {start} au {end}",
 		"Erzeugte Rechnungen": "Factures générées",
 		"Für diese Serie wurde noch keine Rechnung erzeugt.": "Aucune facture n'a encore été générée pour cette série.",
 		"Termin": "Échéance",
@@ -1359,11 +1358,11 @@
 		"nachgeholt": "rattrapée",
 		"Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine als Entwürfe nachholen?": "La première échéance est dans le passé. Par défaut, la prochaine échéance future est utilisée. Rattraper les échéances manquées sous forme de brouillons ?",
 		"Verpasste Termine als Entwürfe nachholen": "Rattraper les échéances manquées sous forme de brouillons",
-		"Wird gesendet": "En cours d'envoi",
-		"Gesendet": "Envoyée",
-		"Lege eine Serie aus einer Rechnungsvorlage an. Zu jedem Termin entsteht automatisch ein Entwurf, den eine Person prüft und festschreibt.": "Créez une série à partir d'un modèle de facture. Un brouillon est créé automatiquement pour chaque échéance ; une personne le vérifie et le finalise.",
+		"Lege eine Serie aus einer Rechnungsvorlage an. Zu jedem Termin entsteht automatisch ein Entwurf, den eine Person prüft und festschreibt.": "Créez une série à partir d'un modèle de facture. Un brouillon est créé automatiquement pour chaque échéance ; une personne le vérifie et le valide définitivement.",
 		"Zuständige Person ohne Zugriff": "Person responsable sans accès",
-		"Letzter Lauf fehlgeschlagen": "Dernière exécution échouée"
+		"Letzter Lauf fehlgeschlagen": "Dernière exécution échouée",
+		"von Termin zu Termin": "d'une échéance à l'autre",
+		"Die erzeugten Rechnungen konnten nicht geladen werden.": "Les factures générées n'ont pas pu être chargées."
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

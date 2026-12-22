@@ -1348,7 +1348,6 @@ OC.L10N.register(
     "Diese Rechnung wurde aus einer Serie erzeugt." : "Diese Rechnung wurde aus einer Serie erzeugt.",
     "Serie öffnen" : "Serie öffnen",
     "volle Kalendermonate" : "volle Kalendermonate",
-    "ab dem Termin" : "ab dem Termin",
     "Zu jedem Termin entsteht automatisch ein Rechnungsentwurf. Eine Person prüft ihn und schreibt ihn fest." : "Zu jedem Termin entsteht automatisch ein Rechnungsentwurf. Eine Person prüft ihn und schreibt ihn fest.",
     "Platzhalter in Anrede, Positionen und Schlusstext: {placeholders}. Sie werden je Termin durch den Leistungszeitraum ersetzt." : "Platzhalter in Anrede, Positionen und Schlusstext: {placeholders}. Sie werden je Termin durch den Leistungszeitraum ersetzt.",
     "Unbekannte Platzhalter in der Vorlage: {names}. Prüfe bitte die Vorlage der Serie; sie werden nicht ersetzt." : "Unbekannte Platzhalter in der Vorlage: {names}. Prüfe bitte die Vorlage der Serie; sie werden nicht ersetzt.",
@@ -1360,10 +1359,10 @@ OC.L10N.register(
     "nachgeholt" : "nachgeholt",
     "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine als Entwürfe nachholen?" : "Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine als Entwürfe nachholen?",
     "Verpasste Termine als Entwürfe nachholen" : "Verpasste Termine als Entwürfe nachholen",
-    "Wird gesendet" : "Wird gesendet",
-    "Gesendet" : "Gesendet",
     "Lege eine Serie aus einer Rechnungsvorlage an. Zu jedem Termin entsteht automatisch ein Entwurf, den eine Person prüft und festschreibt." : "Lege eine Serie aus einer Rechnungsvorlage an. Zu jedem Termin entsteht automatisch ein Entwurf, den eine Person prüft und festschreibt.",
     "Zuständige Person ohne Zugriff" : "Zuständige Person ohne Zugriff",
-    "Letzter Lauf fehlgeschlagen" : "Letzter Lauf fehlgeschlagen"
+    "Letzter Lauf fehlgeschlagen" : "Letzter Lauf fehlgeschlagen",
+    "von Termin zu Termin" : "von Termin zu Termin",
+    "Die erzeugten Rechnungen konnten nicht geladen werden." : "Die erzeugten Rechnungen konnten nicht geladen werden."
 },
 "nplurals=2; plural=(n != 1);");

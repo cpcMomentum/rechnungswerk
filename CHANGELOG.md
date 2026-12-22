@@ -14,7 +14,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   verwalten. Fällige Termine erzeugen im Hintergrund Rechnungsentwürfe, die eine Person prüft und festschreibt; die Läufe
   sind über `/recurring/{id}/runs` einsehbar. API-Schlüssel erhalten die Scopes `recurring:read` und `recurring:write`.
   Die Funktion ist an `rw_recurring` gebunden: Ohne Flag bleiben Serien lesbar, pausierbar und löschbar; Anlegen,
-  Bearbeiten, Beenden und Fortsetzen sind gesperrt. Automisches Festschreiben und Versenden sowie SEPA/Mandate bleiben
+  Bearbeiten, Beenden und Fortsetzen sind gesperrt. Automatisches Festschreiben und Versenden sowie SEPA/Mandate bleiben
   gesperrt.
 - **Rücklastschriften:** Eine zurückgekommene Lastschrift lässt sich an der Rechnung oder in der Sammeldatei
   erfassen, mit optionalem Grund, auch ohne WerkPlus-Freischaltung. Die Rechnung wird wieder fällig, ein erfasster

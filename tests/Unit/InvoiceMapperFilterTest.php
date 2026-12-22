@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 use DateTime;
 use DateTimeZone;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
+use OCA\Rechnungswerk\Db\RecurringRunMapper;
 use PHPUnit\Framework\TestCase;
 
 /** Die SQL-Regeln der Liste und der Kennzahlen, ohne Datenbank als Text festgehalten. */
@@ -79,6 +80,26 @@ class InvoiceMapperFilterTest extends TestCase {
 
 	public function testRecurringIdFiltersOnTheSeriesColumn(): void {
 		$this->assertContains('recurring_id = 7', $this->whereOf(['recurringId' => 7]));
+	}
+
+	public function testRunInvoicesAreLimitedToTheirSeries(): void {
+		$this->assertSame([], (new InvoiceMapper($this->recordingDb()))->findByRecurringRunIds(7, [101, 102]));
+
+		$this->assertCount(1, $this->queries);
+		$this->assertSame(['recurring_id = 7', 'id IN [101,102]'], $this->queries[0]['where']);
+	}
+
+	public function testWithoutRunInvoicesThereIsNoQuery(): void {
+		$this->assertSame([], (new InvoiceMapper($this->recordingDb()))->findByRecurringRunIds(7, []));
+		$this->assertSame([], $this->queries);
+	}
+
+	public function testRunsOfASeriesComeNewestFirstAndPaged(): void {
+		(new RecurringRunMapper($this->recordingDb()))->findForSeries(7, 25, 50);
+
+		$this->assertSame(['recurring_id = 7'], $this->queries[0]['where']);
+		$this->assertSame(['occurrence_index DESC', 'id DESC'], $this->queries[0]['order']);
+		$this->assertSame([25, 50], [$this->queries[0]['maxResults'], $this->queries[0]['firstResult']]);
 	}
 
 	public function testExistingFiltersStayAsTheyWere(): void {

@@ -100,7 +100,7 @@ class InvoiceMapper extends QBMapper {
 	 * Wie findAll(), eingegrenzt fuer Maschinenklienten und die Handy-App. Entwuerfe
 	 * haben kein Rechnungsdatum und fallen bei einem Datumsfilter heraus.
 	 *
-	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
+	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
 	 * @return Invoice[]
 	 */
 	public function findFiltered(array $filter): array {
@@ -117,7 +117,7 @@ class InvoiceMapper extends QBMapper {
 	/**
 	 * Trefferzahl zu findFiltered() ohne limit/offset.
 	 *
-	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime} $filter
+	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime} $filter
 	 */
 	public function countFiltered(array $filter): int {
 		$qb = $this->db->getQueryBuilder();

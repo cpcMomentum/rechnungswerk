@@ -111,7 +111,7 @@ class InvoiceService {
 
 	/**
 	 * @param array<string, mixed> $query
-	 * @return array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: DateTime, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
+	 * @return array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: DateTime, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
 	 * @throws ValidationException
 	 */
 	private function listFilter(array $query): array {

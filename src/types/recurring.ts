@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { InvoiceDetail } from '@/types/api'
+import type { InvoiceDetail, InvoiceStatus } from '@/types/api'
 
 export type RecurringStatus = 'active' | 'paused' | 'ended'
 export type RecurringMode = 'draft' | 'commit' | 'commit_send'
@@ -16,7 +16,6 @@ export interface RecurringSchedule {
 	anchorDay: number
 	startDate: string
 	billingMode: RecurringBillingMode
-	/** Leistungszeitraum je Termin; null = Vorgabe 'calendar'. */
 	periodType: RecurringPeriodType | null
 	endType: RecurringEndType
 	endCount?: number | null
@@ -26,7 +25,6 @@ export interface RecurringSchedule {
 	mailBody?: string | null
 }
 
-/** Ein geplanter Termin mit seinem Leistungszeitraum. */
 export interface RecurringPreviewPeriod {
 	date: string
 	start: string
@@ -40,15 +38,13 @@ export interface RecurringPreview {
 
 export type RecurringRunStatus = 'created' | 'committed' | 'commit_failed' | 'sending' | 'sent' | 'send_failed'
 
-/** Die Rechnung eines Laufs, gekürzt wie sie der runs-Endpunkt liefert. */
 export interface RecurringRunInvoice {
 	id: number
 	number: string | null
-	status: string
+	status: InvoiceStatus
 	totalCents: number
 }
 
-/** Ein geplanter oder erzeugter Termin einer Serie (GET /recurring/{id}/runs). */
 export interface RecurringRun {
 	id: number
 	recurringId: number
@@ -81,6 +77,6 @@ export interface RecurringSeries extends RecurringSchedule {
 	updatedAt: string | null
 	template: InvoiceDetail
 	preview?: RecurringPreview
-	/** Nur in Antworten auf Anlegen und Ändern: Platzhalter der Vorlage ohne Zuordnung. */
+	/** Only in answers to create and update. */
 	unknownPlaceholders?: string[]
 }

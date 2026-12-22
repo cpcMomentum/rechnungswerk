@@ -978,8 +978,8 @@ fromInvoiceId: 3,
 		const wrapper = await mountEditor()
 
 		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(true)
-		expect((wrapper.find('[data-test="recurring-anchor"]').element as HTMLInputElement).readOnly).toBe(true)
-		expect((wrapper.find('[data-test="recurring-start"]').element as HTMLInputElement).readOnly).toBe(true)
+		expect((wrapper.find('[data-test="recurring-anchor"]').element as HTMLInputElement).disabled).toBe(true)
+		expect((wrapper.find('[data-test="recurring-start"]').element as HTMLInputElement).disabled).toBe(true)
 		expect((wrapper.find('[data-test="recurring-period-type"]').element as HTMLSelectElement).disabled).toBe(false)
 		expect((wrapper.find('[data-test="recurring-billing"]').element as HTMLSelectElement).disabled).toBe(false)
 		expect((wrapper.find('[data-test="recurring-end-type"]').element as HTMLSelectElement).disabled).toBe(false)
@@ -1005,9 +1005,101 @@ fromInvoiceId: 3,
 		expect(mocks.recurring.update).toHaveBeenCalledTimes(1)
 	})
 
+	it.each([
+		['recurring-anchor', 15],
+		['recurring-start', '2026-02-01'],
+	])('fragt auch nach einer Änderung von %s nach verpassten Terminen', async (field, value) => {
+		mocks.recurring.get.mockResolvedValue({ ...series(), startDate: '2026-01-01' })
+		mocks.settings.settings.today = '2026-12-21'
+		const wrapper = await mountEditor()
+
+		await wrapper.find(`[data-test="${field}"]`).setValue(value)
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('.stub-confirm').exists()).toBe(true)
+		expect(mocks.recurring.update).not.toHaveBeenCalled()
+	})
+
+	it('zeigt beim Wechsel der Serie weder alte Läufe noch die alte Warnung', async () => {
+		mocks.recurring.runs.mockResolvedValue([run({ invoice: { id: 9, number: 'RE-ALT', status: 'committed', totalCents: 1 } })])
+		mocks.recurring.update.mockResolvedValue({ ...series(), unknownPlaceholders: ['farbton'] })
+		const wrapper = await mountEditor()
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(wrapper.text()).toContain('farbton')
+		expect(wrapper.text()).toContain('RE-ALT')
+
+		mocks.recurring.get.mockReturnValue(new Promise(() => {}))
+		await wrapper.setProps({ id: '2' })
+		await flushPromises()
+
+		expect(wrapper.text()).not.toContain('farbton')
+		expect(wrapper.text()).not.toContain('RE-ALT')
+	})
+
+	it('sperrt beim Anlegen einer neuen Serie nichts, auch wenn vorher eine laufende offen war', async () => {
+		mocks.recurring.runs.mockResolvedValue([run()])
+		const wrapper = await mountEditor()
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(true)
+
+		await wrapper.setProps({ id: undefined })
+		await flushPromises()
+
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(false)
+	})
+
+	it('sperrt den Rhythmus, wenn beim Speichern inzwischen ein Lauf dazugekommen ist', async () => {
+		const wrapper = await mountEditor()
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(false)
+
+		mocks.recurring.runs.mockResolvedValue([run()])
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(true)
+	})
+
+	it('verwirft Läufe, die erst nach dem Wechsel zu einer anderen Serie eintreffen', async () => {
+		const wrapper = await mountEditor()
+		let answer: (runs: unknown[]) => void = () => {}
+		mocks.recurring.runs.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		mocks.recurring.get.mockResolvedValue({ ...series(), id: 2 })
+		await wrapper.setProps({ id: '2' })
+		await flushPromises()
+		answer([run({ invoice: { id: 9, number: 'RE-ALT', status: 'committed', totalCents: 1 } })])
+		await flushPromises()
+
+		expect(wrapper.text()).not.toContain('RE-ALT')
+	})
+
+	it('öffnet die Serie auch, wenn die Läufe nicht geladen werden können', async () => {
+		mocks.recurring.runs.mockRejectedValue(new Error('500'))
+		const wrapper = await mountEditor()
+
+		expect((wrapper.find('[data-test="recurring-start"]').element as HTMLInputElement).value).toBe('2027-01-01')
+		expect(wrapper.text()).toContain('Die erzeugten Rechnungen konnten nicht geladen werden.')
+		expect(wrapper.text()).not.toContain('noch keine Rechnung erzeugt')
+
+		mocks.recurring.runs.mockResolvedValue([])
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(wrapper.text()).not.toContain('konnten nicht geladen werden')
+	})
+
+	it('zeigt den Hinweis auf die Herkunft nicht in der Serie selbst', async () => {
+		mocks.recurring.get.mockResolvedValue({ ...series(), template: { ...template(), recurringId: 1 } })
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).not.toContain('Diese Rechnung wurde aus einer Serie erzeugt.')
+	})
+
 	it('zeigt erzeugte Rechnungen mit Termin, Status, Verweis und Nachhol-Hinweis', async () => {
 		mocks.recurring.runs.mockResolvedValue([
-			run({ id: 3, occurrenceIndex: 3, runDate: '2027-03-01', status: 'sent', catchUp: true, invoice: { id: 9, number: 'RE-2027-0003', status: 'committed', totalCents: 120000 } }),
+			run({ id: 3, occurrenceIndex: 3, runDate: '2027-03-01', status: 'created', catchUp: true, invoice: { id: 9, number: 'RE-2027-0003', status: 'committed', totalCents: 120000 } }),
 			run({ id: 2, occurrenceIndex: 2, runDate: '2027-02-01', status: 'created', invoiceId: 8, invoice: { id: 8, number: null, status: 'draft', totalCents: 120000 } }),
 			run({ id: 1, occurrenceIndex: 1, runDate: '2027-01-01', invoiceId: null, invoice: null }),
 		])
@@ -1017,6 +1109,8 @@ fromInvoiceId: 3,
 		expect(wrapper.text()).toContain('01.03.2027')
 		expect(wrapper.text()).toContain('RE-2027-0003')
 		expect(wrapper.text()).toContain('gelöscht')
+		const statuses = wrapper.findAll('[data-test="recurring-run-status"]').map(cell => cell.text())
+		expect(statuses).toEqual(['Festgeschrieben', 'Entwurf', '—'])
 		expect(wrapper.text()).toContain('nachgeholt')
 		const links = wrapper.findAll('.stub-link')
 		expect(links.some(l => l.text() === 'Entwurf')).toBe(true)
