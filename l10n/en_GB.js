@@ -1337,6 +1337,7 @@ OC.L10N.register(
     "%s: Die USt-IdNr. des Käufers (BT-48) fehlt." : "%s: The buyer's VAT ID (BT-48) is missing.",
     "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt." : "%s: The delivery date (BT-72) or the invoicing period (BG-14) is missing.",
     "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s: The destination country of the delivery (BT-80) is missing.",
-    "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "The e-invoice contains too many allowances, charges or tax entries and is not checked."
+    "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "The e-invoice contains too many allowances, charges or tax entries and is not checked.",
+    "Quellcode (AGPL)" : "Source code (AGPL)"
 },
 "nplurals=2; plural=(n != 1);");

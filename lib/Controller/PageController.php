@@ -14,6 +14,7 @@ use OCA\Rechnungswerk\Db\SepaBatchMapper;
 use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\WerkPlusLinks;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -29,6 +30,7 @@ class PageController extends Controller {
 		private readonly ApiKeyService $apiKeyService,
 		private readonly EntitlementService $entitlementService,
 		private readonly SepaBatchMapper $sepaBatchMapper,
+		private readonly IAppManager $appManager,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -36,7 +38,7 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		$this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::all());
+		$this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::forPage($this->appManager->getAppVersion(Application::APP_ID)));
 		$this->initialState->provideInitialState('apiKeyScopes', $this->apiKeyService->grantableScopes());
 		$this->initialState->provideInitialState('sepaEnabled', $this->entitlementService->hasFeature('sepa_export'));
 		$this->initialState->provideInitialState('recurringEnabled', $this->entitlementService->hasFeature('rw_recurring'));

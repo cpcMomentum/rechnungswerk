@@ -57,6 +57,7 @@
 					<NcAppNavigationItem v-if="isAdmin" :name="t('rechnungswerk', 'Verwaltung')" :to="{ name: 'settings' }">
 						<template #icon><ShieldAccountIcon :size="20" /></template>
 					</NcAppNavigationItem>
+					<SourceCodeLink />
 				</template>
 			</NcAppNavigation>
 			<NcAppContent>
@@ -93,6 +94,7 @@ import LockIcon from 'vue-material-design-icons/Lock.vue'
 import BankTransferInIcon from 'vue-material-design-icons/BankTransferIn.vue'
 import CalendarClockOutlineIcon from 'vue-material-design-icons/CalendarClockOutline.vue'
 import WhatsNewDialog from '@/components/WhatsNewDialog.vue'
+import SourceCodeLink from '@/components/SourceCodeLink.vue'
 import { usePermissionStore } from '@/stores/permissionStore'
 import { sepaEnabled, sepaOpenBatches } from '@/werkplusFeatures'
 

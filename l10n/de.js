@@ -1337,6 +1337,7 @@ OC.L10N.register(
     "%s: Die USt-IdNr. des Käufers (BT-48) fehlt." : "%s: Die USt-IdNr. des Käufers (BT-48) fehlt.",
     "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt." : "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt.",
     "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt.",
-    "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft."
+    "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft.",
+    "Quellcode (AGPL)" : "Quellcode (AGPL)"
 },
 "nplurals=2; plural=(n != 1);");

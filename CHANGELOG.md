@@ -59,6 +59,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   „Als eingereicht markieren“ zählt den Einzug am Mandat und beendet einmalige und letztmalige Mandate, „Verwerfen“
   gibt die Rechnungen wieder frei. Eine Rechnung in einer offenen Datei lässt sich weder stornieren noch als bezahlt
   markieren. Offene Dateien lassen sich auch nach dem Ende der WerkPlus-Lizenz abschließen (#334)
+- **Quellcode-Link:** In der Navigation führt „Quellcode (AGPL)“ zum Quellcode der installierten Version (#532)
 
 ### Changed
 

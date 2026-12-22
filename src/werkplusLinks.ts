@@ -10,8 +10,9 @@ export interface WerkPlusLinks {
 	buy: string
 	features: string
 	trial: string
+	source: string
 }
 
 export function werkplusLinks(): WerkPlusLinks {
-	return loadState<WerkPlusLinks>('rechnungswerk', 'werkplusLinks', { buy: '', features: '', trial: '' })
+	return loadState<WerkPlusLinks>('rechnungswerk', 'werkplusLinks', { buy: '', features: '', trial: '', source: '' })
 }
