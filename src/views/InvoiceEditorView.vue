@@ -224,53 +224,54 @@
 		<!-- Steuer & Summen -->
 		<section class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Steuer & Summen') }}</h3>
-			<div class="rw-form-row">
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Steuerfall') }}</span>
-					<select v-model="form.specialTaxCase" class="rw-input" :disabled="readonly">
-						<option value="">{{ t('rechnungswerk', 'Regelbesteuerung') }}</option>
-						<option value="reverse_charge">{{ t('rechnungswerk', 'Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)') }}</option>
-						<option value="intra_community">{{ t('rechnungswerk', 'Innergemeinschaftliche Lieferung (steuerfrei)') }}</option>
-						<option value="export">{{ t('rechnungswerk', 'Ausfuhrlieferung Drittland (steuerfrei)') }}</option>
-						<option value="exempt_domestic">{{ t('rechnungswerk', 'Steuerfrei im Inland (z. B. § 4 UStG)') }}</option>
-					</select></label>
-				<span class="rw-field" aria-hidden="true" />
-			</div>
-			<div v-if="form.specialTaxCase === 'exempt_domestic'" class="rw-form-row">
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Befreiungsgrund') }}</span>
-					<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly" /></label>
-				<span class="rw-field" aria-hidden="true" />
-			</div>
-			<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
-				:text="t('rechnungswerk', 'Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.')" />
-			<div class="rw-form-row">
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
-					<input v-model="form.roundingAdjustmentCents" class="rw-input" type="number" step="0.01" :readonly="readonly"
-						:placeholder="t('rechnungswerk', 'z. B. 0,01 für einen festen Endbetrag')" /></label>
-				<span class="rw-field" aria-hidden="true" />
-			</div>
-			<NcNoteCard v-if="roundingAdjustmentInvalid" type="error"
-				:text="t('rechnungswerk', 'Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.')" />
-			<div class="rw-totals">
-				<div class="rw-kpi-card">
-					<div class="rw-kpi-row">
-						<span>{{ t('rechnungswerk', 'Zwischensumme (netto)') }}</span>
-						<strong>{{ formatCents(totals.subtotalCents) }}</strong>
+			<div class="rw-taxsums">
+				<div class="rw-taxsums__fields">
+					<div class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Steuerfall') }}</span>
+							<select v-model="form.specialTaxCase" class="rw-input" :disabled="readonly">
+								<option value="">{{ t('rechnungswerk', 'Regelbesteuerung') }}</option>
+								<option value="reverse_charge">{{ t('rechnungswerk', 'Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)') }}</option>
+								<option value="intra_community">{{ t('rechnungswerk', 'Innergemeinschaftliche Lieferung (steuerfrei)') }}</option>
+								<option value="export">{{ t('rechnungswerk', 'Ausfuhrlieferung Drittland (steuerfrei)') }}</option>
+								<option value="exempt_domestic">{{ t('rechnungswerk', 'Steuerfrei im Inland (z. B. § 4 UStG)') }}</option>
+							</select></label>
 					</div>
-					<div v-for="row in totals.taxBreakdown" :key="row.rateBp" class="rw-kpi-row rw-kpi-row--muted">
-						<span>{{ t('rechnungswerk', 'USt {rate}', { rate: formatTaxRate(row.rateBp) }) }} ({{ formatCents(row.netCents) }})</span>
-						<span>{{ formatCents(row.taxCents) }}</span>
+					<div v-if="form.specialTaxCase === 'exempt_domestic'" class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Befreiungsgrund') }}</span>
+							<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly" /></label>
 					</div>
-					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row">
-						<span>{{ t('rechnungswerk', 'Gesamtbetrag') }}</span>
-						<strong>{{ formatCents(totals.subtotalCents + totalsTaxCents) }}</strong>
+					<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
+						:text="t('rechnungswerk', 'Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.')" />
+					<div class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
+							<input v-model="form.roundingAdjustmentCents" class="rw-input" type="number" step="0.01" :readonly="readonly"
+								:placeholder="t('rechnungswerk', 'z. B. 0,01 für einen festen Endbetrag')" /></label>
 					</div>
-					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row rw-kpi-row--muted">
-						<span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
-						<span>{{ formatCents(totals.roundingAdjustmentCents) }}</span>
-					</div>
-					<div class="rw-kpi-row rw-kpi-row--grand">
-						<span>{{ totals.roundingAdjustmentCents !== 0 ? t('rechnungswerk', 'Zahlbetrag') : t('rechnungswerk', 'Gesamt (brutto)') }}</span>
-						<strong>{{ formatCents(totals.totalCents) }}</strong>
+					<NcNoteCard v-if="roundingAdjustmentInvalid" type="error"
+						:text="t('rechnungswerk', 'Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.')" />
+				</div>
+				<div class="rw-totals">
+					<div class="rw-kpi-card">
+						<div class="rw-kpi-row">
+							<span>{{ t('rechnungswerk', 'Zwischensumme (netto)') }}</span>
+							<strong>{{ formatCents(totals.subtotalCents) }}</strong>
+						</div>
+						<div v-for="row in totals.taxBreakdown" :key="row.rateBp" class="rw-kpi-row rw-kpi-row--muted">
+							<span>{{ t('rechnungswerk', 'USt {rate}', { rate: formatTaxRate(row.rateBp) }) }} ({{ formatCents(row.netCents) }})</span>
+							<span>{{ formatCents(row.taxCents) }}</span>
+						</div>
+						<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row">
+							<span>{{ t('rechnungswerk', 'Gesamtbetrag') }}</span>
+							<strong>{{ formatCents(totals.subtotalCents + totalsTaxCents) }}</strong>
+						</div>
+						<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row rw-kpi-row--muted">
+							<span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
+							<span>{{ formatCents(totals.roundingAdjustmentCents) }}</span>
+						</div>
+						<div class="rw-kpi-row rw-kpi-row--grand">
+							<span>{{ totals.roundingAdjustmentCents !== 0 ? t('rechnungswerk', 'Zahlbetrag') : t('rechnungswerk', 'Gesamt (brutto)') }}</span>
+							<strong>{{ formatCents(totals.totalCents) }}</strong>
+						</div>
 					</div>
 				</div>
 			</div>

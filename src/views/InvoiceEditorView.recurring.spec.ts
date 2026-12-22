@@ -859,4 +859,16 @@ fromInvoiceId: 3,
 
 		expect(mocks.push).toHaveBeenCalledWith('/next')
 	})
+
+	it('ordnet die Steuerfelder und das Summenfeld in zwei Spalten an', async () => {
+		mocks.route.name = 'invoice-new'
+		const wrapper = await mountEditor({})
+
+		const taxsums = wrapper.find('.rw-taxsums')
+		expect(taxsums.exists()).toBe(true)
+		expect(taxsums.element.children).toHaveLength(2)
+		expect(taxsums.element.children[0]?.classList.contains('rw-taxsums__fields')).toBe(true)
+		expect(taxsums.element.children[1]?.classList.contains('rw-totals')).toBe(true)
+		expect(taxsums.find('.rw-taxsums__fields span.rw-field[aria-hidden="true"]').exists()).toBe(false)
+	})
 })

@@ -76,6 +76,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 - **API-Schlüssel:** Die Tabelle passt wieder in ihre Karte und zeigt alle Rechte ungekürzt, „Widerrufen“ ist
   erreichbar. Auf dem Handy wird die Karte nicht mehr breiter als der Bildschirm (#517)
+- **Rechnungseditor:** Das Summenfeld steht in „Steuer & Summen“ wieder oben rechts neben den Feldern (#528)
 
 ## [0.10.0] - 2026-12-14
 

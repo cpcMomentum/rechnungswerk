@@ -372,9 +372,21 @@
 }
 
 /* ---- KPI / totals cards (mockup .kpi-card) ---- */
-.app-rechnungswerk .rw-totals {
+.app-rechnungswerk .rw-taxsums {
 	display: flex;
-	justify-content: flex-end;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 16px 24px;
+}
+.app-rechnungswerk .rw-taxsums__fields {
+	flex: 1 1 360px;
+	min-width: 0;
+}
+.app-rechnungswerk .rw-taxsums__fields > :last-child {
+	margin-bottom: 0;
+}
+.app-rechnungswerk .rw-totals {
+	margin-inline-start: auto;
 }
 .app-rechnungswerk .rw-kpi-card {
 	min-width: 320px;
