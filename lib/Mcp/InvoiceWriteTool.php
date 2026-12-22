@@ -41,7 +41,7 @@ abstract class InvoiceWriteTool implements Tool {
 			return ToolResult::error('This key may only read.');
 		}
 		if (!$this->access->canEdit($caller->userId)) {
-			return ToolResult::error('Your account may not change invoices in RechnungsWerk.');
+			return ToolResult::error('Your account may not make changes in RechnungsWerk.');
 		}
 		$invalid = $this->check($arguments);
 		if ($invalid !== null) {
@@ -51,7 +51,7 @@ abstract class InvoiceWriteTool implements Tool {
 			return ToolResult::error('Limit of ' . $this->limitPerHour() . ' ' . $this->bucket() . ' actions per hour reached. Try again later.');
 		}
 		try {
-			[$result, $invoiceId] = $this->perform($caller, $arguments);
+			[$result, $id] = $this->perform($caller, $arguments);
 		} catch (NotFoundException) {
 			return ToolResult::notFound();
 		} catch (ValidationException|IllegalStateException $e) {
@@ -59,11 +59,15 @@ abstract class InvoiceWriteTool implements Tool {
 		} catch (AccessDenied $e) {
 			return ToolResult::error($e->getMessage());
 		}
-		if ($invoiceId !== null) {
-			$this->audit->record($caller, $this->name(), 'invoice ' . $invoiceId);
+		if ($id !== null) {
+			$this->audit->record($caller, $this->name(), $this->auditSubject($id));
 		}
 
 		return $result;
+	}
+
+	protected function auditSubject(int $id): string {
+		return 'invoice ' . $id;
 	}
 
 	/** Fehlermeldung für das Modell, bevor das Kontingent belastet wird. */
@@ -71,7 +75,7 @@ abstract class InvoiceWriteTool implements Tool {
 		return null;
 	}
 
-	/** @return array{0: ToolResult, 1: ?int} Ergebnis und die Rechnung fürs Protokoll, null ohne Änderung */
+	/** @return array{0: ToolResult, 1: ?int} Ergebnis und die ID fürs Protokoll, null ohne Änderung */
 	abstract protected function perform(AuthenticatedCaller $caller, array $arguments): array;
 
 	protected function irreversible(): bool {

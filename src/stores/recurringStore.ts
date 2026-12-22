@@ -1,0 +1,97 @@
+/*!
+ * SPDX-FileCopyrightText: 2026 cpcMomentum
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+import type { RecurringPreview, RecurringSeries } from '@/types/recurring'
+import {
+	createRecurring as apiCreate,
+	deleteRecurring as apiDelete,
+	endRecurring as apiEnd,
+	getRecurring as apiGet,
+	listRecurring as apiList,
+	pauseRecurring as apiPause,
+	previewRecurring as apiPreview,
+	resumeRecurring as apiResume,
+	updateRecurring as apiUpdate,
+	type RecurringInput,
+	type RecurringQuery,
+	type RecurringUpdateInput,
+} from '@/api/recurring'
+
+export const useRecurringStore = defineStore('recurring', () => {
+	const series = ref<RecurringSeries[]>([])
+	const loading = ref(false)
+
+	function upsert(item: RecurringSeries): void {
+		const index = series.value.findIndex(entry => entry.id === item.id)
+		if (index === -1) {
+			series.value.push(item)
+		} else {
+			series.value[index] = item
+		}
+	}
+
+	async function fetchAll(query: RecurringQuery = {}): Promise<void> {
+		const limit = query.limit ?? 100
+		let offset = query.offset ?? 0
+		const all: RecurringSeries[] = []
+		loading.value = true
+		try {
+			while (true) {
+				const page = await apiList({ ...query, limit, offset })
+				all.push(...page)
+				if (page.length === 0 || page.length < limit) {
+					break
+				}
+				offset += page.length
+			}
+			series.value = all
+		} finally {
+			loading.value = false
+		}
+	}
+
+	const get = (id: number): Promise<RecurringSeries> => apiGet(id)
+
+	async function create(data: RecurringInput): Promise<RecurringSeries> {
+		const created = await apiCreate(data)
+		upsert(created)
+		return created
+	}
+
+	async function update(id: number, data: RecurringUpdateInput): Promise<RecurringSeries> {
+		const updated = await apiUpdate(id, data)
+		upsert(updated)
+		return updated
+	}
+
+	async function remove(id: number): Promise<void> {
+		await apiDelete(id)
+		series.value = series.value.filter(item => item.id !== id)
+	}
+
+	async function pause(id: number): Promise<RecurringSeries> {
+		const updated = await apiPause(id)
+		upsert(updated)
+		return updated
+	}
+
+	async function resume(id: number, catchUp: boolean): Promise<RecurringSeries> {
+		const updated = await apiResume(id, catchUp)
+		upsert(updated)
+		return updated
+	}
+
+	async function end(id: number): Promise<RecurringSeries> {
+		const updated = await apiEnd(id)
+		upsert(updated)
+		return updated
+	}
+
+	const preview = (id: number): Promise<RecurringPreview> => apiPreview(id)
+
+	return { series, loading, fetchAll, get, create, update, remove, pause, resume, end, preview }
+})

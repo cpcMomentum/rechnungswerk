@@ -21,6 +21,11 @@ final class ErrorCode {
 	public const INVOICE_CANCELLED = 'INVOICE_CANCELLED';
 	/** Der Vorgang passt nicht zum Beleg, ohne dass einer der drei Codes darueber zutrifft. */
 	public const INVOICE_STATE_INVALID = 'INVOICE_STATE_INVALID';
+
+	public const RECURRING_NOT_FOUND = 'RECURRING_NOT_FOUND';
+	public const RECURRING_STATE_INVALID = 'RECURRING_STATE_INVALID';
+	public const RECURRING_FEATURE_LOCKED = 'RECURRING_FEATURE_LOCKED';
+
 	/** Lastschrift-Rechnung ohne aktives Mandat, Gläubiger-ID oder eingehaltene Vorabankündigung. */
 	public const DIRECT_DEBIT_NOT_READY = 'DIRECT_DEBIT_NOT_READY';
 	/** Die Rechnung liegt in einer offenen Sammeldatei; erst verwerfen, dann stornieren. */
@@ -30,6 +35,7 @@ final class ErrorCode {
 
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';
 	public const NUMBER_FORMAT_INVALID = 'NUMBER_FORMAT_INVALID';
+	public const CUSTOMER_NUMBER_EXISTS = 'CUSTOMER_NUMBER_EXISTS';
 
 	public const PDF_GENERATION_FAILED = 'PDF_GENERATION_FAILED';
 	public const MAIL_SEND_FAILED = 'MAIL_SEND_FAILED';

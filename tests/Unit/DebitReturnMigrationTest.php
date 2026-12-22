@@ -29,7 +29,11 @@ class DebitReturnMigrationTest extends TestCase {
 		$table->method('hasColumn')->willReturn(false);
 		$table->method('addColumn')->willReturnCallback(function (string $name, string $type, array $options) use (&$columns, $table) {
 			$columns[$name] = [$type, $options];
-			return $this->createMock((new \ReflectionMethod($table, 'addColumn'))->getReturnType()->getName());
+			$returnType = (new \ReflectionMethod($table, 'addColumn'))->getReturnType();
+			$columnType = $returnType instanceof \ReflectionNamedType
+				? $returnType->getName()
+				: \Doctrine\DBAL\Schema\Column::class;
+			return $this->createMock($columnType);
 		});
 		$schema = $this->createMock(ISchemaWrapper::class);
 		$schema->method('hasTable')->with('rechnungswerk_sepa_item')->willReturn(true);

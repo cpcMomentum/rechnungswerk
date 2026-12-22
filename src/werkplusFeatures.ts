@@ -14,3 +14,8 @@ export function sepaEnabled(): boolean {
 export function sepaOpenBatches(): boolean {
 	return loadState<unknown>('rechnungswerk', 'sepaOpenBatches', false) === true
 }
+
+/** Serien lassen sich ohne Flag lesen, pausieren und löschen; Schreiben und der Lauf sind gesperrt. */
+export function recurringEnabled(): boolean {
+	return loadState<unknown>('rechnungswerk', 'recurringEnabled', false) === true
+}

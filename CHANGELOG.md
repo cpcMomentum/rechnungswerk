@@ -9,6 +9,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Added
 
+- **Serienrechnungen (Phase 1, #20):** Serien und Rechnungsvorlagen lassen sich in der Oberfläche und über die
+  REST-Endpunkte `/recurring` mit Zeitplan, Vorschau, Pause, Fortsetzen, Beenden und `catchUp` verwalten. API-Schlüssel
+  erhalten die Scopes `recurring:read` und `recurring:write`. Die Funktion ist an `rw_recurring` gebunden: Ohne Flag
+  bleiben Serien lesbar, pausierbar und löschbar; Anlegen, Bearbeiten, Beenden und Fortsetzen sind gesperrt. In dieser Phase
+  werden noch keine Rechnungen automatisch erzeugt; SEPA/Mandate und automatische Modi bleiben gesperrt.
 - **Rücklastschriften:** Eine zurückgekommene Lastschrift lässt sich an der Rechnung oder in der Sammeldatei
   erfassen, mit optionalem Grund, auch ohne WerkPlus-Freischaltung. Die Rechnung wird wieder fällig, ein erfasster
   Zahlungseingang wird zurückgenommen (bei stornierten Rechnungen nicht), das Mandat wird nicht verändert. Nach einem
@@ -19,6 +24,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Kundenversand:** Anhänge je Beleg mitversenden — bis zu 10 Dateien pro Rechnung, Storno oder
   Angebot (je maximal 10 MB, zusammen maximal 20 MB; PDF, Bilder, Office- und OpenDocument-Formate
   ohne Makros sowie ZIP), bei jedem Versand automatisch dabei, nie an DATEV (#489)
+- **KI-Zugriff über MCP:** Kunden können mit `create_customer` angelegt werden, mit denselben Prüfungen wie in der
+  Oberfläche. Die Kundennummer wird ohne Beachtung von Groß- und Kleinschreibung geprüft; Bankdaten bleiben gesperrt (#521)
 - **KI-Zugriff über MCP:** Anhänge an Rechnungen hochladen (`upload_invoice_attachment`) und auflisten
   (`list_invoice_attachments`), mit denselben Grenzen wie in der Oberfläche, also bis 10 MB je Datei.
   Angebote bleiben außen vor. Die Antwort von `send_invoice` nennt jetzt die mitgesendeten Anhänge (#490, #502)
@@ -47,6 +54,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Changed
 
+- **Kundenstamm:** Kundennummern werden auch in der Oberfläche und der REST-API beim Anlegen und Ändern
+  ohne Beachtung von Groß- und Kleinschreibung auf Dubletten geprüft (#521)
 - Neue Abhängigkeit `digitick/sepa-xml` 3.2.0 (LGPL-3.0-or-later) für die SEPA-Sammeldateien (#334)
 - **API-Schlüssel:** Ein unbekanntes Recht beim Anlegen eines Schlüssels wird mit einer Fehlermeldung
   abgelehnt, statt still weggelassen zu werden. Bestehende Schlüssel sind nicht betroffen (#334)

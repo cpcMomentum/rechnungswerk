@@ -14,6 +14,7 @@ use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\AuditEntryMapper;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\Mandate;
+use OCA\Rechnungswerk\Db\Recurring;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IUserManager;
@@ -40,14 +41,32 @@ class AuditService {
 	}
 
 	public function record(string $action, Invoice $document): void {
+		$this->recordEntry(
+			$action,
+			(int)$document->getId(),
+			(string)$document->getInvoiceType(),
+			$document->getNumber(),
+		);
+	}
+
+	public function recordRecurring(string $action, Recurring $series): void {
+		$this->recordEntry(
+			$action,
+			(int)$series->getId(),
+			Recurring::TYPE_SERIES,
+			null,
+		);
+	}
+
+	private function recordEntry(string $action, int $documentId, string $documentType, ?string $documentNumber): void {
 		$entry = new AuditEntry();
 		$entry->setCreatedAt($this->timeFactory->getTime());
 		$entry->setUserId($this->authContext->getUserId());
 		$entry->setApiKeyId($this->authContext->getApiKeyId());
 		$entry->setAction($action);
-		$entry->setDocumentId((int)$document->getId());
-		$entry->setDocumentType((string)$document->getInvoiceType());
-		$entry->setDocumentNumber($document->getNumber());
+		$entry->setDocumentId($documentId);
+		$entry->setDocumentType($documentType);
+		$entry->setDocumentNumber($documentNumber);
 		$this->mapper->insert($entry);
 
 		// admin_audit drops the whole line when a parameter is null, hence the string casts.
@@ -55,9 +74,9 @@ class AuditService {
 			'Rechnungswerk: %s on %s %s (number %s) by %s, API key %s',
 			[
 				'action' => $action,
-				'type' => (string)$document->getInvoiceType(),
-				'id' => (string)$document->getId(),
-				'number' => (string)($document->getNumber() ?? '-'),
+				'type' => $documentType,
+				'id' => (string)$documentId,
+				'number' => (string)($documentNumber ?? '-'),
 				'user' => (string)($entry->getUserId() ?? '-'),
 				'apiKey' => (string)($entry->getApiKeyId() ?? '-'),
 			]
@@ -140,8 +159,8 @@ class AuditService {
 	}
 
 	/** @return list<array<string, mixed>> */
-	public function forDocument(int $documentId): array {
-		return $this->present($this->mapper->findByDocument($documentId));
+	public function forDocument(int $documentId, string $documentType): array {
+		return $this->present($this->mapper->findByDocument($documentId, $documentType));
 	}
 
 	/** @return list<array<string, mixed>> */
@@ -155,10 +174,19 @@ class AuditService {
 	 * @return list<array<string, mixed>>
 	 */
 	private function present(array $entries): array {
-		$existing = $this->mapper->existingDocumentIds(array_map(
-			static fn (AuditEntry $e): int => (int)$e->getDocumentId(),
-			$entries
-		));
+		$invoiceIds = [];
+		$recurringIds = [];
+		foreach ($entries as $entry) {
+			if ($entry->getDocumentType() === Recurring::TYPE_SERIES) {
+				$recurringIds[] = (int)$entry->getDocumentId();
+			} else {
+				$invoiceIds[] = (int)$entry->getDocumentId();
+			}
+		}
+		$existing = $this->mapper->existingDocumentIds($invoiceIds);
+		$recurringExisting = $recurringIds === []
+			? []
+			: $this->mapper->existingDocumentIds($recurringIds, Recurring::TYPE_SERIES);
 		$userNames = [];
 		$keyNames = [];
 		$result = [];
@@ -171,6 +199,7 @@ class AuditService {
 			if ($keyId !== null && !array_key_exists($keyId, $keyNames)) {
 				$keyNames[$keyId] = $this->apiKeyMapper->find($keyId)?->getName();
 			}
+			$existingIds = $entry->getDocumentType() === Recurring::TYPE_SERIES ? $recurringExisting : $existing;
 			$result[] = [
 				'id' => $entry->getId(),
 				'createdAt' => $entry->getCreatedAt(),
@@ -178,7 +207,7 @@ class AuditService {
 				'documentId' => $entry->getDocumentId(),
 				'documentType' => $entry->getDocumentType(),
 				'documentNumber' => $entry->getDocumentNumber(),
-				'documentExists' => isset($existing[(int)$entry->getDocumentId()]),
+				'documentExists' => isset($existingIds[(int)$entry->getDocumentId()]),
 				'userId' => $userId,
 				'userDisplayName' => $userId !== null ? $userNames[$userId] : null,
 				'apiKeyId' => $keyId,

@@ -23,6 +23,9 @@
 				<NcAppNavigationItem v-if="sepa || sepaOpenBatches()" :name="t('rechnungswerk', 'Lastschriften')" :to="{ name: 'sepa-batches' }">
 					<template #icon><BankTransferInIcon :size="20" /></template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('rechnungswerk', 'Serienrechnungen')" :to="{ name: 'recurring' }">
+					<template #icon><CalendarClockOutlineIcon :size="20" /></template>
+				</NcAppNavigationItem>
 				<NcAppNavigationItem :name="t('rechnungswerk', 'Angebote')" :to="{ name: 'quotes' }">
 					<template #icon><FileDocumentOutlineIcon :size="20" /></template>
 				</NcAppNavigationItem>
@@ -88,6 +91,7 @@ import ShieldAccountIcon from 'vue-material-design-icons/ShieldAccount.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import LockIcon from 'vue-material-design-icons/Lock.vue'
 import BankTransferInIcon from 'vue-material-design-icons/BankTransferIn.vue'
+import CalendarClockOutlineIcon from 'vue-material-design-icons/CalendarClockOutline.vue'
 import WhatsNewDialog from '@/components/WhatsNewDialog.vue'
 import { usePermissionStore } from '@/stores/permissionStore'
 import { sepaEnabled, sepaOpenBatches } from '@/werkplusFeatures'

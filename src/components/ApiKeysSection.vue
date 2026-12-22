@@ -131,6 +131,8 @@ const SCOPE_LABELS: Record<string, string> = {
 	'mandates:create': t('rechnungswerk', 'Mandate anlegen'),
 	'mandates:read': t('rechnungswerk', 'Alle Mandate lesen'),
 	'mandates:revoke': t('rechnungswerk', 'Selbst angelegte Mandate widerrufen'),
+	'recurring:read': t('rechnungswerk', 'Serienrechnungen lesen'),
+	'recurring:write': t('rechnungswerk', 'Serienrechnungen verwalten'),
 }
 
 const keys = ref<ApiKey[]>([])

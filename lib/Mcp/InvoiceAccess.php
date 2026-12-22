@@ -91,6 +91,13 @@ class InvoiceAccess {
 		}
 	}
 
+	/** @param array<string, mixed> $data */
+	public function createCustomer(string $userId, array $data): Customer {
+		$this->edit($userId);
+
+		return $this->customers->create($userId, $data);
+	}
+
 	/** @return list<Product> */
 	public function products(string $userId): array {
 		return $this->read($userId) ? array_values($this->products->list()) : [];
@@ -228,7 +235,7 @@ class InvoiceAccess {
 	/** @throws AccessDenied */
 	private function edit(string $userId): void {
 		if (!$this->permissions->canEdit($userId)) {
-			throw new AccessDenied('You may not change invoices in RechnungsWerk.');
+			throw new AccessDenied('You may not make changes in RechnungsWerk.');
 		}
 		$this->authContext->actAs($userId);
 	}

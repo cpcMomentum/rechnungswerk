@@ -223,6 +223,14 @@ class EntitlementServiceTest extends TestCase {
 		$this->assertFalse($service->hasFeature('tenants'));
 	}
 
+	public function testRecurringFlagIsKnownAndCanBeGrantedByAToken(): void {
+		$this->storeToken(['features' => ['rw_recurring']]);
+		$service = $this->service();
+
+		$this->assertTrue($service->hasFeature('rw_recurring'));
+		$this->assertContains('rw_recurring', EntitlementService::GATED_FLAGS);
+	}
+
 	public function testUnknownFlagIsAProgrammingError(): void {
 		$this->expectException(\InvalidArgumentException::class);
 		$this->service()->hasFeature('pw_multi_board');
@@ -1007,8 +1015,8 @@ class EntitlementServiceTest extends TestCase {
 		$this->assertSame($afterFirst, $this->reads['rechnungswerk/' . WerkPlusEndNoticeService::K_CHECKED_AT]);
 	}
 
-	public function testSepaIsAGatedWerkPlusFeature(): void {
-		$this->assertSame(['api_keys', 'rw_mcp', 'sepa_export'], EntitlementService::GATED_FLAGS);
+	public function testGatedWerkPlusFeaturesIncludeRecurringInvoices(): void {
+		$this->assertSame(['api_keys', 'rw_mcp', 'sepa_export', 'rw_recurring'], EntitlementService::GATED_FLAGS);
 		foreach (EntitlementService::GATED_FLAGS as $flag) {
 			$this->assertContains($flag, EntitlementService::FLAGS);
 		}

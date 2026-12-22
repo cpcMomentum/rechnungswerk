@@ -22,12 +22,14 @@ use OCA\Rechnungswerk\Mcp\Core\McpRateLimiter;
 use OCA\Rechnungswerk\Mcp\Core\SchemaValidator;
 use OCA\Rechnungswerk\Mcp\Core\Tool;
 use OCA\Rechnungswerk\Mcp\Core\ToolResult;
+use OCA\Rechnungswerk\Mcp\CustomerWriter;
 use OCA\Rechnungswerk\Mcp\InvoiceAccess;
 use OCA\Rechnungswerk\Mcp\InvoicePresenter;
 use OCA\Rechnungswerk\Mcp\InvoiceWriter;
 use OCA\Rechnungswerk\Mcp\Tools\AttachInvoiceAttachmentFromFiles;
 use OCA\Rechnungswerk\Mcp\Tools\CancelInvoice;
 use OCA\Rechnungswerk\Mcp\Tools\CommitInvoice;
+use OCA\Rechnungswerk\Mcp\Tools\CreateCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\CreateInvoiceDraft;
 use OCA\Rechnungswerk\Mcp\Tools\GetCustomer;
 use OCA\Rechnungswerk\Mcp\Tools\GetInvoice;
@@ -125,6 +127,19 @@ class McpToolsTest extends TestCase {
 		$this->assertNull($result['next_cursor']);
 	}
 
+	public function testListInvoicesDoesNotExposeRecurringTemplates(): void {
+		$this->invoices->method('list')->willReturn([
+			$this->row(['id' => 1]),
+			$this->row(['id' => 2, 'invoiceType' => 'recurring_template']),
+			$this->row(['id' => 3, 'invoiceType' => 'cancellation']),
+		]);
+
+		$result = $this->call(new ListInvoices($this->access, $this->presenter), [])->structured();
+
+		$this->assertSame([1, 3], array_column($result['invoices'], 'id'));
+		$this->assertSame(2, $result['total']);
+	}
+
 	public function testSummaryAndDetailExposeTheRoundingAdjustment(): void {
 		$row = $this->row(['roundingAdjustmentCents' => 1, 'subtotalCents' => 10000, 'totalCents' => 11901]);
 		$this->invoices->method('list')->willReturn([$row]);
@@ -187,6 +202,19 @@ class McpToolsTest extends TestCase {
 		$this->assertSame(1, $result['overdue_count']);
 	}
 
+	public function testListOpenItemsDoesNotExposeRecurringTemplates(): void {
+		$this->invoices->method('list')->willReturn([
+			$this->row(['id' => 1, 'paymentStatus' => 'unpaid', 'totalCents' => 11900]),
+			$this->row(['id' => 2, 'invoiceType' => 'recurring_template', 'paymentStatus' => 'unpaid', 'totalCents' => 5000]),
+		]);
+
+		$result = $this->call(new ListOpenItems($this->access, $this->presenter), [])->structured();
+
+		$this->assertSame([1], array_column($result['invoices'], 'id'));
+		$this->assertSame(1, $result['count']);
+		$this->assertSame('119.00', $result['open_total_gross']);
+	}
+
 	public function testCustomerOutputLeavesBankDataOut(): void {
 		$this->customers->method('get')->with(7)->willReturn($this->customer());
 
@@ -223,6 +251,95 @@ class McpToolsTest extends TestCase {
 	}
 
 	// --- Schreiben ---------------------------------------------------------
+
+	public function testCreateCustomerMapsArgumentsAndActsAsTheCaller(): void {
+		$this->customers->expects($this->once())->method('create')->with('vera', $this->callback(function (array $data): bool {
+			$this->assertSame([
+				'name' => 'Alpha GmbH',
+				'customerNumber' => 'K-1001',
+				'addressAddition' => 'z. Hd. Anna',
+				'address' => 'Hauptstr. 1',
+				'postalCode' => '10115',
+				'city' => 'Berlin',
+				'country' => 'DE',
+				'email' => 'rechnung@alpha.example',
+				'contactPerson' => 'Anna',
+				'phone' => '123',
+				'vatId' => 'DE123456789',
+				'supplierNumber' => 'L-4711',
+				'defaultPaymentTermDays' => 14,
+			], $data);
+			$this->assertSame('vera', $this->authContext->getUserId());
+
+			return true;
+		}))->willReturnCallback(function (): Customer {
+			$customer = $this->customer();
+			$customer->setId(9);
+
+			return $customer;
+		});
+		$this->audit->expects($this->once())->method('record')->with($this->anything(), 'create_customer', 'customer 9');
+
+		$result = $this->call($this->tool(CreateCustomer::class), [
+			'name' => 'Alpha GmbH',
+			'customer_number' => 'K-1001',
+			'address_addition' => 'z. Hd. Anna',
+			'address' => 'Hauptstr. 1',
+			'postal_code' => '10115',
+			'city' => 'Berlin',
+			'country' => 'de',
+			'email' => 'rechnung@alpha.example',
+			'contact_person' => 'Anna',
+			'phone' => '123',
+			'vat_id' => 'DE123456789',
+			'supplier_number' => 'L-4711',
+			'default_payment_term_days' => 14,
+		]);
+
+		$this->assertFalse($result->isError(), $result->text());
+		$this->assertSame(9, $result->structured()['customer']['id']);
+		$this->assertSame([], $result->structured()['warnings']);
+		$this->assertStringNotContainsString('iban', (string)json_encode($result->structured()));
+	}
+
+	public function testCreateCustomerWarnsAboutMissingEmailAndAddress(): void {
+		$this->customers->method('create')->willReturnCallback(function (): Customer {
+			$customer = new Customer();
+			$customer->setId(9);
+			$customer->setCustomerNumber('K-1001');
+			$customer->setName('Alpha GmbH');
+
+			return $customer;
+		});
+
+		$result = $this->call($this->tool(CreateCustomer::class), ['name' => 'Alpha GmbH', 'customer_number' => 'K-1001']);
+
+		$this->assertFalse($result->isError(), $result->text());
+		$this->assertSame(['NO_EMAIL', 'ADDRESS_INCOMPLETE'], $result->structured()['warnings']);
+	}
+
+	public function testCreateCustomerPassesDuplicateNumberWithCode(): void {
+		$this->customers->method('create')->willThrowException(
+			(new ValidationException('Die Kundennummer K-1001 ist bereits vergeben (Kunde 7).'))->withErrorCode(ErrorCode::CUSTOMER_NUMBER_EXISTS)
+		);
+		$this->audit->expects($this->never())->method('record');
+
+		$result = $this->call($this->tool(CreateCustomer::class), ['name' => 'Alpha GmbH', 'customer_number' => 'K-1001']);
+
+		$this->assertTrue($result->isError());
+		$this->assertStringContainsString('Kunde 7', $result->text());
+		$this->assertStringEndsWith('(error code: CUSTOMER_NUMBER_EXISTS)', $result->text());
+	}
+
+	public function testCreateCustomerSchemaRejectsBankFieldsAndOverlongValues(): void {
+		$schema = $this->tool(CreateCustomer::class)->inputSchema();
+		$validator = new SchemaValidator();
+
+		$this->assertNotSame([], $validator->validate($schema, ['name' => 'X', 'customer_number' => '1', 'iban' => 'DE89370400440532013000']));
+		$this->assertNotSame([], $validator->validate($schema, ['name' => 'X', 'customer_number' => '1', 'postal_code' => str_repeat('1', 17)]));
+		$this->assertNotSame([], $validator->validate($schema, ['customer_number' => '1']));
+		$this->assertSame([], $validator->validate($schema, ['name' => 'X', 'customer_number' => '1']));
+	}
 
 	public function testCreateDraftCopiesTheCustomerAndConvertsNumbers(): void {
 		$this->customers->method('get')->with(7)->willReturn($this->customer());
@@ -348,6 +465,7 @@ class McpToolsTest extends TestCase {
 		foreach (['create', 'updateInvoice', 'commit', 'cancel', 'sendToCustomer', 'markPaid'] as $method) {
 			$this->invoices->expects($this->never())->method($method);
 		}
+		$this->customers->expects($this->never())->method('create');
 		$this->attachments->expects($this->never())->method('add');
 		$this->attachments->expects($this->never())->method('remove');
 		$this->audit->expects($this->never())->method('record');
@@ -365,6 +483,7 @@ class McpToolsTest extends TestCase {
 		foreach (['create', 'updateInvoice', 'commit', 'cancel', 'sendToCustomer', 'markPaid'] as $method) {
 			$this->invoices->expects($this->never())->method($method);
 		}
+		$this->customers->expects($this->never())->method('create');
 		$this->attachments->expects($this->never())->method('add');
 		$this->attachments->expects($this->never())->method('remove');
 
@@ -575,6 +694,7 @@ class McpToolsTest extends TestCase {
 		foreach (['create', 'updateInvoice', 'commit', 'cancel', 'sendToCustomer', 'markPaid'] as $method) {
 			$this->invoices->expects($this->never())->method($method);
 		}
+		$this->customers->expects($this->never())->method('create');
 		$this->attachments->expects($this->never())->method('add');
 		$this->attachments->expects($this->never())->method('remove');
 		$this->audit->expects($this->never())->method('record');
@@ -734,6 +854,7 @@ class McpToolsTest extends TestCase {
 	/** @param class-string<Tool> $class */
 	private function tool(string $class): Tool {
 		return match ($class) {
+			CreateCustomer::class => new $class($this->access, new CustomerWriter(), $this->presenter, $this->limiter, $this->audit),
 			CreateInvoiceDraft::class, UpdateInvoiceDraft::class => new $class($this->access, new InvoiceWriter($this->access), $this->presenter, $this->limiter, $this->audit),
 			SendInvoice::class => new SendInvoice($this->access, $this->presenter, $this->limiter, $this->audit, $this->logger),
 			AttachInvoiceAttachmentFromFiles::class => new AttachInvoiceAttachmentFromFiles($this->access, $this->presenter, $this->limiter, $this->audit, $this->logger),
@@ -756,6 +877,7 @@ class McpToolsTest extends TestCase {
 	private function writeCalls(): array {
 		return [
 			[$this->createTool(), ['recipient_name' => 'X', 'items' => [$this->item()]]],
+			[$this->tool(CreateCustomer::class), ['name' => 'X', 'customer_number' => 'K-1']],
 			[$this->tool(UpdateInvoiceDraft::class), ['invoice_id' => 5, 'order_number' => 'B-1']],
 			[$this->tool(CommitInvoice::class), ['invoice_id' => 5]],
 			[$this->tool(CancelInvoice::class), ['invoice_id' => 5]],

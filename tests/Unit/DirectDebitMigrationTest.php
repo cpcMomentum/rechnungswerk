@@ -32,7 +32,11 @@ class DirectDebitMigrationTest extends TestCase {
 		$table->method('hasColumn')->willReturn($hasColumns);
 		$table->method('addColumn')->willReturnCallback(function (string $name, string $type, array $options) use (&$added, $table) {
 			$added[$name] = [$type, $options];
-			return $this->createMock((new \ReflectionMethod($table, 'addColumn'))->getReturnType()->getName());
+			$returnType = (new \ReflectionMethod($table, 'addColumn'))->getReturnType();
+			$columnType = $returnType instanceof \ReflectionNamedType
+				? $returnType->getName()
+				: \Doctrine\DBAL\Schema\Column::class;
+			return $this->createMock($columnType);
 		});
 		return $table;
 	}

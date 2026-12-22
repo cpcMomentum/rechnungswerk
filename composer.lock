@@ -653,16 +653,16 @@
         },
         {
             "name": "horstoeko/zugferd",
-            "version": "v1.0.136",
+            "version": "v1.0.137",
             "source": {
                 "type": "git",
                 "url": "https://github.com/horstoeko/zugferd.git",
-                "reference": "85f00b206e15f8701bf4eb8e0576b5c0246120df"
+                "reference": "d7fd586ae9d41d27b732d6f5c87d8eed56565785"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/horstoeko/zugferd/zipball/85f00b206e15f8701bf4eb8e0576b5c0246120df",
-                "reference": "85f00b206e15f8701bf4eb8e0576b5c0246120df",
+                "url": "https://api.github.com/repos/horstoeko/zugferd/zipball/d7fd586ae9d41d27b732d6f5c87d8eed56565785",
+                "reference": "d7fd586ae9d41d27b732d6f5c87d8eed56565785",
                 "shasum": ""
             },
             "require": {
@@ -725,7 +725,7 @@
             ],
             "support": {
                 "issues": "https://github.com/horstoeko/zugferd/issues",
-                "source": "https://github.com/horstoeko/zugferd/tree/v1.0.136"
+                "source": "https://github.com/horstoeko/zugferd/tree/v1.0.137"
             },
             "funding": [
                 {
@@ -733,7 +733,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-12-08T03:42:43+00:00"
+            "time": "2026-12-15T04:33:48+00:00"
         },
         {
             "name": "jms/metadata",
