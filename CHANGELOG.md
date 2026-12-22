@@ -60,6 +60,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   gibt die Rechnungen wieder frei. Eine Rechnung in einer offenen Datei lässt sich weder stornieren noch als bezahlt
   markieren. Offene Dateien lassen sich auch nach dem Ende der WerkPlus-Lizenz abschließen (#334)
 - **Quellcode-Link:** In der Navigation führt „Quellcode (AGPL)“ zum Quellcode der installierten Version (#532)
+- **Bankverbindung:** Ein abweichender Kontoinhaber lässt sich angeben und steht auf der Rechnung, in der E-Rechnung und
+  im Girocode (#526)
 
 ### Changed
 

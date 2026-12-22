@@ -1477,4 +1477,26 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringContainsString('<ram:IBANID>DE02120300000000202051</ram:IBANID>', $xml);
 		$this->assertStringNotContainsString('DirectDebitMandateID', $xml);
 	}
+
+	public function testTransferXmlCarriesTheAccountHolder(): void {
+		$settings = $this->settings();
+		$settings->setAccountHolder('Erika Muster');
+		$invoice = $this->directDebitInvoice();
+		$invoice->setPaymentMethod('transfer');
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $settings);
+
+		$this->assertStringContainsString('<ram:AccountName>Erika Muster</ram:AccountName>', $xml);
+	}
+
+	public function testTransferXmlFallsBackToTheCompanyNameWithoutAnAccountHolder(): void {
+		$settings = $this->settings();
+		$settings->setAccountHolder("  \n ");
+		$invoice = $this->directDebitInvoice();
+		$invoice->setPaymentMethod('transfer');
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $settings);
+
+		$this->assertStringContainsString('<ram:AccountName>Muster GmbH</ram:AccountName>', $xml);
+	}
 }

@@ -36,6 +36,8 @@ use OCP\DB\Types;
  * @method void setBic(?string $bic)
  * @method ?string getBankName()
  * @method void setBankName(?string $bankName)
+ * @method ?string getAccountHolder()
+ * @method void setAccountHolder(?string $accountHolder)
  * @method ?string getContactPerson()
  * @method void setContactPerson(?string $contactPerson)
  * @method ?string getContactPhone()
@@ -181,6 +183,7 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?string $iban = null;
 	protected ?string $bic = null;
 	protected ?string $bankName = null;
+	protected ?string $accountHolder = null;
 	protected ?string $contactPerson = null;
 	protected ?string $contactPhone = null;
 	protected ?string $contactEmail = null;
@@ -247,6 +250,7 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('iban', Types::STRING);
 		$this->addType('bic', Types::STRING);
 		$this->addType('bankName', Types::STRING);
+		$this->addType('accountHolder', Types::STRING);
 		$this->addType('contactPerson', Types::STRING);
 		$this->addType('contactPhone', Types::STRING);
 		$this->addType('contactEmail', Types::STRING);
@@ -315,6 +319,7 @@ class Settings extends Entity implements JsonSerializable {
 			'iban' => $this->getIban(),
 			'bic' => $this->getBic(),
 			'bankName' => $this->getBankName(),
+			'accountHolder' => $this->getAccountHolder(),
 			'contactPerson' => $this->getContactPerson(),
 			'contactPhone' => $this->getContactPhone(),
 			'contactEmail' => $this->getContactEmail(),
@@ -382,6 +387,11 @@ class Settings extends Entity implements JsonSerializable {
 	public function effectiveLogoPosition(): string {
 		$pos = (string)$this->getLogoPosition();
 		return in_array($pos, self::LOGO_POSITIONS, true) ? $pos : self::DEFAULT_LOGO_POSITION;
+	}
+
+	public function effectiveAccountHolder(): string {
+		$holder = trim((string)$this->getAccountHolder());
+		return $holder !== '' ? $holder : (string)$this->getCompanyName();
 	}
 
 	/** @return list<string> */

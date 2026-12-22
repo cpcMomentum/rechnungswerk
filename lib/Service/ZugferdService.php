@@ -447,7 +447,7 @@ class ZugferdService {
 		} elseif (($settings->getIban() ?? '') !== '') {
 			$builder->addDocumentPaymentMeanToCreditTransfer(
 				$settings->getIban(),
-				$settings->getCompanyName(),
+				$settings->effectiveAccountHolder(),
 				null,
 				($settings->getBic() ?? '') !== '' ? $settings->getBic() : null,
 			);
@@ -898,6 +898,7 @@ class ZugferdService {
 				$text($settings->getWebsite()),
 			]),
 			[
+				$withLabel('Kontoinhaber ', $settings->getAccountHolder()),
 				$text($settings->getBankName()),
 				$withLabel('IBAN ', $settings->getIban()),
 				$withLabel('BIC ', $settings->getBic()),

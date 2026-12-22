@@ -296,6 +296,7 @@ export interface Settings {
 	iban: string | null
 	bic: string | null
 	bankName: string | null
+	accountHolder: string | null
 	contactPerson: string | null
 	contactPhone: string | null
 	contactEmail: string | null

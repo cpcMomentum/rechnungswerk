@@ -1338,6 +1338,7 @@ OC.L10N.register(
     "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt." : "%s: Das Lieferdatum (BT-72) oder der Leistungszeitraum (BG-14) fehlt.",
     "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt.",
     "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft.",
-    "Quellcode (AGPL)" : "Quellcode (AGPL)"
+    "Quellcode (AGPL)" : "Quellcode (AGPL)",
+    "Leer lassen, wenn das Konto auf den Firmennamen läuft." : "Leer lassen, wenn das Konto auf den Firmennamen läuft."
 },
 "nplurals=2; plural=(n != 1);");

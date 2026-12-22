@@ -133,6 +133,24 @@ class GirocodeServiceTest extends TestCase {
 		$this->assertSame(70, mb_strlen(explode("\n", $payload)[5]));
 	}
 
+	public function testPayloadUsesTheAccountHolderAsBeneficiaryName(): void {
+		$settings = $this->settings();
+		$settings->setAccountHolder('Erika Muster');
+		$payload = $this->service->buildPayload($this->invoice(), $settings);
+
+		$this->assertNotNull($payload);
+		$this->assertSame('Erika Muster', explode("\n", $payload)[5]);
+	}
+
+	public function testWhitespaceAccountHolderFallsBackToTheCompanyName(): void {
+		$settings = $this->settings();
+		$settings->setAccountHolder("  \t ");
+		$payload = $this->service->buildPayload($this->invoice(), $settings);
+
+		$this->assertNotNull($payload);
+		$this->assertSame('Muster GmbH', explode("\n", $payload)[5]);
+	}
+
 	public function testRenderDataUriProducesPng(): void {
 		if (!extension_loaded('gd')) {
 			$this->markTestSkipped('ext-gd nicht verfügbar (auf Nextcloud immer vorhanden, GD ist Pflichtmodul).');
