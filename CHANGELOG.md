@@ -77,6 +77,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **API-Schlüssel:** Die Tabelle passt wieder in ihre Karte und zeigt alle Rechte ungekürzt, „Widerrufen“ ist
   erreichbar. Auf dem Handy wird die Karte nicht mehr breiter als der Bildschirm (#517)
 - **Rechnungseditor:** Das Summenfeld steht in „Steuer & Summen“ wieder oben rechts neben den Feldern (#528)
+- **Rechnungs-PDF:** Eine lange Absenderzeile über der Empfängeradresse wird umbrochen statt abgeschnitten.
+  Firmenadresse und Fußtext verlieren keine Buchstaben wie „ą“ oder „Å“ mehr (#525)
 
 ## [0.10.0] - 2026-12-14
 

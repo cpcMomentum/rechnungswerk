@@ -46,6 +46,9 @@ class ZugferdService {
 	/** Longer footer details may wrap instead of running off the page. */
 	private const FOOTER_NOWRAP_MAX = 60;
 
+	/** Sender parts up to this length fit on one line even in the widest letters. */
+	private const SENDER_NOWRAP_MAX = 34;
+
 	/** §19 UStG exemption reason placed on the VAT breakdown (category E). */
 	private const SMALL_BUSINESS_REASON = 'Steuerbefreit gemäß § 19 UStG (Kleinunternehmer)';
 
@@ -791,10 +794,17 @@ class ZugferdService {
 		$logoPosition = $settings->effectiveLogoPosition();
 
 		$addressLines = array_values(array_filter(
-			array_map('trim', preg_split('/\R/', (string)$settings->getCompanyAddress()) ?: []),
+			array_map('trim', preg_split('/\R/u', (string)$settings->getCompanyAddress()) ?: []),
 			static fn (string $l): bool => $l !== '',
 		));
-		$senderLine = implode(' &middot; ', array_map($e, array_merge([(string)$settings->getCompanyName()], $addressLines)));
+		$senderParts = array_merge([(string)$settings->getCompanyName()], $addressLines);
+		$senderHtml = [];
+		foreach ($senderParts as $index => $part) {
+			$separator = $index < count($senderParts) - 1 ? '&nbsp;&middot;' : '';
+			$keep = mb_strlen($part) <= self::SENDER_NOWRAP_MAX ? ' class="keep"' : '';
+			$senderHtml[] = '<span' . $keep . '>' . $e($part) . $separator . '</span>';
+		}
+		$senderLine = implode(' ', $senderHtml);
 
 		[$scPerson, $scPhone, $scEmail] = $this->effectiveSellerContact($invoice, $settings);
 
@@ -899,7 +909,7 @@ class ZugferdService {
 				$withLabel('Sitz ', $settings->getRegisteredOffice()),
 				trim($text($settings->getRegisterCourt()) . ' ' . $text($settings->getRegisterNumber())),
 			],
-			array_map($text, preg_split('/\R/', (string)$settings->getFooterText()) ?: []),
+			array_map($text, preg_split('/\R/u', (string)$settings->getFooterText()) ?: []),
 		];
 		$footerHtml = '';
 		foreach ($footerLines as $index => $line) {
@@ -1111,7 +1121,8 @@ body { font-size: 9.5pt; color: #1a1a1a; margin: 0; }
 .head .name { font-size: 15pt; font-weight: bold; color: {$accent}; }
 table.addr-row { width: 100%; border-collapse: collapse; }
 td.addr { width: 85mm; height: 45mm; vertical-align: top; padding: 0; }
-.sender { font-size: 6.3pt; white-space: nowrap; overflow: hidden; color: #777; border-bottom: 0.6pt solid #ccc; padding-bottom: 1mm; margin-bottom: 3mm; width: 80mm; }
+.sender { font-size: 6.3pt; line-height: 1.25; word-wrap: break-word; color: #777; border-bottom: 0.6pt solid #ccc; padding-bottom: 1mm; margin-bottom: 3mm; width: 80mm; }
+.sender .keep { white-space: nowrap; }
 .recipient { font-size: 10pt; line-height: 1.35; width: 80mm; }
 td.gap { width: 3mm; }
 td.info-cell { vertical-align: top; padding-top: 5mm; }
