@@ -683,6 +683,7 @@ OC.L10N.register(
     "noch 1 Tag" : "encore 1 jour",
     "noch {days} Tage" : "encore {days} jours",
     "Unbekannter Status \"%1$s\". Erlaubt sind draft, committed und cancelled." : "Statut inconnu \"%1$s\". Les valeurs autorisées sont draft, committed et cancelled.",
+    "Unbekannter Zahlungsstatus \"%1$s\". Erlaubt sind paid, unpaid und overdue." : "Statut de paiement inconnu \"%1$s\". Les valeurs autorisées sont paid, unpaid et overdue.",
     "\"%1$s\" ist kein gültiges Datum. Erwartet wird JJJJ-MM-TT, zum Beispiel 2026-01-31." : "\"%1$s\" n'est pas une date valide. Le format attendu est AAAA-MM-JJ, par exemple 2026-01-31.",
     "\"%1$s\" ist keine gültige Angabe für %2$s. Erwartet wird eine ganze Zahl ab %3$s." : "\"%1$s\" n'est pas une valeur valide pour %2$s. Un nombre entier à partir de %3$s est attendu.",
     "Der Idempotenzschlüssel darf höchstens %1$s Zeichen lang sein." : "La clé d'idempotence ne doit pas dépasser %1$s caractères.",

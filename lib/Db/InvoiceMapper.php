@@ -34,13 +34,26 @@ class InvoiceMapper extends QBMapper {
 	 * @param non-empty-list<string> $types
 	 * @return Invoice[]
 	 */
-	public function findByTypes(array $types): array {
+	public function findByTypes(array $types, ?int $limit = null, int $offset = 0): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
 			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)))
 			->orderBy('created_at', 'DESC')
 			->addOrderBy('id', 'DESC');
+		if ($limit !== null) {
+			$qb->setMaxResults($limit)->setFirstResult($offset);
+		}
 		return $this->findEntities($qb);
+	}
+
+	/**
+	 * @param non-empty-list<string> $types
+	 */
+	public function countByTypes(array $types): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('id', 'total'))->from($this->tableName)
+			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)));
+		return $this->fetchCount($qb);
 	}
 
 	/**
@@ -84,21 +97,96 @@ class InvoiceMapper extends QBMapper {
 	}
 
 	/**
-	 * Wie findAll(), eingegrenzt fuer Maschinenklienten. Entwuerfe haben kein
-	 * Rechnungsdatum und fallen bei einem Datumsfilter heraus.
+	 * Wie findAll(), eingegrenzt fuer Maschinenklienten und die Handy-App. Entwuerfe
+	 * haben kein Rechnungsdatum und fallen bei einem Datumsfilter heraus.
 	 *
-	 * @param array{orderNumber?: string, referenceNumber?: string, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
+	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
 	 * @return Invoice[]
 	 */
 	public function findFiltered(array $filter): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')->from($this->tableName)
-			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)));
+		$qb->select('*')->from($this->tableName);
+		$this->applyFilter($qb, $filter);
+		$qb->orderBy('created_at', 'DESC')->addOrderBy('id', 'DESC');
+		if (isset($filter['limit'])) {
+			$qb->setMaxResults($filter['limit'])->setFirstResult($filter['offset'] ?? 0);
+		}
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Trefferzahl zu findFiltered() ohne limit/offset.
+	 *
+	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime} $filter
+	 */
+	public function countFiltered(array $filter): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('id', 'total'))->from($this->tableName);
+		$this->applyFilter($qb, $filter);
+		return $this->fetchCount($qb);
+	}
+
+	/**
+	 * Dieselbe Regel wie InvoiceService::derivePaymentStatus(), nur in SQL.
+	 *
+	 * @return array{openCount: int, openTotalCents: int, overdueCount: int, overdueTotalCents: int}
+	 */
+	public function openTotals(\DateTime $today, ?int $customerId = null): array {
+		$open = $this->sumOpen($today, $customerId, overdueOnly: false);
+		$overdue = $this->sumOpen($today, $customerId, overdueOnly: true);
+		return [
+			'openCount' => $open['count'],
+			'openTotalCents' => $open['cents'],
+			'overdueCount' => $overdue['count'],
+			'overdueTotalCents' => $overdue['cents'],
+		];
+	}
+
+	/** @return array{count: int, cents: int} */
+	private function sumOpen(\DateTime $today, ?int $customerId, bool $overdueOnly): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('id', 'cnt'))
+			->selectAlias($qb->func()->sum('total_cents'), 'sum_cents')
+			->from($this->tableName)
+			->where($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
+			->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
+			->andWhere($qb->expr()->isNull('paid_at'));
+		if ($overdueOnly) {
+			$qb->andWhere($qb->expr()->lt('due_date', $qb->createNamedParameter($today, IQueryBuilder::PARAM_DATE_MUTABLE)));
+		}
+		if ($customerId !== null) {
+			$qb->andWhere($qb->expr()->eq('customer_id', $qb->createNamedParameter($customerId, IQueryBuilder::PARAM_INT)));
+		}
+		$result = $qb->executeQuery();
+		$row = $result->fetch() ?: [];
+		$result->closeCursor();
+		return ['count' => (int)($row['cnt'] ?? 0), 'cents' => (int)($row['sum_cents'] ?? 0)];
+	}
+
+	/** @param array<string, mixed> $filter */
+	private function applyFilter(IQueryBuilder $qb, array $filter): void {
+		$qb->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)));
 		if (isset($filter['orderNumber'])) {
 			$qb->andWhere($qb->expr()->eq('order_number', $qb->createNamedParameter($filter['orderNumber'])));
 		}
 		if (isset($filter['referenceNumber'])) {
 			$qb->andWhere($qb->expr()->eq('reference_number', $qb->createNamedParameter($filter['referenceNumber'])));
+		}
+		if (isset($filter['customerId'])) {
+			$qb->andWhere($qb->expr()->eq('customer_id', $qb->createNamedParameter($filter['customerId'], IQueryBuilder::PARAM_INT)));
+		}
+		if (isset($filter['search'])) {
+			$like = $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filter['search']) . '%');
+			$qb->andWhere($qb->expr()->orX(
+				$qb->expr()->iLike('number', $like),
+				$qb->expr()->iLike('recipient_name', $like),
+				$qb->expr()->iLike('recipient_customer_number', $like),
+				$qb->expr()->iLike('reference_number', $like),
+				$qb->expr()->iLike('order_number', $like),
+			));
+		}
+		if (isset($filter['paymentStatus'], $filter['today'])) {
+			$this->applyPaymentStatus($qb, $filter['paymentStatus'], $filter['today']);
 		}
 		if (isset($filter['status'])) {
 			$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($filter['status'])));
@@ -109,11 +197,30 @@ class InvoiceMapper extends QBMapper {
 		if (isset($filter['to'])) {
 			$qb->andWhere($qb->expr()->lte('issue_date', $qb->createNamedParameter($filter['to'], IQueryBuilder::PARAM_DATE_MUTABLE)));
 		}
-		$qb->orderBy('created_at', 'DESC')->addOrderBy('id', 'DESC');
-		if (isset($filter['limit'])) {
-			$qb->setMaxResults($filter['limit'])->setFirstResult($filter['offset'] ?? 0);
+	}
+
+	/** Spiegel von InvoiceService::derivePaymentStatus(): nur festgeschriebene Rechnungen haben einen Zahlungsstatus. */
+	private function applyPaymentStatus(IQueryBuilder $qb, string $status, \DateTime $today): void {
+		$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
+			->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)));
+		if ($status === Invoice::PAYMENT_PAID) {
+			$qb->andWhere($qb->expr()->isNotNull('paid_at'));
+			return;
 		}
-		return $this->findEntities($qb);
+		$due = $qb->createNamedParameter($today, IQueryBuilder::PARAM_DATE_MUTABLE);
+		$qb->andWhere($qb->expr()->isNull('paid_at'));
+		if ($status === Invoice::PAYMENT_OVERDUE) {
+			$qb->andWhere($qb->expr()->lt('due_date', $due));
+		} else {
+			$qb->andWhere($qb->expr()->orX($qb->expr()->isNull('due_date'), $qb->expr()->gte('due_date', $due)));
+		}
+	}
+
+	private function fetchCount(IQueryBuilder $qb): int {
+		$result = $qb->executeQuery();
+		$count = (int)$result->fetchOne();
+		$result->closeCursor();
+		return $count;
 	}
 
 	/**

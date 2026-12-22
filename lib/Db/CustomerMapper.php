@@ -35,6 +35,48 @@ class CustomerMapper extends QBMapper {
 	}
 
 	/**
+	 * @param array{search?: string, limit?: int, offset?: int} $filter
+	 * @return Customer[]
+	 */
+	public function findFiltered(array $filter): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName);
+		$this->applySearch($qb, $filter);
+		$qb->orderBy('name', 'ASC')->addOrderBy('id', 'ASC');
+		if (isset($filter['limit'])) {
+			$qb->setMaxResults($filter['limit'])->setFirstResult($filter['offset'] ?? 0);
+		}
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * @param array{search?: string} $filter
+	 */
+	public function countFiltered(array $filter): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('id', 'total'))->from($this->tableName);
+		$this->applySearch($qb, $filter);
+		$result = $qb->executeQuery();
+		$count = (int)$result->fetchOne();
+		$result->closeCursor();
+		return $count;
+	}
+
+	/** @param array<string, mixed> $filter */
+	private function applySearch(IQueryBuilder $qb, array $filter): void {
+		if (!isset($filter['search'])) {
+			return;
+		}
+		$like = $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filter['search']) . '%');
+		$qb->where($qb->expr()->orX(
+			$qb->expr()->iLike('name', $like),
+			$qb->expr()->iLike('customer_number', $like),
+			$qb->expr()->iLike('city', $like),
+			$qb->expr()->iLike('email', $like),
+		));
+	}
+
+	/**
 	 * @throws DoesNotExistException
 	 */
 	public function findOne(int $id): Customer {

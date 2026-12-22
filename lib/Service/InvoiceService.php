@@ -32,11 +32,12 @@ class InvoiceService {
 	use IdempotencyKeyTrait;
 	use RecurringPhaseOneTrait;
 
-	public const LIST_LIMIT_MAX = 500;
+	public const LIST_LIMIT_MAX = ListPaging::LIMIT_MAX;
 	public const IDEMPOTENCY_KEY_MAX = 255;
 	public const DATEV_SEND_LEASE_SECONDS = 1200;
 	public const MAX_ROUNDING_ADJUSTMENT_CENTS = 99;
-	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset'];
+	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset', 'search', 'customerId', 'paymentStatus'];
+	public const SEARCH_MAX_LENGTH = 100;
 	public const WARNING_IDEMPOTENT_REPLAY = 'IDEMPOTENT_REPLAY';
 	public const WARNING_TAX_RATE_OVERRIDDEN = 'TAX_RATE_OVERRIDDEN_SMALL_BUSINESS';
 
@@ -100,7 +101,7 @@ class InvoiceService {
 
 	/**
 	 * @param array<string, mixed> $query
-	 * @return array{orderNumber?: string, referenceNumber?: string, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
+	 * @return array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: DateTime, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
 	 * @throws ValidationException
 	 */
 	private function listFilter(array $query): array {
@@ -110,6 +111,24 @@ class InvoiceService {
 			if ($given($key)) {
 				$filter[$key] = trim((string)$query[$key]);
 			}
+		}
+		if ($given('search')) {
+			$filter['search'] = mb_substr(trim((string)$query['search']), 0, self::SEARCH_MAX_LENGTH);
+		}
+		$customerId = $this->customerFilter($query);
+		if ($customerId !== null) {
+			$filter['customerId'] = $customerId;
+		}
+		if (isset($query['paymentStatus']) && !is_scalar($query['paymentStatus'])) {
+			throw new ValidationException($this->l10n->t('Unbekannter Zahlungsstatus "%1$s". Erlaubt sind paid, unpaid und overdue.', ['…']));
+		}
+		if ($given('paymentStatus')) {
+			$paymentStatus = trim((string)$query['paymentStatus']);
+			if (!in_array($paymentStatus, [Invoice::PAYMENT_PAID, Invoice::PAYMENT_UNPAID, Invoice::PAYMENT_OVERDUE], true)) {
+				throw new ValidationException($this->l10n->t('Unbekannter Zahlungsstatus "%1$s". Erlaubt sind paid, unpaid und overdue.', [$paymentStatus]));
+			}
+			$filter['paymentStatus'] = $paymentStatus;
+			$filter['today'] = $this->clock->today();
 		}
 		if ($given('status')) {
 			$status = trim((string)$query['status']);
@@ -129,20 +148,56 @@ class InvoiceService {
 			}
 			$filter[$key] = $date;
 		}
-		foreach (['limit' => 1, 'offset' => 0] as $key => $min) {
-			if (!$given($key)) {
-				continue;
-			}
-			$raw = trim((string)$query[$key]);
-			if (!ctype_digit($raw) || (int)$raw < $min) {
-				throw new ValidationException($this->l10n->t('"%1$s" ist keine gültige Angabe für %2$s. Erwartet wird eine ganze Zahl ab %3$s.', [$raw, $key, (string)$min]));
-			}
-			$filter[$key] = (int)$raw;
+		return $filter + ListPaging::parse($query, $this->l10n);
+	}
+
+	/**
+	 * @param array<string, mixed> $query
+	 * @throws ValidationException
+	 */
+	private function customerFilter(array $query): ?int {
+		$value = $query['customerId'] ?? null;
+		if ($value === null || (is_scalar($value) && trim((string)$value) === '')) {
+			return null;
 		}
-		if (isset($filter['limit']) || isset($filter['offset'])) {
-			$filter['limit'] = min($filter['limit'] ?? self::LIST_LIMIT_MAX, self::LIST_LIMIT_MAX);
+		return $this->positiveInt(is_scalar($value) ? (string)$value : '…', 'customerId');
+	}
+
+	/** @throws ValidationException */
+	private function positiveInt(string $raw, string $name): int {
+		$raw = trim($raw);
+		if (!ctype_digit($raw) || (int)$raw < 1) {
+			throw new ValidationException($this->l10n->t('"%1$s" ist keine gültige Angabe für %2$s. Erwartet wird eine ganze Zahl ab %3$s.', [$raw, $name, '1']));
 		}
-		return $filter;
+		return (int)$raw;
+	}
+
+	/**
+	 * Gesamtzahl der Treffer ohne limit/offset, für Blätterlisten.
+	 *
+	 * @param array<string, mixed> $query dieselben Filter wie list()
+	 * @throws ValidationException
+	 */
+	public function count(array $query = []): int {
+		$filter = $this->listFilter($query);
+		unset($filter['limit'], $filter['offset']);
+		return $this->invoiceMapper->countFiltered($filter);
+	}
+
+	/**
+	 * Offene und überfällige Rechnungen zum Firmentag: festgeschrieben, nicht bezahlt, keine Stornos.
+	 *
+	 * @param array<string, mixed> $query optional customerId
+	 * @return array{openCount: int, openTotalCents: int, overdueCount: int, overdueTotalCents: int, asOf: string, currency: string}
+	 * @throws ValidationException
+	 */
+	public function openSummary(array $query = []): array {
+		$customerId = $this->customerFilter($query);
+		$today = $this->clock->today();
+		return $this->invoiceMapper->openTotals($today, $customerId) + [
+			'asOf' => $today->format('Y-m-d'),
+			'currency' => 'EUR',
+		];
 	}
 
 	/**
@@ -1848,16 +1903,23 @@ class InvoiceService {
 	// --- Quotes (#111) ---------------------------------------------------
 
 	/**
+	 * @param array<string, mixed> $query optional limit/offset
 	 * @return array<int, array<string, mixed>> serialized quotes, each with the
 	 *   derived quoteStatus (open/expired/…)
+	 * @throws ValidationException
 	 */
-	public function listQuotes(): array {
-		$quotes = $this->invoiceMapper->findByTypes([Invoice::TYPE_QUOTE]);
+	public function listQuotes(array $query = []): array {
+		$paging = ListPaging::parse($query, $this->l10n);
+		$quotes = $this->invoiceMapper->findByTypes([Invoice::TYPE_QUOTE], $paging['limit'] ?? null, $paging['offset'] ?? 0);
 		return array_map(function (Invoice $quote): array {
 			$data = $quote->jsonSerialize();
 			$data['quoteStatus'] = $this->deriveQuoteStatus($quote);
 			return $data;
 		}, $quotes);
+	}
+
+	public function countQuotes(): int {
+		return $this->invoiceMapper->countByTypes([Invoice::TYPE_QUOTE]);
 	}
 
 	/**

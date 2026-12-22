@@ -62,7 +62,24 @@ class InvoiceController extends Controller {
 			foreach (InvoiceService::LIST_FILTERS as $name) {
 				$query[$name] = $this->request->getParam($name);
 			}
-			return new DataResponse($this->invoiceService->list($query));
+			return new DataResponse(
+				$this->invoiceService->list($query),
+				Http::STATUS_OK,
+				['X-Total-Count' => (string)$this->invoiceService->count($query)],
+			);
+		} catch (ValidationException $e) {
+			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
+		}
+	}
+
+	#[PublicPage]
+	#[NoAdminRequired]
+	public function openSummary(): DataResponse {
+		if (($r = $this->guardAccess('invoices:read')) !== null) {
+			return $r;
+		}
+		try {
+			return new DataResponse($this->invoiceService->openSummary(['customerId' => $this->request->getParam('customerId')]));
 		} catch (ValidationException $e) {
 			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
 		}

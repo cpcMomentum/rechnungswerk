@@ -32,6 +32,10 @@ final class ErrorCode {
 	public const DIRECT_DEBIT_SCHEDULED = 'DIRECT_DEBIT_SCHEDULED';
 	/** Rücklastschrift nur für eine Lastschrift, die eingereicht und noch nicht zurückgekommen ist. */
 	public const DIRECT_DEBIT_NOT_SUBMITTED = 'DIRECT_DEBIT_NOT_SUBMITTED';
+	public const QUOTE_NOT_FOUND = 'QUOTE_NOT_FOUND';
+	/** Das Angebot ist in einem Zustand, der den Vorgang nicht erlaubt (z. B. schon angenommen). */
+	public const QUOTE_STATE_INVALID = 'QUOTE_STATE_INVALID';
+	public const CUSTOMER_NOT_FOUND = 'CUSTOMER_NOT_FOUND';
 
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';
 	public const NUMBER_FORMAT_INVALID = 'NUMBER_FORMAT_INVALID';

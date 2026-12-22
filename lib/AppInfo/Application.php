@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\AppInfo;
 use OCA\Rechnungswerk\BackgroundJob\DatevConfirmationJob;
 use OCA\Rechnungswerk\BackgroundJob\DocumentBackfillJob;
 use OCA\Rechnungswerk\BackgroundJob\EntitlementRefreshJob;
+use OCA\Rechnungswerk\Capabilities;
 use OCA\Rechnungswerk\Listener\UserDeletedListener;
 use OCA\Rechnungswerk\Mcp\Core\McpApp;
 use OCA\Rechnungswerk\Mcp\Core\OidcTokenValidator;
@@ -44,6 +45,7 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function register(IRegistrationContext $context): void {
+		$context->registerCapability(Capabilities::class);
 		$context->registerNotifierService(Notifier::class);
 		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
 		$context->registerSetupCheck(McpSetupCheck::class);

@@ -48,6 +48,26 @@ class InvoiceControllerMachineAccessTest extends TestCase {
 		$this->assertSame('SCOPE_MISSING', $response->getData()['code']);
 	}
 
+	public function testOpenSummaryNeedsTheReadScopeForAKey(): void {
+		$denied = $this->controller(
+			context: $this->context('alice', machine: true, scopes: ['invoices:pdf']),
+			permissions: $this->permissions(true)
+		)->openSummary();
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $denied->getStatus());
+		$this->assertSame('SCOPE_MISSING', $denied->getData()['code']);
+
+		$service = $this->createMock(InvoiceService::class);
+		$service->method('openSummary')->willReturn(['openCount' => 1]);
+		$allowed = $this->controller(
+			context: $this->context('alice', machine: true, scopes: ['invoices:read']),
+			permissions: $this->permissions(true),
+			service: $service
+		)->openSummary();
+
+		$this->assertSame(Http::STATUS_OK, $allowed->getStatus());
+	}
+
 	public function testRejectsMachineAccessToEndpointsWithoutAScope(): void {
 		$controller = $this->controller(
 			context: $this->context('alice', machine: true, scopes: ['invoices:read']),
