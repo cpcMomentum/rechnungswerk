@@ -40,7 +40,7 @@ class InvoiceService {
 	public const IDEMPOTENCY_KEY_MAX = 255;
 	public const DATEV_SEND_LEASE_SECONDS = 1200;
 	public const MAX_ROUNDING_ADJUSTMENT_CENTS = 99;
-	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset', 'search', 'customerId', 'paymentStatus'];
+	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset', 'search', 'customerId', 'paymentStatus', 'recurringId'];
 	private const RECIPIENT_FIELDS = [
 		'recipientName', 'recipientContactId', 'recipientAddressAddition', 'recipientAddress', 'recipientPostalCode',
 		'recipientCity', 'recipientCountry', 'recipientEmail', 'recipientVatId', 'recipientCustomerNumber',
@@ -111,7 +111,7 @@ class InvoiceService {
 
 	/**
 	 * @param array<string, mixed> $query
-	 * @return array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: DateTime, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
+	 * @return array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: DateTime, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
 	 * @throws ValidationException
 	 */
 	private function listFilter(array $query): array {
@@ -128,6 +128,10 @@ class InvoiceService {
 		$customerId = $this->customerFilter($query);
 		if ($customerId !== null) {
 			$filter['customerId'] = $customerId;
+		}
+		$recurringId = $this->recurringFilter($query);
+		if ($recurringId !== null) {
+			$filter['recurringId'] = $recurringId;
 		}
 		if (isset($query['paymentStatus']) && !is_scalar($query['paymentStatus'])) {
 			throw new ValidationException($this->l10n->t('Unbekannter Zahlungsstatus "%1$s". Erlaubt sind paid, unpaid und overdue.', ['…']));
@@ -173,6 +177,18 @@ class InvoiceService {
 		return $this->positiveInt(is_scalar($value) ? (string)$value : '…', 'customerId');
 	}
 
+	/**
+	 * @param array<string, mixed> $query
+	 * @throws ValidationException
+	 */
+	private function recurringFilter(array $query): ?int {
+		$value = $query['recurringId'] ?? null;
+		if ($value === null || (is_scalar($value) && trim((string)$value) === '')) {
+			return null;
+		}
+		return $this->positiveInt(is_scalar($value) ? (string)$value : '…', 'recurringId');
+	}
+
 	/** @throws ValidationException */
 	private function positiveInt(string $raw, string $name): int {
 		$raw = trim($raw);
@@ -192,6 +208,14 @@ class InvoiceService {
 		$filter = $this->listFilter($query);
 		unset($filter['limit'], $filter['offset']);
 		return $this->invoiceMapper->countFiltered($filter);
+	}
+
+	/**
+	 * @param int[] $invoiceIds
+	 * @return array<int, Invoice> keyed by invoice id
+	 */
+	public function recurringRunInvoices(int $recurringId, array $invoiceIds): array {
+		return $this->invoiceMapper->findByRecurringRunIds($recurringId, $invoiceIds);
 	}
 
 	/**

@@ -21,6 +21,7 @@ remove: vi.fn(),
 resume: vi.fn(),
 end: vi.fn(),
 preview: vi.fn(),
+runs: vi.fn(),
 	},
 	invoice: {
 		get: vi.fn(),
@@ -197,6 +198,7 @@ const series = () => ({
 	anchorDay: 1,
 	startDate: '2027-01-01',
 	billingMode: 'advance',
+	periodType: 'calendar',
 	endType: 'none',
 	endCount: null,
 	endDate: null,
@@ -212,6 +214,21 @@ const series = () => ({
 	createdAt: null,
 	updatedAt: null,
 	template: template(),
+	unknownPlaceholders: [] as string[],
+})
+
+const run = (over: Record<string, unknown> = {}) => ({
+	id: 1,
+	recurringId: 1,
+	runDate: '2027-01-01',
+	occurrenceIndex: 1,
+	catchUp: false,
+	invoiceId: 5,
+	status: 'created',
+	statusAt: null,
+	errorCode: null,
+	invoice: { id: 5, number: null, status: 'draft', totalCents: 120000 },
+	...over,
 })
 
 const sourceInvoice = () => ({
@@ -263,7 +280,10 @@ const committedQuote = () => ({
 })
 
 const mountEditor = async (props: { id?: string } = { id: '1' }) => {
-	const wrapper = mount(InvoiceEditorView, { props })
+	const wrapper = mount(InvoiceEditorView, {
+		props,
+		global: { stubs: { RouterLink: { props: ['to'], template: '<a class="stub-link" :data-to="JSON.stringify(to)"><slot /></a>' } } },
+	})
 	await flushPromises()
 	await flushPromises()
 	return wrapper
@@ -280,7 +300,15 @@ describe('InvoiceEditorView Serienmodus', () => {
 		mocks.route.name = 'recurring-detail'
 		mocks.route.query = {}
 		mocks.recurring.get.mockResolvedValue(series())
-		mocks.recurring.preview.mockResolvedValue({ dates: ['2027-01-01', '2027-02-01', '2027-03-01'] })
+		mocks.recurring.preview.mockResolvedValue({
+			dates: ['2027-01-01', '2027-02-01', '2027-03-01'],
+			periods: [
+				{ date: '2027-01-01', start: '2027-01-01', end: '2027-01-31' },
+				{ date: '2027-02-01', start: '2027-02-01', end: '2027-02-28' },
+				{ date: '2027-03-01', start: '2027-03-01', end: '2027-03-31' },
+			],
+		})
+		mocks.recurring.runs.mockResolvedValue([])
 		mocks.recurring.update.mockResolvedValue(series())
 		mocks.recurring.create.mockResolvedValue(series())
 		mocks.invoice.get.mockResolvedValue(sourceInvoice())
@@ -359,7 +387,13 @@ startDate: '2027-01-01',
 		const updated = {
 			...series(),
 			name: 'Neue Miete',
-			preview: { dates: ['2027-02-01', '2027-03-01'] },
+			preview: {
+				dates: ['2027-02-01', '2027-03-01'],
+				periods: [
+					{ date: '2027-02-01', start: '2027-02-01', end: '2027-02-28' },
+					{ date: '2027-03-01', start: '2027-03-01', end: '2027-03-31' },
+				],
+			},
 		}
 		mocks.recurring.update.mockResolvedValue(updated)
 		const wrapper = await mountEditor()
@@ -465,7 +499,7 @@ fromInvoiceId: 3,
 		await flushPromises()
 
 		expect(mocks.recurring.create).not.toHaveBeenCalled()
-		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine für spätere Entwürfe vormerken')
+		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine als Entwürfe nachholen')
 		await wrapper.find('.stub-confirm input[type=checkbox]').setValue(true)
 		await wrapper.find('.stub-confirm-action').trigger('click')
 		await flushPromises()
@@ -890,5 +924,216 @@ fromInvoiceId: 3,
 		expect(taxsums.element.children[0]?.classList.contains('rw-taxsums__fields')).toBe(true)
 		expect(taxsums.element.children[1]?.classList.contains('rw-totals')).toBe(true)
 		expect(taxsums.find('.rw-taxsums__fields span.rw-field[aria-hidden="true"]').exists()).toBe(false)
+	})
+
+	it('zeigt je Termin den Leistungszeitraum in der Vorschau', async () => {
+		mocks.recurring.preview.mockResolvedValue({
+			dates: ['2027-01-05'],
+			periods: [{ date: '2027-01-05', start: '2027-01-01', end: '2027-01-31' }],
+		})
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).toContain('05.01.2027: Leistungszeitraum 01.01.2027 bis 31.01.2027')
+	})
+
+	it('legt volle Kalendermonate als Vorgabe fest und sendet den Leistungszeitraum-Typ mit', async () => {
+		mocks.route.name = 'recurring-new'
+		const wrapper = await mountEditor({})
+
+		expect((wrapper.find('[data-test="recurring-period-type"]').element as HTMLSelectElement).value).toBe('calendar')
+		await wrapper.find('[data-test="recurring-name"]').setValue('Miete')
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(mocks.recurring.create).toHaveBeenCalledWith(expect.objectContaining({ periodType: 'calendar' }))
+
+		await wrapper.find('[data-test="recurring-period-type"]').setValue('from_run')
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(mocks.recurring.update).toHaveBeenLastCalledWith(1, expect.objectContaining({ periodType: 'from_run' }))
+	})
+
+	it('zeigt die verfügbaren Platzhalter unter dem Zeitplan', async () => {
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).toContain('{leistungsmonat}')
+		expect(wrapper.text()).toContain('{quartal}')
+		expect(wrapper.text()).toContain('{jahr}')
+		expect(wrapper.text()).toContain('{zeitraum_von}')
+		expect(wrapper.text()).toContain('{zeitraum_bis}')
+	})
+
+	it('warnt nach dem Speichern über unbekannte Platzhalter mit ihren Namen', async () => {
+		mocks.recurring.update.mockResolvedValue({ ...series(), unknownPlaceholders: ['farbton', 'gremium'] })
+		const wrapper = await mountEditor()
+
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Unbekannte Platzhalter in der Vorlage: farbton, gremium')
+		expect(wrapper.text()).toContain('Prüfe bitte die Vorlage der Serie')
+	})
+
+	it('sperrt nach dem ersten Lauf nur Intervall, Ankertag und ersten Termin', async () => {
+		mocks.recurring.runs.mockResolvedValue([run()])
+		const wrapper = await mountEditor()
+
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(true)
+		expect((wrapper.find('[data-test="recurring-anchor"]').element as HTMLInputElement).disabled).toBe(true)
+		expect((wrapper.find('[data-test="recurring-start"]').element as HTMLInputElement).disabled).toBe(true)
+		expect((wrapper.find('[data-test="recurring-period-type"]').element as HTMLSelectElement).disabled).toBe(false)
+		expect((wrapper.find('[data-test="recurring-billing"]').element as HTMLSelectElement).disabled).toBe(false)
+		expect((wrapper.find('[data-test="recurring-end-type"]').element as HTMLSelectElement).disabled).toBe(false)
+	})
+
+	it('fragt beim Speichern nur bei Änderung von Intervall, Ankertag oder Starttermin nach verpassten Terminen', async () => {
+		const oldSeries = { ...series(), startDate: '2026-01-01', nextRunDate: '2027-01-01' }
+		mocks.recurring.get.mockResolvedValue(oldSeries)
+		mocks.recurring.update.mockResolvedValue(oldSeries)
+		mocks.settings.settings.today = '2026-12-21'
+		const wrapper = await mountEditor()
+
+		await wrapper.find('[data-test="recurring-billing"]').setValue('arrears')
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(mocks.recurring.update).toHaveBeenCalledWith(1, expect.objectContaining({ billingMode: 'arrears' }))
+		expect(wrapper.find('.stub-confirm').exists()).toBe(false)
+
+		await wrapper.find('[data-test="recurring-interval"]').setValue(3)
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine als Entwürfe nachholen')
+		expect(mocks.recurring.update).toHaveBeenCalledTimes(1)
+	})
+
+	it.each([
+		['recurring-anchor', 15],
+		['recurring-start', '2026-02-01'],
+	])('fragt auch nach einer Änderung von %s nach verpassten Terminen', async (field, value) => {
+		mocks.recurring.get.mockResolvedValue({ ...series(), startDate: '2026-01-01' })
+		mocks.settings.settings.today = '2026-12-21'
+		const wrapper = await mountEditor()
+
+		await wrapper.find(`[data-test="${field}"]`).setValue(value)
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('.stub-confirm').exists()).toBe(true)
+		expect(mocks.recurring.update).not.toHaveBeenCalled()
+	})
+
+	it('zeigt beim Wechsel der Serie weder alte Läufe noch die alte Warnung', async () => {
+		mocks.recurring.runs.mockResolvedValue([run({ invoice: { id: 9, number: 'RE-ALT', status: 'committed', totalCents: 1 } })])
+		mocks.recurring.update.mockResolvedValue({ ...series(), unknownPlaceholders: ['farbton'] })
+		const wrapper = await mountEditor()
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(wrapper.text()).toContain('farbton')
+		expect(wrapper.text()).toContain('RE-ALT')
+
+		mocks.recurring.get.mockReturnValue(new Promise(() => {}))
+		await wrapper.setProps({ id: '2' })
+		await flushPromises()
+
+		expect(wrapper.text()).not.toContain('farbton')
+		expect(wrapper.text()).not.toContain('RE-ALT')
+	})
+
+	it('sperrt beim Anlegen einer neuen Serie nichts, auch wenn vorher eine laufende offen war', async () => {
+		mocks.recurring.runs.mockResolvedValue([run()])
+		const wrapper = await mountEditor()
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(true)
+
+		await wrapper.setProps({ id: undefined })
+		await flushPromises()
+
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(false)
+	})
+
+	it('sperrt den Rhythmus, wenn beim Speichern inzwischen ein Lauf dazugekommen ist', async () => {
+		const wrapper = await mountEditor()
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(false)
+
+		mocks.recurring.runs.mockResolvedValue([run()])
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		expect((wrapper.find('[data-test="recurring-interval"]').element as HTMLSelectElement).disabled).toBe(true)
+	})
+
+	it('verwirft Läufe, die erst nach dem Wechsel zu einer anderen Serie eintreffen', async () => {
+		const wrapper = await mountEditor()
+		let answer: (runs: unknown[]) => void = () => {}
+		mocks.recurring.runs.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+
+		mocks.recurring.get.mockResolvedValue({ ...series(), id: 2 })
+		await wrapper.setProps({ id: '2' })
+		await flushPromises()
+		answer([run({ invoice: { id: 9, number: 'RE-ALT', status: 'committed', totalCents: 1 } })])
+		await flushPromises()
+
+		expect(wrapper.text()).not.toContain('RE-ALT')
+	})
+
+	it('öffnet die Serie auch, wenn die Läufe nicht geladen werden können', async () => {
+		mocks.recurring.runs.mockRejectedValue(new Error('500'))
+		const wrapper = await mountEditor()
+
+		expect((wrapper.find('[data-test="recurring-start"]').element as HTMLInputElement).value).toBe('2027-01-01')
+		expect(wrapper.text()).toContain('Die erzeugten Rechnungen konnten nicht geladen werden.')
+		expect(wrapper.text()).not.toContain('noch keine Rechnung erzeugt')
+
+		mocks.recurring.runs.mockResolvedValue([])
+		await button(wrapper, 'Speichern').trigger('click')
+		await flushPromises()
+		expect(wrapper.text()).not.toContain('konnten nicht geladen werden')
+	})
+
+	it('zeigt den Hinweis auf die Herkunft nicht in der Serie selbst', async () => {
+		mocks.recurring.get.mockResolvedValue({ ...series(), template: { ...template(), recurringId: 1 } })
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).not.toContain('Diese Rechnung wurde aus einer Serie erzeugt.')
+	})
+
+	it('zeigt erzeugte Rechnungen mit Termin, Status, Verweis und Nachhol-Hinweis', async () => {
+		mocks.recurring.runs.mockResolvedValue([
+			run({ id: 3, occurrenceIndex: 3, runDate: '2027-03-01', status: 'created', catchUp: true, invoice: { id: 9, number: 'RE-2027-0003', status: 'committed', totalCents: 120000 } }),
+			run({ id: 2, occurrenceIndex: 2, runDate: '2027-02-01', status: 'created', invoiceId: 8, invoice: { id: 8, number: null, status: 'draft', totalCents: 120000 } }),
+			run({ id: 1, occurrenceIndex: 1, runDate: '2027-01-01', invoiceId: null, invoice: null }),
+		])
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).toContain('Erzeugte Rechnungen')
+		expect(wrapper.text()).toContain('01.03.2027')
+		expect(wrapper.text()).toContain('RE-2027-0003')
+		expect(wrapper.text()).toContain('gelöscht')
+		const statuses = wrapper.findAll('[data-test="recurring-run-status"]').map(cell => cell.text())
+		expect(statuses).toEqual(['Festgeschrieben', 'Entwurf', '—'])
+		expect(wrapper.text()).toContain('nachgeholt')
+		const links = wrapper.findAll('.stub-link')
+		expect(links.some(l => l.text() === 'Entwurf')).toBe(true)
+		const draftLink = links.find(l => l.text() === 'Entwurf')!
+		expect(draftLink.attributes('data-to')).toContain('invoice-detail')
+		expect(draftLink.attributes('data-to')).toContain('"id":"8"')
+	})
+
+	it('zeigt einen leeren Satz, solange die Serie noch keine Rechnungen erzeugt hat', async () => {
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).toContain('Erzeugte Rechnungen')
+		expect(wrapper.text()).toContain('Für diese Serie wurde noch keine Rechnung erzeugt.')
+	})
+
+	it('zeigt bei einer Rechnung aus einer Serie den Hinweis mit Serien-Link', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue({ ...committedInvoice(), recurringId: 5 })
+		const wrapper = await mountEditor({ id: '3' })
+
+		expect(wrapper.text()).toContain('Diese Rechnung wurde aus einer Serie erzeugt.')
+		const link = wrapper.find('.stub-link')
+		expect(link.attributes('data-to')).toContain('recurring-detail')
+		expect(link.attributes('data-to')).toContain('"id":"5"')
 	})
 })

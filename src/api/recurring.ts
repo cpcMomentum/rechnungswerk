@@ -4,12 +4,17 @@
  */
 
 import type { InvoiceInput } from '@/api/invoices'
-import type { RecurringPreview, RecurringSchedule, RecurringSeries } from '@/types/recurring'
+import type { RecurringPreview, RecurringRun, RecurringSchedule, RecurringSeries } from '@/types/recurring'
 import { apiDelete, apiGet, apiPatch, apiPost } from './client'
 
 export interface RecurringQuery {
 	status?: string
 	customerId?: number
+	limit?: number
+	offset?: number
+}
+
+export interface RecurringRunsQuery {
 	limit?: number
 	offset?: number
 }
@@ -61,3 +66,15 @@ export const endRecurring = (id: number): Promise<RecurringSeries> =>
 
 export const previewRecurring = (id: number): Promise<RecurringPreview> =>
 	apiGet<RecurringPreview>(`/recurring/${id}/preview`)
+
+export const listRecurringRuns = (id: number, query: RecurringRunsQuery = {}): Promise<RecurringRun[]> => {
+	const params = new URLSearchParams()
+	for (const key of ['limit', 'offset'] as const) {
+		const value = query[key]
+		if (value !== undefined && value !== null) {
+			params.set(key, String(value))
+		}
+	}
+	const suffix = params.size > 0 ? `?${params.toString()}` : ''
+	return apiGet<RecurringRun[]>(`/recurring/${id}/runs${suffix}`)
+}

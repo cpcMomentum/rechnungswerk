@@ -15,6 +15,7 @@ use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Db\RecurringMapper;
+use OCA\Rechnungswerk\Db\RecurringRun;
 use OCA\Rechnungswerk\Db\RecurringRunMapper;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\FeatureLockedException;
@@ -698,5 +699,68 @@ class RecurringServiceTest extends TestCase {
 
 		$this->expectException(NotFoundException::class);
 		$this->service->get(99);
+	}
+
+	public function testRunsAttachTheirInvoicesAndNullForDeletedOnes(): void {
+		$this->current = $this->series();
+		$first = new RecurringRun();
+		$first->setId(1);
+		$first->setRecurringId(9);
+		$first->setRunDate(new DateTime('2026-01-31'));
+		$first->setOccurrenceIndex(0);
+		$first->setCatchUp(0);
+		$first->setInvoiceId(101);
+		$first->setStatus(RecurringRun::STATUS_CREATED);
+		$first->setStatusAt(new DateTime('2026-01-31 08:00:00'));
+		$second = new RecurringRun();
+		$second->setId(2);
+		$second->setRecurringId(9);
+		$second->setRunDate(new DateTime('2026-02-28'));
+		$second->setOccurrenceIndex(1);
+		$second->setCatchUp(0);
+		$second->setInvoiceId(null);
+		$second->setStatus(RecurringRun::STATUS_CREATED);
+		$second->setStatusAt(new DateTime('2026-02-28 08:00:00'));
+
+		$this->runs->expects($this->once())->method('findForSeries')->with(9, 100, 0)->willReturn([$first, $second]);
+		$invoice = new Invoice();
+		$invoice->setId(101);
+		$invoice->setNumber('RE-2026-0001');
+		$invoice->setStatus(Invoice::STATUS_DRAFT);
+		$invoice->setTotalCents(120000);
+		$this->invoices->expects($this->once())->method('recurringRunInvoices')->with(9, [101])->willReturn([101 => $invoice]);
+
+		$result = $this->service->runs(9);
+
+		$this->assertSame([
+			'id' => 101,
+			'number' => 'RE-2026-0001',
+			'status' => Invoice::STATUS_DRAFT,
+			'totalCents' => 120000,
+		], $result[0]['invoice']);
+		$this->assertNull($result[1]['invoice']);
+	}
+
+	public function testRunsPassTheLimitAndOffsetToTheRunQuery(): void {
+		$this->current = $this->series();
+		$this->runs->expects($this->once())->method('findForSeries')->with(9, 50, 20)->willReturn([]);
+		$this->invoices->expects($this->never())->method('recurringRunInvoices');
+
+		$this->service->runs(9, ['limit' => '50', 'offset' => '20']);
+	}
+
+	/** @return array<string, array{array<string, mixed>}> */
+	public static function invalidPages(): array {
+		return ['limit 0' => [['limit' => '0']], 'limit too high' => [['limit' => '501']], 'limit text' => [['limit' => 'x']], 'negative offset' => [['offset' => '-1']]];
+	}
+
+	/** @param array<string, mixed> $query */
+	#[\PHPUnit\Framework\Attributes\DataProvider('invalidPages')]
+	public function testRunsRejectAnInvalidPage(array $query): void {
+		$this->current = $this->series();
+		$this->runs->expects($this->never())->method('findForSeries');
+		$this->expectException(ValidationException::class);
+
+		$this->service->runs(9, $query);
 	}
 }

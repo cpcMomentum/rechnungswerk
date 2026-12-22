@@ -100,7 +100,7 @@ class InvoiceMapper extends QBMapper {
 	 * Wie findAll(), eingegrenzt fuer Maschinenklienten und die Handy-App. Entwuerfe
 	 * haben kein Rechnungsdatum und fallen bei einem Datumsfilter heraus.
 	 *
-	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
+	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
 	 * @return Invoice[]
 	 */
 	public function findFiltered(array $filter): array {
@@ -117,7 +117,7 @@ class InvoiceMapper extends QBMapper {
 	/**
 	 * Trefferzahl zu findFiltered() ohne limit/offset.
 	 *
-	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime} $filter
+	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime} $filter
 	 */
 	public function countFiltered(array $filter): int {
 		$qb = $this->db->getQueryBuilder();
@@ -174,6 +174,9 @@ class InvoiceMapper extends QBMapper {
 		}
 		if (isset($filter['customerId'])) {
 			$qb->andWhere($qb->expr()->eq('customer_id', $qb->createNamedParameter($filter['customerId'], IQueryBuilder::PARAM_INT)));
+		}
+		if (isset($filter['recurringId'])) {
+			$qb->andWhere($qb->expr()->eq('recurring_id', $qb->createNamedParameter($filter['recurringId'], IQueryBuilder::PARAM_INT)));
 		}
 		if (isset($filter['search'])) {
 			$like = $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filter['search']) . '%');
@@ -237,6 +240,28 @@ class InvoiceMapper extends QBMapper {
 			->orderBy('created_at', 'DESC')
 			->addOrderBy('id', 'DESC');
 		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Invoices referenced by recurring runs, but only when they still belong to the series.
+	 *
+	 * @param int[] $invoiceIds
+	 * @return array<int, Invoice> keyed by invoice id
+	 */
+	public function findByRecurringRunIds(int $recurringId, array $invoiceIds): array {
+		if ($invoiceIds === []) {
+			return [];
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('recurring_id', $qb->createNamedParameter($recurringId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->in('id', $qb->createNamedParameter($invoiceIds, IQueryBuilder::PARAM_INT_ARRAY)));
+		$invoices = $this->findEntities($qb);
+		$byId = [];
+		foreach ($invoices as $invoice) {
+			$byId[(int)$invoice->getId()] = $invoice;
+		}
+		return $byId;
 	}
 
 	/**

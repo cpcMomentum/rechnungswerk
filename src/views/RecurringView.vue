@@ -23,7 +23,7 @@
 		<NcLoadingIcon v-if="store.loading && store.series.length === 0" :size="32" />
 		<NcEmptyContent v-else-if="!store.loading && store.series.length === 0"
 			:name="t('rechnungswerk', 'Noch keine Serienrechnungen')"
-			:description="t('rechnungswerk', 'Lege eine Serie aus einer Rechnungsvorlage an. In dieser Phase werden dabei noch keine Rechnungen erzeugt.')">
+			:description="t('rechnungswerk', 'Lege eine Serie aus einer Rechnungsvorlage an. Zu jedem Termin entsteht automatisch ein Entwurf, den eine Person prüft und festschreibt.')">
 			<template #icon><CalendarClockOutlineIcon :size="20" /></template>
 		</NcEmptyContent>
 
@@ -44,7 +44,15 @@
 				<tbody>
 					<tr v-for="item in store.series" :key="item.id"
 						class="rw-row-clickable rw-recurring-row" @click="openSeries(item.id)">
-						<td>{{ statusLabel(item.status) }}</td>
+						<td>
+							{{ statusLabel(item.status) }}
+							<span v-if="item.status === 'paused' && item.pauseReason === 'owner_no_access'" class="rw-status-note">
+								{{ t('rechnungswerk', 'Zuständige Person ohne Zugriff') }}
+							</span>
+							<span v-if="item.lastErrorCode" class="rw-status-note">
+								{{ t('rechnungswerk', 'Letzter Lauf fehlgeschlagen') }}
+							</span>
+						</td>
 						<td>{{ item.name }}</td>
 						<td>{{ item.template.recipientName ?? t('rechnungswerk', 'Ohne Empfänger') }}</td>
 						<td>{{ intervalLabel(item.intervalMonths) }}</td>
@@ -80,7 +88,7 @@
 			:confirmLabel="t('rechnungswerk', 'Fortsetzen')" @close="closeDialog" @confirm="doResume">
 			<label class="rw-resume-choice">
 				<input v-model="catchUp" type="checkbox" />
-				{{ t('rechnungswerk', 'Verpasste Termine für spätere Entwürfe vormerken') }}
+				{{ t('rechnungswerk', 'Verpasste Termine als Entwürfe nachholen') }}
 			</label>
 		</ConfirmDialog>
 		<ConfirmDialog :open="dialog === 'end'" :name="t('rechnungswerk', 'Serie beenden')"
@@ -232,5 +240,10 @@ onMounted(() => {
 }
 .rw-resume-choice input {
 	margin-top: 3px;
+}
+.rw-status-note {
+	display: block;
+	font-size: 11px;
+	color: var(--color-text-maxcontrast);
 }
 </style>

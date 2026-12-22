@@ -166,6 +166,18 @@ class RecurringController extends Controller {
 		return $this->run(fn (): DataResponse => new DataResponse($this->recurringService->preview($id)));
 	}
 
+	#[PublicPage]
+	#[NoAdminRequired]
+	public function runs(int $id): DataResponse {
+		if (($r = $this->guard->access('recurring:read')) !== null) {
+			return $r;
+		}
+		return $this->run(fn (): DataResponse => new DataResponse($this->recurringService->runs($id, [
+			'limit' => $this->request->getParam('limit'),
+			'offset' => $this->request->getParam('offset'),
+		])));
+	}
+
 	/** @param array<string, mixed> $data */
 	private function hasFromInvoice(array $data): bool {
 		return array_key_exists('fromInvoiceId', $data)

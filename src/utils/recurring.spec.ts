@@ -12,6 +12,7 @@ const schedule: RecurringSchedule = {
 	anchorDay: 31,
 	startDate: '2027-01-31',
 	billingMode: 'arrears',
+	periodType: 'calendar',
 	endType: 'date',
 	endCount: 12,
 	endDate: '2027-12-31',
@@ -52,5 +53,16 @@ fromInvoiceId: 42,
 		const series = { ...schedule, id: 1, name: 'Miete' } as RecurringSeries
 
 		expect(scheduleFromSeries(series)).toEqual(schedule)
+	})
+
+	it('normalisiert einen fehlenden Leistungszeitraum-Typ auf volle Kalendermonate', () => {
+		const input = makeRecurringInput({}, 'Miete', { ...schedule, periodType: null })
+		expect(input.periodType).toBe('calendar')
+
+		const fromRun = scheduleFromSeries({ ...schedule, id: 2, name: 'Wartung', periodType: 'from_run' } as RecurringSeries)
+		expect(fromRun.periodType).toBe('from_run')
+
+		const legacy = scheduleFromSeries({ ...schedule, id: 3, name: 'Alt', periodType: null } as RecurringSeries)
+		expect(legacy.periodType).toBe('calendar')
 	})
 })

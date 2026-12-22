@@ -306,6 +306,41 @@ class RecurringControllerTest extends TestCase {
 		$this->assertSame(['dates' => ['2026-01-31', '2026-02-28']], $response->getData());
 	}
 
+	public function testMachineRunsPassesLimitAndOffsetWithReadScope(): void {
+		$this->service->expects($this->once())->method('runs')
+			->with(4, ['limit' => '10', 'offset' => '20'])
+			->willReturn([['id' => 1]]);
+		$controller = $this->controller(machine: true, scopes: ['recurring:read'], apiKeyId: 3, filters: [
+			'limit' => '10',
+			'offset' => '20',
+		]);
+
+		$response = $controller->runs(4);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame([['id' => 1]], $response->getData());
+	}
+
+	public function testMachineWithoutReadScopeCannotListRuns(): void {
+		$this->service->expects($this->never())->method('runs');
+		$controller = $this->controller(machine: true, scopes: ['invoices:read']);
+
+		$response = $controller->runs(4);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('SCOPE_MISSING', $response->getData()['code']);
+	}
+
+	public function testUnknownSeriesRunsMapToRecurringNotFound(): void {
+		$this->service->method('runs')->willThrowException(new NotFoundException('Serie nicht gefunden.'));
+		$controller = $this->controller(machine: true, scopes: ['recurring:read']);
+
+		$response = $controller->runs(99);
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('RECURRING_NOT_FOUND', $response->getData()['code']);
+	}
+
 	public function testValidationAndStateFailuresKeepTheirStatus(): void {
 		$this->service->method('update')->willThrowException(new ValidationException('Ungültig.'));
 		$this->service->method('destroy')->willThrowException(new IllegalStateException('Serie hat Läufe.'));

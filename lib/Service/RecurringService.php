@@ -16,6 +16,7 @@ use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Db\RecurringMapper;
+use OCA\Rechnungswerk\Db\RecurringRun;
 use OCA\Rechnungswerk\Db\RecurringRunMapper;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\FeatureLockedException;
@@ -352,6 +353,34 @@ class RecurringService {
 		}
 
 		return ['dates' => array_column($periods, 'date'), 'periods' => $periods];
+	}
+
+	/**
+	 * @param array<string, mixed> $query
+	 * @return list<array<string, mixed>>
+	 */
+	public function runs(int $id, array $query = []): array {
+		$series = $this->find($id);
+		$limit = $this->integer($query['limit'] ?? 100, 'limit', 1, InvoiceService::LIST_LIMIT_MAX);
+		$offset = $this->integer($query['offset'] ?? 0, 'offset', 0);
+		$runs = $this->runs->findForSeries((int)$series->getId(), $limit, $offset);
+		$invoiceIds = array_values(array_unique(array_filter(
+			array_map(static fn (RecurringRun $run): ?int => $run->getInvoiceId(), $runs),
+			static fn (?int $invoiceId): bool => $invoiceId !== null,
+		)));
+		$invoices = $invoiceIds === [] ? [] : $this->invoices->recurringRunInvoices((int)$series->getId(), $invoiceIds);
+
+		return array_map(static function (RecurringRun $run) use ($invoices): array {
+			$data = $run->jsonSerialize();
+			$invoice = $run->getInvoiceId() !== null ? $invoices[$run->getInvoiceId()] ?? null : null;
+			$data['invoice'] = $invoice === null ? null : [
+				'id' => (int)$invoice->getId(),
+				'number' => $invoice->getNumber(),
+				'status' => $invoice->getStatus(),
+				'totalCents' => (int)$invoice->getTotalCents(),
+			];
+			return $data;
+		}, $runs);
 	}
 
 	public function destroy(int $id, ?int $apiKeyId = null): void {

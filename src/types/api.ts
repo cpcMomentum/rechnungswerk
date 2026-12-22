@@ -235,6 +235,8 @@ export interface Invoice {
 	relatedQuoteNumber?: string | null
 	/** Derived quote status (#111); null for non-quote documents. */
 	quoteStatus: QuoteStatus | null
+	/** Series whose run produced this invoice; null for standalone documents. */
+	recurringId: number | null
 	createdAt: string | null
 	updatedAt: string | null
 }

@@ -35,7 +35,8 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | `POST /recurring/{id}/pause` | Serie anhalten | `recurring:write` |
 | `POST /recurring/{id}/resume` | Serie fortsetzen, optional mit `catchUp` | `recurring:write` |
 | `POST /recurring/{id}/end` | Serie beenden | `recurring:write` |
-| `GET /recurring/{id}/preview` | nächste drei Termine lesen | `recurring:read` |
+| `GET /recurring/{id}/preview` | nächste drei Termine mit Leistungszeitraum lesen | `recurring:read` |
+| `GET /recurring/{id}/runs` | erzeugte Läufe einer Serie lesen | `recurring:read` |
 | `POST /mandates` | SEPA-Mandat anlegen | `mandates:create` |
 | `GET /mandates` | Mandate auflisten (Filter `reference`, `customerId`, `withoutCustomer`, `status`, Suche `q`, Ausschnitt `limit`, `offset`) | `mandates:read` |
 | `GET /mandates/{id}` | ein Mandat lesen | `mandates:read` |
@@ -372,12 +373,13 @@ Nutzer, die Rechnungen bearbeiten dürfen.
   lässt sich eine Rechnung wie jede andere als bezahlt markieren, etwa wenn der Kunde stattdessen überweist.
 - Die Rechnung zeigt den Stand unter `directDebit.status`: `scheduled`, `submitted`, `returned` oder `null`.
 
-## Serienrechnungen (Phase 1)
+## Serienrechnungen
 
 Serien und ihre Vorlagen werden über `/recurring` verwaltet. Die Oberfläche und Maschinenklienten verwenden dieselben
-Endpunkte und dieselbe Servicelogik. In dieser Phase werden **keine Rechnungen automatisch erzeugt**. Automatisches
-Festschreiben und Versenden, SEPA-Lastschrift und Mandatsdaten sind für Serien gesperrt; die Vorlage verwendet nur
-Überweisung oder Bargeld.
+Endpunkte und dieselbe Servicelogik. Fällige aktive Serien erzeugen im Hintergrund genau einen Rechnungsentwurf je Termin.
+Eine Person prüft die Entwürfe und schreibt sie fest; automatisch festgeschrieben oder versendet wird nicht (`mode` ist
+immer `draft`).
+SEPA-Lastschrift und Mandatsdaten bleiben für Serien gesperrt; die Vorlage verwendet nur Überweisung oder Bargeld.
 
 | Aufruf | Body / Parameter | Verhalten |
 |---|---|---|
@@ -389,16 +391,35 @@ Festschreiben und Versenden, SEPA-Lastschrift und Mandatsdaten sind für Serien 
 | `POST /recurring/{id}/pause` | — | Hält eine aktive Serie an |
 | `POST /recurring/{id}/resume` | `{ "data": { "catchUp": true } }` | Setzt eine angehaltene Serie fort |
 | `POST /recurring/{id}/end` | — | Beendet die Serie endgültig |
-| `GET /recurring/{id}/preview` | — | Liefert `dates` mit den nächsten drei Terminen |
+| `GET /recurring/{id}/preview` | — | Liefert `dates` und `periods` mit den nächsten drei Terminen und ihren Leistungszeiträumen |
+| `GET /recurring/{id}/runs` | `limit`, `offset` | Liest erzeugte Läufe, neueste zuerst; `limit` Standard 100, höchstens 500 |
 
 Der Zeitplan enthält `intervalMonths` (`1`, `3`, `6` oder `12`), `anchorDay` (`1` bis `31`), `startDate`,
-`billingMode` (`advance` oder `arrears`), `endType` (`none`, `count` oder `date`) sowie die zugehörigen Endwerte.
-Nur `mode: "draft"` ist in Phase 1 zulässig. Datumswerte müssen im Format `JJJJ-MM-TT` und zwischen 2000 und 2100
-liegen; höchstens 1000 Termine und 10000 Zeichen Mailtext sind erlaubt.
+`billingMode` (`advance` oder `arrears`), `periodType` (`calendar` oder `from_run`), `endType` (`none`, `count` oder
+`date`) sowie die zugehörigen Endwerte. Datumswerte müssen im Format `JJJJ-MM-TT` und zwischen 2000 und 2100 liegen;
+höchstens 1000 Termine und 10000 Zeichen Mailtext sind erlaubt.
+
+Der Leistungszeitraum richtet sich nach `periodType` und `billingMode`: `calendar` rechnet in vollen Kalendermonaten,
+`from_run` von Termin zu Termin: im Voraus vom Termin bis zum Tag vor dem nächsten, im Nachhinein vom vorigen Termin bis
+zum Tag vor diesem. Die Vorschau nennt je Termin `date`, `start` und `end`. In Positionsname, Beschreibung, Anrede
+und Schlusstext können die Platzhalter `{leistungsmonat}`, `{quartal}`, `{jahr}`, `{zeitraum_von}` und
+`{zeitraum_bis}` stehen. Unbekannte Platzhalter bleiben im Text stehen; die Antwort nach dem Speichern nennt sie unter
+`unknownPlaceholders`, sofern sie nur aus Kleinbuchstaben und Unterstrichen bestehen.
 
 Liegt der erste Termin in der Vergangenheit, wird standardmäßig der nächste künftige Termin verwendet. Mit
-`catchUp: true` werden verpasste Termine stattdessen für spätere Entwürfe vorgemerkt. Die Oberfläche fragt diese
-Entscheidung ausdrücklich ab. Eine Zeitplanänderung ist nach vorhandenen Läufen nicht mehr möglich.
+`catchUp: true` entstehen für die verpassten Termine nachträglich Entwürfe. Die Oberfläche fragt diese Entscheidung
+ausdrücklich ab. War nur der Hintergrunddienst des Servers aus, werden verpasste Termine immer nachgeholt. Nach dem ersten Lauf sind nur Intervall, Ankertag und erster Termin gesperrt; Ende,
+Abrechnung und Leistungszeitraum bleiben änderbar.
+
+`GET /recurring/{id}/runs` liefert je Lauf `id`, `recurringId`, `runDate`, `occurrenceIndex`, `catchUp`, `invoiceId`, `status`,
+`statusAt`, `errorCode` und `invoice` mit `id`, `number`, `status`
+und `totalCents`. `invoice` ist `null`, wenn der Entwurf gelöscht wurde. Erzeugte Rechnungen tragen die Serie im Feld
+`recurringId`, die Rechnungsliste lässt sich mit dem gleichnamigen Filter darauf eingrenzen.
+Stornobelege tragen das Feld nicht.
+
+Schlägt ein Lauf fehl, steht `lastErrorCode: "RECURRING_RUN_FAILED"` an der Serie und der Server versucht es stündlich
+erneut. Hat die zuständige Person keinen Zugriff mehr, hält die Serie mit `pauseReason: "owner_no_access"` an; wer sie
+fortsetzt, übernimmt sie.
 
 `Idempotency-Key` wird wie bei `POST /invoices` je Besitzer und Schlüssel gehasht. Eine Wiederholung liefert die
 bereits angelegte Serie mit Status `200`, statt eine zweite Serie zu erzeugen. Vorlagen sind über kein
@@ -407,12 +428,14 @@ bereits angelegte Serie mit Status `200`, statt eine zweite Serie zu erzeugen. V
 Die Scopes `recurring:read` und `recurring:write` sind in der API-Schlüssel-Verwaltung sichtbar und bleiben auch ohne
 `rw_recurring` gültig. Lesen, Pausieren und Löschen funktionieren dann weiter. Anlegen, Bearbeiten, Beenden und Fortsetzen
 antworten ohne das Flag mit `403 RECURRING_FEATURE_LOCKED`, `feature: "rw_recurring"` und dem WerkPlus-Hinweis.
-Für jeden Aufruf mit API-Schlüssel bleibt zusätzlich die Freischaltung `api_keys` erforderlich. Ein Schlüssel kann nur
-Serien bearbeiten, pausieren, fortsetzen, beenden oder löschen, die er selbst angelegt hat; bei einer fremden Serie
-antwortet die API mit `404 RECURRING_NOT_FOUND`. Wird eine Serie durch eine Nextcloud-Sitzung bearbeitet, wird ihre
-bisherige Schlüsselzuordnung entfernt. Bei einer gleichzeitigen Vorlagenänderung gilt das auch für die Vorlage.
-In Phase 1 gibt es keinen Hintergrundlauf; es werden weder Rechnungen erzeugt noch Meldungen versendet.
-Nach Rückkehr des Flags werden verpasste Termine nur mit ausdrücklichem `catchUp: true` nachgeholt.
+Für jeden Aufruf mit API-Schlüssel bleibt zusätzlich die Freischaltung `api_keys` erforderlich. `recurring:write`
+führt zu Entwürfen auch ohne `invoices:create`. Ein Schlüssel kann nur Serien bearbeiten, pausieren, fortsetzen, beenden
+oder löschen, die er selbst angelegt hat; bei einer fremden Serie antwortet die API mit `404 RECURRING_NOT_FOUND`.
+Wird eine Serie durch eine Nextcloud-Sitzung bearbeitet, wird ihre bisherige Schlüsselzuordnung entfernt. Bei einer
+gleichzeitigen Vorlagenänderung gilt das auch für die Vorlage. Wird ein Schlüssel widerrufen, laufen die mit ihm
+angelegten Serien weiter; sie lassen sich in der Oberfläche anhalten oder beenden. Wird die Serie auf einen anderen Kunden gelegt, fallen nicht mitgesendete Empfängerfelder weg.
+Ohne das Flag entstehen keine Entwürfe. Kommt es zurück, geht es mit dem nächsten Termin weiter; Termine aus der Zeit
+ohne Flag werden nicht nachgeholt.
 
 ## Handy-App: Zugang mit App-Passwort
 
@@ -450,6 +473,7 @@ Die Liste enthält keine Lizenz- und keine Firmendaten.
 |---|---|
 | `search` | Teiltext, Groß-/Kleinschreibung egal in Nummer, Empfängername, Kundennummer des Empfängers, Referenz und Bestellreferenz. Höchstens 100 Zeichen, längere werden gekürzt. `%` und `_` zählen als gewöhnliche Zeichen |
 | `customerId` | nur Rechnungen dieses Kunden, ganze Zahl ab 1 |
+| `recurringId` | nur Rechnungen aus dieser Serie, ohne deren Stornobelege, ganze Zahl ab 1 |
 | `paymentStatus` | `paid`, `unpaid` oder `overdue`: nur festgeschriebene Rechnungen. `unpaid` ist offen und noch nicht fällig (ohne Fälligkeit zählt als nicht fällig), `overdue` offen und Fälligkeit vor dem heutigen Firmentag |
 
 `GET /invoices`, `GET /quotes` und `GET /customers` nehmen `limit` (ab 1, höchstens 500; größere Werte werden ohne Fehler gekürzt) und `offset` (ab 0). Ohne beide

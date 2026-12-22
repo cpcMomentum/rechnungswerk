@@ -129,7 +129,7 @@ describe('RecurringView', () => {
 		const wrapper = await mountView()
 
 		expect(wrapper.find('.stub-empty').text()).toContain('Noch keine Serienrechnungen')
-		expect(wrapper.find('.stub-empty').text()).toContain('keine Rechnungen')
+		expect(wrapper.find('.stub-empty').text()).toContain('prüft und festschreibt')
 		await button(wrapper, 'Serie anlegen').trigger('click')
 		expect(push).toHaveBeenCalledWith({ name: 'recurring-new' })
 	})
@@ -167,7 +167,7 @@ describe('RecurringView', () => {
 		const wrapper = await mountView()
 
 		await button(wrapper, 'Fortsetzen').trigger('click')
-		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine für spätere Entwürfe vormerken')
+		expect(wrapper.find('.stub-confirm').text()).toContain('Verpasste Termine als Entwürfe nachholen')
 		await wrapper.find('.stub-confirm input[type=checkbox]').setValue(true)
 		await wrapper.find('.stub-confirm-action').trigger('click')
 		await flushPromises()
@@ -219,5 +219,31 @@ describe('RecurringView', () => {
 		expect(button(wrapper, 'Fortsetzen')).toBeUndefined()
 		expect(button(wrapper, 'Beenden')).toBeUndefined()
 		expect(button(wrapper, 'Löschen')).toBeUndefined()
+	})
+
+	it('zeigt einen fehlgeschlagenen letzten Lauf in der Statusspalte', async () => {
+		api.list.mockResolvedValue([{ ...series(1), lastErrorCode: 'RECURRING_RUN_FAILED', status: 'paused', pauseReason: 'manual' }])
+		const wrapper = await mountView()
+
+		expect(wrapper.text()).toContain('Letzter Lauf fehlgeschlagen')
+	})
+
+	it('zeigt bei owner_no_access den Hinweis „Zuständige Person ohne Zugriff"', async () => {
+		api.list.mockResolvedValue([{ ...series(2, 'paused'), pauseReason: 'owner_no_access' }])
+		const wrapper = await mountView()
+
+		expect(wrapper.text()).toContain('Zuständige Person ohne Zugriff')
+	})
+
+	it('zeigt die Servermeldung, wenn eine Serie mit erzeugten Läufen nicht gelöscht werden kann', async () => {
+		api.list.mockResolvedValue([series(1)])
+		api.remove.mockRejectedValue(new Error('Eine Serie mit erzeugten Läufen kann nicht gelöscht werden.'))
+		const wrapper = await mountView()
+
+		await button(wrapper, 'Löschen').trigger('click')
+		await wrapper.find('.stub-confirm-action').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('.stub-note').text()).toContain('kann nicht gelöscht werden')
 	})
 })

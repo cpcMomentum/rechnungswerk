@@ -3,11 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { InvoiceDetail } from '@/types/api'
+import type { InvoiceDetail, InvoiceStatus } from '@/types/api'
 
 export type RecurringStatus = 'active' | 'paused' | 'ended'
 export type RecurringMode = 'draft' | 'commit' | 'commit_send'
 export type RecurringBillingMode = 'advance' | 'arrears'
+export type RecurringPeriodType = 'calendar' | 'from_run'
 export type RecurringEndType = 'none' | 'count' | 'date'
 
 export interface RecurringSchedule {
@@ -15,6 +16,7 @@ export interface RecurringSchedule {
 	anchorDay: number
 	startDate: string
 	billingMode: RecurringBillingMode
+	periodType: RecurringPeriodType | null
 	endType: RecurringEndType
 	endCount?: number | null
 	endDate?: string | null
@@ -23,8 +25,37 @@ export interface RecurringSchedule {
 	mailBody?: string | null
 }
 
+export interface RecurringPreviewPeriod {
+	date: string
+	start: string
+	end: string
+}
+
 export interface RecurringPreview {
 	dates: string[]
+	periods: RecurringPreviewPeriod[]
+}
+
+export type RecurringRunStatus = 'created' | 'committed' | 'commit_failed' | 'sending' | 'sent' | 'send_failed'
+
+export interface RecurringRunInvoice {
+	id: number
+	number: string | null
+	status: InvoiceStatus
+	totalCents: number
+}
+
+export interface RecurringRun {
+	id: number
+	recurringId: number
+	runDate: string | null
+	occurrenceIndex: number
+	catchUp: boolean
+	invoiceId: number | null
+	status: RecurringRunStatus
+	statusAt: string | null
+	errorCode: string | null
+	invoice: RecurringRunInvoice | null
 }
 
 export interface RecurringSeries extends RecurringSchedule {
@@ -46,4 +77,6 @@ export interface RecurringSeries extends RecurringSchedule {
 	updatedAt: string | null
 	template: InvoiceDetail
 	preview?: RecurringPreview
+	/** Only in answers to create and update. */
+	unknownPlaceholders?: string[]
 }
