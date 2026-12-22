@@ -17,38 +17,38 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 			<NcButton @click="copyCreated">{{ copied ? t('rechnungswerk', 'Kopiert') : t('rechnungswerk', 'Kopieren') }}</NcButton>
 		</NcNoteCard>
 
-		<table v-if="keys.length > 0" class="rw-api-keys__table">
-			<thead>
-				<tr>
-					<th>{{ t('rechnungswerk', 'Name') }}</th>
-					<th>{{ t('rechnungswerk', 'Schlüssel') }}</th>
-					<th>{{ t('rechnungswerk', 'Rechte') }}</th>
-					<th>{{ t('rechnungswerk', 'Anfragen pro Minute') }}</th>
-					<th>{{ t('rechnungswerk', 'Zuletzt verwendet') }}</th>
-					<th><span class="rw-api-keys__actions-head">{{ t('rechnungswerk', 'Aktionen') }}</span></th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr v-for="key in keys" :key="key.id" :class="{ 'rw-api-keys__row--revoked': key.revokedAt !== null }">
-					<td>{{ key.name }}</td>
-					<td><code>{{ key.keyPrefix }}…</code></td>
-					<td>
-						<span class="rw-api-keys__scopes">{{ scopeLabels(key.scopes).join(', ') }}</span>
-					</td>
-					<td>{{ key.rateLimit ?? t('rechnungswerk', 'Standard (60)') }}</td>
-					<td>
-						<template v-if="key.revokedAt !== null">{{ t('rechnungswerk', 'Widerrufen') }}</template>
-						<template v-else-if="key.lastUsedAt">{{ formatDate(key.lastUsedAt) }}</template>
-						<template v-else>{{ t('rechnungswerk', 'nie') }}</template>
-					</td>
-					<td>
-						<NcButton v-if="key.revokedAt === null" variant="tertiary" :disabled="busy" @click="revokeId = key.id">
-							{{ t('rechnungswerk', 'Widerrufen') }}
-						</NcButton>
-					</td>
-				</tr>
-			</tbody>
-		</table>
+		<div v-if="keys.length > 0" class="rw-api-keys__wrap">
+			<table class="rw-api-keys__table">
+				<thead>
+					<tr>
+						<th>{{ t('rechnungswerk', 'Name') }}</th>
+						<th>{{ t('rechnungswerk', 'Schlüssel') }}</th>
+						<th>{{ t('rechnungswerk', 'Rechte') }}</th>
+						<th>{{ t('rechnungswerk', 'Anfragen pro Minute') }}</th>
+						<th>{{ t('rechnungswerk', 'Zuletzt verwendet') }}</th>
+						<th><span class="rw-api-keys__actions-head">{{ t('rechnungswerk', 'Aktionen') }}</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-for="key in keys" :key="key.id" :class="{ 'rw-api-keys__row--revoked': key.revokedAt !== null }">
+						<td>{{ key.name }}</td>
+						<td><code>{{ key.keyPrefix }}…</code></td>
+						<td>{{ scopeLabels(key.scopes).join(', ') }}</td>
+						<td>{{ key.rateLimit ?? t('rechnungswerk', 'Standard (60)') }}</td>
+						<td>
+							<template v-if="key.revokedAt !== null">{{ t('rechnungswerk', 'Widerrufen') }}</template>
+							<template v-else-if="key.lastUsedAt">{{ formatDate(key.lastUsedAt) }}</template>
+							<template v-else>{{ t('rechnungswerk', 'nie') }}</template>
+						</td>
+						<td>
+							<NcButton v-if="key.revokedAt === null" variant="tertiary" :disabled="busy" @click="revokeId = key.id">
+								{{ t('rechnungswerk', 'Widerrufen') }}
+							</NcButton>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
 
 		<p v-else class="rw-hint">{{ t('rechnungswerk', 'Noch kein API-Schlüssel angelegt.') }}</p>
 
@@ -225,10 +225,15 @@ onMounted(load)
 </script>
 
 <style scoped>
+.rw-api-keys__wrap {
+	overflow-x: auto;
+	margin-bottom: 12px;
+}
+
 .rw-api-keys__table {
 	width: 100%;
 	border-collapse: collapse;
-	margin-bottom: 12px;
+	white-space: normal;
 }
 
 .rw-api-keys__table th,
@@ -238,6 +243,11 @@ onMounted(load)
 	border-bottom: 1px solid var(--color-border);
 }
 
+.rw-api-keys__table code,
+.rw-api-keys__table :deep(button) {
+	white-space: nowrap;
+}
+
 .rw-api-keys__row--revoked td {
 	color: var(--color-text-maxcontrast);
 	text-decoration: line-through;
@@ -245,14 +255,6 @@ onMounted(load)
 
 .rw-api-keys__actions-head {
 	visibility: hidden;
-}
-
-.rw-api-keys__scopes {
-	display: inline-block;
-	max-width: 320px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .rw-api-keys__plaintext {

@@ -72,6 +72,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **KI-Zugriff über MCP:** Eine Anfrage darf jetzt bis 16 MiB groß sein (bisher 1 MiB), damit Anhänge
   bis 10 MB hineinpassen. Webserver und PHP müssen Anfragen dieser Größe zulassen (#502)
 
+### Fixed
+
+- **API-Schlüssel:** Die Tabelle passt wieder in ihre Karte und zeigt alle Rechte ungekürzt, „Widerrufen“ ist
+  erreichbar. Auf dem Handy wird die Karte nicht mehr breiter als der Bildschirm (#517)
+
 ## [0.10.0] - 2026-12-14
 
 Eigene Steuersätze und steuerfreie Inlandsumsätze, KI-Zugriff über MCP,
