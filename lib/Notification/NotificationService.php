@@ -59,6 +59,45 @@ class NotificationService {
 		}
 	}
 
+	/** @param non-empty-list<int> $invoiceIds */
+	public function notifyRecurringDrafts(string $userId, array $invoiceIds): void {
+		$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING_DRAFTS, (string)$invoiceIds[0], Notifier::SUBJECT_RECURRING_DRAFTS, [
+			'count' => count($invoiceIds),
+			'invoiceId' => $invoiceIds[0],
+		]);
+	}
+
+	public function notifyRecurringFailed(string $userId, int $recurringId, string $name): void {
+		$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING, (string)$recurringId, Notifier::SUBJECT_RECURRING_FAILED, [
+			'recurringId' => $recurringId,
+			'name' => $name,
+		]);
+	}
+
+	public function notifyAdminsAboutPausedSeries(int $recurringId, string $name): void {
+		foreach ($this->adminUserIds() as $userId) {
+			$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING, (string)$recurringId, Notifier::SUBJECT_RECURRING_PAUSED, [
+				'recurringId' => $recurringId,
+				'name' => $name,
+			]);
+		}
+	}
+
+	/** @param array<string, int|string> $params */
+	private function notifyRecurring(string $userId, string $objectType, string $objectId, string $subject, array $params): void {
+		try {
+			$notification = $this->notificationManager->createNotification();
+			$notification->setApp(Application::APP_ID)
+				->setUser($userId)
+				->setDateTime(new \DateTime('@' . $this->timeFactory->getTime()))
+				->setObject($objectType, $objectId)
+				->setSubject($subject, $params);
+			$this->notificationManager->notify($notification);
+		} catch (\Throwable $e) {
+			$this->logger->warning('RechnungsWerk: Meldung zu einer Serie nicht zugestellt', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
+		}
+	}
+
 	/** @return string[] */
 	private function adminUserIds(): array {
 		$adminGroup = $this->groupManager->get('admin');

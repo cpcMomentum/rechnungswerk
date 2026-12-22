@@ -238,7 +238,7 @@ class RecurringControllerTest extends TestCase {
 
 	public function testMachineResumePassesApiKeyIdAndCatchUpToService(): void {
 		$this->service->expects($this->once())->method('resume')
-			->with(4, true, 3)
+			->with(4, 'alice', true, 3)
 			->willReturn(['id' => 4, 'status' => 'active']);
 		$controller = $this->controller(machine: true, scopes: ['recurring:write'], apiKeyId: 3);
 

@@ -5974,6 +5974,8 @@ function t5(e) {
 		case "update": return y("rechnungswerk", "Geändert");
 		case "delete": return y("rechnungswerk", "Gelöscht");
 		case "recurring_pause": return y("rechnungswerk", "Serie angehalten");
+		case "recurring_create": return y("rechnungswerk", "Rechnung aus Serie angelegt");
+		case "recurring_takeover": return y("rechnungswerk", "Serie übernommen");
 		case "recurring_resume": return y("rechnungswerk", "Serie fortgesetzt");
 		case "recurring_end": return y("rechnungswerk", "Serie beendet");
 		case "commit": return y("rechnungswerk", "Festgeschrieben");

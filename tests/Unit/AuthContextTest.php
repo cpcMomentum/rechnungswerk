@@ -45,6 +45,23 @@ class AuthContextTest extends TestCase {
 		$this->assertFalse($context->hasScope('invoices:create'));
 	}
 
+	public function testRunAsRestoresTheKeyEvenAfterAFailure(): void {
+		$service = $this->apiKeyService();
+		$service->method('authenticate')->willReturn(['key' => $this->key(), 'error' => null, 'retryAfter' => 0]);
+		$context = $this->context(null, 'Bearer ' . self::PLAINTEXT, $service);
+
+		$this->assertSame('bob', $context->runAs('bob', static fn (): ?string => $context->getUserId()));
+		$context->runAs('bob', fn () => $this->assertFalse($context->isMachine()));
+		try {
+			$context->runAs('bob', static fn () => throw new \RuntimeException('kaputt'));
+			$this->fail('Der Fehler muss durchgereicht werden.');
+		} catch (\RuntimeException) {
+			$this->assertTrue($context->isMachine());
+			$this->assertSame('alice', $context->getUserId());
+			$this->assertTrue($context->hasScope('invoices:read'));
+		}
+	}
+
 	public function testInvalidBearerCarriesTheRejection(): void {
 		$service = $this->apiKeyService();
 		$service->method('authenticate')->willReturn(

@@ -25,6 +25,8 @@ final class ErrorCode {
 	public const RECURRING_NOT_FOUND = 'RECURRING_NOT_FOUND';
 	public const RECURRING_STATE_INVALID = 'RECURRING_STATE_INVALID';
 	public const RECURRING_FEATURE_LOCKED = 'RECURRING_FEATURE_LOCKED';
+	/** Steht nur an der Serie: Der Entwurf zum Termin ließ sich nicht anlegen, der nächste Lauf versucht es erneut. */
+	public const RECURRING_RUN_FAILED = 'RECURRING_RUN_FAILED';
 
 	/** Lastschrift-Rechnung ohne aktives Mandat, Gläubiger-ID oder eingehaltene Vorabankündigung. */
 	public const DIRECT_DEBIT_NOT_READY = 'DIRECT_DEBIT_NOT_READY';

@@ -1298,7 +1298,6 @@ OC.L10N.register(
     "Nur eine angehaltene Serie kann fortgesetzt werden." : "Seule une série en pause peut être reprise.",
     "Serienrechnungen sind Teil von WerkPlus." : "Les factures récurrentes font partie de WerkPlus.",
     "Serie nicht gefunden." : "Série introuvable.",
-    "Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden." : "Le planning d’une série avec des exécutions existantes ne peut pas être modifié.",
     "Eine beendete Serie kann nicht mehr geändert werden." : "Une série terminée ne peut plus être modifiée.",
     "Eine Serie mit bereits erzeugten Läufen kann nicht gelöscht werden. Beende sie stattdessen." : "Une série avec des exécutions existantes ne peut pas être supprimée. Terminez-la plutôt.",
     "Der Serienname ist ungültig." : "Le nom de la série est invalide.",
@@ -1339,6 +1338,16 @@ OC.L10N.register(
     "%s: Das Bestimmungsland der Lieferung (BT-80) fehlt." : "%s : le pays de destination de la livraison (BT-80) est manquant.",
     "Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft." : "La facture électronique contient trop de remises, de frais ou d'entrées de TVA et n'est pas vérifiée.",
     "Quellcode (AGPL)" : "Code source (AGPL)",
-    "Leer lassen, wenn das Konto auf den Firmennamen läuft." : "Laisser vide si le compte est au nom de l'entreprise."
+    "Leer lassen, wenn das Konto auf den Firmennamen läuft." : "Laisser vide si le compte est au nom de l'entreprise.",
+    "Intervall, Ankertag und erster Termin einer Serie mit bereits erzeugten Rechnungen können nicht geändert werden." : "L’intervalle, le jour d’ancrage et la première échéance d’une série ayant déjà généré des factures ne peuvent pas être modifiés.",
+    "Ein neuer Rechnungsentwurf aus einer Serie liegt bereit." : "Un nouveau brouillon de facture issu d’une série est prêt.",
+    "%s neue Rechnungsentwürfe aus Serien liegen bereit." : "%s nouveaux brouillons de factures issus de séries sont prêts.",
+    "Bitte prüfen und festschreiben." : "Veuillez vérifier et valider définitivement.",
+    "Für die Serie „%s“ konnte kein Entwurf angelegt werden." : "Aucun brouillon n’a pu être créé pour la série « %s ».",
+    "RechnungsWerk versucht es stündlich erneut. Bleibt der Fehler, prüfe bitte die Vorlage der Serie." : "RechnungsWerk réessaie toutes les heures. Si l’erreur persiste, veuillez vérifier le modèle de la série.",
+    "Die Serie „%s“ wurde angehalten." : "La série « %s » a été mise en pause.",
+    "Die zuständige Person hat keinen Zugriff mehr auf RechnungsWerk. Wer die Serie fortsetzt, übernimmt sie." : "La personne responsable n’a plus accès à RechnungsWerk. Toute personne qui reprend la série en devient responsable.",
+    "Rechnung aus Serie angelegt" : "Facture créée à partir d’une série",
+    "Serie übernommen" : "Série prise en charge"
 },
 "nplurals=2; plural=(n > 1);");

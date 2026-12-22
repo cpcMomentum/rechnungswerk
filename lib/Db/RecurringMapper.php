@@ -55,6 +55,33 @@ class RecurringMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * @param int[] $excludeIds
+	 * @return Recurring[] active series whose next occurrence is due, the most recent first so that backlogs never delay today's invoices
+	 */
+	public function findDue(\DateTime $today, array $excludeIds, int $limit): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('status', $qb->createNamedParameter(Recurring::STATUS_ACTIVE, IQueryBuilder::PARAM_STR)))
+			->andWhere($qb->expr()->lte('next_run_date', $qb->createNamedParameter($today, IQueryBuilder::PARAM_DATE_MUTABLE)));
+		foreach (array_chunk($excludeIds, 500) as $chunk) {
+			$qb->andWhere($qb->expr()->notIn('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+		}
+		$qb->orderBy('next_run_date', 'DESC')
+			->addOrderBy('id', 'ASC')
+			->setMaxResults($limit);
+		return $this->findEntities($qb);
+	}
+
+	/** @return Recurring[] active and paused series with an occurrence before $today */
+	public function findOverdue(\DateTime $today): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->neq('status', $qb->createNamedParameter(Recurring::STATUS_ENDED, IQueryBuilder::PARAM_STR)))
+			->andWhere($qb->expr()->lt('next_run_date', $qb->createNamedParameter($today, IQueryBuilder::PARAM_DATE_MUTABLE)));
+		return $this->findEntities($qb);
+	}
+
 	private function byId(int $id): IQueryBuilder {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)

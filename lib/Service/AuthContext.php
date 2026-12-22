@@ -68,6 +68,24 @@ class AuthContext {
 		$this->actingUserId = $userId;
 	}
 
+	/**
+	 * Acts as $userId (null: nobody, for the system itself) for the duration of $action and restores the previous identity, also after a failure.
+	 *
+	 * @template T
+	 * @param callable(): T $action
+	 * @return T
+	 */
+	public function runAs(?string $userId, callable $action): mixed {
+		$previous = [$this->resolved, $this->machine, $this->key, $this->rejection, $this->actingUserId];
+		$this->actAs('');
+		$this->actingUserId = $userId;
+		try {
+			return $action();
+		} finally {
+			[$this->resolved, $this->machine, $this->key, $this->rejection, $this->actingUserId] = $previous;
+		}
+	}
+
 	/** @return ?array{status: int, error: string, message: string, retryAfter: int} */
 	public function rejection(): ?array {
 		$this->resolve();

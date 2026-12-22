@@ -79,6 +79,9 @@ class Recurring extends Entity implements JsonSerializable {
 		self::STATUS_ENDED,
 	];
 
+	public const PAUSE_MANUAL = 'manual';
+	public const PAUSE_OWNER_NO_ACCESS = 'owner_no_access';
+
 	public const MODE_DRAFT = 'draft';
 	public const MODE_COMMIT = 'commit';
 	public const MODE_COMMIT_SEND = 'commit_send';

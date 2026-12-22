@@ -1297,7 +1297,6 @@
 		"Nur eine angehaltene Serie kann fortgesetzt werden.": "Only a paused series can be resumed.",
 		"Serienrechnungen sind Teil von WerkPlus.": "Recurring invoices are part of WerkPlus.",
 		"Serie nicht gefunden.": "Series not found.",
-		"Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden.": "The schedule of a series with existing runs cannot be changed.",
 		"Eine beendete Serie kann nicht mehr geändert werden.": "An ended series can no longer be changed.",
 		"Eine Serie mit bereits erzeugten Läufen kann nicht gelöscht werden. Beende sie stattdessen.": "A series with existing runs cannot be deleted. End it instead.",
 		"Der Serienname ist ungültig.": "The series name is invalid.",
@@ -1338,7 +1337,17 @@
 		"%s: Das Bestimmungsland der Lieferung (BT-80) fehlt.": "%s: The destination country of the delivery (BT-80) is missing.",
 		"Die E-Rechnung enthält zu viele Nachlässe, Zuschläge oder Steuereinträge und wird nicht geprüft.": "The e-invoice contains too many allowances, charges or tax entries and is not checked.",
 		"Quellcode (AGPL)": "Source code (AGPL)",
-		"Leer lassen, wenn das Konto auf den Firmennamen läuft.": "Leave empty if the account is in the company's name."
+		"Leer lassen, wenn das Konto auf den Firmennamen läuft.": "Leave empty if the account is in the company's name.",
+		"Intervall, Ankertag und erster Termin einer Serie mit bereits erzeugten Rechnungen können nicht geändert werden.": "Interval, anchor day and first date of a series with invoices already created cannot be changed.",
+		"Ein neuer Rechnungsentwurf aus einer Serie liegt bereit.": "A new draft invoice from a recurring series is ready.",
+		"%s neue Rechnungsentwürfe aus Serien liegen bereit.": "%s new draft invoices from recurring series are ready.",
+		"Bitte prüfen und festschreiben.": "Please check and commit.",
+		"Für die Serie „%s“ konnte kein Entwurf angelegt werden.": "No draft could be created for the series “%s”.",
+		"RechnungsWerk versucht es stündlich erneut. Bleibt der Fehler, prüfe bitte die Vorlage der Serie.": "RechnungsWerk tries again every hour. If the error remains, please check the template of the series.",
+		"Die Serie „%s“ wurde angehalten.": "The series “%s” has been paused.",
+		"Die zuständige Person hat keinen Zugriff mehr auf RechnungsWerk. Wer die Serie fortsetzt, übernimmt sie.": "The person responsible no longer has access to RechnungsWerk. Whoever resumes the series takes it over.",
+		"Rechnung aus Serie angelegt": "Invoice created from series",
+		"Serie übernommen": "Series taken over"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

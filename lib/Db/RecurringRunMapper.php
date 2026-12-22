@@ -20,6 +20,19 @@ class RecurringRunMapper extends QBMapper {
 		parent::__construct($db, 'rechnungswerk_recurring_run', RecurringRun::class);
 	}
 
+	public function hasRun(int $recurringId, int $occurrenceIndex): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('id')->from($this->tableName)
+			->where($qb->expr()->eq('recurring_id', $qb->createNamedParameter($recurringId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('occurrence_index', $qb->createNamedParameter($occurrenceIndex, IQueryBuilder::PARAM_INT)));
+		$result = $qb->executeQuery();
+		try {
+			return $result->fetchOne() !== false;
+		} finally {
+			$result->closeCursor();
+		}
+	}
+
 	public function countByRecurringId(int $recurringId): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count('*', 'cnt'))->from($this->tableName)

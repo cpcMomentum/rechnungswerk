@@ -10,11 +10,14 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Service;
 
 use DateTime;
+use DateTimeInterface;
 use OCA\Rechnungswerk\Db\AuditEntry;
+use OCA\Rechnungswerk\Db\Customer;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\InvoiceItemMapper;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
+use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Db\TextSnippet;
 use OCA\Rechnungswerk\Exception\ErrorCode;
@@ -38,6 +41,11 @@ class InvoiceService {
 	public const DATEV_SEND_LEASE_SECONDS = 1200;
 	public const MAX_ROUNDING_ADJUSTMENT_CENTS = 99;
 	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset', 'search', 'customerId', 'paymentStatus'];
+	private const RECIPIENT_FIELDS = [
+		'recipientName', 'recipientContactId', 'recipientAddressAddition', 'recipientAddress', 'recipientPostalCode',
+		'recipientCity', 'recipientCountry', 'recipientEmail', 'recipientVatId', 'recipientCustomerNumber',
+		'recipientContactPerson', 'recipientPhone', 'supplierNumber',
+	];
 	public const SEARCH_MAX_LENGTH = 100;
 	public const WARNING_IDEMPOTENT_REPLAY = 'IDEMPOTENT_REPLAY';
 	public const WARNING_TAX_RATE_OVERRIDDEN = 'TAX_RATE_OVERRIDDEN_SMALL_BUSINESS';
@@ -983,7 +991,7 @@ class InvoiceService {
 			}
 			$this->copyDocumentHeader($source, $template);
 			$this->clearRecurringPaymentData($template, $data);
-			$this->applyHeader($template, $data);
+			$this->applyHeader($template, $this->withoutPreviousRecipient($source, $data));
 			$this->directDebitService->applyToDraft($template, $data, $settings);
 			$template = $this->invoiceMapper->insert($template);
 			if ($requestedItems === null) {
@@ -1008,6 +1016,94 @@ class InvoiceService {
 
 		array_push($warnings, ...$this->directDebitService->warnings($template, $settings));
 		return $this->present($template) + ['warnings' => $warnings];
+	}
+
+	/**
+	 * Runs in the caller's transaction, so a draft never exists without its run entry.
+	 *
+	 * @param callable(string): string $render resolves placeholders in document texts
+	 */
+	public function createFromRecurringTemplate(
+		Recurring $series,
+		?Customer $customer,
+		callable $render,
+		DateTimeInterface $periodStart,
+		DateTimeInterface $periodEnd,
+	): Invoice {
+		$template = $this->assertRecurringTemplate($this->findById((int)$series->getTemplateId()));
+		$now = new DateTime(); // tz-ok: Zeitstempel
+		$draft = new Invoice();
+		$draft->setOwnerUserId($series->getOwnerUserId());
+		$draft->setRecurringId((int)$series->getId());
+		$draft->setStatus(Invoice::STATUS_DRAFT);
+		$draft->setInvoiceType(Invoice::TYPE_INVOICE);
+		$draft->setCreatedAt($now);
+		$draft->setUpdatedAt($now);
+		$this->copyDocumentHeader($template, $draft);
+		if ($customer !== null) {
+			$this->refreshRecipient($draft, $customer);
+		}
+		$draft->setPerformanceDate(null);
+		$draft->setPerformancePeriodStart(DateTime::createFromInterface($periodStart));
+		$draft->setPerformancePeriodEnd(DateTime::createFromInterface($periodEnd));
+		$draft->setGreeting($this->renderText($draft->getGreeting(), $render));
+		$draft->setExtraText($this->renderText($draft->getExtraText(), $render));
+
+		$items = array_map(function (InvoiceItem $item) use ($render): InvoiceItem {
+			$copy = clone $item;
+			$copy->setName(mb_substr((string)$this->renderText($item->getName(), $render), 0, 255));
+			$copy->setDescription($this->renderText($item->getDescription(), $render));
+			return $copy;
+		}, $this->itemMapper->findByInvoice((int)$template->getId()));
+
+		$draft = $this->invoiceMapper->insert($draft);
+		$this->copyDocumentItems($draft, $items);
+		$this->recomputeTotals($draft, null, $this->labelsFromBreakdown($template->getTaxBreakdown()));
+		return $this->invoiceMapper->update($draft);
+	}
+
+	/**
+	 * With a different customer, recipient fields the caller left out must not keep the previous customer's values.
+	 *
+	 * @param array<string, mixed> $data
+	 * @return array<string, mixed>
+	 */
+	private function withoutPreviousRecipient(Invoice $previous, array $data): array {
+		$customerId = $data['customerId'] ?? '';
+		if ($customerId === '' || (int)$customerId === $previous->getCustomerId()) {
+			return $data;
+		}
+		return $data + array_fill_keys(self::RECIPIENT_FIELDS, null);
+	}
+
+	/** @param callable(string): string $render */
+	private function renderText(?string $text, callable $render): ?string {
+		return $text === null ? null : $render($text);
+	}
+
+	/** Empty customer fields keep the template's value; the address moves as a whole, never mixed from two sources. */
+	private function refreshRecipient(Invoice $draft, Customer $customer): void {
+		if (trim((string)$customer->getAddress()) !== '' || trim((string)$customer->getCity()) !== '') {
+			$draft->setRecipientAddressAddition($customer->getAddressAddition());
+			$draft->setRecipientAddress($customer->getAddress());
+			$draft->setRecipientPostalCode($customer->getPostalCode());
+			$draft->setRecipientCity($customer->getCity());
+			$draft->setRecipientCountry($customer->getCountry() ?? 'DE');
+		}
+		$fields = [
+			'recipientName' => $customer->getName(),
+			'recipientVatId' => $customer->getVatId(),
+			'recipientCustomerNumber' => $customer->getCustomerNumber(),
+			'supplierNumber' => $customer->getSupplierNumber(),
+			'recipientContactPerson' => $customer->getContactPerson(),
+			'recipientPhone' => $customer->getPhone(),
+			'recipientEmail' => $customer->getEmail(),
+		];
+		foreach ($fields as $field => $value) {
+			if (trim((string)$value) !== '') {
+				$draft->{'set' . ucfirst($field)}($value);
+			}
+		}
 	}
 
 	/** @return array<string, mixed> */
@@ -1075,7 +1171,7 @@ class InvoiceService {
 				throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
 			}
 			$this->clearRecurringPaymentData($template, $data);
-			$this->applyHeader($template, $data);
+			$this->applyHeader($template, $this->withoutPreviousRecipient($template, $data));
 			$this->directDebitService->applyToDraft($template, $data, $settings);
 			array_push($warnings, ...$this->directDebitService->warnings($template, $settings));
 			if ($items !== null) {

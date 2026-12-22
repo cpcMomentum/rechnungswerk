@@ -36,12 +36,10 @@ class RecurringService {
 	private const MAX_DATE = '2100-12-31';
 	private const MAX_END_COUNT = 1000;
 	private const MAX_MAIL_BODY_LENGTH = 10000;
-	private const SCHEDULE_FIELDS = [
-		'intervalMonths', 'anchorDay', 'startDate', 'billingMode',
-		'endType', 'endCount', 'endDate',
-	];
+	/** These fix the run dates. The end and the performance period stay editable once a series has run. */
+	private const DATE_FIELDS = ['intervalMonths', 'anchorDay', 'startDate'];
 	private const TEMPLATE_FIELDS_EXCLUDED = [
-		'name', 'intervalMonths', 'anchorDay', 'startDate', 'billingMode',
+		'name', 'intervalMonths', 'anchorDay', 'startDate', 'billingMode', 'periodType',
 		'endType', 'endCount', 'endDate', 'mode', 'mailSubject', 'mailBody',
 		'fromInvoiceId', 'catchUp',
 	];
@@ -56,6 +54,8 @@ class RecurringService {
 		private readonly CompanyClock $clock,
 		private readonly IL10N $l10n,
 		private readonly EntitlementService $entitlements,
+		private readonly RecurringLapse $lapse,
+		private readonly RecurringSchedule $schedule,
 	) {
 	}
 
@@ -100,21 +100,15 @@ class RecurringService {
 			$series->setAnchorDay($values['anchorDay']);
 			$series->setStartDate($values['startDate']);
 			$series->setBillingMode($values['billingMode']);
+			$series->setPeriodType($values['periodType']);
 			$series->setEndType($values['endType']);
 			$series->setEndCount($values['endCount']);
 			$series->setEndDate($values['endDate']);
-			$nextIndex = $values['catchUp'] ? 0 : $this->calculator->firstIndexOnOrAfter(
-				$values['startDate'], $values['anchorDay'], $values['intervalMonths'], $this->clock->today(),
-			);
-			$series->setNextIndex($nextIndex);
-			$series->setNextRunDate(DateTime::createFromInterface($this->calculator->runDate(
-				$values['startDate'], $values['anchorDay'], $values['intervalMonths'], $nextIndex,
-			)));
 			$series->setMode($values['mode']);
 			$series->setMailSubject($values['mailSubject']);
 			$series->setMailBody($values['mailBody']);
 			$series->setStatus(Recurring::STATUS_ACTIVE);
-			$this->refreshSchedule($series);
+			$this->schedule->moveTo($series, $this->firstIndex($values));
 			$series->setPauseReason(null);
 			$series->setLastErrorCode(null);
 			$series->setLastErrorAt(null);
@@ -185,8 +179,8 @@ class RecurringService {
 		$series = $this->find($id);
 		$this->assertNotEnded($series);
 		$this->assertKeyCanWrite($series, $apiKeyId);
-		$scheduleChanged = $this->scheduleChanged($series, $data);
-		$this->assertScheduleChangeAllowed($series, $scheduleChanged);
+		$datesChanged = $this->datesChanged($series, $data);
+		$this->assertDateChangeAllowed($series, $datesChanged);
 		if (array_key_exists('items', $data)) {
 			$this->assertItems($data, false);
 		}
@@ -197,20 +191,14 @@ class RecurringService {
 			$series = $this->findForUpdate($id);
 			$this->assertNotEnded($series);
 			$this->assertKeyCanWrite($series, $apiKeyId);
-			$scheduleChanged = $this->scheduleChanged($series, $data);
-			$this->assertScheduleChangeAllowed($series, $scheduleChanged);
+			$datesChanged = $this->datesChanged($series, $data);
+			$this->assertDateChangeAllowed($series, $datesChanged);
 			$values = $this->validate($data, $series);
 			if ($templateData !== []) {
 				$this->invoices->updateRecurringTemplate((int)$series->getTemplateId(), $templateData, $apiKeyId, false);
 			}
 			$this->applyValues($series, $values);
-			if ($scheduleChanged) {
-				$nextIndex = $values['catchUp'] ? 0 : $this->calculator->firstIndexOnOrAfter(
-					$values['startDate'], $values['anchorDay'], $values['intervalMonths'], $this->clock->today(),
-				);
-				$series->setNextIndex($nextIndex);
-			}
-			$this->refreshSchedule($series);
+			$this->schedule->moveTo($series, $datesChanged ? $this->firstIndex($values) : (int)$series->getNextIndex());
 			if ($apiKeyId === null) {
 				$series->setApiKeyId(null);
 			}
@@ -240,7 +228,7 @@ class RecurringService {
 				throw $this->stateError($this->l10n->t('Nur eine aktive Serie kann angehalten werden.'));
 			}
 			$series->setStatus(Recurring::STATUS_PAUSED);
-			$series->setPauseReason('manual');
+			$series->setPauseReason(Recurring::PAUSE_MANUAL);
 			$series->setUpdatedAt(new DateTime());
 			$series = $this->mapper->update($series);
 			$this->audit->recordRecurring(AuditEntry::RECURRING_PAUSE, $series);
@@ -255,8 +243,12 @@ class RecurringService {
 		return $this->present($series);
 	}
 
-	/** @return array<string, mixed> */
-	public function resume(int $id, mixed $catchUp = false, ?int $apiKeyId = null): array {
+	/**
+	 * A series paused because its owner lost access passes to whoever resumes it, otherwise the next run pauses it again.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function resume(int $id, string $userId, mixed $catchUp = false, ?int $apiKeyId = null): array {
 		$this->assertRecurringEnabled();
 		if (!is_bool($catchUp)) {
 			throw new ValidationException($this->l10n->t('Die Angabe für catchUp muss ein boolescher Wert sein.'));
@@ -274,36 +266,24 @@ class RecurringService {
 				throw $this->stateError($this->l10n->t('Nur eine angehaltene Serie kann fortgesetzt werden.'));
 			}
 
-			$nextIndex = (int)$series->getNextIndex();
-			$nextDate = $series->getNextRunDate();
-			if (!$catchUp) {
-				$nextIndex = max($nextIndex, $this->calculator->firstIndexOnOrAfter(
-					$series->getStartDate(),
-					$series->getAnchorDay(),
-					$series->getIntervalMonths(),
-					$this->clock->today(),
-				));
-				$nextDate = $this->calculator->runDate(
-					$series->getStartDate(), $series->getAnchorDay(), $series->getIntervalMonths(), $nextIndex,
-				);
-			} elseif ($nextDate === null) {
-				$nextDate = $this->calculator->runDate(
-					$series->getStartDate(), $series->getAnchorDay(), $series->getIntervalMonths(), $nextIndex,
-				);
+			$takenOver = $series->getPauseReason() === Recurring::PAUSE_OWNER_NO_ACCESS && $series->getOwnerUserId() !== $userId;
+			if ($takenOver) {
+				$series->setOwnerUserId($userId);
+				$series->setApiKeyId($apiKeyId);
 			}
-
-			$series->setNextIndex($nextIndex);
-			if ($this->calculator->isEnded($nextIndex, $series->getEndCount(), $series->getEndDate(), $nextDate)) {
-				$series->setStatus(Recurring::STATUS_ENDED);
-				$series->setNextRunDate(null);
+			$series->setStatus(Recurring::STATUS_ACTIVE);
+			if ($catchUp) {
+				$this->schedule->moveTo($series, (int)$series->getNextIndex());
 			} else {
-				$series->setStatus(Recurring::STATUS_ACTIVE);
-				$series->setNextRunDate(DateTime::createFromInterface($nextDate));
+				$this->schedule->skipPast($series, $this->clock->today());
 			}
 			$series->setPauseReason(null);
 			$series->setUpdatedAt(new DateTime());
 			$series = $this->mapper->update($series);
 			$this->audit->recordRecurring(AuditEntry::RECURRING_RESUME, $series);
+			if ($takenOver) {
+				$this->audit->recordRecurring(AuditEntry::RECURRING_TAKEOVER, $series);
+			}
 			$this->db->commit();
 			$this->audit->flush();
 		} catch (\Throwable $e) {
@@ -342,30 +322,36 @@ class RecurringService {
 		return $this->present($series);
 	}
 
-	/** @return array{dates: list<string>} */
+	/** @return array{dates: list<string>, periods: list<array{date: string, start: string, end: string}>} */
 	public function preview(int $id): array {
-		return ['dates' => $this->previewDates($this->find($id))];
+		return $this->previewOf($this->find($id));
 	}
 
-	/** @return list<string> */
-	private function previewDates(Recurring $series): array {
-		if ($series->getStatus() === Recurring::STATUS_ENDED) {
-			return [];
-		}
-
-		$dates = [];
-		$index = (int)$series->getNextIndex();
-		for ($i = 0; $i < 3; $i++, $index++) {
-			$date = $this->calculator->runDate(
-				$series->getStartDate(), $series->getAnchorDay(), $series->getIntervalMonths(), $index,
-			);
-			if ($this->calculator->isEnded($index, $series->getEndCount(), $series->getEndDate(), $date)) {
-				break;
+	/** @return array{dates: list<string>, periods: list<array{date: string, start: string, end: string}>} */
+	private function previewOf(Recurring $series): array {
+		$periods = [];
+		if ($series->getStatus() !== Recurring::STATUS_ENDED) {
+			$first = (int)$series->getNextIndex();
+			for ($index = $first; $index < $first + 3; $index++) {
+				$date = $this->calculator->runDate(
+					$series->getStartDate(), $series->getAnchorDay(), $series->getIntervalMonths(), $index,
+				);
+				if ($this->calculator->isEnded($index, $series->getEndCount(), $series->getEndDate(), $date)) {
+					break;
+				}
+				$period = $this->calculator->performancePeriod(
+					$series->getStartDate(), $series->getAnchorDay(), $series->getIntervalMonths(), $index,
+					$series->getBillingMode(), $series->getPeriodType(),
+				);
+				$periods[] = [
+					'date' => $date->format('Y-m-d'),
+					'start' => $period['start']->format('Y-m-d'),
+					'end' => $period['end']->format('Y-m-d'),
+				];
 			}
-			$dates[] = $date->format('Y-m-d');
 		}
 
-		return $dates;
+		return ['dates' => array_column($periods, 'date'), 'periods' => $periods];
 	}
 
 	public function destroy(int $id, ?int $apiKeyId = null): void {
@@ -415,7 +401,23 @@ class RecurringService {
 
 	/** @return array<string, mixed> */
 	private function presentWithPreview(Recurring $series): array {
-		return $this->present($series) + ['preview' => ['dates' => $this->previewDates($series)]];
+		$data = $this->present($series);
+		return $data + [
+			'preview' => $this->previewOf($series),
+			'unknownPlaceholders' => $this->unknownPlaceholders($data['template']),
+		];
+	}
+
+	/**
+	 * @param array<string, mixed> $template as presented by InvoiceService, items are entities
+	 * @return list<string>
+	 */
+	private function unknownPlaceholders(array $template): array {
+		$texts = [$template['greeting'] ?? '', $template['extraText'] ?? ''];
+		foreach ($template['items'] ?? [] as $item) {
+			array_push($texts, (string)$item->getName(), (string)$item->getDescription());
+		}
+		return RecurringPlaceholders::unknown(implode("\n", $texts));
 	}
 
 	private function assertRecurringEnabled(): void {
@@ -426,6 +428,7 @@ class RecurringService {
 				ErrorCode::RECURRING_FEATURE_LOCKED,
 			);
 		}
+		$this->lapse->settle();
 	}
 
 	private function notFound(): NotFoundException {
@@ -438,16 +441,9 @@ class RecurringService {
 	}
 
 	/** @param array<string, mixed> $data */
-	private function scheduleChanged(Recurring $series, array $data): bool {
-		$endType = array_key_exists('endType', $data) ? $data['endType'] : $series->getEndType();
-		foreach (self::SCHEDULE_FIELDS as $field) {
+	private function datesChanged(Recurring $series, array $data): bool {
+		foreach (self::DATE_FIELDS as $field) {
 			if (!array_key_exists($field, $data)) {
-				continue;
-			}
-			if ($field === 'endCount' && $endType !== Recurring::END_COUNT) {
-				continue;
-			}
-			if ($field === 'endDate' && $endType !== Recurring::END_DATE) {
 				continue;
 			}
 			$getter = 'get' . ucfirst($field);
@@ -475,12 +471,12 @@ class RecurringService {
 		return (string)$value;
 	}
 
-	private function assertScheduleChangeAllowed(Recurring $series, bool $scheduleChanged): void {
-		if (!$scheduleChanged) {
+	private function assertDateChangeAllowed(Recurring $series, bool $datesChanged): void {
+		if (!$datesChanged) {
 			return;
 		}
 		if ($this->runs->countByRecurringId((int)$series->getId()) > 0) {
-			throw $this->stateError($this->l10n->t('Der Zeitplan einer Serie mit bereits erzeugten Läufen kann nicht geändert werden.'));
+			throw $this->stateError($this->l10n->t('Intervall, Ankertag und erster Termin einer Serie mit bereits erzeugten Rechnungen können nicht geändert werden.'));
 		}
 	}
 
@@ -549,6 +545,10 @@ class RecurringService {
 			array_key_exists('billingMode', $data) ? $data['billingMode'] : ($existing?->getBillingMode() ?? Recurring::BILLING_ADVANCE),
 			'billingMode', Recurring::BILLING_MODES,
 		);
+		$periodType = $this->enum(
+			array_key_exists('periodType', $data) ? $data['periodType'] : ($existing?->getPeriodType() ?? Recurring::PERIOD_CALENDAR),
+			'periodType', Recurring::PERIOD_TYPES,
+		);
 		$endType = $this->enum(
 			array_key_exists('endType', $data) ? $data['endType'] : ($existing?->getEndType() ?? Recurring::END_NONE),
 			'endType', Recurring::END_TYPES,
@@ -603,6 +603,7 @@ class RecurringService {
 			'anchorDay' => $anchor,
 			'startDate' => $start,
 			'billingMode' => $billingMode,
+			'periodType' => $periodType,
 			'endType' => $endType,
 			'endCount' => $endCount,
 			'endDate' => $endDate,
@@ -648,6 +649,7 @@ class RecurringService {
 		$series->setAnchorDay($values['anchorDay']);
 		$series->setStartDate($values['startDate']);
 		$series->setBillingMode($values['billingMode']);
+		$series->setPeriodType($values['periodType']);
 		$series->setEndType($values['endType']);
 		$series->setEndCount($values['endCount']);
 		$series->setEndDate($values['endDate']);
@@ -656,17 +658,11 @@ class RecurringService {
 		$series->setMailBody($values['mailBody']);
 	}
 
-	private function refreshSchedule(Recurring $series): void {
-		$index = (int)$series->getNextIndex();
-		$date = $this->calculator->runDate(
-			$series->getStartDate(), $series->getAnchorDay(), $series->getIntervalMonths(), $index,
+	/** @param array<string, mixed> $values */
+	private function firstIndex(array $values): int {
+		return $values['catchUp'] ? 0 : $this->calculator->firstIndexOnOrAfter(
+			$values['startDate'], $values['anchorDay'], $values['intervalMonths'], $this->clock->today(),
 		);
-		if ($this->calculator->isEnded($index, $series->getEndCount(), $series->getEndDate(), $date)) {
-			$series->setStatus(Recurring::STATUS_ENDED);
-			$series->setNextRunDate(null);
-			return;
-		}
-		$series->setNextRunDate(DateTime::createFromInterface($date));
 	}
 
 	private function date(mixed $value, string $field): DateTime {

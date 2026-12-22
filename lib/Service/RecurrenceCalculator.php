@@ -29,13 +29,7 @@ class RecurrenceCalculator {
 			return $start;
 		}
 
-		$monthIndex = (int)$start->format('Y') * 12 + (int)$start->format('n') - 1 + $index * $intervalMonths;
-		$year = intdiv($monthIndex, 12);
-		$month = $monthIndex % 12 + 1;
-		$firstOfMonth = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), $start->getTimezone());
-		$day = min($anchorDay, (int)$firstOfMonth->format('t'));
-
-		return new DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day), $start->getTimezone());
+		return $this->monthsFrom($start, $index * $intervalMonths, $anchorDay);
 	}
 
 	public function firstIndexOnOrAfter(DateTimeInterface $startDate, int $anchorDay, int $intervalMonths, DateTimeInterface $date): int {
@@ -116,7 +110,7 @@ class RecurrenceCalculator {
 		}
 
 		$previous = $index === 0
-			? $this->computedRunDate($run, $anchorDay, $intervalMonths, -$intervalMonths)
+			? $this->monthsFrom($run, -$intervalMonths, $anchorDay)
 			: $this->runDate($startDate, $anchorDay, $intervalMonths, $index - 1);
 		return ['start' => $previous, 'end' => $run->modify('-1 day')];
 	}
@@ -129,7 +123,7 @@ class RecurrenceCalculator {
 		return $date->modify('last day of this month')->setTime(0, 0);
 	}
 
-	private function computedRunDate(DateTimeImmutable $reference, int $anchorDay, int $intervalMonths, int $offsetMonths): DateTimeImmutable {
+	private function monthsFrom(DateTimeImmutable $reference, int $offsetMonths, int $anchorDay): DateTimeImmutable {
 		$monthIndex = (int)$reference->format('Y') * 12 + (int)$reference->format('n') - 1 + $offsetMonths;
 		$year = intdiv($monthIndex, 12);
 		$month = $monthIndex % 12 + 1;

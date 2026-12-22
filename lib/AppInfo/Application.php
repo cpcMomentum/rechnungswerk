@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\AppInfo;
 use OCA\Rechnungswerk\BackgroundJob\DatevConfirmationJob;
 use OCA\Rechnungswerk\BackgroundJob\DocumentBackfillJob;
 use OCA\Rechnungswerk\BackgroundJob\EntitlementRefreshJob;
+use OCA\Rechnungswerk\BackgroundJob\RecurringInvoiceJob;
 use OCA\Rechnungswerk\Capabilities;
 use OCA\Rechnungswerk\Listener\UserDeletedListener;
 use OCA\Rechnungswerk\Mcp\Core\McpApp;
@@ -55,8 +56,7 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function boot(IBootContext $context): void {
-		// Register the DATEV confirmation poller. IJobList::add is idempotent,
-		// so re-adding on every boot is safe.
+		// Register the DATEV confirmation poller.
 		$jobList = $context->getServerContainer()->get(IJobList::class);
 		$jobList->add(DatevConfirmationJob::class);
 		// Zieht die Belege des Bestands nach (#181, Schritt 3). Bleibt dauerhaft
@@ -64,5 +64,9 @@ class Application extends App implements IBootstrap {
 		// Einfrieren beim Festschreiben fehlschlaegt.
 		$jobList->add(DocumentBackfillJob::class);
 		$jobList->add(EntitlementRefreshJob::class);
+		// add() resets the last run and the reservation of an existing job, which would defeat its interval and lock.
+		if (!$jobList->has(RecurringInvoiceJob::class, null)) {
+			$jobList->add(RecurringInvoiceJob::class);
+		}
 	}
 }
