@@ -214,6 +214,7 @@ describe('Übersetzungen sind vollständig', () => {
 'Branding',
 'Format',
 'IBAN',
+'Minute',
 'Name',
 'Port',
 'Status',

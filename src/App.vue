@@ -41,6 +41,9 @@
 				<NcAppNavigationItem :name="t('rechnungswerk', 'Auswertung')" :to="{ name: 'reports' }">
 					<template #icon><ChartBarIcon :size="20" /></template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('rechnungswerk', 'E-Rechnung prüfen')" :to="{ name: 'einvoice-check' }">
+					<template #icon><FileCheckOutlineIcon :size="20" /></template>
+				</NcAppNavigationItem>
 				<template #footer>
 					<NcAppNavigationItem :name="t('rechnungswerk', 'Protokoll')" :to="{ name: 'audit' }">
 						<template #icon><HistoryIcon :size="20" /></template>
@@ -82,6 +85,7 @@ import PackageVariantIcon from 'vue-material-design-icons/PackageVariant.vue'
 import TextBoxIcon from 'vue-material-design-icons/TextBox.vue'
 import BullhornOutlineIcon from 'vue-material-design-icons/BullhornOutline.vue'
 import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
+import FileCheckOutlineIcon from 'vue-material-design-icons/FileCheckOutline.vue'
 import CogIcon from 'vue-material-design-icons/Cog.vue'
 import ShieldAccountIcon from 'vue-material-design-icons/ShieldAccount.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'

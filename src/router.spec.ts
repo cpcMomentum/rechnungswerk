@@ -17,6 +17,7 @@ vi.mock('@/views/SettingsView.vue', () => ({ default: {} }))
 vi.mock('@/views/AuditView.vue', () => ({ default: {} }))
 vi.mock('@/views/SepaBatchesView.vue', () => ({ default: {} }))
 vi.mock('@/views/RecurringView.vue', () => ({ default: {} }))
+vi.mock('@/views/EInvoiceCheckView.vue', () => ({ default: {} }))
 
 import { router } from './router'
 

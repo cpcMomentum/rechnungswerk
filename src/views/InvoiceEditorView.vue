@@ -407,6 +407,10 @@
 					<template #icon><SendIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'An Kunde senden') }}
 				</NcButton>
+				<NcButton v-if="!isQuote" @click="checkEInvoice">
+					<template #icon><FileCheckOutlineIcon :size="20" /></template>
+					{{ t('rechnungswerk', 'E-Rechnung prüfen') }}
+				</NcButton>
 				<NcButton v-if="datevSendAvailable" :disabled="datevSending" @click="doSendToDatev">
 					<template #icon><UploadIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'An DATEV senden') }}
@@ -524,6 +528,7 @@ import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import SendIcon from 'vue-material-design-icons/Send.vue'
 import UploadIcon from 'vue-material-design-icons/Upload.vue'
+import FileCheckOutlineIcon from 'vue-material-design-icons/FileCheckOutline.vue'
 import AlertCircleOutlineIcon from 'vue-material-design-icons/AlertCircleOutline.vue'
 import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
 import EyeOutlineIcon from 'vue-material-design-icons/EyeOutline.vue'
@@ -1352,6 +1357,12 @@ const canConvertQuote = computed(() =>
 const canDecideQuote = computed(() =>
 	isQuote.value && invoice.value?.status === 'committed'
 	&& ['open', 'expired'].includes(invoice.value?.quoteStatus ?? ''))
+
+function checkEInvoice() {
+	if (invoice.value) {
+		router.push({ name: 'einvoice-check', query: { invoice: String(invoice.value.id) } })
+	}
+}
 
 function downloadPdf() {
 	if (!invoice.value) {
