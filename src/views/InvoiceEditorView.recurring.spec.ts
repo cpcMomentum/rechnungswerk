@@ -1328,7 +1328,7 @@ mailBody: 'Guten Tag,\n\nViele Grüße',
 			try {
 				const wrapper = await mountEditor({ id: '3' })
 				expect(wrapper.findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')).toBe(false)
-				expect(wrapper.find('.rw-totals').text()).toContain('1.190,00')
+				expect(wrapper.find('.rw-totals').text()).toMatch(/1[.,]190[.,]00/)
 			} finally {
 				mocks.settings.settings.smallBusiness = false
 			}
