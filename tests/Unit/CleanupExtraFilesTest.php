@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 use OCA\Rechnungswerk\Migration\CleanupExtraFiles;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,6 +31,13 @@ class CleanupExtraFilesTest extends TestCase {
 	/** Der Einstiegspunkt, an dem der Schritt erkennt, ob die Signatur zu diesem Build gehoert. */
 	private const ENTRY = 'js/rechnungswerk-main.mjs';
 
+	/** Dateien, deren sha512-Wert in der Signatur nachweislich zu diesem Build gehoert. */
+	private const PROOF_FILES = [
+		'appinfo/info.xml',
+		self::ENTRY,
+		'vendor/composer/installed.json',
+	];
+
 	private string $appPath;
 
 	protected function setUp(): void {
@@ -40,6 +48,7 @@ class CleanupExtraFilesTest extends TestCase {
 		mkdir($this->appPath . '/vendor/paket/tests', 0777, true);
 		mkdir($this->appPath . '/lib', 0777, true);
 		mkdir($this->appPath . '/js', 0777, true);
+		$this->createProofFiles();
 	}
 
 	protected function tearDown(): void {
@@ -61,13 +70,34 @@ class CleanupExtraFilesTest extends TestCase {
 		@rmdir($path);
 	}
 
+	private function createProofFiles(): void {
+		foreach (self::PROOF_FILES as $relative) {
+			$path = $this->appPath . '/' . $relative;
+			@mkdir(dirname($path), 0777, true);
+			file_put_contents($path, 'Beleg ' . $relative);
+		}
+	}
+
+	private function hashFor(string $relative): string {
+		$path = $this->appPath . '/' . $relative;
+		return is_file($path) ? (string)hash_file('sha512', $path) : str_repeat('a', 128);
+	}
+
 	/** @param list<string> $signed */
-	private function writeSignature(array $signed): void {
+	private function writeSignature(array $signed, ?string $omitProof = null): void {
 		// Ueber die Untergrenze von 500 Eintraegen auffuellen, sonst greift die
 		// Sicherung und der Schritt tut absichtlich nichts.
 		$hashes = [];
 		foreach ($signed as $rel) {
-			$hashes[$rel] = str_repeat('a', 128);
+			$hashes[$rel] = $this->hashFor($rel);
+		}
+		if ($omitProof === null) {
+			foreach (self::PROOF_FILES as $rel) {
+				$hashes[$rel] = $this->hashFor($rel);
+			}
+		}
+		if ($omitProof !== null) {
+			unset($hashes[$omitProof]);
 		}
 		for ($i = 0; count($hashes) < 600; $i++) {
 			$hashes['vendor/paket/src/Fuell' . $i . '.php'] = str_repeat('b', 128);
@@ -126,27 +156,91 @@ class CleanupExtraFilesTest extends TestCase {
 	}
 
 	/**
-	 * Die wichtigste Absicherung an js/: kennt die Signatur den Einstiegspunkt
-	 * nicht, stammt sie aus einer anderen Version. Dann darf der Schritt js/ NICHT
-	 * anfassen, sonst loescht er die frisch gebauten Chunks und die App startet
-	 * nicht mehr. Genau das passiert bei lokalen Deploys, die eine signature.json
-	 * vom letzten Release mitbringen.
+	 * Eine Belegdatei, deren Pruefsumme nicht zur Platte passt, stammt aus einer
+	 * anderen Version. Dann darf weder vendor/ noch js/ angefasst werden.
+	 *
+	 * @return array<string, array{string}>
 	 */
-	public function testForeignSignatureNeverTouchesJs(): void {
+	public static function mismatchedProofFiles(): array {
+		$cases = [];
+		foreach (self::PROOF_FILES as $relative) {
+			$cases[$relative] = [$relative];
+		}
+		return $cases;
+	}
+
+	#[DataProvider('mismatchedProofFiles')]
+	public function testAMismatchedProofFileStopsAllCleanup(string $proof): void {
+		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
+		file_put_contents($this->appPath . '/js/FilePicker-ALT.chunk.mjs', 'export{}');
+		$this->writeSignature(['vendor/paket/src/Echt.php']);
+		file_put_contents($this->appPath . '/' . $proof, 'nicht der signierte Inhalt');
+
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())
+			->method('info')
+			->with($this->stringContains('signature.json passt nicht zur installierten Version'));
+
+		$this->service()->run($output);
+
+		$this->assertFileExists($this->appPath . '/vendor/paket/tests/Alt.php');
+		$this->assertFileExists($this->appPath . '/js/FilePicker-ALT.chunk.mjs');
+	}
+
+	public function testAMissingProofEntryStopsAllCleanup(): void {
+		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
+		file_put_contents($this->appPath . '/js/FilePicker-ALT.chunk.mjs', 'export{}');
+		$this->writeSignature(['vendor/paket/src/Echt.php'], self::ENTRY);
+
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())
+			->method('info')
+			->with($this->stringContains('signature.json passt nicht zur installierten Version'));
+
+		$this->service()->run($output);
+
+		$this->assertFileExists($this->appPath . '/vendor/paket/tests/Alt.php');
+		$this->assertFileExists($this->appPath . '/js/FilePicker-ALT.chunk.mjs');
+	}
+
+	public function testAMissingProofFileStopsAllCleanup(): void {
+		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
+		file_put_contents($this->appPath . '/js/FilePicker-ALT.chunk.mjs', 'export{}');
+		$this->writeSignature(['vendor/paket/src/Echt.php']);
+		unlink($this->appPath . '/appinfo/info.xml');
+
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())
+			->method('info')
+			->with($this->stringContains('signature.json passt nicht zur installierten Version'));
+
+		$this->service()->run($output);
+
+		$this->assertFileExists($this->appPath . '/vendor/paket/tests/Alt.php');
+		$this->assertFileExists($this->appPath . '/js/FilePicker-ALT.chunk.mjs');
+	}
+
+	/**
+	 * Eine Signatur aus einer anderen Version darf weder vendor/ noch js/
+	 * anfassen. Sonst verliert ein lokales Deploy beim Update benötigte Dateien.
+	 */
+	public function testForeignSignatureTouchesNeitherVendorNorJs(): void {
 		file_put_contents($this->appPath . '/' . self::ENTRY, 'export{}');
 		file_put_contents($this->appPath . '/js/FilePicker-NEU.chunk.mjs', 'export{}');
 		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
 		// Signatur ohne den Einstiegspunkt = gehoert nicht zu diesem Build.
-		$this->writeSignature(['vendor/paket/src/Echt.php']);
+		$this->writeSignature(['vendor/paket/src/Echt.php'], self::ENTRY);
 
-		$this->service()->run($this->createMock(IOutput::class));
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())
+			->method('info')
+			->with($this->stringContains('signature.json passt nicht zur installierten Version'));
+
+		$this->service()->run($output);
 
 		$this->assertFileExists($this->appPath . '/' . self::ENTRY, 'Einstiegspunkt darf nicht geloescht werden');
 		$this->assertFileExists($this->appPath . '/js/FilePicker-NEU.chunk.mjs', 'Chunk darf nicht geloescht werden');
-		$this->assertFileDoesNotExist(
-			$this->appPath . '/vendor/paket/tests/Alt.php',
-			'vendor/ wird davon nicht ausgebremst',
-		);
+		$this->assertFileExists($this->appPath . '/vendor/paket/tests/Alt.php', 'vendor/ darf bei fremder Signatur nicht geraeumt werden');
 	}
 
 	/**

@@ -28,9 +28,10 @@ use OCP\Migration\IRepairStep;
  * Integritaetsfehler — bei einer Rechnungs-App die unangenehmste Meldung
  * ueberhaupt, obwohl kein einziger Laufzeit-Bestandteil fehlt.
  *
- * Abgeglichen wird gegen signature.json, nicht gegen eine gepflegte Liste: die
- * Signatur ist die verbindliche Aussage darueber, was zur Auslieferung gehoert,
- * und sie veraltet nicht.
+ * Abgeglichen wird gegen signature.json, nicht gegen eine gepflegte Liste.
+ * Vor dem Aufraeumen wird geprueft, dass drei Belegdateien ihre in der
+ * Signatur stehende SHA-512-Pruefsumme auf der Platte bestaetigen. Passt das
+ * nicht, wird nichts geloescht.
  *
  * Angetastet werden ausschliesslich vendor/ und js/ — beides reiner Build- bzw.
  * Composer-Output, der exakt der Signatur entsprechen muss. Alles andere bleibt
@@ -60,8 +61,12 @@ class CleanupExtraFiles implements IRepairStep {
 	 */
 	private const MANAGED_DIRS = ['vendor', 'js'];
 
-	/** Der Einstiegspunkt; dient als Beleg, dass die Signatur zu diesem Build gehoert. */
-	private const ENTRY_FILE = 'js/rechnungswerk-main.mjs';
+	/** Belegdateien, deren SHA-512-Pruefsumme in der Signatur zu diesem Build gehoert. */
+	private const PROOF_FILES = [
+		'appinfo/info.xml',
+		'js/rechnungswerk-main.mjs',
+		'vendor/composer/installed.json',
+	];
 
 	public function __construct(
 		private readonly IAppManager $appManager,
@@ -83,19 +88,13 @@ class CleanupExtraFiles implements IRepairStep {
 		if ($signed === null) {
 			return;
 		}
+		if (!$this->signatureMatchesBuild($appPath, $signed)) {
+			$output->info('Rechnungswerk: signature.json passt nicht zur installierten Version, es wird nichts aufgeraeumt');
+			return;
+		}
 
 		$removed = 0;
 		foreach (self::MANAGED_DIRS as $dir) {
-			if ($dir === 'js' && !isset($signed[self::ENTRY_FILE])) {
-				// Kohaerenz-Pruefung: beschreibt die Signatur ueberhaupt DIESEN Build?
-				// Kennt sie den Einstiegspunkt nicht, stammt sie aus einer anderen
-				// Version — dann wuerde das Aufraeumen die frisch gebauten Chunks
-				// loeschen und die App unbenutzbar machen. Genau das passiert bei
-				// lokalen Deploys, die eine signature.json vom letzten Release
-				// mitbringen. Im Zweifel nichts anfassen.
-				$output->info('Rechnungswerk: signature.json passt nicht zu diesem Build, js/ wird nicht aufgeraeumt');
-				continue;
-			}
 			$removed += $this->cleanDir($appPath, $appPath . '/' . $dir, $signed);
 		}
 
@@ -107,7 +106,7 @@ class CleanupExtraFiles implements IRepairStep {
 	/**
 	 * Alles in $path entfernen, was nicht signiert ist.
 	 *
-	 * @param array<string, true> $signed
+	 * @param array<string, mixed> $signed
 	 * @return int Zahl der entfernten Dateien
 	 */
 	private function cleanDir(string $appPath, string $path, array $signed): int {
@@ -133,7 +132,7 @@ class CleanupExtraFiles implements IRepairStep {
 				}
 				continue;
 			}
-			if (isset($signed[$relative])) {
+			if (array_key_exists($relative, $signed)) {
 				continue;
 			}
 			if (@unlink($absolute)) {
@@ -144,10 +143,10 @@ class CleanupExtraFiles implements IRepairStep {
 	}
 
 	/**
-	 * Die signierten Pfade, oder null wenn die Signatur fehlt oder
-	 * unglaubwuerdig klein ist.
+	 * Die signierten Pfade mit ihren Pruefsummen, oder null wenn die Signatur
+	 * fehlt oder unglaubwuerdig klein ist.
 	 *
-	 * @return array<string, true>|null
+	 * @return array<string, mixed>|null
 	 */
 	private function signedFiles(string $appPath): ?array {
 		$path = $appPath . '/appinfo/signature.json';
@@ -163,7 +162,19 @@ class CleanupExtraFiles implements IRepairStep {
 		if (!is_array($hashes) || count($hashes) < self::MIN_SIGNED) {
 			return null;
 		}
-		return array_fill_keys(array_keys($hashes), true);
+		return $hashes;
+	}
+
+	/** @param array<string, mixed> $signed */
+	private function signatureMatchesBuild(string $appPath, array $signed): bool {
+		foreach (self::PROOF_FILES as $relative) {
+			$hash = $signed[$relative] ?? null;
+			$path = $appPath . '/' . $relative;
+			if (!is_string($hash) || !is_file($path) || !hash_equals($hash, (string)hash_file('sha512', $path))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private function isEmptyDir(string $path): bool {
