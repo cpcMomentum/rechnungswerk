@@ -1,4 +1,106 @@
 {
+	"0.11.0": [
+		{
+			"title": {
+				"de": "Serienrechnungen",
+				"en": "Recurring invoices",
+				"fr": "Factures récurrentes"
+			},
+			"text": {
+				"de": "Für Miete, Wartung oder Abos lassen sich Rechnungen monatlich, vierteljährlich, halbjährlich oder jährlich planen. Zum Termin entsteht je nach Serie ein Entwurf, eine festgeschriebene Rechnung oder eine Rechnung, die gleich per E-Mail an den Kunden geht. Platzhalter wie {leistungsmonat} füllen den Leistungszeitraum in den Text ein.",
+				"en": "For rent, maintenance or subscriptions, invoices can be scheduled monthly, quarterly, half-yearly or yearly. On the due date, the series creates a draft, a finalised invoice or an invoice that is emailed to the customer right away. Placeholders such as {leistungsmonat} fill the service period into the text.",
+				"fr": "Pour un loyer, une maintenance ou un abonnement, les factures se planifient par mois, trimestre, semestre ou année. À l'échéance, la série crée un brouillon, une facture validée ou une facture envoyée aussitôt par e-mail au client. Des variables comme {leistungsmonat} insèrent la période de prestation dans le texte."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Serienrechnungen",
+				"en": "Recurring invoices",
+				"fr": "Factures récurrentes"
+			},
+			"adminOnly": false,
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "SEPA-Lastschriften",
+				"en": "SEPA direct debits",
+				"fr": "Prélèvements SEPA"
+			},
+			"text": {
+				"de": "Rechnungen lassen sich per SEPA-Lastschrift einziehen: Zahlungsart an der Rechnung wählen, fällige Rechnungen sammeln und die Datei bei der Bank einreichen. Mandate kommen über die Schnittstelle, etwa aus einem Webshop, und sind beim Kunden zu sehen. Rücklastschriften lassen sich an der Rechnung erfassen. Vorher muss unter Verwaltung › Bankverbindung die Gläubiger-ID hinterlegt sein.",
+				"en": "Invoices can be collected by SEPA direct debit: choose the payment method on the invoice, gather due invoices and submit the file to the bank. Mandates arrive through the API, for example from an online shop, and are shown on the customer. Returned debits can be recorded on the invoice. The creditor ID must first be entered under Administration › Bank details.",
+				"fr": "Les factures peuvent être encaissées par prélèvement SEPA : choisir le mode de paiement sur la facture, regrouper les factures échues et remettre le fichier à la banque. Les mandats arrivent via l'API, par exemple depuis une boutique en ligne, et figurent sur la fiche client. Les rejets de prélèvement s'enregistrent sur la facture. L'identifiant créancier doit d'abord être renseigné sous Administration › Coordonnées bancaires."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Lastschriften",
+				"en": "Direct debits",
+				"fr": "Prélèvements"
+			},
+			"adminOnly": false,
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "E-Rechnungen prüfen",
+				"en": "Check e-invoices",
+				"fr": "Vérifier les factures électroniques"
+			},
+			"text": {
+				"de": "Erhaltene E-Rechnungen (ZUGFeRD, Factur-X, XRechnung) lassen sich hochladen, lesen und auf Fehler prüfen. Eigene festgeschriebene Rechnungen lassen sich direkt aus dem Editor prüfen. Hochgeladene Dateien werden nicht gespeichert. Es ist eine Vorprüfung, sie ersetzt kein amtliches Prüfwerkzeug.",
+				"en": "E-invoices you receive (ZUGFeRD, Factur-X, XRechnung) can be uploaded, read and checked for errors. Your own finalised invoices can be checked straight from the editor. Uploaded files are not stored. This is a preliminary check and does not replace an official validation tool.",
+				"fr": "Les factures électroniques reçues (ZUGFeRD, Factur-X, XRechnung) peuvent être téléversées, lues et contrôlées. Vos propres factures validées se contrôlent directement depuis l'éditeur. Les fichiers téléversés ne sont pas enregistrés. Il s'agit d'un contrôle préalable qui ne remplace pas un outil de validation officiel."
+			},
+			"icon": "magnify",
+			"where": {
+				"de": "E-Rechnung prüfen",
+				"en": "Check e-invoice",
+				"fr": "Vérifier une facture électronique"
+			},
+			"adminOnly": false,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Anhänge beim Kundenversand",
+				"en": "Attachments for customers",
+				"fr": "Pièces jointes à l'envoi client"
+			},
+			"text": {
+				"de": "An Rechnungen, Stornos und Angebote lassen sich bis zu 10 Dateien hängen, etwa ein Leistungsnachweis. Sie gehen bei jedem Versand an den Kunden mit, aber nie an DATEV.",
+				"en": "Up to 10 files, such as a proof of service, can be attached to invoices, cancellations and quotes. They are included every time the document is sent to the customer, but never sent to DATEV.",
+				"fr": "Jusqu'à 10 fichiers, par exemple un justificatif de prestation, peuvent être joints aux factures, annulations et devis. Ils accompagnent chaque envoi au client, mais ne sont jamais transmis à DATEV."
+			},
+			"icon": "email",
+			"where": {
+				"de": "Rechnungen › Anhänge für den Kundenversand",
+				"en": "Invoices › Attachments for customer dispatch",
+				"fr": "Factures › Pièces jointes pour l'envoi client"
+			},
+			"adminOnly": false,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Abweichender Kontoinhaber",
+				"en": "Different account holder",
+				"fr": "Titulaire du compte différent"
+			},
+			"text": {
+				"de": "Läuft das Konto nicht auf den Firmennamen, lässt sich der Kontoinhaber angeben. Er steht auf der Rechnung, in der E-Rechnung und im Girocode.",
+				"en": "If the account is not in the company name, the account holder can be entered. It appears on the invoice, in the e-invoice and in the Girocode.",
+				"fr": "Si le compte n'est pas au nom de l'entreprise, le titulaire peut être indiqué. Il figure sur la facture, dans la facture électronique et dans le Girocode."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Bankverbindung",
+				"en": "Administration › Bank details",
+				"fr": "Administration › Coordonnées bancaires"
+			},
+			"adminOnly": true,
+			"plus": false
+		}
+	],
 	"0.10.0": [
 		{
 			"title": {
@@ -99,26 +201,6 @@
 			},
 			"adminOnly": true,
 			"plus": false
-		},
-		{
-			"title": {
-				"de": "SEPA-Lastschriften per Schnittstelle",
-				"en": "SEPA direct debits through the API",
-				"fr": "Prélèvements SEPA via l'API"
-			},
-			"text": {
-				"de": "Programme wie ein Webshop können SEPA-Lastschriftmandate über die Schnittstelle an RechnungsWerk übergeben, mit eigenen Rechten im API-Schlüssel. Die IBAN wird verschlüsselt gespeichert und nur gekürzt angezeigt. Beim Kunden lassen sich die Mandate ansehen und widerrufen.",
-				"en": "Programs such as an online shop can hand SEPA direct debit mandates to RechnungsWerk through the API, with their own scopes in the API key. The IBAN is stored encrypted and only shown shortened. The mandates can be viewed and revoked on the customer.",
-				"fr": "Des programmes comme une boutique en ligne peuvent transmettre des mandats de prélèvement SEPA à RechnungsWerk via l'API, avec des droits dédiés dans la clé API. L'IBAN est enregistré chiffré et n'apparaît que raccourci. Les mandats se consultent et se révoquent depuis la fiche client."
-			},
-			"icon": "star",
-			"where": {
-				"de": "Kunden › Kunde bearbeiten",
-				"en": "Customers › Edit customer",
-				"fr": "Clients › Modifier le client"
-			},
-			"adminOnly": false,
-			"plus": true
 		}
 	],
 	"0.9.3": [
