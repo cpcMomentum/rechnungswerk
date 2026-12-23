@@ -3,14 +3,16 @@
 	SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<div class="mcp-keys">
-		<p class="mcp-keys__hint">
+	<div v-if="!hidden" class="mcp-keys">
+		<p v-if="list ? list.allowed : !silent" class="mcp-keys__hint">
 			{{ t('rechnungswerk', 'Ein KI-Werkzeug wie Claude Code oder Cursor arbeitet mit deinem Schlüssel in deinem Namen. Es sieht und darf genau das, was du in RechnungsWerk siehst und darfst. Löschen, Angebote und Einstellungen bleiben der Oberfläche vorbehalten.') }}
 		</p>
 
-		<NcNoteCard v-if="loadError" type="error" :text="loadError" />
+		<NcNoteCard v-if="loadError && !silent" type="error" :text="loadError" />
 
-		<template v-if="list">
+		<NcNoteCard v-if="list && !list.allowed" type="info" :text="t('rechnungswerk', 'Du hast keinen Zugriff mehr auf RechnungsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen.')" />
+
+		<template v-if="list?.allowed">
 			<NcNoteCard v-if="!list.licensed" type="info">
 				<p>{{ t('rechnungswerk', 'Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist RechnungsWerk jede Anfrage von KI-Werkzeugen ab.') }}</p>
 				<WerkPlusUnlockLink />
@@ -74,15 +76,17 @@
 			<NcButton variant="primary" :disabled="busy || name.trim() === ''" @click="create">
 				{{ t('rechnungswerk', 'Schlüssel erzeugen') }}
 			</NcButton>
+		</template>
 
+		<template v-if="list">
 			<h4 class="mcp-keys__subheading">
 				{{ t('rechnungswerk', 'Deine Schlüssel') }}
 			</h4>
 
-			<p v-if="list.keys.length === 0" class="mcp-keys__hint">
+			<p v-if="list.keys.length === 0 && list.allowed" class="mcp-keys__hint">
 				{{ t('rechnungswerk', 'Du hast noch keinen Schlüssel.') }}
 			</p>
-			<div v-else class="mcp-keys__scroll">
+			<div v-else-if="list.keys.length > 0" class="mcp-keys__scroll">
 				<table class="mcp-keys__table">
 					<thead>
 						<tr>
@@ -123,6 +127,9 @@
 					</tbody>
 				</table>
 			</div>
+		</template>
+
+		<template v-if="list?.allowed">
 			<p class="mcp-keys__hint">
 				{{ t('rechnungswerk', 'Höchstens {count} gültige Schlüssel gleichzeitig.', { count: String(list.maxKeys) }) }}
 				{{ t('rechnungswerk', 'Gültigkeit eines neuen Schlüssels in Tagen: {days}', { days: String(list.keyDays) }) }}
@@ -183,6 +190,11 @@ import { PasswordConfirmationCancelled } from '@/utils/passwordConfirmation'
 import { copyText, formatUnixDate } from '@/utils/mcpUi'
 import WerkPlusUnlockLink from '@/components/WerkPlusUnlockLink.vue'
 
+const props = defineProps<{
+	/** Auf der Seite ohne Zugriff: kein Fehlerkasten, nichts vor dem Laden. */
+	silent?: boolean
+}>()
+
 const list = ref<McpKeyList | null>(null)
 const busy = ref(false)
 const loadError = ref('')
@@ -193,6 +205,9 @@ const readOnly = ref(false)
 const token = ref('')
 const revoking = ref<McpKey | null>(null)
 
+const hidden = computed(() => list.value === null
+	? props.silent === true
+	: !list.value.allowed && list.value.keys.length === 0)
 const placeholderText = computed(() => t('rechnungswerk', 'DEIN_SCHLÜSSEL'))
 const claudeCode = computed(() => `claude mcp add --transport http rechnungswerk ${list.value?.url ?? ''} --header "Authorization: Bearer ${placeholderText.value}"`)
 const cursorConfig = computed(() => JSON.stringify({

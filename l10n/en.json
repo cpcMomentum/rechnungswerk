@@ -743,8 +743,6 @@
 		"Seit": "Since",
 		"Gesperrt": "Blocked",
 		"Aktiv": "Active",
-		"Entsperren": "Unblock",
-		"Sperren": "Block",
 		"Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.": "You block all accesses at once by switching off the MCP endpoint.",
 		"Die Einstellung konnte nicht gespeichert werden.": "The setting could not be saved.",
 		"Bitte eine ganze Zahl eingeben.": "Please enter a whole number.",
@@ -1401,7 +1399,11 @@
 		"Der API-Schlüssel der Serie ist widerrufen. Wer die Serie in RechnungsWerk prüft und speichert, schaltet das automatische Festschreiben wieder ein.": "The API key of the series has been revoked. Reviewing and saving the series in RechnungsWerk turns automatic committing on again.",
 		"Serie „%1$s“, Termin %2$s: Die Rechnung ist festgeschrieben, danach brach der Lauf ab.": "Series “%1$s”, occurrence %2$s: the invoice is committed, then the run was interrupted.",
 		"Bitte prüfen, ob sie an DATEV übergeben und abgelegt wurde.": "Please check whether it was transferred to DATEV and filed.",
-		"Eine Serie braucht ein Mandat für wiederkehrende Zahlungen.": "A series needs a mandate for recurring payments."
+		"Eine Serie braucht ein Mandat für wiederkehrende Zahlungen.": "A series needs a mandate for recurring payments.",
+		"Du hast keinen Zugriff mehr auf RechnungsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen.": "You no longer have access to RechnungsWerk. Your keys therefore do not work, but they would apply again as soon as you get access back. You can revoke them here.",
+		"Person sperren": "Block person",
+		"Person entsperren": "Unblock person",
+		"Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.": "A block applies to the whole person: to all their keys and connected tools, including ones created later."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

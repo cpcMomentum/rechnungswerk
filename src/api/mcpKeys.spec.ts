@@ -20,7 +20,7 @@ describe('McpKeyService', () => {
 	})
 
 	it('loads the list from /api/v1/mcp/keys', async () => {
-		const stand = { enabled: true, licensed: true, url: 'https://x/mcp', keyDays: 90, keys: [key] }
+		const stand = { enabled: true, licensed: true, url: 'https://x/mcp', keyDays: 90, maxKeys: 5, keys: [key], allowed: true }
 		vi.mocked(axios.get).mockResolvedValue({ data: stand })
 
 		await expect(McpKeyService.list()).resolves.toEqual(stand)

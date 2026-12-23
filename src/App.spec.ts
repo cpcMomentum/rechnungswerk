@@ -49,7 +49,10 @@ vi.mock('@nextcloud/vue/components/NcAppNavigationItem', () => ({
 	},
 }))
 vi.mock('@nextcloud/vue/components/NcEmptyContent', () => ({
-	default: { name: 'NcEmptyContent', props: ['name', 'description'], template: '<div class="stub-empty">{{ name }}</div>' },
+	default: { name: 'NcEmptyContent', props: ['name', 'description'], template: '<div class="stub-empty">{{ name }}<slot name="action" /></div>' },
+}))
+vi.mock('@/components/McpKeysSettings.vue', () => ({
+	default: { name: 'McpKeysSettings', props: { silent: Boolean }, template: '<div class="stub-mcp-keys" />' },
 }))
 vi.mock('@nextcloud/vue/components/NcLoadingIcon', () => ({ default: { name: 'NcLoadingIcon', template: '<span />' } }))
 
@@ -126,5 +129,20 @@ describe('App-Navigation', () => {
 
 		expect(wrapper.find('.stub-nav').exists()).toBe(false)
 		expect(wrapper.find('.stub-empty').text()).toBe('Kein Zugriff')
+	})
+
+	it('bindet ohne Zugriff die eigenen KI-Schlüssel zum Widerrufen ein, ohne Fehlerkasten', async () => {
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: false, canEdit: false })
+
+		const keys = wrapper.findComponent({ name: 'McpKeysSettings' })
+		expect(keys.exists()).toBe(true)
+		expect(keys.props('silent')).toBe(true)
+		expect(wrapper.find('.stub-empty').element.contains(keys.element)).toBe(true)
+	})
+
+	it('zeigt mit Zugriff keine KI-Schlüssel auf der Startseite', async () => {
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
+
+		expect(wrapper.findComponent({ name: 'McpKeysSettings' }).exists()).toBe(false)
 	})
 })
