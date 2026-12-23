@@ -28,10 +28,7 @@ use OCP\Migration\IRepairStep;
  * Integritaetsfehler — bei einer Rechnungs-App die unangenehmste Meldung
  * ueberhaupt, obwohl kein einziger Laufzeit-Bestandteil fehlt.
  *
- * Abgeglichen wird gegen signature.json, nicht gegen eine gepflegte Liste.
- * Vor dem Aufraeumen wird geprueft, dass drei Belegdateien ihre in der
- * Signatur stehende SHA-512-Pruefsumme auf der Platte bestaetigen. Passt das
- * nicht, wird nichts geloescht.
+ * Vor dem Aufraeumen prueft drei Belegdateien ihre SHA-512-Pruefsumme; passt sie nicht, wird nichts geloescht.
  *
  * Angetastet werden ausschliesslich vendor/ und js/ — beides reiner Build- bzw.
  * Composer-Output, der exakt der Signatur entsprechen muss. Alles andere bleibt

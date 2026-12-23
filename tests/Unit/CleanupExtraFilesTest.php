@@ -91,13 +91,25 @@ class CleanupExtraFilesTest extends TestCase {
 		foreach ($signed as $rel) {
 			$hashes[$rel] = $this->hashFor($rel);
 		}
-		if ($omitProof === null) {
-			foreach (self::PROOF_FILES as $rel) {
-				$hashes[$rel] = $this->hashFor($rel);
-			}
+		foreach (self::PROOF_FILES as $rel) {
+			$hashes[$rel] = $this->hashFor($rel);
 		}
 		if ($omitProof !== null) {
 			unset($hashes[$omitProof]);
+		}
+		for ($i = 0; count($hashes) < 600; $i++) {
+			$hashes['vendor/paket/src/Fuell' . $i . '.php'] = str_repeat('b', 128);
+		}
+		file_put_contents(
+			$this->appPath . '/appinfo/signature.json',
+			json_encode(['hashes' => $hashes], JSON_THROW_ON_ERROR),
+		);
+	}
+
+	private function writeForeignSignature(): void {
+		$hashes = [];
+		foreach (self::PROOF_FILES as $rel) {
+			$hashes[$rel] = str_repeat('c', 128);
 		}
 		for ($i = 0; count($hashes) < 600; $i++) {
 			$hashes['vendor/paket/src/Fuell' . $i . '.php'] = str_repeat('b', 128);
@@ -155,13 +167,8 @@ class CleanupExtraFilesTest extends TestCase {
 		$this->assertFileDoesNotExist($this->appPath . '/js/rechnungswerk-main.js', 'Das alte iife-Bundle muss weg');
 	}
 
-	/**
-	 * Eine Belegdatei, deren Pruefsumme nicht zur Platte passt, stammt aus einer
-	 * anderen Version. Dann darf weder vendor/ noch js/ angefasst werden.
-	 *
-	 * @return array<string, array{string}>
-	 */
-	public static function mismatchedProofFiles(): array {
+	/** @return array<string, array{string}> */
+	public static function proofFiles(): array {
 		$cases = [];
 		foreach (self::PROOF_FILES as $relative) {
 			$cases[$relative] = [$relative];
@@ -169,7 +176,7 @@ class CleanupExtraFilesTest extends TestCase {
 		return $cases;
 	}
 
-	#[DataProvider('mismatchedProofFiles')]
+	#[DataProvider('proofFiles')]
 	public function testAMismatchedProofFileStopsAllCleanup(string $proof): void {
 		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
 		file_put_contents($this->appPath . '/js/FilePicker-ALT.chunk.mjs', 'export{}');
@@ -187,10 +194,11 @@ class CleanupExtraFilesTest extends TestCase {
 		$this->assertFileExists($this->appPath . '/js/FilePicker-ALT.chunk.mjs');
 	}
 
-	public function testAMissingProofEntryStopsAllCleanup(): void {
+	#[DataProvider('proofFiles')]
+	public function testAMissingProofEntryStopsAllCleanup(string $proof): void {
 		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
 		file_put_contents($this->appPath . '/js/FilePicker-ALT.chunk.mjs', 'export{}');
-		$this->writeSignature(['vendor/paket/src/Echt.php'], self::ENTRY);
+		$this->writeSignature(['vendor/paket/src/Echt.php'], $proof);
 
 		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())
@@ -203,11 +211,12 @@ class CleanupExtraFilesTest extends TestCase {
 		$this->assertFileExists($this->appPath . '/js/FilePicker-ALT.chunk.mjs');
 	}
 
-	public function testAMissingProofFileStopsAllCleanup(): void {
+	#[DataProvider('proofFiles')]
+	public function testAMissingProofFileStopsAllCleanup(string $proof): void {
 		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
 		file_put_contents($this->appPath . '/js/FilePicker-ALT.chunk.mjs', 'export{}');
 		$this->writeSignature(['vendor/paket/src/Echt.php']);
-		unlink($this->appPath . '/appinfo/info.xml');
+		unlink($this->appPath . '/' . $proof);
 
 		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())
@@ -220,16 +229,12 @@ class CleanupExtraFilesTest extends TestCase {
 		$this->assertFileExists($this->appPath . '/js/FilePicker-ALT.chunk.mjs');
 	}
 
-	/**
-	 * Eine Signatur aus einer anderen Version darf weder vendor/ noch js/
-	 * anfassen. Sonst verliert ein lokales Deploy beim Update benötigte Dateien.
-	 */
+	/** Eine fremde Signatur darf weder vendor/ noch js/ anfassen. */
 	public function testForeignSignatureTouchesNeitherVendorNorJs(): void {
 		file_put_contents($this->appPath . '/' . self::ENTRY, 'export{}');
 		file_put_contents($this->appPath . '/js/FilePicker-NEU.chunk.mjs', 'export{}');
 		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
-		// Signatur ohne den Einstiegspunkt = gehoert nicht zu diesem Build.
-		$this->writeSignature(['vendor/paket/src/Echt.php'], self::ENTRY);
+		$this->writeForeignSignature();
 
 		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())
@@ -277,9 +282,13 @@ class CleanupExtraFilesTest extends TestCase {
 	 */
 	public function testImplausiblySmallSignatureLeavesEverythingAlone(): void {
 		file_put_contents($this->appPath . '/vendor/paket/tests/Alt.php', '<?php');
+		$hashes = [];
+		foreach (self::PROOF_FILES as $rel) {
+			$hashes[$rel] = $this->hashFor($rel);
+		}
 		file_put_contents(
 			$this->appPath . '/appinfo/signature.json',
-			json_encode(['hashes' => ['vendor/paket/src/Echt.php' => 'x']], JSON_THROW_ON_ERROR),
+			json_encode(['hashes' => $hashes], JSON_THROW_ON_ERROR),
 		);
 
 		$this->service()->run($this->createMock(IOutput::class));
