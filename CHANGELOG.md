@@ -7,6 +7,16 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **KI-Zugriff über MCP:** Eine Sperre gilt jetzt für die ganze Person, mit allen ihren Schlüsseln und
+  verbundenen Werkzeugen, auch für später angelegte; ein Widerruf hebt sie nicht auf. Für Schlüssel gibt es keine
+  Fehlversuchsbremse mehr.
+- **KI-Zugriff über MCP:** Wer den Zugriff auf RechnungsWerk verloren hat, kann die eigenen Schlüssel weiter sehen und
+  widerrufen, und zwar auf der Seite „Kein Zugriff“. Neue Schlüssel gibt es weiter nur mit Zugriff.
+
+## [0.11.0] - 2026-12-23
+
 ### Added
 
 - **Serienrechnungen (#20):** Serien und Rechnungsvorlagen lassen sich in der Oberfläche und über die
@@ -85,11 +95,6 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   REST-Schnittstelle, etwa `(error code: ATTACHMENT_EXISTS)` (#500)
 - **KI-Zugriff über MCP:** Eine Anfrage darf jetzt bis 16 MiB groß sein (bisher 1 MiB), damit Anhänge
   bis 10 MB hineinpassen. Webserver und PHP müssen Anfragen dieser Größe zulassen (#502)
-- **KI-Zugriff über MCP:** Eine Sperre gilt jetzt für die ganze Person, mit allen ihren Schlüsseln und
-  verbundenen Werkzeugen, auch für später angelegte; ein Widerruf hebt sie nicht auf. Für Schlüssel gibt es keine
-  Fehlversuchsbremse mehr.
-- **KI-Zugriff über MCP:** Wer den Zugriff auf RechnungsWerk verloren hat, kann die eigenen Schlüssel weiter sehen und
-  widerrufen, und zwar auf der Seite „Kein Zugriff“. Neue Schlüssel gibt es weiter nur mit Zugriff.
 
 ### Fixed
 
@@ -937,7 +942,8 @@ Erster öffentlicher Release im Nextcloud App Store. Rechnungen und E-Rechnungen
   `SettingsService` (per-Owner-Stammdaten, jahresbasierter Nummernkreis)
 - REST-API `/api/v1/invoices` (CRUD + `/commit`, `/cancel`)
 
-[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.1...v0.9.2
