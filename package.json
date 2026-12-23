@@ -14,7 +14,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && mkdir -p js css && cp -r dist/js/* js/ && cp -r dist/css/* css/",
+    "build": "vite build && mkdir -p js css && rm -f js/*.chunk.mjs && cp -r dist/js/* js/ && cp -r dist/css/* css/",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
