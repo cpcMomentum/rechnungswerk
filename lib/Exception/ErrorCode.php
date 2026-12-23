@@ -41,6 +41,10 @@ final class ErrorCode {
 	public const QUOTE_NOT_FOUND = 'QUOTE_NOT_FOUND';
 	/** Das Angebot ist in einem Zustand, der den Vorgang nicht erlaubt (z. B. schon angenommen). */
 	public const QUOTE_STATE_INVALID = 'QUOTE_STATE_INVALID';
+	public const ORDER_NOT_FOUND = 'ORDER_NOT_FOUND';
+	/** The order or one of its advances is in a state that does not allow the action. */
+	public const ORDER_STATE_INVALID = 'ORDER_STATE_INVALID';
+	public const ORDER_FEATURE_LOCKED = 'ORDER_FEATURE_LOCKED';
 	public const CUSTOMER_NOT_FOUND = 'CUSTOMER_NOT_FOUND';
 
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';

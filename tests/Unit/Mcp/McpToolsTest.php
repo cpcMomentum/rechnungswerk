@@ -111,6 +111,18 @@ class McpToolsTest extends TestCase {
 		$this->assertSame(ToolResult::NOT_FOUND, $this->call(new GetInvoice($this->access, $this->presenter), ['invoice_id' => 5])->text());
 	}
 
+	public function testAnAdvanceShowsItsOrderAndWhatWasReceived(): void {
+		$this->invoices->method('list')->willReturn([
+			$this->row(['id' => 1, 'billingKind' => 'partial', 'orderTitle' => 'Dachausbau', 'receivedCents' => 238000]),
+			$this->row(['id' => 2]),
+		]);
+
+		$rows = $this->call(new ListInvoices($this->access, $this->presenter), [])->structured()['invoices'];
+
+		$this->assertSame(['partial', 'Dachausbau', '2380.00'], [$rows[0]['billing_kind'], $rows[0]['order_title'], $rows[0]['received_gross']]);
+		$this->assertSame([null, null, null], [$rows[1]['billing_kind'], $rows[1]['order_title'], $rows[1]['received_gross']]);
+	}
+
 	public function testListInvoicesFiltersAndShowsDecimalAmounts(): void {
 		$this->invoices->expects($this->once())->method('list')->with(['status' => 'committed'])->willReturn([
 			$this->row(['id' => 1, 'customerId' => 7, 'totalCents' => 11900, 'subtotalCents' => 10000, 'paymentStatus' => 'overdue']),

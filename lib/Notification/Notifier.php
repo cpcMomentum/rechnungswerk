@@ -13,6 +13,7 @@ use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Db\RecurringRun;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Service\EntitlementService;
+use OCA\Rechnungswerk\Service\OrderService;
 use OCA\Rechnungswerk\Service\TrialNoticeService;
 use OCA\Rechnungswerk\Service\WerkPlusLinks;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -227,6 +228,7 @@ class Notifier implements INotifier {
 			'rw_mcp' => $l10n->t('KI-Zugriff über MCP'),
 			'sepa_export' => $l10n->t('SEPA-Lastschriften'),
 			'rw_recurring' => $l10n->t('Serienrechnungen'),
+			OrderService::FLAG => $l10n->t('Abschlagsrechnungen'),
 		];
 	}
 

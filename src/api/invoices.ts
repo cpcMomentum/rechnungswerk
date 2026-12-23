@@ -64,6 +64,8 @@ export interface InvoiceInput {
 	/** Freibleibend/unverbindlich flag (§145 BGB, #111); quotes only. */
 	offerFreeform?: boolean
 	items?: InvoiceItemInput[]
+	/** Orders only. */
+	orderTitle?: string
 }
 
 export const listInvoices = (): Promise<Invoice[]> =>
@@ -92,8 +94,11 @@ export const duplicateInvoice = (id: number): Promise<InvoiceDetail> =>
 	apiPost<InvoiceDetail, Record<string, never>>(`/invoices/${id}/duplicate`, {})
 
 /** Mark a committed invoice as paid (#117); date defaults to today (YYYY-MM-DD). */
-export const markInvoicePaid = (id: number, date?: string): Promise<InvoiceDetail> =>
-	apiPost<InvoiceDetail, { date?: string }>(`/invoices/${id}/pay`, date ? { date } : {})
+export const markInvoicePaid = (id: number, date?: string, received?: string): Promise<InvoiceDetail> =>
+	apiPost<InvoiceDetail, { date?: string, received?: string }>(`/invoices/${id}/pay`, {
+		...(date ? { date } : {}),
+		...(received ? { received } : {}),
+	})
 
 /** Undo a recorded payment (#117); the invoice is open again. */
 export const markInvoiceUnpaid = (id: number): Promise<InvoiceDetail> =>

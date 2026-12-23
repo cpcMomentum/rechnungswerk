@@ -51,7 +51,10 @@ defaultContent: vi.fn(() => ''),
 	},
 	permission: { info: { canEdit: true } },
 	recurringEnabled: { value: true },
+	progressEnabled: { value: true },
+	orders: { get: vi.fn(), create: vi.fn(), update: vi.fn() },
 }))
+vi.mock('@/api/orders', () => ({ getOrder: mocks.orders.get, createOrder: mocks.orders.create, updateOrder: mocks.orders.update }))
 
 vi.mock('vue-router', () => ({
 	useRoute: () => mocks.route,
@@ -66,7 +69,7 @@ vi.mock('@/stores/productStore', () => ({ useProductStore: () => mocks.product }
 vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => mocks.settings }))
 vi.mock('@/stores/textSnippetStore', () => ({ useTextSnippetStore: () => mocks.snippets }))
 vi.mock('@/stores/permissionStore', () => ({ usePermissionStore: () => mocks.permission }))
-vi.mock('@/werkplusFeatures', () => ({ recurringEnabled: () => mocks.recurringEnabled.value }))
+vi.mock('@/werkplusFeatures', () => ({ recurringEnabled: () => mocks.recurringEnabled.value, progressInvoicesEnabled: () => mocks.progressEnabled.value }))
 vi.mock('@/components/WerkPlusUnlockLink.vue', () => ({
 	default: { template: '<a class="stub-unlock" href="https://werkwolke.de/preis?app=rechnungswerk">Mit WerkPlus freischalten</a>' },
 }))
@@ -125,11 +128,11 @@ vi.mock('@nextcloud/vue/components/NcActionButton', () => ({
 vi.mock('@/components/ContactPicker.vue', () => ({
 	default: { name: 'ContactPicker', props: ['modelValue'], emits: ['select'], template: '<div class="stub-contact">{{ modelValue }}</div>' },
 }))
-vi.mock('@/components/CountrySelect.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/CountrySelect.vue', () => ({ default: { name: 'CountrySelect', props: { disabled: Boolean }, template: '<div />' } }))
 vi.mock('@/components/CustomerPicker.vue', () => ({
 	default: { name: 'CustomerPicker', emits: ['select'], template: '<div class="stub-customer" />' },
 }))
-vi.mock('@/components/InvoiceItemsTable.vue', () => ({ default: { props: ['items'], template: '<div class="stub-items">{{ items.length }}</div>' } }))
+vi.mock('@/components/InvoiceItemsTable.vue', () => ({ default: { name: 'InvoiceItemsTable', props: { items: Array, readonly: Boolean, smallBusiness: Boolean }, template: '<div class="stub-items">{{ items.length }}</div>' } }))
 vi.mock('@/components/ConfirmDialog.vue', () => ({
 	default: {
 		name: 'ConfirmDialog',
@@ -297,6 +300,7 @@ describe('InvoiceEditorView Serienmodus', () => {
 		vi.clearAllMocks()
 		mocks.permission.info.canEdit = true
 		mocks.recurringEnabled.value = true
+		mocks.progressEnabled.value = true
 		mocks.route.name = 'recurring-detail'
 		mocks.route.query = {}
 		mocks.recurring.get.mockResolvedValue(series())
@@ -1217,5 +1221,169 @@ mailBody: 'Guten Tag,\n\nViele Grüße',
 
 		mocks.recurring.get.mockResolvedValue({ ...series(), status: 'ended' })
 		expect((await mountEditor()).findComponent({ name: 'DocumentAttachments' }).props('readonly')).toBe(true)
+	})
+
+	describe('Aufträge und Abschläge', () => {
+		const orderDetail = () => ({ ...invoiceDraft(), id: 7, invoiceType: 'order', orderTitle: 'Dachausbau', discountTerms: '2 %', roundingAdjustmentCents: 5 })
+		const advance = () => ({ ...invoiceDraft(), billingKind: 'partial', orderId: 7, orderTitle: 'Dachausbau', discountTerms: null })
+
+		it('legt einen Auftrag mit Bezeichnung an und öffnet ihn ohne Rückfrage', async () => {
+			mocks.route.name = 'order-new'
+			mocks.orders.create.mockResolvedValue(orderDetail())
+			const wrapper = await mountEditor({})
+			expect(wrapper.text()).not.toContain('Skonto')
+			expect(wrapper.text()).not.toContain('Rundungsausgleich')
+			expect(button(wrapper, 'Festschreiben')).toBeUndefined()
+
+			await wrapper.find('[data-test="order-title"]').setValue(' Dachausbau ')
+			await button(wrapper, 'Speichern').trigger('click')
+			await flushPromises()
+
+			const input = mocks.orders.create.mock.calls[0][0]
+			expect(input.orderTitle).toBe('Dachausbau')
+			expect(input).not.toHaveProperty('discountTerms')
+			expect(input).not.toHaveProperty('roundingAdjustmentCents')
+			expect(mocks.invoice.create).not.toHaveBeenCalled()
+			expect(mocks.push).toHaveBeenCalledWith({ name: 'order-detail', params: { id: '7' } })
+			expect(mocks.routeLeave?.({ fullPath: '/orders/7' })).toBe(true)
+		})
+
+		it('bearbeitet einen Auftrag auch ohne WerkPlus, legt aber keinen neuen an', async () => {
+			mocks.progressEnabled.value = false
+			mocks.route.name = 'order-edit'
+			mocks.orders.get.mockResolvedValue(orderDetail())
+			mocks.orders.update.mockResolvedValue(orderDetail())
+			const wrapper = await mountEditor({ id: '7' })
+			await button(wrapper, 'Speichern').trigger('click')
+			await flushPromises()
+			expect(mocks.orders.update).toHaveBeenCalledWith(7, expect.objectContaining({ orderTitle: 'Dachausbau' }))
+
+			mocks.route.name = 'order-new'
+			const blank = await mountEditor({})
+			expect(blank.find('.stub-unlock').exists()).toBe(true)
+			expect(button(blank, 'Speichern')).toBeUndefined()
+		})
+
+		it('sperrt bei einem Abschlag, was der Auftrag vorgibt, und sendet es nicht mit', async () => {
+			mocks.route.name = 'invoice-detail'
+			mocks.invoice.get.mockResolvedValue(advance())
+			mocks.invoice.update.mockResolvedValue(advance())
+			const wrapper = await mountEditor({ id: '3' })
+
+			expect(wrapper.findComponent({ name: 'InvoiceItemsTable' }).props('readonly')).toBe(true)
+			expect(wrapper.find('.stub-customer').exists()).toBe(false)
+			expect(wrapper.text()).not.toContain('Skonto')
+			expect(wrapper.text()).toContain('Auftrag „Dachausbau“')
+			await button(wrapper, 'Speichern').trigger('click')
+			await flushPromises()
+
+			const input = mocks.invoice.update.mock.calls[0][1]
+			for (const field of ['items', 'customerId', 'specialTaxCase', 'taxExemptionReason', 'roundingAdjustmentCents', 'discountTerms']) {
+				expect(input).not.toHaveProperty(field)
+			}
+			expect(input).toHaveProperty('greeting')
+			expect(mocks.routeLeave?.({ fullPath: '/invoices' })).toBe(true)
+		})
+
+		it.each([
+			['gefüllt', { recipientName: 'Muster GmbH', recipientVatId: 'DE123456789', recipientCountry: 'DE' }, true],
+			['leer', { recipientName: null, recipientVatId: null, recipientCountry: null }, false],
+		])('sperrt am Abschlag den Empfänger des Auftrags, wenn er %s ist: %s', async (_name, recipient, locked) => {
+			mocks.route.name = 'invoice-detail'
+			mocks.invoice.get.mockResolvedValue({ ...advance(), ...recipient })
+			const wrapper = await mountEditor({ id: '3' })
+			const field = (label: string) => wrapper.findAll('label.rw-field').find(l => l.text().startsWith(label))!.find('input').element
+			expect(field('Name').readOnly).toBe(locked)
+			expect(field('USt-IdNr.').readOnly).toBe(locked)
+			expect(wrapper.findComponent({ name: 'CountrySelect' }).props('disabled')).toBe(locked)
+		})
+
+		it('behält die Besteuerung eines Auftrags, zu dem es Rechnungen gibt', async () => {
+			mocks.route.name = 'order-edit'
+			const small = async (order: object) => {
+				mocks.orders.get.mockResolvedValue({ ...orderDetail(), smallBusiness: true, ...order })
+				return (await mountEditor({ id: '7' })).findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')
+			}
+			expect(await small({ invoices: [{ status: 'committed' }] })).toBe(true)
+			expect(await small({ invoices: [{ status: 'cancelled' }] })).toBe(false)
+
+			mocks.route.name = 'invoice-detail'
+			mocks.invoice.get.mockResolvedValue({ ...advance(), smallBusiness: true })
+			const draft = await mountEditor({ id: '3' })
+			expect(draft.findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')).toBe(true)
+		})
+
+		it.each([
+			['Abschlag', 'invoice-detail', { billingKind: 'partial', orderId: 7 }],
+			['Auftrag mit Rechnungen', 'order-edit', { invoiceType: 'order', orderTitle: 'Dachausbau', invoices: [{ status: 'draft' }] }],
+			['festgeschriebene Rechnung', 'invoice-detail', { status: 'committed' }],
+			['stornierte Rechnung', 'invoice-detail', { status: 'cancelled' }],
+		])('rechnet mit der gespeicherten Besteuerung statt mit der heutigen Einstellung: %s', async (_name, route, doc) => {
+			const item = { ...invoiceDraft().items[0], unitPriceE4: 10000000, quantity: '1.000', taxRateBp: 1900 }
+			mocks.route.name = route
+			mocks.settings.settings.smallBusiness = true
+			const detail = { ...invoiceDraft(), items: [item], ...doc, smallBusiness: false }
+			mocks.invoice.get.mockResolvedValue(detail)
+			mocks.orders.get.mockResolvedValue(detail)
+			try {
+				const wrapper = await mountEditor({ id: '3' })
+				expect(wrapper.findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')).toBe(false)
+				expect(wrapper.find('.rw-totals').text()).toMatch(/1[.,]190[.,]00/)
+			} finally {
+				mocks.settings.settings.smallBusiness = false
+			}
+		})
+
+		it('nimmt für einen gewöhnlichen Entwurf die heutige Einstellung', async () => {
+			mocks.route.name = 'invoice-detail'
+			mocks.settings.settings.smallBusiness = true
+			mocks.invoice.get.mockResolvedValue({ ...invoiceDraft(), smallBusiness: false })
+			try {
+				const wrapper = await mountEditor({ id: '3' })
+				expect(wrapper.findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')).toBe(true)
+			} finally {
+				mocks.settings.settings.smallBusiness = false
+			}
+		})
+
+		it('lässt einen gewöhnlichen Entwurf auch ohne WerkPlus festschreiben', async () => {
+			mocks.progressEnabled.value = false
+			mocks.route.name = 'invoice-detail'
+			mocks.invoice.get.mockResolvedValue(invoiceDraft())
+			const wrapper = await mountEditor({ id: '3' })
+			expect(button(wrapper, 'Festschreiben').attributes('disabled')).toBeUndefined()
+		})
+
+		it.each([[true, 'draft', false], [false, 'draft', true], [false, 'committed', false]])('sperrt das Festschreiben eines Abschlags nur ohne WerkPlus (%s, %s)', async (enabled, status, locked) => {
+			mocks.progressEnabled.value = enabled
+			mocks.route.name = 'invoice-detail'
+			mocks.invoice.get.mockResolvedValue({ ...advance(), status })
+			const wrapper = await mountEditor({ id: '3' })
+			expect(wrapper.find('.stub-unlock').exists()).toBe(locked)
+			if (status === 'draft') {
+				expect(button(wrapper, 'Festschreiben').attributes('disabled') !== undefined).toBe(locked)
+			}
+		})
+
+		it('macht aus einem Angebot einen Auftrag', async () => {
+			mocks.route.name = 'quote-detail'
+			mocks.quote.get.mockResolvedValue(committedQuote())
+			mocks.orders.create.mockResolvedValue(orderDetail())
+			const wrapper = await mountEditor({ id: '4' })
+			await wrapper.find('[data-test="quote-order"]').trigger('click')
+			await wrapper.find('[data-test="quote-order-title"]').setValue('Dachausbau')
+			await wrapper.find('.stub-confirm-action').trigger('click')
+			await flushPromises()
+
+			expect(mocks.orders.create).toHaveBeenCalledWith({ quoteId: 4, orderTitle: 'Dachausbau' })
+			expect(mocks.push).toHaveBeenCalledWith({ name: 'order-detail', params: { id: '7' } })
+		})
+
+		it('bietet den Auftrag am Angebot ohne WerkPlus nicht an', async () => {
+			mocks.progressEnabled.value = false
+			mocks.route.name = 'quote-detail'
+			mocks.quote.get.mockResolvedValue(committedQuote())
+			expect((await mountEditor({ id: '4' })).find('[data-test="quote-order"]').exists()).toBe(false)
+		})
 	})
 })

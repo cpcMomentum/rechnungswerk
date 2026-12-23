@@ -425,6 +425,27 @@ class InvoiceMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * Advance and final invoices of the given orders, oldest first.
+	 *
+	 * @param int[] $orderIds
+	 * @return array<int, Invoice[]> keyed by order id
+	 */
+	public function findByOrderIds(array $orderIds): array {
+		$byOrder = [];
+		foreach (array_chunk(array_values(array_unique($orderIds)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')->from($this->tableName)
+				->where($qb->expr()->in('order_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
+				->orderBy('id', 'ASC');
+			foreach ($this->findEntities($qb) as $invoice) {
+				$byOrder[(int)$invoice->getOrderId()][] = $invoice;
+			}
+		}
+		return $byOrder;
+	}
+
 	/** @param int[] $ids @return Invoice[] */
 	public function findRecurringTemplatesByIds(array $ids): array {
 		$templates = [];

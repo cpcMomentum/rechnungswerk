@@ -42,6 +42,10 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | `GET /mandates/{id}` | ein Mandat lesen | `mandates:read` |
 | `POST /mandates/{id}/revoke` | selbst angelegtes Mandat widerrufen | `mandates:revoke` |
 
+Aufträge und das Anlegen von Abschlagsrechnungen gibt es nur in der Oberfläche. Abschlagsrechnungen selbst erscheinen
+unter `/invoices`: `billingKind` ist dort `partial`, `orderId` und `orderTitle` nennen den Auftrag, `receivedCents` den
+erhaltenen Betrag, falls er unter dem Rechnungsbetrag liegt.
+
 Ändern (`PATCH`), Duplizieren und „unbezahlt“ sind bei Rechnungen der Oberfläche vorbehalten. Serienrechnungen haben eigene Endpunkte unter `/recurring`.
 
 Rechte werden beim Anlegen eines Schlüssels fest vergeben. Ein unbekanntes Recht lehnt das Anlegen mit `400` ab,
@@ -551,7 +555,7 @@ Dezimalstring mit Punkt (`"2"`, `"1.5"`). Der deutsche Text mit Komma gilt aussc
 | `GET /invoices`, `GET /invoices/{id}` | Liste und Detail; `paymentStatus` ist abgeleitet |
 | `GET /invoices/open-summary` | Kennzahlen offen/überfällig |
 | `GET /invoices/{id}/pdf` | festgeschriebenen Beleg als PDF |
-| `POST /invoices/{id}/pay` | als bezahlt markieren, optional `date` (`JJJJ-MM-TT`, sonst heute) |
+| `POST /invoices/{id}/pay` | als bezahlt markieren, optional `date` (`JJJJ-MM-TT`, sonst heute); bei Abschlagsrechnungen zusätzlich `received`, der erhaltene Betrag in Euro als Text (`2.380,00`), ohne Angabe gilt der volle Betrag. Ist schon eine Zahlung erfasst, führt ein abweichender Betrag zu 409; dann zuerst `unpay` |
 | `POST /invoices/{id}/unpay` | Zahlung zurücknehmen |
 | `GET /quotes`, `GET /quotes/{id}`, `GET /quotes/{id}/pdf` | Angebote; `quoteStatus` ist abgeleitet (`draft`, `open`, `expired`, `accepted`, `rejected`, `converted`, `superseded`); ein Klient behandelt unbekannte Werte als undurchsichtig |
 | `POST /quotes/{id}/accept` | Angebot annehmen |
@@ -596,6 +600,7 @@ Kundendaten enthalten.
 | `INVOICE_STATE_INVALID` | 409 | Vorgang passt aus anderem Grund nicht zum Beleg |
 | `RECURRING_NOT_FOUND` | 404 | unbekannte Serien-ID |
 | `RECURRING_STATE_INVALID` | 409 | Serie ist beendet, hat bereits Läufe oder der Zeitplan ist nach Läufen nicht mehr änderbar |
+| `ORDER_FEATURE_LOCKED` | 403 | Abschlagsrechnungen gehören zu WerkPlus; ohne `rw_progress_invoices` lässt sich ein Abschlag nicht festschreiben |
 | `RECURRING_FEATURE_LOCKED` | 403 | Serienrechnungen gehören zu WerkPlus; ohne `rw_recurring` sind Anlegen, Bearbeiten, Beenden und Fortsetzen gesperrt |
 | `DIRECT_DEBIT_NOT_READY` | 409 | Lastschrift-Rechnung ohne gültige Gläubiger-ID, ohne verwendbares Mandat oder mit zu kurzer Vorabankündigung |
 | `DIRECT_DEBIT_SCHEDULED` | 409 | Storno oder Zahlungseingang einer Rechnung, die in einer offenen Sammeldatei steckt |

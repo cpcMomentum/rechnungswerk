@@ -77,6 +77,7 @@
 						<td class="rw-nowrap">
 							{{ inv.number ?? t('rechnungswerk', '(Entwurf)') }}
 							<span v-if="inv.invoiceType !== 'invoice'" v-tooltip="typeTooltip(inv)" class="rw-pill">{{ typeLabel(inv.invoiceType) }}</span>
+							<span v-if="inv.billingKind" v-tooltip="inv.orderTitle ?? ''" class="rw-pill">{{ inv.billingKind === 'final' ? t('rechnungswerk', 'Schlussrechnung') : t('rechnungswerk', 'Abschlag') }}</span>
 							<DebitStatusChip :status="inv.directDebit?.status" :paid="inv.paidAt !== null" :cancelled="inv.status === 'cancelled'" />
 						</td>
 						<td>{{ inv.recipientName ?? '—' }}</td>
@@ -132,6 +133,13 @@
 			</table>
 			</div>
 		</div>
+		<AdvancePaymentDialog :invoice="payTarget" :today="settingsStore.settings?.today ?? ''" :error="payError"
+			@close="payTarget = null" @confirm="payAdvance" />
+		<ConfirmDialog :open="unpayTarget !== null"
+			:name="t('rechnungswerk', 'Zahlung zurücknehmen')"
+			:message="t('rechnungswerk', 'Die Rechnung gilt danach wieder als offen, der erfasste Betrag wird entfernt.')"
+			:confirmLabel="t('rechnungswerk', 'Zurücknehmen')"
+			@close="unpayTarget = null" @confirm="unpayAdvance" />
 	</div>
 </template>
 
@@ -144,6 +152,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import InfoIcon from '@/components/InfoIcon.vue'
+import AdvancePaymentDialog from '@/components/AdvancePaymentDialog.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DebitStatusChip from '@/components/DebitStatusChip.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import FileDocumentIcon from 'vue-material-design-icons/FileDocument.vue'
@@ -250,6 +260,9 @@ const amountClass = (inv: Invoice): string =>
 /** Secondary line under the amount: due/overdue info, or the payment date. */
 function paymentSubline(inv: Invoice): string {
 	if (inv.paymentStatus === 'paid') {
+		if (inv.receivedCents !== null && inv.paidAt) {
+			return t('rechnungswerk', '{amount} erhalten am {date}', { amount: formatCents(inv.receivedCents), date: shortDate(inv.paidAt) })
+		}
 		return inv.paidAt
 			? t('rechnungswerk', 'bezahlt am {date}', { date: shortDate(inv.paidAt) })
 			: t('rechnungswerk', 'bezahlt')
@@ -287,7 +300,38 @@ function paidToggleTitle(inv: Invoice): string {
 	return t('rechnungswerk', 'Als bezahlt markieren')
 }
 
+const payTarget = ref<Invoice | null>(null)
+const payError = ref('')
+const unpayTarget = ref<Invoice | null>(null)
+
+async function payAdvance(data: { date: string, received: string }) {
+	if (!payTarget.value) { return }
+	try {
+		await store.markPaid(payTarget.value.id, data.date, data.received)
+		payTarget.value = null
+	} catch (e) {
+		payError.value = (e as { message?: string }).message ?? t('rechnungswerk', 'Zahlungsstatus konnte nicht geändert werden')
+	}
+}
+
+async function unpayAdvance() {
+	const inv = unpayTarget.value
+	unpayTarget.value = null
+	if (inv) { await changePaid(inv) }
+}
+
 async function togglePaid(inv: Invoice) {
+	if (inv.billingKind !== 'partial') {
+		await changePaid(inv)
+	} else if (inv.paymentStatus === 'paid') {
+		unpayTarget.value = inv
+	} else {
+		payError.value = ''
+		payTarget.value = inv
+	}
+}
+
+async function changePaid(inv: Invoice) {
 	error.value = ''
 	try {
 		if (inv.paymentStatus === 'paid') {

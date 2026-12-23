@@ -41,6 +41,32 @@ final class ProgressBilling {
 	}
 
 	/**
+	 * What is still to be billed per tax rate; negative when the invoices exceed the order.
+	 *
+	 * @param list<Invoice> $advances
+	 * @return list<array{rateBp: int, netCents: int}>
+	 */
+	public static function remaining(Invoice $order, array $advances): array {
+		$net = [];
+		foreach ($order->getTaxBreakdownArray() as $group) {
+			$net[(int)$group['rateBp']] = (int)$group['netCents'];
+		}
+		foreach ($advances as $advance) {
+			if (!$advance->isAdvance()) {
+				continue;
+			}
+			foreach ($advance->getTaxBreakdownArray() as $group) {
+				$net[(int)$group['rateBp']] = ($net[(int)$group['rateBp']] ?? 0) - (int)$group['netCents'];
+			}
+		}
+		$groups = [];
+		foreach ($net as $rateBp => $cents) {
+			$groups[] = ['rateBp' => $rateBp, 'netCents' => $cents];
+		}
+		return $groups;
+	}
+
+	/**
 	 * Net and tax per rate of the money received; received_cents is null when the advance was paid in full.
 	 *
 	 * @return list<array{rateBp: int, netCents: int, taxCents: int}>

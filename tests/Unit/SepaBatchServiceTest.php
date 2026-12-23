@@ -864,6 +864,7 @@ class SepaBatchServiceTest extends TestCase {
 
 	public function testAReturnUndoesARecordedPayment(): void {
 		$invoice = $this->submitted(paidAt: '2026-12-30');
+		$invoice->setReceivedCents(100);
 		$actions = [];
 		$this->audit->method('record')->willReturnCallback(function (string $action) use (&$actions): void {
 			$actions[] = $action;
@@ -873,6 +874,7 @@ class SepaBatchServiceTest extends TestCase {
 
 		$this->assertTrue($result['paymentCleared']);
 		$this->assertNull($invoice->getPaidAt());
+		$this->assertNull($invoice->getReceivedCents());
 		$this->assertSame([AuditEntry::UNPAY, AuditEntry::DEBIT_RETURNED], $actions);
 		$this->assertNull($this->insertedItems[0]->getReturnReason());
 	}

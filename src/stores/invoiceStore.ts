@@ -70,8 +70,8 @@ export const useInvoiceStore = defineStore('invoice', () => {
 		return draft
 	}
 
-	async function markPaid(id: number, date?: string): Promise<InvoiceDetail> {
-		const updated = await apiMarkPaid(id, date)
+	async function markPaid(id: number, date?: string, received?: string): Promise<InvoiceDetail> {
+		const updated = await apiMarkPaid(id, date, received)
 		await fetchAll()
 		return updated
 	}

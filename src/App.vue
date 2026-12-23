@@ -25,6 +25,9 @@
 				<NcAppNavigationItem :name="t('rechnungswerk', 'Rechnungen')" :to="{ name: 'invoices' }">
 					<template #icon><FileDocumentIcon :size="20" /></template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('rechnungswerk', 'Aufträge')" :to="{ name: 'orders' }">
+					<template #icon><ClipboardTextOutlineIcon :size="20" /></template>
+				</NcAppNavigationItem>
 				<NcAppNavigationItem v-if="sepa || sepaOpenBatches()" :name="t('rechnungswerk', 'Lastschriften')" :to="{ name: 'sepa-batches' }">
 					<template #icon><BankTransferInIcon :size="20" /></template>
 				</NcAppNavigationItem>
@@ -97,6 +100,7 @@ import ShieldAccountIcon from 'vue-material-design-icons/ShieldAccount.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import LockIcon from 'vue-material-design-icons/Lock.vue'
 import BankTransferInIcon from 'vue-material-design-icons/BankTransferIn.vue'
+import ClipboardTextOutlineIcon from 'vue-material-design-icons/ClipboardTextOutline.vue'
 import CalendarClockOutlineIcon from 'vue-material-design-icons/CalendarClockOutline.vue'
 import WhatsNewDialog from '@/components/WhatsNewDialog.vue'
 import SourceCodeLink from '@/components/SourceCodeLink.vue'

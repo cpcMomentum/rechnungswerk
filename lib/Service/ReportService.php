@@ -116,6 +116,13 @@ class ReportService {
 			if ($breakdown === []) {
 				$tax = $gross - $net - $adjustment;
 			}
+			if ($basis === self::BASIS_PAYMENT && $invoice->isAdvance() && $invoice->getReceivedCents() !== null) {
+				$received = ProgressBilling::received($invoice);
+				$breakdown = $category === self::TAX_STANDARD ? $received : [];
+				$net = array_sum(array_column($received, 'netCents'));
+				$tax = array_sum(array_column($received, 'taxCents'));
+				$gross = $net + $tax;
+			}
 
 			$rows[] = [
 				'id' => (int)$invoice->getId(),

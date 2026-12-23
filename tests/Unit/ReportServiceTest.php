@@ -191,6 +191,21 @@ class ReportServiceTest extends TestCase {
 		$this->assertSame('2026-01', $report['months'][0]['month']);
 	}
 
+	public function testAPartlyPaidAdvanceCountsWithWhatWasReceived(): void {
+		$advance = $this->invoice(1, 'RE-1', '2026-01-02', [['rateBp' => 1900, 'netCents' => 300000, 'taxCents' => 57000]], paidAt: '2026-01-07');
+		$advance->setBillingKind(Invoice::BILLING_PARTIAL);
+		$advance->setReceivedCents(238000);
+		$this->mapper->method('findPaidBetween')->willReturn([$advance]);
+		$this->mapper->method('findIssuedBetween')->willReturn([$advance]);
+
+		$paid = $this->service->build('2026-01-01', '2026-01-31', ReportService::BASIS_PAYMENT);
+		$this->assertSame(['count' => 1, 'netCents' => 200000, 'taxCents' => 38000, 'grossCents' => 238000], $paid['totals']);
+		$this->assertSame([200000, 38000], [$paid['taxGroups'][0]['netCents'], $paid['taxGroups'][0]['taxCents']]);
+
+		$issued = $this->service->build('2026-01-01', '2026-01-31');
+		$this->assertSame(357000, $issued['totals']['grossCents']);
+	}
+
 	/**
 	 * @dataProvider invalidRanges
 	 */

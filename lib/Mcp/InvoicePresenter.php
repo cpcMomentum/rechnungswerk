@@ -33,6 +33,9 @@ class InvoicePresenter {
 			'rounding_adjustment' => self::cents($invoice['roundingAdjustmentCents'] ?? 0),
 			'order_number' => $invoice['orderNumber'] ?? null,
 			'cancels_number' => $invoice['relatedNumber'] ?? null,
+			'billing_kind' => $invoice['billingKind'] ?? null,
+			'order_title' => $invoice['orderTitle'] ?? null,
+			'received_gross' => isset($invoice['receivedCents']) ? self::cents($invoice['receivedCents']) : null,
 		];
 	}
 
