@@ -1313,6 +1313,47 @@ mailBody: 'Guten Tag,\n\nViele Grüße',
 			expect(draft.findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')).toBe(true)
 		})
 
+		it.each([
+			['Abschlag', 'invoice-detail', { billingKind: 'partial', orderId: 7 }],
+			['Auftrag mit Rechnungen', 'order-edit', { invoiceType: 'order', orderTitle: 'Dachausbau', invoices: [{ status: 'draft' }] }],
+			['festgeschriebene Rechnung', 'invoice-detail', { status: 'committed' }],
+			['stornierte Rechnung', 'invoice-detail', { status: 'cancelled' }],
+		])('rechnet mit der gespeicherten Besteuerung statt mit der heutigen Einstellung: %s', async (_name, route, doc) => {
+			const item = { ...invoiceDraft().items[0], unitPriceE4: 10000000, quantity: '1.000', taxRateBp: 1900 }
+			mocks.route.name = route
+			mocks.settings.settings.smallBusiness = true
+			const detail = { ...invoiceDraft(), items: [item], ...doc, smallBusiness: false }
+			mocks.invoice.get.mockResolvedValue(detail)
+			mocks.orders.get.mockResolvedValue(detail)
+			try {
+				const wrapper = await mountEditor({ id: '3' })
+				expect(wrapper.findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')).toBe(false)
+				expect(wrapper.find('.rw-totals').text()).toContain('1.190,00')
+			} finally {
+				mocks.settings.settings.smallBusiness = false
+			}
+		})
+
+		it('nimmt für einen gewöhnlichen Entwurf die heutige Einstellung', async () => {
+			mocks.route.name = 'invoice-detail'
+			mocks.settings.settings.smallBusiness = true
+			mocks.invoice.get.mockResolvedValue({ ...invoiceDraft(), smallBusiness: false })
+			try {
+				const wrapper = await mountEditor({ id: '3' })
+				expect(wrapper.findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')).toBe(true)
+			} finally {
+				mocks.settings.settings.smallBusiness = false
+			}
+		})
+
+		it('lässt einen gewöhnlichen Entwurf auch ohne WerkPlus festschreiben', async () => {
+			mocks.progressEnabled.value = false
+			mocks.route.name = 'invoice-detail'
+			mocks.invoice.get.mockResolvedValue(invoiceDraft())
+			const wrapper = await mountEditor({ id: '3' })
+			expect(button(wrapper, 'Festschreiben').attributes('disabled')).toBeUndefined()
+		})
+
 		it.each([[true, 'draft', false], [false, 'draft', true], [false, 'committed', false]])('sperrt das Festschreiben eines Abschlags nur ohne WerkPlus (%s, %s)', async (enabled, status, locked) => {
 			mocks.progressEnabled.value = enabled
 			mocks.route.name = 'invoice-detail'

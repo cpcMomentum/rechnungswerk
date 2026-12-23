@@ -26,6 +26,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Update:** Dateien aus einer Vorversion werden nur noch entfernt, wenn die Signatur zur installierten Version gehört.
   Bisher konnten bei einer Installation aus dem Repository benötigte Dateien verloren gehen; Installationen aus dem
   App Store waren nicht betroffen (#548)
+- **Auswertung und Lastschriften:** Auf schmalen Bildschirmen ragen Werkzeugleiste und Umschalter nicht mehr über den
+  Rand hinaus, sie brechen jetzt um
+- **Rechnungen:** Festgeschriebene Belege zeigen im Editor weiter ihre eigene Umsatzsteuer, auch wenn die Firma später auf
+  Kleinunternehmer oder zurück wechselt. An gespeicherten Beträgen und PDFs ändert sich nichts
 
 ## [0.11.0] - 2026-12-23
 

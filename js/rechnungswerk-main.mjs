@@ -6980,8 +6980,8 @@ var wC = { class: "rw-view rw-view--narrow" }, TC = { class: "rw-editor-head" },
 			de.value++;
 		});
 		let fe = A(() => C.value?.billingKind === "partial"), pe = A(() => _.value || fe.value), me = A(() => {
-			let e = _.value || fe.value ? C.value : null;
-			return fe.value ? e?.smallBusiness === !0 : e?.invoices?.some((e) => e.status !== "cancelled") ? e.smallBusiness === !0 : u.settings?.smallBusiness ?? !1;
+			let e = g.value ? null : C.value;
+			return e !== null && (e.status !== "draft" || fe.value || _.value && e.invoices?.some((e) => e.status !== "cancelled") === !0) ? e.smallBusiness === !0 : u.settings?.smallBusiness ?? !1;
 		}), he = E(""), _e = E([bb()]), k = E([]), ve = E(""), ye = E(""), M = E(!1), be = E(!1), Se = E(!1), we = E(!1), Te = E(!1), Ee = E(""), N = E(null), et = S_(), tt = E(!1), nt = null, rt = null, it = E(!1), ot = E([]), st = () => ({
 			customerId: null,
 			recipientName: "",
@@ -8546,7 +8546,7 @@ var wC = { class: "rw-view rw-view--narrow" }, TC = { class: "rw-editor-head" },
 			]);
 		};
 	}
-}), [["__scopeId", "data-v-63da613a"]]), yA = { class: "rw-view" }, bA = { class: "rw-view__head" }, xA = { key: 2 }, SA = { class: "rw-filterbar" }, CA = ["onClick"], wA = { class: "rw-chip__n" }, TA = { class: "rw-table-wrap" }, EA = { class: "rw-table" }, ej = { class: "num" }, tj = ["onClick"], nj = { class: "rw-status-cell" }, rj = { class: "rw-qstatus-text" }, ij = { class: "rw-nowrap" }, aj = { class: "num" }, oj = { class: "rw-col-actions" }, sj = { class: "rw-actions" }, cj = /*#__PURE__*/ Z(/* @__PURE__ */ U({
+}), [["__scopeId", "data-v-f0d105cb"]]), yA = { class: "rw-view" }, bA = { class: "rw-view__head" }, xA = { key: 2 }, SA = { class: "rw-filterbar" }, CA = ["onClick"], wA = { class: "rw-chip__n" }, TA = { class: "rw-table-wrap" }, EA = { class: "rw-table" }, ej = { class: "num" }, tj = ["onClick"], nj = { class: "rw-status-cell" }, rj = { class: "rw-qstatus-text" }, ij = { class: "rw-nowrap" }, aj = { class: "num" }, oj = { class: "rw-col-actions" }, sj = { class: "rw-actions" }, cj = /*#__PURE__*/ Z(/* @__PURE__ */ U({
 	__name: "QuotesView",
 	setup(e) {
 		let t = hs(), r = gS(), i = E(""), a = [

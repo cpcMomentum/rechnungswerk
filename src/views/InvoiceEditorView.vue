@@ -771,13 +771,12 @@ const auditRefresh = ref(0)
 watch(invoice, () => { auditRefresh.value++ })
 const isAdvance = computed(() => invoice.value?.billingKind === 'partial')
 const expectsPeriod = computed(() => isOrder.value || isAdvance.value)
-// A billed order and its advances keep their taxation, whatever the settings say today.
+// Committed documents, advances and billed orders keep their taxation, whatever the settings say today.
 const smallBusiness = computed(() => {
-	const order = isOrder.value || isAdvance.value ? invoice.value as unknown as OrderDetail | null : null
-	if (isAdvance.value) { return order?.smallBusiness === true }
-	return order?.invoices?.some(inv => inv.status !== 'cancelled')
-		? order.smallBusiness === true
-		: settingsStore.settings?.smallBusiness ?? false
+	const doc = isRecurring.value ? null : invoice.value as InvoiceDetail & Partial<Pick<OrderDetail, 'invoices'>> | null
+	const fixed = doc !== null && (doc.status !== 'draft' || isAdvance.value
+		|| (isOrder.value && doc.invoices?.some(inv => inv.status !== 'cancelled') === true))
+	return fixed ? doc.smallBusiness === true : settingsStore.settings?.smallBusiness ?? false
 })
 const orderTitle = ref('')
 const items = ref<EditorItem[]>([emptyItem()])

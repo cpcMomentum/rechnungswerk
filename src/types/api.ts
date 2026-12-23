@@ -167,6 +167,7 @@ export interface Invoice {
 	number: string | null
 	status: InvoiceStatus
 	invoiceType: InvoiceType
+	smallBusiness?: boolean
 	recipientName: string | null
 	recipientContactId: string | null
 	customerId: number | null
@@ -267,7 +268,6 @@ export interface Order extends Invoice {
 export interface OrderDetail extends Order {
 	items: InvoiceItem[]
 	invoices: Invoice[]
-	smallBusiness?: boolean
 	warnings?: string[]
 }
 
