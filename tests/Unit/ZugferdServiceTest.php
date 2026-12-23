@@ -829,6 +829,42 @@ class ZugferdServiceTest extends TestCase {
 		);
 	}
 
+	public function testLangeAbsenderzeileWirdImPdfUmgebrochen(): void {
+		$settings = $this->settings();
+		$settings->setCompanyName('Musterfirma Gebäudetechnik und Service GmbH & Co. KG');
+		$settings->setCompanyAddress("Industriestraße Nord 123a\n12345 Neustadt an der Weinstraße");
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$items = [$this->item(1000000, 1900, 20000)];
+
+		$html = $this->renderHtml($invoice, $items, $settings, false);
+
+		$this->assertSame(1, preg_match('/\.sender\s*\{([^}]*)\}/', $html, $matches));
+		$this->assertStringNotContainsString('nowrap', $matches[1]);
+		$this->assertStringNotContainsString('overflow', $matches[1]);
+		$this->assertStringContainsString(
+			'<div class="sender"><span>Musterfirma Gebäudetechnik und Service GmbH &amp; Co. KG&nbsp;&middot;</span> <span class="keep">Industriestraße Nord 123a&nbsp;&middot;</span> <span class="keep">12345 Neustadt an der Weinstraße</span></div>',
+			$html,
+		);
+	}
+
+	public function testFirmenadresseUndFusstextBehaltenSonderzeichen(): void {
+		$settings = $this->settings();
+		$settings->setCompanyAddress("ul. Łąkowa 1\n00-001 Warszawa");
+		$settings->setFooterText('Zażółć gęślą jaźń, Åre');
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+
+		$html = $this->renderHtml($invoice, [$this->item(1000000, 1900, 20000)], $settings, false);
+
+		$this->assertStringContainsString('<span class="keep">ul. Łąkowa 1&nbsp;&middot;</span> <span class="keep">00-001 Warszawa</span></div>', $html);
+		$this->assertStringContainsString('Zażółć gęślą jaźń, Åre', $html);
+	}
+
 	/**
 	 * **Der Ansprechpartner gehoert nicht in die Anschrift (#328).**
 	 *
@@ -1391,5 +1427,76 @@ class ZugferdServiceTest extends TestCase {
 		$this->assertStringContainsString('ENTWURF', $html);
 		$this->assertStringContainsString('kein g&uuml;ltiges Angebot', $html);
 		$this->assertStringContainsString('wird beim Festschreiben vergeben', $html);
+	}
+
+	private function directDebitInvoice(): Invoice {
+		$invoice = $this->invoice();
+		$invoice->setSubtotalCents(20000);
+		$invoice->setTotalCents(23800);
+		$invoice->setTaxBreakdown(json_encode([['rateBp' => 1900, 'netCents' => 20000, 'taxCents' => 3800]]));
+		$invoice->setDueDate(new DateTime('2026-06-30'));
+		$invoice->setPaymentMethod('sepa_dd');
+		$invoice->setMandateId(5);
+		$invoice->setSepaMandateRef('M-2026-0001');
+		$invoice->setSepaDebtorIban('DE89XXXXXXXXXXXXXX3000');
+		$invoice->setSepaScheme('CORE');
+		$invoice->setSepaCreditorId('DE98ZZZ09999999999');
+		return $invoice;
+	}
+
+	public function testDirectDebitXmlCarriesCode59MandateCreditorAndTheShortenedIban(): void {
+		$xml = $this->service->buildXml($this->directDebitInvoice(), [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertMatchesRegularExpression('#<ram:SpecifiedTradeSettlementPaymentMeans>\s*<ram:TypeCode>59</ram:TypeCode>#', $xml);
+		$this->assertStringContainsString('<ram:IBANID>DE89XXXXXXXXXXXXXX3000</ram:IBANID>', $xml);
+		$this->assertStringContainsString('<ram:CreditorReferenceID>DE98ZZZ09999999999</ram:CreditorReferenceID>', $xml);
+		$this->assertStringContainsString('<ram:DirectDebitMandateID>M-2026-0001</ram:DirectDebitMandateID>', $xml);
+		$this->assertStringNotContainsString('PayeePartyCreditorFinancialAccount', $xml, 'Bei Lastschrift kein Empfängerkonto (BG-17)');
+		$this->assertStringNotContainsString('DE02120300000000202051', $xml, 'Die eigene IBAN gehört nicht in die Lastschrift-Zahlungsart');
+		$this->assertStringNotContainsString('<ram:TypeCode>58</ram:TypeCode>', $xml);
+	}
+
+	public function testCashXmlCarriesCode10WithoutAnyAccount(): void {
+		$invoice = $this->directDebitInvoice();
+		$invoice->setPaymentMethod('cash');
+		$invoice->setSepaDebtorIban(null);
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertMatchesRegularExpression('#<ram:SpecifiedTradeSettlementPaymentMeans>\s*<ram:TypeCode>10</ram:TypeCode>#', $xml);
+		$this->assertStringNotContainsString('IBANID', $xml);
+	}
+
+	public function testTransferStaysCode58WithTheOwnAccount(): void {
+		$invoice = $this->directDebitInvoice();
+		$invoice->setPaymentMethod('transfer');
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $this->settings());
+
+		$this->assertStringContainsString('<ram:TypeCode>58</ram:TypeCode>', $xml);
+		$this->assertStringContainsString('<ram:IBANID>DE02120300000000202051</ram:IBANID>', $xml);
+		$this->assertStringNotContainsString('DirectDebitMandateID', $xml);
+	}
+
+	public function testTransferXmlCarriesTheAccountHolder(): void {
+		$settings = $this->settings();
+		$settings->setAccountHolder('Erika Muster');
+		$invoice = $this->directDebitInvoice();
+		$invoice->setPaymentMethod('transfer');
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $settings);
+
+		$this->assertStringContainsString('<ram:AccountName>Erika Muster</ram:AccountName>', $xml);
+	}
+
+	public function testTransferXmlFallsBackToTheCompanyNameWithoutAnAccountHolder(): void {
+		$settings = $this->settings();
+		$settings->setAccountHolder("  \n ");
+		$invoice = $this->directDebitInvoice();
+		$invoice->setPaymentMethod('transfer');
+
+		$xml = $this->service->buildXml($invoice, [$this->item(1000000, 1900, 20000)], $settings);
+
+		$this->assertStringContainsString('<ram:AccountName>Muster GmbH</ram:AccountName>', $xml);
 	}
 }

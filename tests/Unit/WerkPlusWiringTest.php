@@ -11,6 +11,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\BackgroundJob\EntitlementRefreshJob;
+use OCA\Rechnungswerk\Capabilities;
 use OCA\Rechnungswerk\Controller\ApiKeyController;
 use OCA\Rechnungswerk\Controller\PageController;
 use OCA\Rechnungswerk\Notification\Notifier;
@@ -19,6 +20,7 @@ use OCA\Rechnungswerk\Service\AuthContext;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCA\Rechnungswerk\Service\WerkPlusLinks;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Services\IInitialState;
@@ -30,10 +32,18 @@ use PHPUnit\Framework\TestCase;
 class WerkPlusWiringTest extends TestCase {
 
 	public function testThePageHandsTheLinksToTheFrontend(): void {
+		$provided = [];
 		$initialState = $this->createMock(IInitialState::class);
-		$initialState->expects($this->once())->method('provideInitialState')->with('werkplusLinks', WerkPlusLinks::all());
+		$initialState->method('provideInitialState')->willReturnCallback(function (string $key, mixed $value) use (&$provided): void {
+			$provided[$key] = $value;
+		});
 
-		(new PageController($this->createMock(IRequest::class), $initialState))->index();
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getAppVersion')->with(Application::APP_ID)->willReturn('0.10.0');
+
+		(new PageController($this->createMock(IRequest::class), $initialState, $this->createMock(ApiKeyService::class), $this->createMock(EntitlementService::class), $this->createMock(\OCA\Rechnungswerk\Db\SepaBatchMapper::class), $appManager))->index();
+
+		$this->assertSame(WerkPlusLinks::forPage('0.10.0'), $provided['werkplusLinks']);
 	}
 
 	public function testTheNotifierIsRegistered(): void {
@@ -41,6 +51,13 @@ class WerkPlusWiringTest extends TestCase {
 		$context->expects($this->once())->method('registerNotifierService')->with(Notifier::class);
 
 		// Ohne Konstruktor: der Elternteil App braucht einen laufenden Nextcloud-Server.
+		(new \ReflectionClass(Application::class))->newInstanceWithoutConstructor()->register($context);
+	}
+
+	public function testTheCapabilitiesAreRegistered(): void {
+		$context = $this->createMock(IRegistrationContext::class);
+		$context->expects($this->once())->method('registerCapability')->with(Capabilities::class);
+
 		(new \ReflectionClass(Application::class))->newInstanceWithoutConstructor()->register($context);
 	}
 

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -93,6 +93,25 @@ describe('McpSettings', () => {
 		setKeyDays.mockReset()
 		blockAccess.mockReset()
 		unblockAccess.mockReset()
+	})
+
+	it('shows a neutral note instead of an error when the server allows only Nextcloud admins (#518)', async () => {
+		get.mockRejectedValue({ response: { status: 403 } })
+		const wrapper = mount(McpSettings)
+		await flushPromises()
+
+		expect(wrapper.find('.stub-note--error').exists()).toBe(false)
+		expect(wrapper.find('.stub-note--info').text()).toBe('Diesen Bereich verwalten Nextcloud-Server-Administratoren.')
+		expect(wrapper.text()).not.toContain('Den KI-Zugriff schalten nur Nextcloud-Administratoren ein.')
+		expect(wrapper.find('.stub-switch').exists()).toBe(false)
+	})
+
+	it('still reports other load failures as an error', async () => {
+		get.mockRejectedValue({ response: { status: 500 } })
+		const wrapper = mount(McpSettings)
+		await flushPromises()
+
+		expect(wrapper.find('.stub-note--error').text()).toBe('Der Stand des KI-Zugriffs konnte nicht geladen werden.')
 	})
 
 	it('names WerkPlus and locks the switch without a license', async () => {

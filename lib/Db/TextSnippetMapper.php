@@ -37,6 +37,20 @@ class TextSnippetMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	public function findDefault(string $docType, string $slot): ?TextSnippet {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('doc_type', $qb->createNamedParameter($docType)))
+			->andWhere($qb->expr()->eq('slot', $qb->createNamedParameter($slot)))
+			->andWhere($qb->expr()->eq('is_default', $qb->createNamedParameter(1, IQueryBuilder::PARAM_INT)))
+			->orderBy('sort_order', 'ASC')
+			->addOrderBy('label', 'ASC')
+			->addOrderBy('id', 'ASC')
+			->setMaxResults(1);
+		$snippets = $this->findEntities($qb);
+		return $snippets[0] ?? null;
+	}
+
 	/**
 	 * @throws DoesNotExistException
 	 */

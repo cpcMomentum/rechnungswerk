@@ -1,9 +1,9 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Invoice, InvoiceDetail } from '@/types/api'
+import type { Invoice, InvoiceDetail, PaymentMethod } from '@/types/api'
 import { apiDelete, apiGet, apiPatch, apiPost, apiUrl } from './client'
 
 export interface InvoiceItemInput {
@@ -55,6 +55,8 @@ export interface InvoiceInput {
 	extraText?: string | null
 	notes?: string[]
 	paymentTermDays?: number | null
+	paymentMethod?: PaymentMethod
+	mandateId?: number | null
 	roundingAdjustmentCents?: number
 	discountTerms?: string | null
 	/** Quote validity date "gültig bis" (#111); quotes only. */
@@ -132,8 +134,8 @@ export interface InvoiceSendInput {
 	body: string
 }
 
-export const sendInvoice = (id: number, data: InvoiceSendInput): Promise<{ sent: boolean }> =>
-	apiPost<{ sent: boolean }, InvoiceSendInput>(`/invoices/${id}/send`, data)
+export const sendInvoice = (id: number, data: InvoiceSendInput): Promise<{ sent: boolean, attachments?: string[] }> =>
+	apiPost<{ sent: boolean, attachments?: string[] }, InvoiceSendInput>(`/invoices/${id}/send`, data)
 
 export const sendInvoiceToDatev = (id: number): Promise<{ sent: boolean }> =>
 	apiPost<{ sent: boolean }, Record<string, never>>(`/invoices/${id}/datev`, {})

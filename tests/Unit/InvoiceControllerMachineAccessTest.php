@@ -48,6 +48,26 @@ class InvoiceControllerMachineAccessTest extends TestCase {
 		$this->assertSame('SCOPE_MISSING', $response->getData()['code']);
 	}
 
+	public function testOpenSummaryNeedsTheReadScopeForAKey(): void {
+		$denied = $this->controller(
+			context: $this->context('alice', machine: true, scopes: ['invoices:pdf']),
+			permissions: $this->permissions(true)
+		)->openSummary();
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $denied->getStatus());
+		$this->assertSame('SCOPE_MISSING', $denied->getData()['code']);
+
+		$service = $this->createMock(InvoiceService::class);
+		$service->method('openSummary')->willReturn(['openCount' => 1]);
+		$allowed = $this->controller(
+			context: $this->context('alice', machine: true, scopes: ['invoices:read']),
+			permissions: $this->permissions(true),
+			service: $service
+		)->openSummary();
+
+		$this->assertSame(Http::STATUS_OK, $allowed->getStatus());
+	}
+
 	public function testRejectsMachineAccessToEndpointsWithoutAScope(): void {
 		$controller = $this->controller(
 			context: $this->context('alice', machine: true, scopes: ['invoices:read']),
@@ -161,6 +181,70 @@ class InvoiceControllerMachineAccessTest extends TestCase {
 		);
 
 		$this->assertSame(Http::STATUS_CREATED, $controller->create([])->getStatus());
+	}
+
+	/** @return array<string, array{array<string, mixed>}> */
+	public static function directDebitPayloads(): array {
+		return [
+			'direct debit method' => [['paymentMethod' => 'sepa_dd']],
+			'mandate id alone' => [['mandateId' => 5]],
+			'both' => [['paymentMethod' => 'sepa_dd', 'mandateId' => 5]],
+		];
+	}
+
+	/** @param array<string, mixed> $data */
+	#[\PHPUnit\Framework\Attributes\DataProvider('directDebitPayloads')]
+	public function testAKeyThatMayNotReadMandatesCannotLinkOne(array $data): void {
+		$service = $this->createMock(InvoiceService::class);
+		$service->expects($this->never())->method('create');
+		$controller = $this->controller(
+			context: $this->context('alice', machine: true, scopes: ['invoices:create'], apiKeyId: 3),
+			permissions: $this->permissions(true),
+			service: $service
+		);
+
+		$response = $controller->create($data);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('SCOPE_MISSING', $response->getData()['code']);
+	}
+
+	/** @param array<string, mixed> $data */
+	#[\PHPUnit\Framework\Attributes\DataProvider('directDebitPayloads')]
+	public function testAKeyWithMandateReadMayLinkAMandate(array $data): void {
+		$service = $this->createMock(InvoiceService::class);
+		$service->expects($this->once())->method('create')->willReturn(['id' => 9]);
+		$controller = $this->controller(
+			context: $this->context('alice', machine: true, scopes: ['invoices:create', 'mandates:read'], apiKeyId: 3),
+			permissions: $this->permissions(true),
+			service: $service
+		);
+
+		$this->assertSame(Http::STATUS_CREATED, $controller->create($data)->getStatus());
+	}
+
+	public function testOtherPaymentMethodsNeedNoMandateRight(): void {
+		$service = $this->createMock(InvoiceService::class);
+		$service->method('create')->willReturn(['id' => 9]);
+		$controller = $this->controller(
+			context: $this->context('alice', machine: true, scopes: ['invoices:create'], apiKeyId: 3),
+			permissions: $this->permissions(true),
+			service: $service
+		);
+
+		$this->assertSame(Http::STATUS_CREATED, $controller->create(['paymentMethod' => 'cash', 'mandateId' => null])->getStatus());
+	}
+
+	public function testASessionUserLinksMandatesWithoutScopes(): void {
+		$service = $this->createMock(InvoiceService::class);
+		$service->method('create')->willReturn(['id' => 9]);
+		$controller = $this->controller(
+			context: $this->context('alice', machine: false),
+			permissions: $this->permissions(true),
+			service: $service
+		);
+
+		$this->assertSame(Http::STATUS_CREATED, $controller->create(['paymentMethod' => 'sepa_dd', 'mandateId' => 5])->getStatus());
 	}
 
 	private function permissions(bool $hasAccess): PermissionService&MockObject {

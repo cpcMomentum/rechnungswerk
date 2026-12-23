@@ -2,7 +2,7 @@
 	<div class="rw-view rw-view--narrow">
 		<div class="rw-editor-head">
 			<NcBreadcrumbs>
-				<NcBreadcrumb :name="isQuote ? t('rechnungswerk', 'Angebote') : t('rechnungswerk', 'Rechnungen')" :to="{ name: listRoute }" />
+				<NcBreadcrumb :name="isRecurring ? t('rechnungswerk', 'Serienrechnungen') : isQuote ? t('rechnungswerk', 'Angebote') : t('rechnungswerk', 'Rechnungen')" :to="{ name: listRoute }" />
 				<NcBreadcrumb :name="headerTitle" />
 			</NcBreadcrumbs>
 			<span v-if="invoice" class="rw-status-group">
@@ -21,19 +21,36 @@
 
 		<NcNoteCard v-if="error" type="error" :text="error" />
 		<NcNoteCard v-if="notice" type="success" :text="notice" />
-		<NcNoteCard v-if="readonly" type="info"
-			:text="isQuote
-				? t('rechnungswerk', 'Dieses Angebot ist festgeschrieben und kann nicht mehr geändert werden.')
-				: t('rechnungswerk', 'Diese Rechnung ist festgeschrieben und kann nicht mehr geändert werden.')" />
+		<NcNoteCard v-if="readonly && !recurringLocked" type="info"
+			:text="isRecurring
+				? recurring?.status === 'ended'
+					? t('rechnungswerk', 'Diese Serie ist beendet und kann nicht mehr geändert werden.')
+					: t('rechnungswerk', 'Du hast keine Berechtigung, diese Serie zu ändern.')
+				: isQuote
+					? t('rechnungswerk', 'Dieses Angebot ist festgeschrieben und kann nicht mehr geändert werden.')
+					: t('rechnungswerk', 'Diese Rechnung ist festgeschrieben und kann nicht mehr geändert werden.')" />
+		<NcNoteCard v-if="recurringLocked" type="info"
+			:text="t('rechnungswerk', 'Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert.')">
+			<template #actions>
+				<WerkPlusUnlockLink />
+			</template>
+		</NcNoteCard>
 		<!-- Nachgezogener Beleg (#181, Schritt 3). Das gehört sichtbar an die Rechnung:
 		     der Beleg stimmt inhaltlich, ist im Aussehen aber der heutige Stand und
 		     nicht das, was der Kunde damals bekommen hat. Ohne den Hinweis
 		     verspräche die Ablage für den Bestand mehr, als sie halten kann. -->
 		<NcNoteCard v-if="!isQuote && invoice?.documentBackfilled" type="info"
 			:text="t('rechnungswerk', 'Dieser Beleg wurde nicht beim Festschreiben abgelegt, sondern später aus dem Datensatz erzeugt. Beträge, Positionen und Steuerausweis stimmen; Firmendaten und Layout entsprechen dem heutigen Stand, nicht dem von damals.')" />
+		<NcNoteCard v-if="!isRecurring && invoice?.recurringId != null" type="info">
+			{{ t('rechnungswerk', 'Diese Rechnung wurde aus einer Serie erzeugt.') }}
+			<router-link class="rw-doc-link" :to="{ name: 'recurring-detail', params: { id: String(invoice.recurringId) } }">
+				{{ t('rechnungswerk', 'Serie öffnen') }}
+			</router-link>
+		</NcNoteCard>
+		<NcNoteCard v-if="automationFailure" type="warning" data-test="automation-failure" :text="automationFailureText" />
 
 		<!-- Kopfdaten -->
-		<section class="rw-section">
+		<section v-if="!isRecurring" class="rw-section">
 			<h3>{{ isQuote ? t('rechnungswerk', 'Angebotsdaten') : t('rechnungswerk', 'Rechnungsdaten') }}</h3>
 			<div class="rw-form-row">
 				<label class="rw-field invoice-no"><span>{{ isQuote ? t('rechnungswerk', 'Angebotsnummer') : t('rechnungswerk', 'Rechnungsnummer') }}</span>
@@ -70,6 +87,115 @@
 					<span class="rw-field" aria-hidden="true" />
 				</div>
 			</details>
+		</section>
+
+		<section v-else class="rw-section rw-recurring-schedule">
+			<h3>{{ t('rechnungswerk', 'Zeitplan') }}</h3>
+			<div class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Name der Serie') }}</span>
+					<input v-model="seriesName" class="rw-input" type="text" maxlength="255" data-test="recurring-name" :readonly="readonly" /></label>
+			</div>
+			<div class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Intervall') }}</span>
+					<select v-model.number="schedule.intervalMonths" class="rw-input" data-test="recurring-interval" :disabled="readonly || hasRuns">
+						<option :value="1">{{ t('rechnungswerk', 'monatlich') }}</option>
+						<option :value="3">{{ t('rechnungswerk', 'vierteljährlich') }}</option>
+						<option :value="6">{{ t('rechnungswerk', 'halbjährlich') }}</option>
+						<option :value="12">{{ t('rechnungswerk', 'jährlich') }}</option>
+					</select></label>
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Termin am Tag des Monats') }}</span>
+					<input v-model.number="schedule.anchorDay" class="rw-input" type="number" min="1" max="31" step="1" data-test="recurring-anchor" :readonly="readonly" :disabled="hasRuns" /></label>
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Erster Termin') }}</span>
+					<input v-model="schedule.startDate" class="rw-input" type="date" data-test="recurring-start" :readonly="readonly" :disabled="hasRuns" @change="syncRecurringAnchorDay" /></label>
+			</div>
+			<div class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Abrechnung') }}</span>
+					<select v-model="schedule.billingMode" class="rw-input" data-test="recurring-billing" :disabled="readonly">
+						<option value="advance">{{ t('rechnungswerk', 'im Voraus') }}</option>
+						<option value="arrears">{{ t('rechnungswerk', 'im Nachhinein') }}</option>
+					</select></label>
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Leistungszeitraum') }}</span>
+					<select v-model="schedule.periodType" class="rw-input" data-test="recurring-period-type" :disabled="readonly">
+						<option value="calendar">{{ t('rechnungswerk', 'volle Kalendermonate') }}</option>
+						<option value="from_run">{{ t('rechnungswerk', 'von Termin zu Termin') }}</option>
+					</select></label>
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Ende der Serie') }}</span>
+					<select v-model="schedule.endType" class="rw-input" data-test="recurring-end-type" :disabled="readonly">
+						<option value="none">{{ t('rechnungswerk', 'nicht beendet') }}</option>
+						<option value="count">{{ t('rechnungswerk', 'nach Anzahl') }}</option>
+						<option value="date">{{ t('rechnungswerk', 'zu einem Datum') }}</option>
+					</select></label>
+			</div>
+			<div v-if="schedule.endType === 'count'" class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Anzahl der Rechnungen') }}</span>
+					<input v-model.number="schedule.endCount" class="rw-input" type="number" min="1" step="1" :readonly="readonly" /></label>
+			</div>
+			<div v-if="schedule.endType === 'date'" class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Enddatum') }}</span>
+					<input v-model="schedule.endDate" class="rw-input" type="date" :readonly="readonly" /></label>
+			</div>
+			<p class="rw-hint">{{ t('rechnungswerk', 'Platzhalter in Anrede, Positionen und Schlusstext: {placeholders}. Sie werden je Termin durch den Leistungszeitraum ersetzt.',
+				{ placeholders: '{leistungsmonat}, {quartal}, {jahr}, {zeitraum_von}, {zeitraum_bis}' }) }}</p>
+			<NcNoteCard v-if="unknownPlaceholders.length > 0" type="warning"
+				:text="t('rechnungswerk', 'Unbekannte Platzhalter in der Vorlage: {names}. Prüfe bitte die Vorlage der Serie; sie werden nicht ersetzt.',
+					{ names: unknownPlaceholders.join(', ') })" />
+			<div v-if="recurringPreviewPeriods.length > 0" class="rw-recurring-preview">
+				<span>{{ t('rechnungswerk', 'Nächste drei Termine') }}:</span>
+				<ol>
+					<li v-for="period in recurringPreviewPeriods" :key="period.date">
+						{{ t('rechnungswerk', '{date}: Leistungszeitraum {start} bis {end}', {
+							date: formatIsoDate(period.date), start: formatIsoDate(period.start), end: formatIsoDate(period.end),
+						}) }}
+					</li>
+				</ol>
+			</div>
+			<p v-else-if="!recurring" class="rw-hint">{{ t('rechnungswerk', 'Die nächsten drei Termine werden nach dem Speichern gezeigt.') }}</p>
+		</section>
+
+		<section v-if="isRecurring" class="rw-section">
+			<h3>{{ t('rechnungswerk', 'Festschreiben und Versand') }}</h3>
+			<RecurringModeFields
+				v-model:mode="schedule.mode"
+				v-model:mailSubject="schedule.mailSubject"
+				v-model:mailBody="schedule.mailBody"
+				:defaultSubject="RECURRING_MAIL_SUBJECT"
+				:defaultBody="mailBodyFrom(form.greeting, form.extraText)"
+				:recipientEmail="form.recipientEmail"
+				:datev="handsOverToDatev"
+				:readonly="readonly" />
+		</section>
+
+		<section v-if="isRecurring && recurring" class="rw-section">
+			<h3>{{ t('rechnungswerk', 'Erzeugte Rechnungen') }}</h3>
+			<NcNoteCard v-if="runsFailed" type="warning" :text="t('rechnungswerk', 'Die erzeugten Rechnungen konnten nicht geladen werden.')" />
+			<p v-else-if="recurringRuns.length === 0" class="rw-hint">{{ t('rechnungswerk', 'Für diese Serie wurde noch keine Rechnung erzeugt.') }}</p>
+			<div v-else class="rw-table-wrap">
+				<table class="rw-table">
+					<thead>
+						<tr>
+							<th>{{ t('rechnungswerk', 'Termin') }}</th>
+							<th>{{ t('rechnungswerk', 'Status') }}</th>
+							<th>{{ t('rechnungswerk', 'Rechnung') }}</th>
+							<th class="num">{{ t('rechnungswerk', 'Betrag') }}</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="run in recurringRuns" :key="run.id">
+							<td>{{ formatIsoDate(run.runDate) }}</td>
+							<td data-test="recurring-run-status">{{ runStatusLabel(run) }}</td>
+							<td>
+								<router-link v-if="run.invoice" class="rw-doc-link" :to="{ name: 'invoice-detail', params: { id: String(run.invoice.id) } }">
+									{{ run.invoice.number ?? t('rechnungswerk', 'Entwurf') }}
+								</router-link>
+								<span v-else>{{ t('rechnungswerk', 'gelöscht') }}</span>
+							</td>
+							<td class="num">{{ run.invoice ? formatCents(run.invoice.totalCents) : '—' }}</td>
+							<td>{{ run.catchUp ? t('rechnungswerk', 'nachgeholt') : run.status === 'sent' ? t('rechnungswerk', 'an den Kunden gesendet') : '' }}</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
 		</section>
 
 		<!-- Empfänger -->
@@ -139,6 +265,7 @@
 			<div class="rw-section-head">
 				<h3>{{ t('rechnungswerk', 'Anrede & Einleitung') }}</h3>
 				<NcActions v-if="!readonly && openingSnippets.length > 0"
+					forceMenu
 					:menuName="t('rechnungswerk', 'Vorlage einfügen')">
 					<template #icon><TextBoxIcon :size="18" /></template>
 					<NcActionButton v-for="s in openingSnippets" :key="s.id" @click="applyOpening(s)">
@@ -166,53 +293,54 @@
 		<!-- Steuer & Summen -->
 		<section class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Steuer & Summen') }}</h3>
-			<div class="rw-form-row">
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Steuerfall') }}</span>
-					<select v-model="form.specialTaxCase" class="rw-input" :disabled="readonly">
-						<option value="">{{ t('rechnungswerk', 'Regelbesteuerung') }}</option>
-						<option value="reverse_charge">{{ t('rechnungswerk', 'Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)') }}</option>
-						<option value="intra_community">{{ t('rechnungswerk', 'Innergemeinschaftliche Lieferung (steuerfrei)') }}</option>
-						<option value="export">{{ t('rechnungswerk', 'Ausfuhrlieferung Drittland (steuerfrei)') }}</option>
-						<option value="exempt_domestic">{{ t('rechnungswerk', 'Steuerfrei im Inland (z. B. § 4 UStG)') }}</option>
-					</select></label>
-				<span class="rw-field" aria-hidden="true" />
-			</div>
-			<div v-if="form.specialTaxCase === 'exempt_domestic'" class="rw-form-row">
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Befreiungsgrund') }}</span>
-					<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly" /></label>
-				<span class="rw-field" aria-hidden="true" />
-			</div>
-			<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
-				:text="t('rechnungswerk', 'Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.')" />
-			<div class="rw-form-row">
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
-					<input v-model="form.roundingAdjustmentCents" class="rw-input" type="number" step="0.01" :readonly="readonly"
-						:placeholder="t('rechnungswerk', 'z. B. 0,01 für einen festen Endbetrag')" /></label>
-				<span class="rw-field" aria-hidden="true" />
-			</div>
-			<NcNoteCard v-if="roundingAdjustmentInvalid" type="error"
-				:text="t('rechnungswerk', 'Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.')" />
-			<div class="rw-totals">
-				<div class="rw-kpi-card">
-					<div class="rw-kpi-row">
-						<span>{{ t('rechnungswerk', 'Zwischensumme (netto)') }}</span>
-						<strong>{{ formatCents(totals.subtotalCents) }}</strong>
+			<div class="rw-taxsums">
+				<div class="rw-taxsums__fields">
+					<div class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Steuerfall') }}</span>
+							<select v-model="form.specialTaxCase" class="rw-input" :disabled="readonly">
+								<option value="">{{ t('rechnungswerk', 'Regelbesteuerung') }}</option>
+								<option value="reverse_charge">{{ t('rechnungswerk', 'Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)') }}</option>
+								<option value="intra_community">{{ t('rechnungswerk', 'Innergemeinschaftliche Lieferung (steuerfrei)') }}</option>
+								<option value="export">{{ t('rechnungswerk', 'Ausfuhrlieferung Drittland (steuerfrei)') }}</option>
+								<option value="exempt_domestic">{{ t('rechnungswerk', 'Steuerfrei im Inland (z. B. § 4 UStG)') }}</option>
+							</select></label>
 					</div>
-					<div v-for="row in totals.taxBreakdown" :key="row.rateBp" class="rw-kpi-row rw-kpi-row--muted">
-						<span>{{ t('rechnungswerk', 'USt {rate}', { rate: formatTaxRate(row.rateBp) }) }} ({{ formatCents(row.netCents) }})</span>
-						<span>{{ formatCents(row.taxCents) }}</span>
+					<div v-if="form.specialTaxCase === 'exempt_domestic'" class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Befreiungsgrund') }}</span>
+							<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly" /></label>
 					</div>
-					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row">
-						<span>{{ t('rechnungswerk', 'Gesamtbetrag') }}</span>
-						<strong>{{ formatCents(totals.subtotalCents + totalsTaxCents) }}</strong>
+					<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
+						:text="t('rechnungswerk', 'Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.')" />
+					<div class="rw-form-row">
+						<label class="rw-field"><span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
+							<input v-model="form.roundingAdjustmentCents" class="rw-input" type="number" step="0.01" :readonly="readonly"
+								:placeholder="t('rechnungswerk', 'z. B. 0,01 für einen festen Endbetrag')" /></label>
 					</div>
-					<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row rw-kpi-row--muted">
-						<span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
-						<span>{{ formatCents(totals.roundingAdjustmentCents) }}</span>
-					</div>
-					<div class="rw-kpi-row rw-kpi-row--grand">
-						<span>{{ totals.roundingAdjustmentCents !== 0 ? t('rechnungswerk', 'Zahlbetrag') : t('rechnungswerk', 'Gesamt (brutto)') }}</span>
-						<strong>{{ formatCents(totals.totalCents) }}</strong>
+					<NcNoteCard v-if="roundingAdjustmentInvalid" type="error"
+						:text="t('rechnungswerk', 'Der Rundungsausgleich muss zwischen -0,99 € und 0,99 € liegen.')" />
+				</div>
+				<div class="rw-totals">
+					<div class="rw-kpi-card">
+						<div class="rw-kpi-row">
+							<span>{{ t('rechnungswerk', 'Zwischensumme (netto)') }}</span>
+							<strong>{{ formatCents(totals.subtotalCents) }}</strong>
+						</div>
+						<div v-for="row in totals.taxBreakdown" :key="row.rateBp" class="rw-kpi-row rw-kpi-row--muted">
+							<span>{{ t('rechnungswerk', 'USt {rate}', { rate: formatTaxRate(row.rateBp) }) }} ({{ formatCents(row.netCents) }})</span>
+							<span>{{ formatCents(row.taxCents) }}</span>
+						</div>
+						<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row">
+							<span>{{ t('rechnungswerk', 'Gesamtbetrag') }}</span>
+							<strong>{{ formatCents(totals.subtotalCents + totalsTaxCents) }}</strong>
+						</div>
+						<div v-if="totals.roundingAdjustmentCents !== 0" class="rw-kpi-row rw-kpi-row--muted">
+							<span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
+							<span>{{ formatCents(totals.roundingAdjustmentCents) }}</span>
+						</div>
+						<div class="rw-kpi-row rw-kpi-row--grand">
+							<span>{{ totals.roundingAdjustmentCents !== 0 ? t('rechnungswerk', 'Zahlbetrag') : t('rechnungswerk', 'Gesamt (brutto)') }}</span>
+							<strong>{{ formatCents(totals.totalCents) }}</strong>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -221,15 +349,29 @@
 		<!-- Zahlungsbedingungen (Rechnung) -->
 		<section v-if="!isQuote" class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Zahlungsbedingungen') }}</h3>
+			<PaymentMethodField
+				v-if="formReady"
+				v-model:method="form.paymentMethod"
+				v-model:mandateId="form.mandateId"
+				v-model:paymentTermDays="form.paymentTermDays"
+				v-model:discountTerms="form.discountTerms"
+				:customerId="form.customerId"
+				:prenoticeDays="settingsStore.settings?.sepaPrenoticeDays ?? 14"
+				:readonly="readonly"
+				:directDebit="invoice?.directDebit ?? null"
+				:canRecordReturn="permissionStore.info?.canEdit === true"
+				@recordReturn="openDebitReturn" />
 			<div class="rw-form-row">
 				<label class="rw-field payterm-days"><span>{{ t('rechnungswerk', 'Zahlungsziel (Tage)') }}</span>
 					<input v-model="form.paymentTermDays" class="rw-input" type="number" min="0" step="1" :readonly="readonly" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Fällig am') }}</span>
 					<input class="rw-input" type="text" readonly :value="dueDatePreview || '—'" /></label>
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Skonto') }}</span>
+				<label v-if="form.paymentMethod !== 'sepa_dd'" class="rw-field"><span>{{ t('rechnungswerk', 'Skonto') }}</span>
 					<input v-model="form.discountTerms" class="rw-input" type="text" :readonly="readonly"
 						:placeholder="t('rechnungswerk', 'z. B. 2 % bei Zahlung bis …')" /></label>
 			</div>
+			<NcNoteCard v-if="termBelowPrenotice" type="warning"
+				:text="t('rechnungswerk', 'Das Zahlungsziel ist kürzer als die Vorabankündigungsfrist von {days} Tagen. So lässt sich die Lastschrift-Rechnung nicht festschreiben.', { days: settingsStore.settings?.sepaPrenoticeDays ?? 14 })" />
 		</section>
 
 		<!-- Gültigkeit (Angebot, #111) -->
@@ -253,6 +395,7 @@
 			<div class="rw-section-head">
 				<h3>{{ t('rechnungswerk', 'Schlusstext') }}</h3>
 				<NcActions v-if="!readonly && closingSnippets.length > 0"
+					forceMenu
 					:menuName="t('rechnungswerk', 'Vorlage einfügen')">
 					<template #icon><TextBoxIcon :size="18" /></template>
 					<NcActionButton v-for="s in closingSnippets" :key="s.id" @click="applyClosing(s)">
@@ -285,14 +428,34 @@
 				: t('rechnungswerk', 'Erscheint als Freitext auf der Rechnung und in der E-Rechnung (Notiz, BT-22) – kein strukturiertes Datenfeld.') }}</p>
 		</section>
 
-		<section v-if="invoice" class="rw-section">
+		<!-- Anhänge für den Kundenversand -->
+		<section class="rw-section">
+			<h3>{{ t('rechnungswerk', 'Anhänge für den Kundenversand') }}</h3>
+			<template v-if="isRecurring && recurring">
+				<p class="rw-hint">{{ t('rechnungswerk', 'Diese Anhänge übernimmt jede Rechnung, die die Serie ab jetzt erzeugt.') }}</p>
+				<DocumentAttachments kind="recurring" :documentId="recurring.id" :readonly="readonly" />
+			</template>
+			<DocumentAttachments v-else-if="!isRecurring && invoice" :kind="isQuote ? 'quote' : 'invoice'" :documentId="invoice.id" />
+			<p v-else class="rw-hint">{{ t('rechnungswerk', 'Anhänge lassen sich nach dem ersten Speichern hinzufügen.') }}</p>
+		</section>
+
+		<section v-if="invoice && (!isRecurring || recurring)" class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Verlauf') }}</h3>
-			<AuditTrail :documentId="invoice.id" :refreshKey="auditRefresh" />
+			<AuditTrail
+				:documentId="isRecurring && recurring ? recurring.id : invoice.id"
+				:documentType="isRecurring ? 'recurring' : invoice.invoiceType"
+				:refreshKey="auditRefresh" />
 		</section>
 
 		<!-- Sticky actions -->
 		<div class="rw-action-bar">
-			<template v-if="!readonly">
+			<template v-if="isRecurring">
+				<NcButton v-if="!readonly" :disabled="saving" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
+				<NcButton v-if="recurring && canEdit" variant="error" :disabled="saving" @click="askDelete">
+					{{ t('rechnungswerk', 'Löschen') }}
+				</NcButton>
+			</template>
+			<template v-else-if="!readonly">
 				<NcButton :disabled="saving" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
 				<NcButton :disabled="saving" @click="openPreview">
 					<template #icon><EyeOutlineIcon :size="20" /></template>
@@ -307,6 +470,9 @@
 				</NcButton>
 			</template>
 			<template v-else-if="invoice">
+				<NcButton v-if="canEdit && recurringEnabled() && !isQuote && invoice.invoiceType === 'invoice' && invoice.status === 'committed'" @click="createSeries">
+					{{ t('rechnungswerk', 'Als Serie anlegen') }}
+				</NcButton>
 				<NcButton @click="downloadPdf">
 					<template #icon><DownloadIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'PDF herunterladen') }}
@@ -314,6 +480,10 @@
 				<NcButton :variant="isQuote ? 'secondary' : 'primary'" :disabled="sending" @click="sendDialogOpen = true">
 					<template #icon><SendIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'An Kunde senden') }}
+				</NcButton>
+				<NcButton v-if="!isQuote" @click="checkEInvoice">
+					<template #icon><FileCheckOutlineIcon :size="20" /></template>
+					{{ t('rechnungswerk', 'E-Rechnung prüfen') }}
 				</NcButton>
 				<NcButton v-if="datevSendAvailable" :disabled="datevSending" @click="doSendToDatev">
 					<template #icon><UploadIcon :size="20" /></template>
@@ -355,8 +525,8 @@
 				:text="t('rechnungswerk', 'Es ist weder eine USt-IdNr. noch eine Registernummer hinterlegt. Die Rechnung ist steuerlich in Ordnung, Prüfprogramme beim Empfänger melden aber einen Fehler und können sie zurückweisen.')" />
 		</ConfirmDialog>
 		<ConfirmDialog :open="dialog === 'delete'"
-			:name="isQuote ? t('rechnungswerk', 'Angebot löschen') : t('rechnungswerk', 'Entwurf löschen')"
-			:message="isQuote ? t('rechnungswerk', 'Diesen Angebots-Entwurf wirklich löschen?') : t('rechnungswerk', 'Diesen Entwurf wirklich löschen?')"
+			:name="isRecurring ? t('rechnungswerk', 'Serie löschen') : isQuote ? t('rechnungswerk', 'Angebot löschen') : t('rechnungswerk', 'Entwurf löschen')"
+			:message="isRecurring ? t('rechnungswerk', 'Nur eine Serie ohne bereits erzeugte Läufe kann gelöscht werden.') : isQuote ? t('rechnungswerk', 'Diesen Angebots-Entwurf wirklich löschen?') : t('rechnungswerk', 'Diesen Entwurf wirklich löschen?')"
 			:confirmLabel="t('rechnungswerk', 'Löschen')" destructive
 			@close="dialog = null" @confirm="doDelete" />
 		<ConfirmDialog :open="dialog === 'cancel'"
@@ -364,6 +534,10 @@
 			:message="t('rechnungswerk', 'Es wird ein Stornobeleg erstellt und diese Rechnung als storniert markiert. Fortfahren?')"
 			:confirmLabel="t('rechnungswerk', 'Stornorechnung erstellen')" destructive
 			@close="dialog = null" @confirm="doCancel" />
+		<DebitReturnDialog :open="dialog === 'debitReturn'"
+			:number="invoice?.number ?? null"
+			:sequenceType="null"
+			@close="dialog = null" @confirm="doDebitReturn" />
 		<ConfirmDialog :open="dialog === 'convert'"
 			:name="t('rechnungswerk', 'In Rechnung übernehmen')"
 			:message="t('rechnungswerk', 'Aus diesem Angebot wird ein neuer Rechnungs-Entwurf mit denselben Positionen erstellt. Das Angebot wird als „übernommen“ markiert. Fortfahren?')"
@@ -374,6 +548,16 @@
 			:message="t('rechnungswerk', 'Es wird eine überarbeitbare Kopie als neue Angebots-Revision erstellt. Beim Festschreiben erhält sie eine Revisionsnummer (z. B. AN-…-1) und dieses Angebot wird als „revidiert“ markiert. Fortfahren?')"
 			:confirmLabel="t('rechnungswerk', 'Revision erstellen')"
 			@close="dialog = null" @confirm="doRevise" />
+		<ConfirmDialog :open="dialog === 'catchUp'"
+			:name="t('rechnungswerk', 'Verpasste Termine nachholen')"
+			:message="t('rechnungswerk', 'Der erste Termin liegt in der Vergangenheit. Standardmäßig wird der nächste künftige Termin verwendet. Verpasste Termine als Entwürfe nachholen?')"
+			:confirmLabel="t('rechnungswerk', 'Speichern')"
+			@close="closeCatchUp" @confirm="confirmCatchUp">
+			<label class="rw-resume-choice">
+				<input v-model="catchUp" type="checkbox" data-test="recurring-catch-up" />
+				{{ t('rechnungswerk', 'Verpasste Termine als Entwürfe nachholen') }}
+			</label>
+		</ConfirmDialog>
 		<ConfirmDialog :open="dialog === 'leave'"
 			:name="t('rechnungswerk', 'Ungespeicherte Änderungen')"
 			:message="t('rechnungswerk', 'Deine Änderungen sind noch nicht gespeichert. Wenn du die Seite verlässt, gehen sie verloren.')"
@@ -382,6 +566,7 @@
 			@close="answerLeave(false)" @confirm="answerLeave(true)" />
 
 		<SendInvoiceDialog
+			v-if="!isRecurring"
 			:open="sendDialogOpen"
 			:invoice="invoice"
 			:defaultBody="defaultMailBody"
@@ -390,7 +575,7 @@
 			@close="sendDialogOpen = false"
 			@send="doSend" />
 
-		<NcDialog :open="previewOpen"
+		<NcDialog v-if="!isRecurring" :open="previewOpen"
 			:name="t('rechnungswerk', 'Vorschau (Entwurf)')"
 			size="large"
 			@update:open="onPreviewUpdateOpen">
@@ -417,6 +602,7 @@ import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import SendIcon from 'vue-material-design-icons/Send.vue'
 import UploadIcon from 'vue-material-design-icons/Upload.vue'
+import FileCheckOutlineIcon from 'vue-material-design-icons/FileCheckOutline.vue'
 import AlertCircleOutlineIcon from 'vue-material-design-icons/AlertCircleOutline.vue'
 import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
 import EyeOutlineIcon from 'vue-material-design-icons/EyeOutline.vue'
@@ -434,7 +620,16 @@ import CustomerPicker from '@/components/CustomerPicker.vue'
 import InvoiceItemsTable from '@/components/InvoiceItemsTable.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
-import { customerMailFallbackBody } from '@/utils/customerMail'
+import DocumentAttachments from '@/components/DocumentAttachments.vue'
+import RecurringModeFields from '@/components/RecurringModeFields.vue'
+import PaymentMethodField from '@/components/PaymentMethodField.vue'
+import DebitReturnDialog from '@/components/DebitReturnDialog.vue'
+import WerkPlusUnlockLink from '@/components/WerkPlusUnlockLink.vue'
+import { recurringEnabled } from '@/werkplusFeatures'
+import { submitDebitReturn } from '@/utils/debitReturn'
+import { usePermissionStore } from '@/stores/permissionStore'
+import { customerMailFallbackBody, RECURRING_MAIL_SUBJECT } from '@/utils/customerMail'
+import { sendNotice } from '@/utils/sendNotice'
 import { canSendToDatev } from '@/utils/datev'
 import AuditTrail from '@/components/AuditTrail.vue'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -442,22 +637,28 @@ import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import TextBoxIcon from 'vue-material-design-icons/TextBox.vue'
 import { useInvoiceStore } from '@/stores/invoiceStore'
 import { useQuoteStore } from '@/stores/quoteStore'
+import { useRecurringStore } from '@/stores/recurringStore'
 import { useProductStore } from '@/stores/productStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useTextSnippetStore } from '@/stores/textSnippetStore'
-import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type ContactMatch, type Customer, type InvoiceDetail, type SnippetDocType, type TextSnippet } from '@/types/api'
+import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type ContactMatch, type Customer, type InvoiceDetail, type PaymentMethod, type SnippetDocType, type TextSnippet } from '@/types/api'
 import { emptyItem, itemFromInvoiceItem, type EditorItem } from '@/types/editor'
 import { formatCents, formatTaxRate, euroInputToE4 } from '@/utils/money'
 import { computeTotals, lineTotalCents } from '@/utils/invoiceCalc'
 import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, sendInvoiceToDatev, type InvoiceInput } from '@/api/invoices'
 import { downloadQuotePdf, quotePreviewUrl, sendQuote } from '@/api/quotes'
 import { getMyContact } from '@/api/me'
+import type { RecurringPreviewPeriod, RecurringRun, RecurringSchedule, RecurringSeries } from '@/types/recurring'
+import { makeRecurringInput, scheduleFromSeries } from '@/utils/recurring'
+import { formatIsoDate } from '@/utils/dateFormat'
+import type { RecurringInput } from '@/api/recurring'
 
 const props = defineProps<{ id?: string }>()
 const route = useRoute()
 const router = useRouter()
 const invoiceStore = useInvoiceStore()
 const quoteStore = useQuoteStore()
+const recurringStore = useRecurringStore()
 const productStore = useProductStore()
 const settingsStore = useSettingsStore()
 const textSnippetStore = useTextSnippetStore()
@@ -466,6 +667,7 @@ const textSnippetStore = useTextSnippetStore()
 // from the route name ('quote-new'/'quote-detail' → quote). Everything below
 // keeps the invoice path unchanged and only diverges when isQuote is true.
 const isQuote = computed(() => typeof route.name === 'string' && route.name.startsWith('quote'))
+const isRecurring = computed(() => typeof route.name === 'string' && route.name.startsWith('recurring'))
 // Facade over whichever store owns this document type. Both expose the same
 // get/create/update/remove/commit surface; quote-only actions (accept/reject/
 // convert) and invoice-only ones (cancel) are called on their store directly.
@@ -487,10 +689,32 @@ function applyClosing(snippet: TextSnippet) {
 	form.extraText = snippet.content ?? ''
 }
 /* eslint-enable @typescript-eslint/no-use-before-define */
-const listRoute = computed(() => (isQuote.value ? 'quotes' : 'invoices'))
-const detailRoute = computed(() => (isQuote.value ? 'quote-detail' : 'invoice-detail'))
+const listRoute = computed(() => (isRecurring.value ? 'recurring' : isQuote.value ? 'quotes' : 'invoices'))
+const detailRoute = computed(() => (isRecurring.value ? 'recurring-detail' : isQuote.value ? 'quote-detail' : 'invoice-detail'))
 
 const invoice = ref<InvoiceDetail | null>(null)
+const recurring = ref<RecurringSeries | null>(null)
+const recurringPreviewPeriods = ref<RecurringPreviewPeriod[]>([])
+const recurringRuns = ref<RecurringRun[]>([])
+const runsFailed = ref(false)
+const unknownPlaceholders = ref<string[]>([])
+const recurringFromInvoiceId = ref<number | null>(null)
+const seriesName = ref('')
+const emptySchedule = (): RecurringSchedule => ({
+	intervalMonths: 1,
+	anchorDay: 1,
+	startDate: '',
+	billingMode: 'advance',
+	periodType: 'calendar',
+	endType: 'none',
+	endCount: null,
+	endDate: null,
+	mode: 'draft',
+	mailSubject: null,
+	mailBody: null,
+})
+const schedule = reactive<RecurringSchedule>(emptySchedule())
+const catchUp = ref(false)
 // Bumped whenever the server returns a new state, and after sending (which returns none).
 const auditRefresh = ref(0)
 watch(invoice, () => { auditRefresh.value++ })
@@ -504,26 +728,56 @@ const datevSending = ref(false)
 const sendDialogOpen = ref(false)
 const previewOpen = ref(false)
 const previewUrl = ref('')
-const dialog = ref<'finalize' | 'delete' | 'cancel' | 'convert' | 'revise' | 'leave' | null>(null)
+const dialog = ref<'finalize' | 'delete' | 'cancel' | 'convert' | 'revise' | 'leave' | 'debitReturn' | 'catchUp' | null>(null)
+const permissionStore = usePermissionStore()
 // "Weitere Felder" block: set once per load, not derived from the fields, so
 // typing into (or clearing) a field never collapses it under the cursor.
 const moreOpen = ref(false)
 // Form as last loaded or saved; null while loading, so there is nothing to lose.
 let savedState: string | null = null
+let savedSchedule: RecurringSchedule | null = null
+// False until the document (or the defaults of a new one) is in the form, so no field acts on half-loaded data.
+const formReady = ref(false)
+// Warnings of the last save, see the warnings of the invoice API.
+const saveWarnings = ref<string[]>([])
 
 const emptyForm = () => ({
 	customerId: null as number | null,
-	recipientName: '', recipientEmail: '', recipientAddressAddition: '', recipientAddress: '', recipientPostalCode: '',
-	recipientCity: '', recipientCountry: 'DE', recipientVatId: '', supplierNumber: '', recipientCustomerNumber: '', recipientContactId: '',
-	recipientContactPerson: '', recipientPhone: '',
-	sellerContactPerson: '', sellerContactPhone: '', sellerContactEmail: '',
-	performanceDate: '', performancePeriodStart: '', performancePeriodEnd: '',
-	referenceNumber: '', orderNumber: '', buyerReference: '',
-	contractNumber: '', projectReference: '', specialTaxCase: '', taxExemptionReason: '',
-	greeting: '', extraText: '',
-	paymentTermDays: '' as string | number, discountTerms: '',
+	recipientName: '',
+recipientEmail: '',
+recipientAddressAddition: '',
+recipientAddress: '',
+recipientPostalCode: '',
+	recipientCity: '',
+recipientCountry: 'DE',
+recipientVatId: '',
+supplierNumber: '',
+recipientCustomerNumber: '',
+recipientContactId: '',
+	recipientContactPerson: '',
+recipientPhone: '',
+	sellerContactPerson: '',
+sellerContactPhone: '',
+sellerContactEmail: '',
+	performanceDate: '',
+performancePeriodStart: '',
+performancePeriodEnd: '',
+	referenceNumber: '',
+orderNumber: '',
+buyerReference: '',
+	contractNumber: '',
+projectReference: '',
+specialTaxCase: '',
+taxExemptionReason: '',
+	greeting: '',
+extraText: '',
+	paymentTermDays: '' as string | number,
+discountTerms: '',
+	paymentMethod: 'transfer' as PaymentMethod,
+mandateId: null as number | null,
 	roundingAdjustmentCents: '' as string | number,
-	validUntil: '', offerFreeform: false,
+	validUntil: '',
+offerFreeform: false,
 })
 const form = reactive(emptyForm())
 
@@ -556,7 +810,15 @@ const dueDatePreview = computed(() => {
 	return base.toLocaleDateString()
 })
 
-const readonly = computed(() => invoice.value !== null && invoice.value.status !== 'draft')
+const canEdit = computed(() => permissionStore.info?.canEdit === true)
+const recurringLocked = computed(() => isRecurring.value && !recurringEnabled())
+// The server refuses a changed rhythm after the first run.
+const hasRuns = computed(() => recurringRuns.value.length > 0)
+const readonly = computed(() => isRecurring.value
+	? !canEdit.value || recurringLocked.value || recurring.value?.status === 'ended'
+	: invoice.value !== null && invoice.value.status !== 'draft')
+const termBelowPrenotice = computed(() => !readonly.value && form.paymentMethod === 'sepa_dd'
+	&& saveWarnings.value.includes('PAYMENT_TERM_BELOW_PRENOTICE'))
 const STATUS_ICON: Record<string, unknown> = { draft: PencilOutlineIcon, committed: LockIcon, cancelled: CloseCircleIcon }
 const DATEV_ICON: Record<string, unknown> = { pending: ClockOutlineIcon, confirmed: CheckCircleIcon, unknown: HelpCircleOutlineIcon, failed: CloseCircleIcon, send_failed: AlertCircleOutlineIcon, sending: HelpCircleOutlineIcon }
 const statusIcon = (s: string): unknown => STATUS_ICON[s] ?? PencilOutlineIcon
@@ -564,6 +826,13 @@ const datevIcon = (s: string): unknown => DATEV_ICON[s] ?? HelpCircleOutlineIcon
 // For a committed quote the derived quote status (Offen/Angenommen/…) is more
 // informative than the generic document status, so show it in quote mode.
 const statusLabel = computed(() => {
+	if (isRecurring.value && recurring.value) {
+		return {
+			active: t('rechnungswerk', 'Aktiv'),
+			paused: t('rechnungswerk', 'Angehalten'),
+			ended: t('rechnungswerk', 'Beendet'),
+		}[recurring.value.status]
+	}
 	if (!invoice.value) {
 		return ''
 	}
@@ -612,35 +881,58 @@ const typeTooltip = computed(() => {
 // Without either, the e-invoice breaks EN 16931 BR-CO-26 (the tax number does not count).
 const missingSellerIdentifier = computed(() => {
 	const s = settingsStore.settings
-	return !isQuote.value && !!s && !s.vatId?.trim() && !s.registerNumber?.trim()
+	return !isQuote.value && !isRecurring.value && !!s && !s.vatId?.trim() && !s.registerNumber?.trim()
 })
+
+const handsOverToDatev = computed(() => !!settingsStore.settings?.datevAutoSend && !!settingsStore.settings.datevUploadMail)
 
 const finalizeMessage = computed(() => {
 	if (isQuote.value) {
 		return t('rechnungswerk', 'Das Angebot erhält seine endgültige Nummer und ist danach unveränderbar.')
 	}
 	const msg = t('rechnungswerk', 'Die Rechnung erhält ihre endgültige Nummer und kann danach nur noch storniert werden.')
-	const s = settingsStore.settings
-	return s?.datevAutoSend && s.datevUploadMail
+	return handsOverToDatev.value
 		? msg + ' ' + t('rechnungswerk', 'Sie wird automatisch an DATEV übergeben.')
 		: msg
 })
 
-const defaultMailBody = computed(() => {
-	// Opening already bundles salutation + intro (see onMounted / invoice.greeting);
-	// fall back to the default text snippet for this document type (#126/#141).
-	const opening = (invoice.value?.greeting
-		?? textSnippetStore.defaultContent(snippetDocType.value, 'opening')).trim()
-	const closing = (invoice.value?.extraText
-		?? textSnippetStore.defaultContent(snippetDocType.value, 'closing')).trim()
-	const fallback = customerMailFallbackBody(isQuote.value)
-	const parts = [
-		opening !== '' ? opening : fallback,
-		closing,
-	].filter(p => p !== '')
-	return parts.join('\n\n')
+function mailBodyFrom(opening: string, closing: string): string {
+	return [
+		opening.trim() !== '' ? opening.trim() : customerMailFallbackBody(isQuote.value),
+		closing.trim(),
+	].filter(p => p !== '').join('\n\n')
+}
+
+// Opening already bundles salutation + intro (see onMounted / invoice.greeting);
+// fall back to the default text snippet for this document type (#126/#141).
+const defaultMailBody = computed(() => mailBodyFrom(
+	invoice.value?.greeting ?? textSnippetStore.defaultContent(snippetDocType.value, 'opening'),
+	invoice.value?.extraText ?? textSnippetStore.defaultContent(snippetDocType.value, 'closing'),
+))
+
+function runStatusLabel(run: RecurringRun): string {
+	if (run.openFailure) {
+		return run.openFailure === 'commit_failed'
+			? t('rechnungswerk', 'Festschreiben gescheitert')
+			: t('rechnungswerk', 'Versand gescheitert')
+	}
+	return run.invoice ? t('rechnungswerk', INVOICE_STATUS_LABELS[run.invoice.status]) : '—'
+}
+
+/** The unresolved failure of the run that created this invoice. */
+const automationFailure = ref<RecurringRun | null>(null)
+const automationFailureText = computed(() => {
+	if (automationFailure.value?.openFailure === 'commit_failed') {
+		return t('rechnungswerk', 'Das automatische Festschreiben ist gescheitert. Schreibe die Rechnung von Hand fest; falls etwas fehlt, siehst du dabei den Grund.')
+	}
+	return automationFailure.value?.errorCode === 'RECURRING_SEND_UNCLEAR'
+		? t('rechnungswerk', 'Der automatische Versand brach ab. Ob die E-Mail hinausging, ist unklar. Bitte prüfe das, bevor du die Rechnung erneut sendest.')
+		: t('rechnungswerk', 'Diese Rechnung wurde nicht automatisch an den Kunden gesendet. Bitte sende sie von Hand.')
 })
 const headerTitle = computed(() => {
+	if (isRecurring.value) {
+		return recurring.value?.name?.trim() || seriesName.value.trim() || t('rechnungswerk', 'Neue Serie')
+	}
 	if (invoice.value) {
 		return invoice.value.number ?? t('rechnungswerk', 'Entwurf')
 	}
@@ -706,10 +998,14 @@ watch(() => [route.name, props.id] as const, async ([, newId]) => {
 			await initNew(token)
 		} else {
 			// Reload when the id differs OR the loaded document's type no longer
-			// matches the current mode (invoice↔quote on the same id).
-			const modeMismatch = invoice.value !== null
-				&& (invoice.value.invoiceType === 'quote') !== isQuote.value
-			if (invoice.value?.id !== Number(newId) || modeMismatch) {
+			// matches the current mode. A series id and its template id differ.
+			const currentId = isRecurring.value ? recurring.value?.id : invoice.value?.id
+			const modeMismatch = invoice.value !== null && (
+				(invoice.value.invoiceType === 'quote') !== isQuote.value
+				|| (isRecurring.value && invoice.value.invoiceType !== 'recurring_template')
+				|| (!isRecurring.value && invoice.value.invoiceType === 'recurring_template')
+			)
+			if (currentId !== Number(newId) || modeMismatch) {
 				resetEditor()
 				await load(Number(newId), token)
 			}
@@ -724,6 +1020,16 @@ watch(() => [route.name, props.id] as const, async ([, newId]) => {
 /** Blank editor state for a fresh invoice (SPA navigation, no remount). */
 function resetEditor() {
 	invoice.value = null
+	recurring.value = null
+	recurringPreviewPeriods.value = []
+	runsFailed.value = false
+	recurringRuns.value = []
+	unknownPlaceholders.value = []
+	recurringFromInvoiceId.value = null
+	seriesName.value = ''
+	Object.assign(schedule, emptySchedule())
+	catchUp.value = false
+	savedSchedule = null
 	items.value = [emptyItem()]
 	notes.value = []
 	error.value = ''
@@ -735,45 +1041,13 @@ function resetEditor() {
 	moreOpen.value = false
 	Object.assign(form, emptyForm())
 	savedState = null
+	formReady.value = false
+	saveWarnings.value = []
+	automationFailure.value = null
 }
 
-/** Defaults for a new invoice: text templates + seller-contact cascade. */
-async function initNew(token: number = navToken) {
-	const s = settingsStore.settings
-	// Opening = salutation + intro (rendered above the line items); the closing
-	// text is edited separately below. Both are pre-filled from the default text
-	// snippet for this document type (#126/#141), empty when none is flagged.
-	form.greeting = textSnippetStore.defaultContent(snippetDocType.value, 'opening')
-	form.extraText = textSnippetStore.defaultContent(snippetDocType.value, 'closing')
-	// Global default payment term (#117) pre-fills the due date on new invoices;
-	// a customer-specific term still overrides this on customer selection. A
-	// quote has no payment term, so it is left blank there.
-	form.paymentTermDays = isQuote.value ? '' : (s?.defaultPaymentTermDays ?? '')
-	// Personal contact first, company contact per field as fallback.
-	let mine = { person: '', phone: '', email: '' }
-	try {
-		mine = await getMyContact()
-	} catch {
-		// ignore — company contact will be used
-	}
-	if (token !== navToken) {
-		return
-	}
-	form.sellerContactPerson = mine.person || (s?.contactPerson ?? '')
-	form.sellerContactPhone = mine.phone || (s?.contactPhone ?? '')
-	form.sellerContactEmail = mine.email || (s?.contactEmail ?? '')
-	// Defaults are not changes: an untouched new document can be left silently.
-	markSaved()
-}
-
-async function load(id: number, token: number = navToken) {
-	// Route through the facade: a quote id must be fetched from /quotes, not
-	// /invoices (the invoice endpoint type-rejects a quote id with a 404).
-	const detail = await docStore.value.get(id)
-	if (token !== navToken) {
-		return
-	}
-	invoice.value = detail
+/** Fill the shared editor form without changing which document owns it. */
+function fillForm(detail: InvoiceDetail) {
 	form.customerId = detail.customerId ?? null
 	form.recipientName = detail.recipientName ?? ''
 	form.recipientEmail = detail.recipientEmail ?? ''
@@ -799,15 +1073,15 @@ async function load(id: number, token: number = navToken) {
 	form.buyerReference = detail.buyerReference ?? ''
 	form.contractNumber = detail.contractNumber ?? ''
 	form.projectReference = detail.projectReference ?? ''
-	// Leitweg-ID is invoice-only; a quote never shows that field.
-	moreOpen.value = [form.referenceNumber, form.orderNumber, isQuote.value ? '' : form.buyerReference,
-		form.contractNumber, form.projectReference].some(v => v.trim() !== '')
+	moreOpen.value = [form.referenceNumber, form.orderNumber, isQuote.value ? '' : form.buyerReference, form.contractNumber, form.projectReference].some(v => v.trim() !== '')
 	notes.value = [...(detail.notes ?? [])]
 	form.specialTaxCase = detail.specialTaxCase ?? ''
 	form.taxExemptionReason = detail.taxExemptionReason ?? ''
 	form.greeting = detail.greeting ?? ''
 	form.extraText = detail.extraText ?? ''
 	form.paymentTermDays = detail.paymentTermDays ?? ''
+	form.paymentMethod = detail.paymentMethod ?? 'transfer'
+	form.mandateId = detail.mandateId ?? null
 	form.roundingAdjustmentCents = detail.roundingAdjustmentCents
 		? (detail.roundingAdjustmentCents / 100).toFixed(2)
 		: ''
@@ -815,11 +1089,134 @@ async function load(id: number, token: number = navToken) {
 	form.validUntil = detail.validUntil ?? ''
 	form.offerFreeform = detail.offerFreeform ?? false
 	items.value = detail.items.length > 0 ? detail.items.map(itemFromInvoiceItem) : [emptyItem()]
+}
+
+function resetSchedule(today = '') {
+	Object.assign(schedule, emptySchedule(), {
+		startDate: today,
+		anchorDay: today ? Number(today.slice(-2)) : 1,
+	})
+}
+
+function syncRecurringAnchorDay() {
+	if (readonly.value || !/^\d{4}-\d{2}-\d{2}$/.test(schedule.startDate)) {
+		return
+	}
+	const [year, month, day] = schedule.startDate.split('-').map(Number)
+	const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+	if (day !== Math.min(schedule.anchorDay, daysInMonth)) {
+		schedule.anchorDay = Math.min(day, daysInMonth)
+	}
+}
+
+/** Defaults for a new invoice or series, including an optional invoice source. */
+async function initNew(token: number = navToken) {
+	const s = settingsStore.settings
+	if (isRecurring.value) {
+		resetSchedule(s?.today ?? '')
+	}
+	form.greeting = textSnippetStore.defaultContent(snippetDocType.value, 'opening')
+	form.extraText = textSnippetStore.defaultContent(snippetDocType.value, 'closing')
+	form.paymentTermDays = isQuote.value ? '' : (s?.defaultPaymentTermDays ?? '')
+
+	let source: InvoiceDetail | null = null
+	if (isRecurring.value && typeof route.query.fromInvoiceId === 'string') {
+		const sourceId = Number(route.query.fromInvoiceId)
+		if (Number.isInteger(sourceId) && sourceId > 0) {
+			source = await invoiceStore.get(sourceId)
+			if (token !== navToken) {
+				return
+			}
+			recurringFromInvoiceId.value = sourceId
+			fillForm(source)
+		}
+	}
+
+	if (!source) {
+		let mine = { person: '', phone: '', email: '' }
+		try {
+			mine = await getMyContact()
+		} catch {
+			// The company contact is the fallback.
+		}
+		if (token !== navToken) {
+			return
+		}
+		form.sellerContactPerson = mine.person || (s?.contactPerson ?? '')
+		form.sellerContactPhone = mine.phone || (s?.contactPhone ?? '')
+		form.sellerContactEmail = mine.email || (s?.contactEmail ?? '')
+	}
+	markSaved()
+}
+
+async function load(id: number, token: number = navToken) {
+	let series: RecurringSeries | null = null
+	let detail: InvoiceDetail
+	if (isRecurring.value) {
+		series = await recurringStore.get(id)
+		// The run list is supplementary: without it the server still guards the rhythm.
+		const [preview, runs] = await Promise.all([recurringStore.preview(id), recurringStore.runs(id).catch(() => null)])
+		if (token !== navToken) {
+			return
+		}
+		detail = series.template
+		recurringPreviewPeriods.value = preview.periods ?? []
+		recurringRuns.value = runs ?? []
+		runsFailed.value = runs === null
+		unknownPlaceholders.value = series.unknownPlaceholders ?? []
+	} else {
+		// Quotes and invoices share ids but have different endpoints.
+		detail = await docStore.value.get(id)
+		loadAutomationFailure(detail, token)
+	}
+	if (token !== navToken) {
+		return
+	}
+	recurring.value = series
+	invoice.value = detail
+	recurringFromInvoiceId.value = null
+	if (series) {
+		seriesName.value = series.name
+		Object.assign(schedule, scheduleFromSeries(series))
+	} else {
+		seriesName.value = ''
+		Object.assign(schedule, emptySchedule())
+	}
+	fillForm(detail)
 	markSaved()
 }
 
 function addNote() {
 	notes.value.push('')
+}
+
+// A late answer must not bring back a warning that sending has settled.
+let failureRequest = 0
+async function loadAutomationFailure(detail: InvoiceDetail, token: number) {
+	if (isQuote.value || detail.recurringId == null) {
+		return
+	}
+	try {
+		const request = ++failureRequest
+		const runs = await recurringStore.runs(detail.recurringId)
+		if (token === navToken && request === failureRequest) {
+			automationFailure.value = runs.find(run => run.invoiceId === detail.id && run.openFailure !== null) ?? null
+		}
+	} catch {
+		// Supplementary, the invoice itself is complete without it.
+	}
+}
+
+async function loadRuns(seriesId: number) {
+	try {
+		const runs = await recurringStore.runs(seriesId)
+		if (seriesId === (recurring.value?.id ?? null)) {
+			recurringRuns.value = runs
+			runsFailed.value = false
+		}
+	} catch {
+		// The run list is supplementary; a failing fetch must not block saving.
+	}
 }
 function removeNote(i: number) {
 	notes.value.splice(i, 1)
@@ -916,12 +1313,41 @@ function buildInput(): InvoiceInput {
 
 let leaveTarget: string | null = null
 
-function markSaved(state: string = JSON.stringify(buildInput())) {
+function runRhythmChanged(): boolean {
+	if (savedSchedule === null) {
+		return true
+	}
+	return schedule.intervalMonths !== savedSchedule.intervalMonths
+		|| schedule.anchorDay !== savedSchedule.anchorDay
+		|| schedule.startDate !== savedSchedule.startDate
+}
+
+function shouldConfirmCatchUp(): boolean {
+	if (!isRecurring.value || schedule.startDate === '') {
+		return false
+	}
+	const today = settingsStore.settings?.today
+	if (!today || schedule.startDate >= today) {
+		return false
+	}
+	// A template-only edit or a new end does not change the already stored rhythm.
+	return recurring.value === null || runRhythmChanged()
+}
+
+function currentEditorInput(): InvoiceInput | RecurringInput {
+	return isRecurring.value
+		? makeRecurringInput(buildInput(), seriesName.value, schedule, recurringFromInvoiceId.value, catchUp.value)
+		: buildInput()
+}
+
+function markSaved(state: string = JSON.stringify(currentEditorInput())) {
 	savedState = state
+	savedSchedule = { ...schedule }
+	formReady.value = true
 }
 
 function hasUnsavedChanges(): boolean {
-	return !readonly.value && savedState !== null && JSON.stringify(buildInput()) !== savedState
+	return !readonly.value && savedState !== null && JSON.stringify(currentEditorInput()) !== savedState
 }
 
 // Cancel at once and navigate again on discard: a guard left pending desyncs the URL on repeated back.
@@ -960,16 +1386,52 @@ onUnmounted(() => {
 	window.clearInterval(clockTimer)
 })
 
-async function save(): Promise<InvoiceDetail | null> {
+async function save(confirmed = false): Promise<InvoiceDetail | RecurringSeries | null> {
+	if (recurringLocked.value) { return null }
+	if (isRecurring.value && !confirmed && shouldConfirmCatchUp()) {
+		catchUp.value = false
+		dialog.value = 'catchUp'
+		return null
+	}
 	error.value = ''
 	saving.value = true
 	try {
+		if (isRecurring.value) {
+			const input = makeRecurringInput(
+				buildInput(),
+				seriesName.value,
+				schedule,
+				recurringFromInvoiceId.value,
+				catchUp.value,
+			)
+			const created = recurring.value === null
+			const saved = created
+				? await recurringStore.create(input)
+				: await recurringStore.update(recurring.value.id, input)
+			recurring.value = saved
+			invoice.value = saved.template
+			seriesName.value = saved.name
+			Object.assign(schedule, scheduleFromSeries(saved))
+			recurringPreviewPeriods.value = saved.preview?.periods ?? []
+			unknownPlaceholders.value = saved.unknownPlaceholders ?? []
+			saveWarnings.value = saved.warnings ?? []
+			recurringFromInvoiceId.value = null
+			loadRuns(saved.id)
+			// Before the replace below, so switching to the detail route does not ask.
+			markSaved(JSON.stringify(makeRecurringInput(buildInput(), saved.name, schedule, null, catchUp.value)))
+			if (created) {
+				router.replace({ name: 'recurring-detail', params: { id: String(saved.id) } })
+			}
+			return saved
+		}
+
 		const input = buildInput()
 		const created = !invoice.value
 		const detail: InvoiceDetail = invoice.value
 			? await docStore.value.update(invoice.value.id, input)
 			: await docStore.value.create(input)
 		invoice.value = detail
+		saveWarnings.value = detail.warnings ?? []
 		// Before the replace below, so switching to the detail route does not ask.
 		markSaved(JSON.stringify(input))
 		if (created) {
@@ -1018,6 +1480,14 @@ function askConvert() {
 function askRevise() {
 	dialog.value = 'revise'
 }
+function closeCatchUp() {
+	dialog.value = null
+	catchUp.value = false
+}
+async function confirmCatchUp() {
+	dialog.value = null
+	await save(true)
+}
 
 /** A committed quote can be revised unless it was already converted or superseded (mirrors backend). */
 const canReviseQuote = computed(() => isQuote.value && invoice.value?.status === 'committed'
@@ -1032,6 +1502,12 @@ const canDecideQuote = computed(() =>
 	isQuote.value && invoice.value?.status === 'committed'
 	&& ['open', 'expired'].includes(invoice.value?.quoteStatus ?? ''))
 
+function checkEInvoice() {
+	if (invoice.value) {
+		router.push({ name: 'einvoice-check', query: { invoice: String(invoice.value.id) } })
+	}
+}
+
 function downloadPdf() {
 	if (!invoice.value) {
 		return
@@ -1043,6 +1519,17 @@ function downloadPdf() {
 	}
 }
 
+function createSeries() {
+	if (!recurringEnabled()) { return }
+	if (!invoice.value) {
+		return
+	}
+	router.push({
+		name: 'recurring-new',
+		query: { fromInvoiceId: String(invoice.value.id) },
+	})
+}
+
 async function doFinalize() {
 	dialog.value = null
 	const saved = await save()
@@ -1052,6 +1539,7 @@ async function doFinalize() {
 	saving.value = true
 	try {
 		const committed = await docStore.value.commit(saved.id)
+		loadAutomationFailure(committed, navToken)
 		invoice.value = committed
 		notice.value = ''
 		if (isQuote.value) {
@@ -1148,17 +1636,14 @@ async function doSend(data: { to: string, subject: string, body: string }) {
 	sending.value = true
 	error.value = ''
 	try {
-		if (isQuote.value) {
-			await sendQuote(invoice.value.id, data)
-			auditRefresh.value++
-			sendDialogOpen.value = false
-			notice.value = t('rechnungswerk', 'Angebot an {to} gesendet.', { to: data.to })
-		} else {
-			await sendInvoice(invoice.value.id, data)
-			auditRefresh.value++
-			sendDialogOpen.value = false
-			notice.value = t('rechnungswerk', 'Rechnung an {to} gesendet.', { to: data.to })
-		}
+		const result = isQuote.value
+			? await sendQuote(invoice.value.id, data)
+			: await sendInvoice(invoice.value.id, data)
+		auditRefresh.value++
+		failureRequest++
+		automationFailure.value = null
+		sendDialogOpen.value = false
+		notice.value = sendNotice(isQuote.value, data.to, result.attachments?.length ?? 0)
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Versand fehlgeschlagen'))
 	} finally {
@@ -1168,6 +1653,23 @@ async function doSend(data: { to: string, subject: string, body: string }) {
 
 async function doDelete() {
 	dialog.value = null
+	if (isRecurring.value) {
+		if (!recurring.value) {
+			backToList()
+			return
+		}
+		saving.value = true
+		try {
+			await recurringStore.remove(recurring.value.id)
+			savedState = null
+			backToList()
+		} catch (e) {
+			fail(e, t('rechnungswerk', 'Löschen fehlgeschlagen'))
+		} finally {
+			saving.value = false
+		}
+		return
+	}
 	if (!invoice.value) {
 		backToList()
 		return
@@ -1180,6 +1682,27 @@ async function doDelete() {
 		backToList()
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Löschen fehlgeschlagen'))
+	} finally {
+		saving.value = false
+	}
+}
+
+function openDebitReturn() {
+	dialog.value = 'debitReturn'
+}
+
+async function doDebitReturn(reason: string) {
+	dialog.value = null
+	if (!invoice.value) {
+		return
+	}
+	saving.value = true
+	try {
+		const message = await submitDebitReturn(invoice.value.id, invoice.value.number, reason)
+		await load(invoice.value.id)
+		notice.value = message
+	} catch (e) {
+		fail(e, t('rechnungswerk', 'Aktion fehlgeschlagen'))
 	} finally {
 		saving.value = false
 	}
@@ -1254,6 +1777,14 @@ function fail(e: unknown, fallback: string) {
 	flex: 1 1 auto;
 	min-width: 0;
 }
+@media (max-width: 700px) {
+	.rw-editor-head {
+		flex-wrap: wrap;
+	}
+	.rw-editor-head :deep(.breadcrumb) {
+		flex-basis: 100%;
+	}
+}
 /* Section header with an inline "insert template" action (#126/#141). */
 .rw-section-head {
 	display: flex;
@@ -1314,5 +1845,29 @@ function fail(e: unknown, fallback: string) {
 	height: min(75vh, 1000px);
 	border: none;
 	display: block;
+}
+.rw-resume-choice {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin-top: 12px;
+}
+.rw-resume-choice input {
+	margin-top: 3px;
+}
+.rw-recurring-preview {
+	margin-top: 12px;
+}
+.rw-recurring-preview ol {
+	padding-inline-start: 20px;
+}
+.rw-doc-link {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+.rw-doc-link:hover,
+.rw-doc-link:focus-visible {
+	color: var(--color-primary-element);
+	text-decoration-style: solid;
 }
 </style>

@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Tests\Unit;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\MailAccount;
+use OCA\Rechnungswerk\Service\MailAttachment;
 use OCA\Rechnungswerk\Service\MailService;
 use OCP\Mail\IAttachment;
 use OCP\Mail\IMailer;
@@ -130,5 +131,93 @@ class MailServiceTest extends TestCase {
 				'', false,
 			],
 		];
+	}
+
+	// --- zusätzliche Anhänge -------------------------------------------
+
+	public function testSendViaNextcloudAttachesPdfAndAdditionalAttachments(): void {
+		$message = $this->createMock(IMessage::class);
+		$pdfAttachment = $this->createMock(IAttachment::class);
+		$nachweis = $this->createMock(IAttachment::class);
+		$foto = $this->createMock(IAttachment::class);
+		$mailer = $this->createMock(IMailer::class);
+		$attachmentCalls = [];
+
+		$mailer->method('validateMailAddress')->willReturn(true);
+		$mailer->method('createMessage')->willReturn($message);
+		$mailer->method('createAttachment')->willReturnCallback(
+			static function (string $content, string $name, string $mime) use (&$attachmentCalls, $pdfAttachment, $nachweis, $foto): IAttachment {
+				$attachmentCalls[] = [$content, $name, $mime];
+				return match ($name) {
+					'RE-1.pdf' => $pdfAttachment,
+					'Nachweis.pdf' => $nachweis,
+					'foto.png' => $foto,
+					default => throw new \RuntimeException('Unerwarteter Anhang: ' . $name),
+				};
+			}
+		);
+		$message->expects($this->exactly(3))->method('attach');
+		$mailer->method('send')->willReturn([]);
+
+		$service = new MailService($mailer, $this->l10nStub());
+		$service->sendInvoicePdf(
+			'kunde@example.com', 'Rechnung RE-1', 'Text', 'PDFBYTES', 'RE-1.pdf',
+			$this->settings('rechnung@firma.de'),
+			null,
+			[
+				new MailAttachment('Nachweis.pdf', 'application/pdf', 'PDFANHANG'),
+				new MailAttachment('foto.png', 'image/png', 'PNGANHANG'),
+			],
+		);
+
+		// PDF zuerst, dann die Zusatzanhänge mit eigenem Namen und MIME-Typ.
+		$this->assertSame([
+			['PDFBYTES', 'RE-1.pdf', 'application/pdf'],
+			['PDFANHANG', 'Nachweis.pdf', 'application/pdf'],
+			['PNGANHANG', 'foto.png', 'image/png'],
+		], $attachmentCalls);
+	}
+
+	public function testComposePhpMailerIncludesPdfAndAdditionalAttachments(): void {
+		$konto = new MailAccount('smtp.example.com', 587, 'starttls', 'u@example.com', 'p');
+		$service = new MailService($this->createMock(IMailer::class), $this->l10nStub());
+
+		$method = new \ReflectionMethod(MailService::class, 'composePhpMailer');
+		/** @var PHPMailer $mail */
+		$mail = $method->invoke(
+			$service,
+			'kunde@example.com', 'Betreff', 'Text', 'PDFBYTES', 'RE-1.pdf',
+			'rechnung@firma.de', 'Firma GmbH',
+			[
+				new MailAttachment('Nachweis.pdf', 'application/pdf', 'PDFANHANG'),
+				new MailAttachment('foto.png', 'image/png', 'PNGANHANG'),
+			],
+			$konto,
+		);
+
+		$attachments = $mail->getAttachments();
+		$this->assertCount(3, $attachments);
+		// Struktur je Eintrag: 0 => Inhalt, 1 => Dateiname, 3 => Kodierung, 4 => MIME.
+		$this->assertSame(['RE-1.pdf', 'Nachweis.pdf', 'foto.png'], array_column($attachments, 1));
+		$this->assertSame(['application/pdf', 'application/pdf', 'image/png'], array_column($attachments, 4));
+		$this->assertSame(
+			[PHPMailer::ENCODING_BASE64, PHPMailer::ENCODING_BASE64, PHPMailer::ENCODING_BASE64],
+			array_column($attachments, 3),
+		);
+		$this->assertSame('PDFANHANG', $attachments[1][0]);
+	}
+
+	public function testSendInvoicePdfRejectsElementsThatAreNotMailAttachments(): void {
+		$mailer = $this->createMock(IMailer::class);
+		$mailer->method('validateMailAddress')->willReturn(true);
+		$mailer->expects($this->never())->method('createMessage');
+
+		$service = new MailService($mailer, $this->l10nStub());
+		$this->expectException(\InvalidArgumentException::class);
+		$service->sendInvoicePdf(
+			'kunde@example.com', 'Betreff', 'Text', 'PDF', 'a.pdf',
+			$this->settings(null), null,
+			[new \stdClass()],
+		);
 	}
 }

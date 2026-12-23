@@ -40,13 +40,14 @@ class NotifierTest extends TestCase {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('imagePath')->willReturn('/apps/rechnungswerk/img/app-dark.svg');
 		$urlGenerator->method('getAbsoluteURL')->willReturnCallback(static fn (string $path) => 'https://cloud.example' . $path);
+		$urlGenerator->method('linkToRouteAbsolute')->with('rechnungswerk.page.index')->willReturn('https://cloud.example/apps/rechnungswerk/');
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
 		$l10nFactory = $this->createMock(IFactory::class);
 		$l10nFactory->method('get')->willReturn($l);
 		$dates = $this->createMock(IDateTimeFormatter::class);
 		$dates->method('formatDate')->willReturnCallback(
-			static fn (int $ts, string $format, \DateTimeZone $tz) => '15.12.2026 ' . $tz->getName()
+			static fn (int $ts, string $format, \DateTimeZone $tz) => $format === 'medium' ? gmdate('d.m.Y', $ts) : '15.12.2026 ' . $tz->getName()
 		);
 		$timeZones = $this->createMock(IDateTimeZone::class);
 		$timeZones->method('getTimeZone')->willReturnCallback(
@@ -76,6 +77,62 @@ class NotifierTest extends TestCase {
 	public function testForeignAppIsRejected(): void {
 		$this->expectException(UnknownNotificationException::class);
 		$this->notifier->prepare($this->notification('files', Notifier::SUBJECT_TRIAL), 'de');
+	}
+
+	/** @return array<string, array{string, array<string, int|string>, string, string}> */
+	public static function recurringSubjects(): array {
+		$base = 'https://cloud.example/apps/rechnungswerk/#';
+		return [
+			'one draft' => [Notifier::SUBJECT_RECURRING_SUMMARY, ['drafts' => 1, 'invoiceId' => 7], 'Ein neuer Rechnungsentwurf aus einer Serie liegt bereit.', $base . '/invoices/7'],
+			'one committed' => [Notifier::SUBJECT_RECURRING_SUMMARY, ['committed' => 1, 'invoiceId' => 7], 'Eine Rechnung aus einer Serie wurde festgeschrieben.', $base . '/invoices/7'],
+			'several committed' => [Notifier::SUBJECT_RECURRING_SUMMARY, ['committed' => 2, 'invoiceId' => 7], '2 Rechnungen aus Serien wurden festgeschrieben.', $base . '/invoices'],
+			'both' => [Notifier::SUBJECT_RECURRING_SUMMARY, ['drafts' => 1, 'committed' => 2, 'invoiceId' => 7], 'Rechnungen aus Serien: 1 als Entwurf, 2 festgeschrieben.', $base . '/invoices'],
+			'no direct debit' => [Notifier::SUBJECT_RECURRING_DIRECT_DEBIT_RESET, ['invoiceId' => 7, 'name' => 'Miete', 'runDate' => '2026-03-01'], 'Serie „Miete“, Termin 01.03.2026: Die Rechnung entstand ohne Lastschrift.', $base . '/invoices/7'],
+			'key revoked' => [Notifier::SUBJECT_RECURRING_KEY_REVOKED, ['invoiceId' => 7, 'name' => 'Miete', 'runDate' => '2026-03-01'], 'Serie „Miete“, Termin 01.03.2026: Die Rechnung blieb ein Entwurf.', $base . '/invoices/7'],
+			'interrupted after the commit' => [Notifier::SUBJECT_RECURRING_INVOICE_FAILED, ['invoiceId' => 7, 'name' => 'Miete', 'runDate' => '2026-03-01', 'status' => 'committed', 'errorCode' => 'RECURRING_INTERRUPTED'], 'Serie „Miete“, Termin 01.03.2026: Die Rechnung ist festgeschrieben, danach brach der Lauf ab.', $base . '/invoices/7'],
+			'commit failed' => [Notifier::SUBJECT_RECURRING_INVOICE_FAILED, ['invoiceId' => 7, 'name' => 'Miete', 'runDate' => '2026-03-01', 'status' => 'commit_failed'], 'Serie „Miete“, Termin 01.03.2026: Die Rechnung wurde nicht automatisch festgeschrieben.', $base . '/invoices/7'],
+			'mail failed' => [Notifier::SUBJECT_RECURRING_INVOICE_FAILED, ['invoiceId' => 7, 'name' => 'Miete', 'runDate' => '2026-03-01', 'status' => 'send_failed'], 'Serie „Miete“, Termin 01.03.2026: Die Rechnung wurde nicht automatisch versendet.', $base . '/invoices/7'],
+			'several drafts' => [Notifier::SUBJECT_RECURRING_SUMMARY, ['drafts' => 3, 'invoiceId' => 7], '3 neue Rechnungsentwürfe aus Serien liegen bereit.', $base . '/invoices'],
+			'failure' => [Notifier::SUBJECT_RECURRING_FAILED, ['recurringId' => 4, 'name' => 'Miete', 'runDate' => '2026-03-01'], 'Serie „Miete“, Termin 01.03.2026: Der Entwurf konnte nicht angelegt werden.', $base . '/recurring/4'],
+			'paused' => [Notifier::SUBJECT_RECURRING_PAUSED, ['recurringId' => 4, 'name' => 'Miete'], 'Die Serie „Miete“ wurde angehalten.', $base . '/recurring/4'],
+		];
+	}
+
+	/** @param array<string, int|string> $params */
+	#[DataProvider('recurringSubjects')]
+	public function testRecurringMessagesNameTheCaseAndLinkToIt(string $subject, array $params, string $text, string $link): void {
+		$notification = $this->notification('rechnungswerk', $subject, $params);
+		$notification->expects($this->once())->method('setParsedSubject')->with($text)->willReturnSelf();
+		$notification->expects($this->once())->method('setLink')->with($link)->willReturnSelf();
+
+		$this->notifier->prepare($notification, 'de');
+	}
+
+	/** @return array<string, array{string, array<string, int|string>, string}> */
+	public static function recurringDetails(): array {
+		$failed = Notifier::SUBJECT_RECURRING_INVOICE_FAILED;
+		return [
+			'summary' => [Notifier::SUBJECT_RECURRING_SUMMARY, ['drafts' => 1, 'caughtUp' => 1, 'committed' => 2, 'sent' => 2, 'handoverFailed' => 1],
+				'Entwürfe bitte prüfen und festschreiben. Nachgeholte Termine bleiben immer Entwürfe, auch bei automatischem Festschreiben. An Kunden gesendet: 2. DATEV-Übergabe oder Ablage gescheitert: 1.'],
+			'own reason' => [$failed, ['errorCode' => 'VALIDATION_FAILED', 'reason' => 'Empfänger fehlt.'], 'Empfänger fehlt.'],
+			'technical' => [$failed, ['errorCode' => 'MAIL_SEND_FAILED', 'reason' => ''], 'Technischer Fehler, Einzelheiten stehen im Nextcloud-Protokoll. Bitte von Hand abschließen.'],
+			'unclear' => [$failed, ['errorCode' => 'RECURRING_SEND_UNCLEAR'], 'Der Lauf brach beim Versand ab. Ob die E-Mail hinausging, ist unklar. Bitte vor einem erneuten Senden prüfen.'],
+			'interrupted' => [$failed, ['errorCode' => 'RECURRING_INTERRUPTED'], 'Der Lauf brach vorher ab und wird nicht wiederholt. Bitte von Hand abschließen.'],
+			'draft missing' => [Notifier::SUBJECT_RECURRING_FAILED, ['reason' => 'Anhang fehlt.'],
+				'Anhang fehlt. RechnungsWerk versucht es stündlich erneut. Bleibt der Fehler, prüfe bitte die Vorlage der Serie.'],
+		];
+	}
+
+	/** @param array<string, int|string> $params */
+	#[DataProvider('recurringDetails')]
+	public function testRecurringMessagesExplainWhatToDo(string $subject, array $params, string $text): void {
+		$notification = $this->createMock(INotification::class);
+		$notification->method('getApp')->willReturn('rechnungswerk');
+		$notification->method('getSubject')->willReturn($subject);
+		$notification->method('getSubjectParameters')->willReturn($params);
+		$notification->expects($this->once())->method('setParsedMessage')->with($text)->willReturnSelf();
+
+		$this->notifier->prepare($notification, 'de');
 	}
 
 	public function testUnknownSubjectIsRejected(): void {
@@ -127,7 +184,7 @@ class NotifierTest extends TestCase {
 		$notification->method('createAction')->willReturn($action);
 		$notification->expects($this->once())->method('addParsedAction')->with($action)->willReturnSelf();
 		$notification->expects($this->once())->method('setParsedSubject')
-			->with('WerkPlus ist für diese Nextcloud nicht mehr aktiv. API-Schlüssel, KI-Zugriff über MCP sind jetzt aus, deine gespeicherten Daten bleiben erhalten.')
+			->with('WerkPlus ist für diese Nextcloud nicht mehr aktiv. API-Schlüssel, KI-Zugriff über MCP, SEPA-Lastschriften, Serienrechnungen sind jetzt aus, deine gespeicherten Daten bleiben erhalten.')
 			->willReturnSelf();
 
 		$this->notifier->prepare($notification, 'de');

@@ -16,7 +16,9 @@ use OCA\Rechnungswerk\Db\InvoiceItemMapper;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
+use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
+use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\ArchiveService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
@@ -92,6 +94,9 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 
@@ -219,6 +224,9 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 
 		// Dieselbe Datei geht auch in die Ablage — hier mitgeprueft, statt eine
@@ -407,6 +415,9 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 
 		$this->assertFalse($service->freezeDocument($invoice, true));
@@ -500,6 +511,37 @@ class InvoiceServiceDocumentTest extends TestCase {
 		$this->expectExceptionMessageMatches('/Stornobeleg/');
 
 		$this->service->cancel((int)$seen->getId(), 'alice');
+	}
+
+	/** Auch das Storno muss eine zwischenzeitlich zur Vorlage gewordene ID als nicht gefunden melden. */
+	public function testCancelRechecksRecurringTemplateOnTheLockedRow(): void {
+		$seen = $this->committedInvoice();
+		$locked = $this->committedInvoice();
+		$locked->setInvoiceType(Invoice::TYPE_RECURRING_TEMPLATE);
+		$this->invoiceMapper->method('findOne')->willReturn($seen);
+		$this->invoiceMapper->method('findOneForUpdate')->willReturn($locked);
+
+		$this->settingsService->expects($this->never())->method('reserveNextNumber');
+		$this->invoiceMapper->expects($this->never())->method('insert');
+
+		$this->expectException(NotFoundException::class);
+
+		$this->service->cancel((int)$seen->getId(), 'alice');
+	}
+
+	/** Ein zwischenzeitlich geaenderter Datensatz darf nicht als Rechnung festgeschrieben werden. */
+	public function testCommitRechecksTheTypeOnTheLockedRow(): void {
+		$seen = $this->draftInvoice();
+		$locked = $this->draftInvoice();
+		$locked->setInvoiceType(Invoice::TYPE_RECURRING_TEMPLATE);
+		$this->invoiceMapper->method('findOne')->willReturn($seen);
+		$this->invoiceMapper->method('findOneForUpdate')->willReturn($locked);
+		$this->itemMapper->method('findByInvoice')->willReturn([$this->anItem()]);
+		$this->settingsService->expects($this->never())->method('reserveNextNumber');
+
+		$this->expectException(NotFoundException::class);
+
+		$this->service->commit((int)$seen->getId());
 	}
 
 	/** Mit Firmennamen laeuft derselbe Weg durch — die Sperre trifft nur den Leerfall. */
@@ -727,6 +769,9 @@ class InvoiceServiceDocumentTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Mcp\Tools;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Exception\AttachmentReadException;
 use OCA\Rechnungswerk\Exception\CodedException;
 use OCA\Rechnungswerk\Mcp\AccessDenied;
 use OCA\Rechnungswerk\Mcp\Core\AuthenticatedCaller;
@@ -46,6 +47,7 @@ class SendInvoice extends InvoiceWriteTool {
 
 	public function description(): string {
 		return 'Sends a committed invoice as PDF with embedded e-invoice by e-mail to the recipient e-mail stored on the invoice. '
+			. 'All attachments stored on the invoice in RechnungsWerk are sent along; tell the user. '
 			. 'Other addresses are not possible; the user sends to them from RechnungsWerk. '
 			. 'Show the user the address from get_invoice, the subject and the text first and set confirm_send to true only after they agreed.';
 	}
@@ -97,7 +99,10 @@ class SendInvoice extends InvoiceWriteTool {
 			return [ToolResult::error('The invoice has no recipient e-mail. The user can send it from RechnungsWerk.'), null];
 		}
 		try {
-			$this->access->send($caller->userId, $id, $to, $arguments['subject'], $arguments['body']);
+			$attachments = $this->access->send($caller->userId, $id, $to, $arguments['subject'], $arguments['body']);
+		} catch (AttachmentReadException $e) {
+			// Fail closed: eine Mail ohne die erwarteten Anhänge wäre still falsch.
+			return [ToolResult::error('Not sent: an attachment stored on the invoice could not be read. Nothing was sent; the user can check the attachments in RechnungsWerk.'), null];
 		} catch (CodedException|AccessDenied $e) {
 			throw $e;
 		} catch (\Throwable $e) {
@@ -106,6 +111,12 @@ class SendInvoice extends InvoiceWriteTool {
 			return [ToolResult::error('Sending failed. Nothing was sent; the user can check the mail settings in RechnungsWerk.'), null];
 		}
 
-		return [ToolResult::ok(['sent' => true, 'sent_to' => $to, 'invoice_id' => $id]), $id];
+		return [ToolResult::ok([
+			'sent' => true,
+			'sent_to' => $to,
+			'invoice_id' => $id,
+			'attachment_count' => count($attachments),
+			'attachments' => $attachments,
+		]), $id];
 	}
 }

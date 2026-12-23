@@ -14,6 +14,7 @@ use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\InvoiceItemMapper;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Db\Settings;
+use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\ArchiveService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
@@ -92,6 +93,9 @@ class InvoiceServiceTaxLabelsTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 

@@ -10,12 +10,14 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 
 class AuditController extends Controller {
@@ -25,6 +27,7 @@ class AuditController extends Controller {
 		private readonly ?string $userId,
 		private readonly AuditService $auditService,
 		private readonly PermissionService $permissionService,
+		private readonly IL10N $l10n,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -38,11 +41,18 @@ class AuditController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function document(int $id): DataResponse {
+	public function document(int $id, string $type = ''): DataResponse {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
-		return new DataResponse($this->auditService->forDocument($id));
+		$type = trim($type);
+		if ($type === '') {
+			return new DataResponse([
+				'error' => $this->l10n->t('Bitte den Dokumenttyp angeben.'),
+				'code' => ErrorCode::VALIDATION_FAILED,
+			], Http::STATUS_BAD_REQUEST);
+		}
+		return new DataResponse($this->auditService->forDocument($id, $type));
 	}
 
 	private function guardAccess(): ?DataResponse {

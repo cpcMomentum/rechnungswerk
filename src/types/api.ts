@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -109,7 +109,7 @@ export interface Customer {
 }
 
 export type InvoiceStatus = 'draft' | 'committed' | 'cancelled'
-export type InvoiceType = 'invoice' | 'cancellation' | 'quote'
+export type InvoiceType = 'invoice' | 'cancellation' | 'quote' | 'recurring_template'
 /** Derived payment status (#117); null for drafts and cancellation documents. */
 export type PaymentStatus = 'unpaid' | 'overdue' | 'paid'
 /** Derived quote status (#111); null for non-quote documents. */
@@ -125,6 +125,7 @@ export const INVOICE_TYPE_LABELS: Record<InvoiceType, string> = {
 	invoice: 'Rechnung',
 	cancellation: 'Storno',
 	quote: 'Angebot',
+	recurring_template: 'Serienvorlage',
 }
 
 export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
@@ -208,6 +209,11 @@ export interface Invoice {
 	paymentTermDays: number | null
 	dueDate: string | null
 	discountTerms: string | null
+	/** Zahlungsart; Altbestand ohne Angabe kommt als 'transfer'. */
+	paymentMethod: PaymentMethod
+	mandateId: number | null
+	/** Nur bei Lastschrift: eingefrorene Angaben, IBAN nur gekürzt. */
+	directDebit: DirectDebitInfo | null
 	datevStatus: string | null
 	datevStatusAt: string | null
 	committedAt: string | null
@@ -229,6 +235,8 @@ export interface Invoice {
 	relatedQuoteNumber?: string | null
 	/** Derived quote status (#111); null for non-quote documents. */
 	quoteStatus: QuoteStatus | null
+	/** Series whose run produced this invoice; null for standalone documents. */
+	recurringId: number | null
 	createdAt: string | null
 	updatedAt: string | null
 }
@@ -236,6 +244,8 @@ export interface Invoice {
 /** Detail response from GET /invoices/{id}: header fields plus line items. */
 export interface InvoiceDetail extends Invoice {
 	items: InvoiceItem[]
+	/** Nur in Antworten auf Anlegen, Ändern und Duplizieren, z. B. PAYMENT_TERM_BELOW_PRENOTICE. */
+	warnings?: string[]
 }
 
 /** Seller-contact defaults for the current user (from their Nextcloud account). */
@@ -266,6 +276,17 @@ export type LogoPosition = 'left' | 'center' | 'right'
 export const INFO_FIELDS = ['customerNumber', 'contactPerson', 'orderNumber', 'referenceNumber', 'buyerReference', 'contractNumber', 'projectReference', 'supplierNumber'] as const
 export type InfoField = typeof INFO_FIELDS[number]
 
+export type PaymentMethod = 'transfer' | 'sepa_dd' | 'cash'
+
+export interface DirectDebitInfo {
+	mandateReference: string | null
+	ibanMasked: string | null
+	creditorId: string | null
+	scheme: 'CORE' | 'B2B' | null
+	/** Stand des Einzugs; null heißt: noch in keiner Sammeldatei. */
+	status?: 'scheduled' | 'submitted' | 'returned' | null
+}
+
 export interface Settings {
 	id: number
 	companyName: string | null
@@ -277,6 +298,7 @@ export interface Settings {
 	iban: string | null
 	bic: string | null
 	bankName: string | null
+	accountHolder: string | null
 	contactPerson: string | null
 	contactPhone: string | null
 	contactEmail: string | null
@@ -335,6 +357,10 @@ export interface Settings {
 	greetingDefault: string | null
 	introDefault: string | null
 	closingDefault: string | null
+	/** Nur mit der WerkPlus-Freischaltung sepa_export vorhanden. */
+	sepaCreditorId?: string | null
+	sepaPrenoticeDays?: number
+	sepaLeadDays?: number
 }
 
 /** „Was ist neu?"-Fenster (#308) — ein Eintrag, bereits in Nutzersprache. */
@@ -413,4 +439,120 @@ export interface Report {
 	taxGroups: ReportTaxGroup[]
 	/** Zwischensummen je Kalendermonat ("2026-03"), aufsteigend. */
 	months: (ReportSums & { month: string })[]
+}
+
+/** Ergebnis der Vorprüfung einer E-Rechnung. */
+export interface EInvoiceFinding {
+	rule: string | null
+	message: string
+	/** Betroffene Geschäftsbegriffe der EN 16931, z. B. BT-1 oder BG-23. */
+	fields: string[]
+}
+
+export interface EInvoiceParty {
+	name: string | null
+	tradingName: string | null
+	id: string | null
+	legalId: string | null
+	vatId: string | null
+	taxNumber: string | null
+	electronicAddress: string | null
+	street: string | null
+	addressLine2: string | null
+	postalCode: string | null
+	city: string | null
+	country: string | null
+	contactName: string | null
+	contactPhone: string | null
+	contactEmail: string | null
+	hasAddress: boolean
+}
+
+export interface EInvoiceLine {
+	id: string | null
+	note: string | null
+	/** EXTENDED: DETAIL oder INFORMATION zählen nicht zur Summe. */
+	lineStatus: string | null
+	name: string | null
+	/** Dezimalzahl als Text, wie in der E-Rechnung. */
+	quantity: string | null
+	unitCode: string | null
+	netPrice: string | null
+	netAmountCents: number | null
+	vatCategory: string | null
+	vatRateBp: number | null
+}
+
+export interface EInvoiceVatEntry {
+	category: string | null
+	rateBp: number | null
+	basisCents: number | null
+	taxCents: number | null
+	exemptionReason: string | null
+	exemptionCode: string | null
+}
+
+export interface EInvoiceAllowanceCharge {
+	charge: boolean
+	amountCents: number | null
+	reason: string | null
+	vatCategory: string | null
+	vatRateBp: number | null
+}
+
+export interface EInvoiceData {
+	document: {
+		specificationId: string | null
+		number: string | null
+		typeCode: string | null
+		issueDate: string | null
+		dueDate: string | null
+		currency: string | null
+		buyerReference: string | null
+		orderReference: string | null
+		contractReference: string | null
+		precedingInvoice: string | null
+		notes: string[]
+		paymentTerms: string | null
+		deliveryDate: string | null
+		periodStart: string | null
+		periodEnd: string | null
+	}
+	seller: EInvoiceParty
+	buyer: EInvoiceParty
+	payment: {
+		meansCode: string | null
+		remittanceInformation: string | null
+		iban: string | null
+		accountName: string | null
+		bic: string | null
+		mandateReference: string | null
+		creditorId: string | null
+		debitedAccount: string | null
+	}
+	totals: {
+		lineTotalCents: number | null
+		allowanceTotalCents: number | null
+		chargeTotalCents: number | null
+		taxBasisTotalCents: number | null
+		taxTotalCents: number | null
+		grandTotalCents: number | null
+		prepaidCents: number | null
+		roundingCents: number | null
+		duePayableCents: number | null
+	}
+	vatBreakdown: EInvoiceVatEntry[]
+	allowancesCharges: EInvoiceAllowanceCharge[]
+	lines: EInvoiceLine[]
+}
+
+export interface EInvoiceReport {
+	valid: boolean
+	format: 'pdf' | 'xml'
+	syntax: 'CII' | 'UBL'
+	profile: { id: string | null, kind: string, label: string }
+	errors: EInvoiceFinding[]
+	warnings: EInvoiceFinding[]
+	invoice: EInvoiceData
+	fileName: string
 }

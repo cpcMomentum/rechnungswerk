@@ -77,6 +77,7 @@
 						<td class="rw-nowrap">
 							{{ inv.number ?? t('rechnungswerk', '(Entwurf)') }}
 							<span v-if="inv.invoiceType !== 'invoice'" v-tooltip="typeTooltip(inv)" class="rw-pill">{{ typeLabel(inv.invoiceType) }}</span>
+							<DebitStatusChip :status="inv.directDebit?.status" :paid="inv.paidAt !== null" :cancelled="inv.status === 'cancelled'" />
 						</td>
 						<td>{{ inv.recipientName ?? '—' }}</td>
 						<td>{{ formatDate(inv.issueDate ?? inv.createdAt) }}</td>
@@ -138,10 +139,12 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate as t } from '@nextcloud/l10n'
+import { showWarning } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import InfoIcon from '@/components/InfoIcon.vue'
+import DebitStatusChip from '@/components/DebitStatusChip.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import FileDocumentIcon from 'vue-material-design-icons/FileDocument.vue'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'
@@ -387,6 +390,9 @@ async function duplicate(id: number) {
 	error.value = ''
 	try {
 		const draft = await store.duplicate(id)
+		if (draft.warnings?.includes('DIRECT_DEBIT_RESET_TO_TRANSFER')) {
+			showWarning(t('rechnungswerk', 'Die Kopie wird per Überweisung bezahlt: Das Mandat der Vorlage ist nicht mehr verwendbar.'))
+		}
 		router.push({ name: 'invoice-detail', params: { id: String(draft.id) } })
 	} catch (e) {
 		error.value = (e as { message?: string }).message ?? t('rechnungswerk', 'Duplizieren fehlgeschlagen')

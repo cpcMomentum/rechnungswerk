@@ -15,6 +15,7 @@ use horstoeko\zugferd\codelists\ZugferdCountryCodes;
 use horstoeko\zugferd\codelists\ZugferdCurrencyCodes;
 use horstoeko\zugferd\codelists\ZugferdDocumentType;
 use horstoeko\zugferd\codelists\ZugferdInvoiceType;
+use horstoeko\zugferd\codelists\ZugferdPaymentMeans;
 use horstoeko\zugferd\codelists\ZugferdVatCategoryCodes;
 use horstoeko\zugferd\codelists\ZugferdVatTypeCodes;
 use horstoeko\zugferd\ZugferdDocumentBuilder;
@@ -23,6 +24,7 @@ use horstoeko\zugferd\ZugferdDocumentPdfReader;
 use horstoeko\zugferd\ZugferdProfiles;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceItem;
+use OCA\Rechnungswerk\Db\Mandate;
 use OCA\Rechnungswerk\Db\Settings;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
@@ -43,6 +45,9 @@ use Psr\Log\LoggerInterface;
 class ZugferdService {
 	/** Longer footer details may wrap instead of running off the page. */
 	private const FOOTER_NOWRAP_MAX = 60;
+
+	/** Sender parts up to this length fit on one line even in the widest letters. */
+	private const SENDER_NOWRAP_MAX = 34;
 
 	/** §19 UStG exemption reason placed on the VAT breakdown (category E). */
 	private const SMALL_BUSINESS_REASON = 'Steuerbefreit gemäß § 19 UStG (Kleinunternehmer)';
@@ -424,18 +429,32 @@ class ZugferdService {
 	}
 
 	private function applyPayment(ZugferdDocumentBuilder $builder, Invoice $invoice, Settings $settings): void {
-		if (($settings->getIban() ?? '') !== '') {
+		$method = $invoice->effectivePaymentMethod();
+		$description = $this->paymentTermDescription($invoice);
+		$mandateReference = null;
+		if ($method === Invoice::PAYMENT_METHOD_DIRECT_DEBIT) {
+			// BT-81 59 with BT-91 (shortened IBAN, allowed in ZUGFeRD) and BT-90; no seller account (BG-17).
+			if (($invoice->getSepaDebtorIban() ?? '') !== '') {
+				$creditorId = (string)$invoice->getSepaCreditorId();
+				$builder->addDocumentPaymentMeanToDirectDebit((string)$invoice->getSepaDebtorIban(), $creditorId !== '' ? $creditorId : null);
+			}
+			$mandateReference = ($invoice->getSepaMandateRef() ?? '') !== '' ? $invoice->getSepaMandateRef() : null;
+			$description = $invoice->getDueDate() !== null
+				? 'Einzug per SEPA-Lastschrift am ' . $invoice->getDueDate()->format('d.m.Y')
+				: 'Einzug per SEPA-Lastschrift';
+		} elseif ($method === Invoice::PAYMENT_METHOD_CASH) {
+			$builder->addDocumentPaymentMean(ZugferdPaymentMeans::UNTDID_4461_10, 'Barzahlung');
+		} elseif (($settings->getIban() ?? '') !== '') {
 			$builder->addDocumentPaymentMeanToCreditTransfer(
 				$settings->getIban(),
-				$settings->getCompanyName(),
+				$settings->effectiveAccountHolder(),
 				null,
 				($settings->getBic() ?? '') !== '' ? $settings->getBic() : null,
 			);
 		}
 		$dueDate = $invoice->getDueDate();
-		$description = $this->paymentTermDescription($invoice);
-		if ($dueDate !== null || $description !== null) {
-			$builder->addDocumentPaymentTerm($description, $dueDate);
+		if ($dueDate !== null || $description !== null || $mandateReference !== null) {
+			$builder->addDocumentPaymentTerm($description, $dueDate, $mandateReference);
 		}
 	}
 
@@ -580,6 +599,35 @@ class ZugferdService {
 			return 'Steuerfrei im Inland.';
 		}
 		return rtrim($reason, '.') . '.';
+	}
+
+	/** @param callable(string): string $e pre-notification, which the EPC SDD rulebook allows on the invoice */
+	private function directDebitNotice(Invoice $invoice, string $amount, callable $e): string {
+		$scheme = match ($invoice->getSepaScheme()) {
+			Mandate::SCHEME_CORE => 'SEPA-Basislastschrift',
+			Mandate::SCHEME_B2B => 'SEPA-Firmenlastschrift',
+			default => 'SEPA-Lastschrift',
+		};
+		if ($invoice->getDueDate() !== null) {
+			$when = ' am <b>' . $invoice->getDueDate()->format('d.m.Y') . '</b>';
+		} elseif ($invoice->getPaymentTermDays() !== null) {
+			$when = ' ' . (int)$invoice->getPaymentTermDays() . ' Tage nach dem Rechnungsdatum';
+		} else {
+			$when = '';
+		}
+		$account = ($invoice->getSepaDebtorIban() ?? '') !== ''
+			// Non-breaking spaces keep the shortened IBAN on one line.
+			? ' von Ihrem Konto ' . $e(str_replace(' ', "\u{00A0}", Iban::mask((string)$invoice->getSepaDebtorIban())))
+			: '';
+		$sentence = 'Der Betrag von ' . $amount . ' wird' . $when . ' per ' . $scheme . $account . ' eingezogen.';
+		$details = [];
+		if (($invoice->getSepaMandateRef() ?? '') !== '') {
+			$details[] = 'Mandatsreferenz: ' . $e((string)$invoice->getSepaMandateRef());
+		}
+		if (($invoice->getSepaCreditorId() ?? '') !== '') {
+			$details[] = 'Gläubiger-ID: ' . $e((string)$invoice->getSepaCreditorId());
+		}
+		return $details === [] ? $sentence : $sentence . '<br>' . implode(' · ', $details);
 	}
 
 	private function paymentTermDescription(Invoice $invoice): ?string {
@@ -746,10 +794,17 @@ class ZugferdService {
 		$logoPosition = $settings->effectiveLogoPosition();
 
 		$addressLines = array_values(array_filter(
-			array_map('trim', preg_split('/\R/', (string)$settings->getCompanyAddress()) ?: []),
+			array_map('trim', preg_split('/\R/u', (string)$settings->getCompanyAddress()) ?: []),
 			static fn (string $l): bool => $l !== '',
 		));
-		$senderLine = implode(' &middot; ', array_map($e, array_merge([(string)$settings->getCompanyName()], $addressLines)));
+		$senderParts = array_merge([(string)$settings->getCompanyName()], $addressLines);
+		$senderHtml = [];
+		foreach ($senderParts as $index => $part) {
+			$separator = $index < count($senderParts) - 1 ? '&nbsp;&middot;' : '';
+			$keep = mb_strlen($part) <= self::SENDER_NOWRAP_MAX ? ' class="keep"' : '';
+			$senderHtml[] = '<span' . $keep . '>' . $e($part) . $separator . '</span>';
+		}
+		$senderLine = implode(' ', $senderHtml);
 
 		[$scPerson, $scPhone, $scEmail] = $this->effectiveSellerContact($invoice, $settings);
 
@@ -843,6 +898,7 @@ class ZugferdService {
 				$text($settings->getWebsite()),
 			]),
 			[
+				$withLabel('Kontoinhaber ', $settings->getAccountHolder()),
 				$text($settings->getBankName()),
 				$withLabel('IBAN ', $settings->getIban()),
 				$withLabel('BIC ', $settings->getBic()),
@@ -854,7 +910,7 @@ class ZugferdService {
 				$withLabel('Sitz ', $settings->getRegisteredOffice()),
 				trim($text($settings->getRegisterCourt()) . ' ' . $text($settings->getRegisterNumber())),
 			],
-			array_map($text, preg_split('/\R/', (string)$settings->getFooterText()) ?: []),
+			array_map($text, preg_split('/\R/u', (string)$settings->getFooterText()) ?: []),
 		];
 		$footerHtml = '';
 		foreach ($footerLines as $index => $line) {
@@ -957,21 +1013,28 @@ class ZugferdService {
 		$paymentHtml = '';
 		if (!$isQuote && (int)$invoice->getTotalCents() > 0) {
 			$amount = '<b>' . $this->formatMoney((int)$invoice->getTotalCents()) . '</b>';
-			if ($invoice->getDueDate() !== null) {
-				$sentence = 'Bitte überweisen Sie ' . $amount . ' bis zum <b>' . $invoice->getDueDate()->format('d.m.Y') . '</b>';
-			} elseif ($invoice->getPaymentTermDays() !== null) {
-				$sentence = 'Bitte überweisen Sie ' . $amount . ' innerhalb von ' . (int)$invoice->getPaymentTermDays() . ' Tagen';
+			$method = $invoice->effectivePaymentMethod();
+			if ($method === Invoice::PAYMENT_METHOD_DIRECT_DEBIT) {
+				$paymentHtml = '<p class="pay">' . $this->directDebitNotice($invoice, $amount, $e) . '</p>';
+			} elseif ($method === Invoice::PAYMENT_METHOD_CASH) {
+				$paymentHtml = '<p class="pay">Zahlungsart: bar. Betrag: ' . $amount . '.</p>';
 			} else {
-				$sentence = 'Bitte überweisen Sie ' . $amount;
+				if ($invoice->getDueDate() !== null) {
+					$sentence = 'Bitte überweisen Sie ' . $amount . ' bis zum <b>' . $invoice->getDueDate()->format('d.m.Y') . '</b>';
+				} elseif ($invoice->getPaymentTermDays() !== null) {
+					$sentence = 'Bitte überweisen Sie ' . $amount . ' innerhalb von ' . (int)$invoice->getPaymentTermDays() . ' Tagen';
+				} else {
+					$sentence = 'Bitte überweisen Sie ' . $amount;
+				}
+				$sentence .= ($settings->getIban() ?? '') !== '' ? ' auf das unten genannte Konto.' : '.';
+				if (($invoice->getDiscountTerms() ?? '') !== '') {
+					$sentence .= ' ' . $e($invoice->getDiscountTerms());
+				}
+				if ($hasNumber) {
+					$sentence .= '<br>Verwendungszweck: ' . $e($invoice->getNumber());
+				}
+				$paymentHtml = '<p class="pay">' . $sentence . '</p>';
 			}
-			$sentence .= ($settings->getIban() ?? '') !== '' ? ' auf das unten genannte Konto.' : '.';
-			if (($invoice->getDiscountTerms() ?? '') !== '') {
-				$sentence .= ' ' . $e($invoice->getDiscountTerms());
-			}
-			if ($hasNumber) {
-				$sentence .= '<br>Verwendungszweck: ' . $e($invoice->getNumber());
-			}
-			$paymentHtml = '<p class="pay">' . $sentence . '</p>';
 		}
 
 		// Girocode: only on final documents; the builder itself excludes
@@ -1059,7 +1122,8 @@ body { font-size: 9.5pt; color: #1a1a1a; margin: 0; }
 .head .name { font-size: 15pt; font-weight: bold; color: {$accent}; }
 table.addr-row { width: 100%; border-collapse: collapse; }
 td.addr { width: 85mm; height: 45mm; vertical-align: top; padding: 0; }
-.sender { font-size: 6.3pt; white-space: nowrap; overflow: hidden; color: #777; border-bottom: 0.6pt solid #ccc; padding-bottom: 1mm; margin-bottom: 3mm; width: 80mm; }
+.sender { font-size: 6.3pt; line-height: 1.25; word-wrap: break-word; color: #777; border-bottom: 0.6pt solid #ccc; padding-bottom: 1mm; margin-bottom: 3mm; width: 80mm; }
+.sender .keep { white-space: nowrap; }
 .recipient { font-size: 10pt; line-height: 1.35; width: 80mm; }
 td.gap { width: 3mm; }
 td.info-cell { vertical-align: top; padding-top: 5mm; }

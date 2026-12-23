@@ -60,12 +60,18 @@ class PermissionService {
 		return $this->hasAccess($userId);
 	}
 
-	/** @return array{isAdmin: bool, hasAccess: bool, canEdit: bool} */
+	/**
+	 * isNextcloudAdmin separately: a few areas (MCP endpoint) are server-admin only, while isAdmin includes app admins.
+	 *
+	 * @return array{isAdmin: bool, isNextcloudAdmin: bool, hasAccess: bool, canEdit: bool}
+	 */
 	public function getPermissionInfo(string $userId): array {
+		$isNextcloudAdmin = $this->isNextcloudAdmin($userId);
 		$isAdmin = $this->isAdmin($userId);
 		$hasAccess = $isAdmin || $this->matches($userId, self::KEY_USERS);
 		return [
 			'isAdmin' => $isAdmin,
+			'isNextcloudAdmin' => $isNextcloudAdmin,
 			'hasAccess' => $hasAccess,
 			'canEdit' => $hasAccess,
 		];

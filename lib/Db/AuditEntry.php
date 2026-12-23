@@ -17,6 +17,12 @@ class AuditEntry extends Entity {
 	public const CREATE = 'create';
 	public const UPDATE = 'update';
 	public const DELETE = 'delete';
+	public const RECURRING_PAUSE = 'recurring_pause';
+	public const RECURRING_RESUME = 'recurring_resume';
+	public const RECURRING_CREATE = 'recurring_create';
+	public const RECURRING_AUTOMATIC = 'recurring_automatic';
+	public const RECURRING_TAKEOVER = 'recurring_takeover';
+	public const RECURRING_END = 'recurring_end';
 	public const COMMIT = 'commit';
 	public const SEND = 'send';
 	public const PAY = 'pay';
@@ -34,6 +40,10 @@ class AuditEntry extends Entity {
 	public const DATEV_SEND_FAILED = 'datev_send_failed';
 	public const DATEV_CONFIRM = 'datev_confirm';
 	public const DATEV_UNKNOWN = 'datev_unknown';
+	public const DEBIT_SCHEDULED = 'debit_scheduled';
+	public const DEBIT_SUBMITTED = 'debit_submitted';
+	public const DEBIT_DISCARDED = 'debit_discarded';
+	public const DEBIT_RETURNED = 'debit_returned';
 
 	protected ?int $createdAt = null;
 	protected ?string $userId = null;

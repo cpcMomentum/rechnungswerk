@@ -36,6 +36,8 @@ class SettingsService {
 	 */
 	public const COMPANY_KEY = '__company__';
 
+	public const SEPA_FIELDS = ['sepaCreditorId', 'sepaPrenoticeDays', 'sepaLeadDays'];
+
 	public function __construct(
 		private readonly SettingsMapper $mapper,
 		private readonly IDBConnection $db,
@@ -139,10 +141,11 @@ class SettingsService {
 	public function save(array $data): Settings {
 		$settings = $this->getCompany();
 		$this->validate($data, $settings);
+		$this->applySepa($settings, $data);
 
 		$stringFields = [
 			'companyName', 'companyAddress', 'vatId', 'taxNumber', 'registerNumber', 'iban', 'bic',
-			'bankName', 'contactPerson', 'contactPhone', 'contactEmail',
+			'bankName', 'accountHolder', 'contactPerson', 'contactPhone', 'contactEmail',
 			'accentColor', 'numberFormat', 'quoteNumberFormat', 'fileNameFormat', 'archiveSubfolder', 'datevUploadMail',
 			'smtpFromName', 'smtpFromEmail', 'smtpHost', 'smtpUser',
 			'imapHost', 'imapUser',
@@ -272,6 +275,42 @@ class SettingsService {
 		$saved = $this->mapper->update($settings);
 		$this->clock->reset();
 		return $saved;
+	}
+
+	/** @param array<string, mixed> $data */
+	private function applySepa(Settings $settings, array $data): void {
+		if (array_key_exists('sepaCreditorId', $data)) {
+			$raw = $data['sepaCreditorId'];
+			if ($raw !== null && !is_string($raw)) {
+				throw new ValidationException($this->l10n->t('Die Gläubiger-ID ist ungültig (Aufbau oder Prüfziffer).'));
+			}
+			$id = Iban::normalizeCreditorId((string)$raw);
+			if ($id !== '' && !Iban::isValidCreditorId($id)) {
+				throw new ValidationException($this->l10n->t('Die Gläubiger-ID ist ungültig (Aufbau oder Prüfziffer).'));
+			}
+			$settings->setSepaCreditorId($id !== '' ? $id : null);
+		}
+		if (array_key_exists('sepaPrenoticeDays', $data)) {
+			$days = $this->wholeNumber($data['sepaPrenoticeDays']);
+			if ($days === null || $days < 1 || $days > 60) {
+				throw new ValidationException($this->l10n->t('Die Vorabankündigungsfrist muss zwischen 1 und 60 Kalendertagen liegen.'));
+			}
+			$settings->setSepaPrenoticeDays($days);
+		}
+		if (array_key_exists('sepaLeadDays', $data)) {
+			$days = $this->wholeNumber($data['sepaLeadDays']);
+			if ($days === null || $days < 1 || $days > 10) {
+				throw new ValidationException($this->l10n->t('Der Einreichungsvorlauf muss zwischen 1 und 10 Bankarbeitstagen liegen.'));
+			}
+			$settings->setSepaLeadDays($days);
+		}
+	}
+
+	private function wholeNumber(mixed $value): ?int {
+		if (is_int($value)) {
+			return $value;
+		}
+		return is_string($value) && preg_match('/^\d{1,4}$/', trim($value)) === 1 ? (int)trim($value) : null;
 	}
 
 	/**
@@ -458,7 +497,7 @@ class SettingsService {
 		// Column-length limits mirror the migration schema.
 		$maxLengths = [
 			'companyName' => 255, 'vatId' => 64, 'taxNumber' => 64, 'registerNumber' => 128, 'iban' => 34,
-			'bic' => 16, 'bankName' => 255, 'accentColor' => 9, 'numberFormat' => 64,
+			'bic' => 16, 'bankName' => 255, 'accountHolder' => 70, 'accentColor' => 9, 'numberFormat' => 64,
 			'quoteNumberFormat' => 64,
 			'fileNameFormat' => 128, 'archiveSubfolder' => 64,
 			'contactPerson' => 255, 'contactPhone' => 64, 'contactEmail' => 255,
@@ -473,6 +512,10 @@ class SettingsService {
 			if ($value !== null && (!is_string($value) || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1)) {
 				throw new ValidationException($this->l10n->t('Feld "%s" enthält ungültige Zeichen.', [$field]));
 			}
+		}
+		$holder = $data['accountHolder'] ?? null;
+		if ($holder !== null && (!is_string($holder) || preg_match('/[\x00-\x1F\x7F]/', $holder) === 1)) {
+			throw new ValidationException($this->l10n->t('Feld "%s" enthält ungültige Zeichen.', ['accountHolder']));
 		}
 		foreach ($maxLengths as $field => $max) {
 			if (array_key_exists($field, $data) && $data[$field] !== null && mb_strlen((string)$data[$field]) > $max) {

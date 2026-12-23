@@ -110,4 +110,21 @@ class ApiKeyControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_NO_CONTENT, $this->controller()->destroy(7)->getStatus());
 	}
+
+	public function testMandateScopesNeedTheSepaLicense(): void {
+		$this->apiKeys->method('lockedScopes')->with(['invoices:read', 'mandates:create'])->willReturn(['mandates:create']);
+		$this->apiKeys->expects($this->never())->method('create');
+
+		$response = $this->controller()->create(['name' => 'Shop', 'scopes' => ['invoices:read', 'mandates:create']]);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertTrue($response->getData()['werkplusLimit']);
+	}
+
+	public function testScopesWithoutALicenseRequirementStillCreateTheKey(): void {
+		$this->apiKeys->method('lockedScopes')->willReturn([]);
+		$this->apiKeys->expects($this->once())->method('create')->willReturn(['key' => $this->key(), 'plaintext' => 'rwrk_x']);
+
+		$this->assertSame(Http::STATUS_CREATED, $this->controller()->create(['name' => 'CI', 'scopes' => ['invoices:read']])->getStatus());
+	}
 }

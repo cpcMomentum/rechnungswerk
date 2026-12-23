@@ -44,8 +44,12 @@ class GirocodeService {
 		if ($settings->getGirocodeEnabled() !== 1) {
 			return null;
 		}
+		// EPC069-12 covers credit transfers only; on a direct debit or cash invoice it invites a second payment.
+		if ($invoice->effectivePaymentMethod() !== Invoice::PAYMENT_METHOD_TRANSFER) {
+			return null;
+		}
 		$iban = strtoupper((string)preg_replace('/\s+/', '', (string)$settings->getIban()));
-		$name = trim((string)$settings->getCompanyName());
+		$name = trim($settings->effectiveAccountHolder());
 		if ($iban === '' || $name === '') {
 			return null;
 		}

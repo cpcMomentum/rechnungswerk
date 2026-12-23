@@ -14,6 +14,7 @@ use OCA\Rechnungswerk\Db\ApiKeyMapper;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\AuditEntryMapper;
 use OCA\Rechnungswerk\Db\Invoice;
+use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\AuthContext;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -88,6 +89,19 @@ class AuditServiceTest extends TestCase {
 			->willReturnArgument(0);
 
 		$this->service->record(AuditEntry::CREATE, $this->draft());
+	}
+
+	public function testRecurringSeriesUsesItsOwnTypeWithoutAnInvoiceNumber(): void {
+		$series = new Recurring();
+		$series->setId(7);
+		$series->setName('Miete');
+		$this->mapper->expects($this->once())->method('insert')
+			->with($this->callback(fn (AuditEntry $e): bool => $e->getDocumentId() === 7
+				&& $e->getDocumentType() === Recurring::TYPE_SERIES
+				&& $e->getDocumentNumber() === null))
+			->willReturnArgument(0);
+
+		$this->service->recordRecurring(AuditEntry::UPDATE, $series);
 	}
 
 	public function testAuditEventCarriesNoNullParameters(): void {
@@ -168,6 +182,27 @@ class AuditServiceTest extends TestCase {
 		$this->assertTrue($rows[1]['documentExists']);
 	}
 
+	public function testPresentChecksSeriesAndInvoiceTablesByDocumentType(): void {
+		$series = $this->entry(1, 7, 'alice', null);
+		$series->setDocumentType(Recurring::TYPE_SERIES);
+		$template = $this->entry(2, 15, 'alice', null);
+		$template->setDocumentType(Invoice::TYPE_RECURRING_TEMPLATE);
+		$this->mapper->method('findPage')->willReturn([$series, $template]);
+		$calls = [];
+		$this->mapper->method('existingDocumentIds')->willReturnCallback(
+			function (array $ids, ?string $type = null) use (&$calls): array {
+				$calls[] = [$ids, $type];
+				return $type === Recurring::TYPE_SERIES ? [7 => true] : [15 => true];
+			},
+		);
+
+		$rows = $this->service->list(null, 50, 0);
+
+		$this->assertSame([[[15], null], [[7], Recurring::TYPE_SERIES]], $calls);
+		$this->assertTrue($rows[0]['documentExists']);
+		$this->assertTrue($rows[1]['documentExists']);
+	}
+
 	public function testListClampsPageSize(): void {
 		$this->mapper->expects($this->once())->method('findPage')
 			->with('RE', AuditService::PAGE_SIZE_MAX, 0)
@@ -186,5 +221,78 @@ class AuditServiceTest extends TestCase {
 		$entry->setDocumentId($documentId);
 		$entry->setDocumentType(Invoice::TYPE_INVOICE);
 		return $entry;
+	}
+
+	public function testMandateActionGoesToTheAdminAuditWithoutBankDataOrDocumentRow(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$this->authContext->method('getApiKeyId')->willReturn(3);
+		$this->mapper->expects($this->never())->method('insert');
+		$dispatched = null;
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped')
+			->willReturnCallback(function (CriticalActionPerformedEvent $e) use (&$dispatched): void {
+				$dispatched = $e;
+			});
+
+		$mandate = new \OCA\Rechnungswerk\Db\Mandate();
+		$mandate->setId(21);
+		$mandate->setReference('M-1');
+		$mandate->setAccountHolder('Erika Mustermann');
+		$mandate->setIbanMasked('DE89 •••• 3000');
+		$mandate->setIbanEnc('cipher');
+		$this->service->recordMandate('mandate_create', $mandate);
+
+		$this->assertNotNull($dispatched);
+		$parameters = $dispatched->getParameters();
+		$this->assertSame('21', $parameters['id']);
+		$this->assertSame('wilma', $parameters['user']);
+		$this->assertSame('3', $parameters['apiKey']);
+		$flat = $dispatched->getLogMessage() . json_encode($parameters);
+		$this->assertStringNotContainsString('cipher', $flat);
+		$this->assertStringNotContainsString('3000', $flat);
+		$this->assertStringNotContainsString('Mustermann', $flat);
+	}
+
+	public function testAFailingMandateAuditListenerDoesNotBreakTheAction(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$this->eventDispatcher->method('dispatchTyped')->willThrowException(new \RuntimeException('listener down'));
+
+		$mandate = new \OCA\Rechnungswerk\Db\Mandate();
+		$mandate->setId(21);
+		$this->service->recordMandate('mandate_revoke', $mandate);
+
+		$this->addToAssertionCount(1);
+	}
+
+	public function testQueuedMandateEventsWaitForFlushAndCanBeDropped(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$mandate = new \OCA\Rechnungswerk\Db\Mandate();
+		$mandate->setId(21);
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped');
+
+		$this->service->queueMandate('complete_after_final_collection', $mandate);
+		$this->service->discard();
+		$this->service->queueMandate('complete_after_final_collection', $mandate);
+		$this->service->flush();
+	}
+
+	public function testBatchEventsNameOnlyBatchAndUser(): void {
+		$this->authContext->method('getUserId')->willReturn('wilma');
+		$this->mapper->expects($this->never())->method('insert');
+		$dispatched = null;
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped')
+			->willReturnCallback(function (CriticalActionPerformedEvent $e) use (&$dispatched): void {
+				$dispatched = $e;
+			});
+
+		$this->service->recordSepaBatch('sepa_batch_download', 40);
+
+		$this->assertSame(['action' => 'sepa_batch_download', 'id' => '40', 'user' => 'wilma'], $dispatched?->getParameters());
+	}
+
+	public function testAFailingBatchAuditListenerIsOnlyLogged(): void {
+		$this->eventDispatcher->method('dispatchTyped')->willThrowException(new \RuntimeException('listener down'));
+
+		$this->service->recordSepaBatch('sepa_batch_download', 40);
+		$this->addToAssertionCount(1);
 	}
 }

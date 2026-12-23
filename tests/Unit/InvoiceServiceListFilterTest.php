@@ -15,6 +15,7 @@ use OCA\Rechnungswerk\Db\InvoiceItemMapper;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\ValidationException;
+use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\ArchiveService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
@@ -60,6 +61,9 @@ class InvoiceServiceListFilterTest extends TestCase {
 			$this->l10nStub(),
 			$this->createMock(AuditService::class),
 			$this->companyClock(),
+			$this->createMock(AttachmentService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 
@@ -137,6 +141,22 @@ class InvoiceServiceListFilterTest extends TestCase {
 
 		$this->assertSame(InvoiceService::LIST_LIMIT_MAX, $captured[0]['limit']);
 		$this->assertSame(['offset' => 10, 'limit' => InvoiceService::LIST_LIMIT_MAX], $captured[1]);
+	}
+
+	public function testRecurringIdIsPassedOnExactly(): void {
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')
+			->with(['recurringId' => 7])
+			->willReturn([]);
+
+		$this->assertSame([], $this->service->list(['recurringId' => ' 7 ']));
+	}
+
+	public function testInvalidRecurringIdIsRefused(): void {
+		$this->invoiceMapper->expects($this->never())->method('findFiltered');
+		$this->invoiceMapper->expects($this->never())->method('findAll');
+
+		$this->expectException(ValidationException::class);
+		$this->service->list(['recurringId' => 'abc']);
 	}
 
 	/** @return array<string, array{array<string, string>}> */

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
@@ -10,7 +10,13 @@
 export const FILE_NAME_PLACEHOLDERS = ['{nummer}', '{YYYY}', '{MM}', '{DD}', '{kunde}', '{typ}'] as const
 
 const TRANSLIT: Record<string, string> = {
-	ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue',
+	ä: 'ae',
+ö: 'oe',
+ü: 'ue',
+ß: 'ss',
+Ä: 'Ae',
+Ö: 'Oe',
+Ü: 'Ue',
 }
 
 /** Render a preview file name (including '.pdf') from the scheme and sample values. */

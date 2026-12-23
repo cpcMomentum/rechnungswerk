@@ -273,6 +273,69 @@ class InvoiceLayoutTest extends TestCase {
 		$this->assertStringNotContainsString('Zahlen mit Girocode', $this->html($this->invoice(), $s, true));
 	}
 
+	private function directDebit(Invoice $invoice, string $scheme = 'CORE'): Invoice {
+		$invoice->setPaymentMethod('sepa_dd');
+		$invoice->setSepaMandateRef('M-2026-0001');
+		$invoice->setSepaDebtorIban('DE89XXXXXXXXXXXXXX3000');
+		$invoice->setSepaScheme($scheme);
+		$invoice->setSepaCreditorId('DE98ZZZ09999999999');
+		return $invoice;
+	}
+
+	public function testDirectDebitInvoiceCarriesThePrenotificationInsteadOfATransferRequest(): void {
+		$raw = html_entity_decode(strip_tags($this->html($this->directDebit($this->invoice()), $this->settings())));
+		$this->assertStringContainsString("DE89\u{00A0}••••\u{00A0}3000", $raw, 'die gekürzte IBAN bricht nicht um');
+		$html = str_replace("\u{00A0}", ' ', $raw);
+
+		$this->assertMatchesRegularExpression('#Der Betrag von 238,00\s€ wird am 30\.06\.2026 per SEPA-Basislastschrift von Ihrem Konto DE89 •••• 3000 eingezogen\.#u', $html);
+		$this->assertStringContainsString('Mandatsreferenz: M-2026-0001', $html);
+		$this->assertStringContainsString('Gläubiger-ID: DE98ZZZ09999999999', $html);
+		$this->assertStringNotContainsString('Bitte überweisen', $html);
+		$this->assertStringNotContainsString('XXXX', $html);
+	}
+
+	public function testB2bDirectDebitNamesTheFirmenlastschrift(): void {
+		$html = html_entity_decode(strip_tags($this->html($this->directDebit($this->invoice(), 'B2B'), $this->settings())));
+
+		$this->assertStringContainsString('per SEPA-Firmenlastschrift', $html);
+	}
+
+	public function testDirectDebitPreviewWithoutMandateSaysSoInsteadOfInventingData(): void {
+		$invoice = $this->invoice();
+		$invoice->setPaymentMethod('sepa_dd');
+
+		$html = html_entity_decode(strip_tags($this->html($invoice, $this->settings(), true)));
+
+		$this->assertStringContainsString('per SEPA-Lastschrift eingezogen', $html);
+		$this->assertStringNotContainsString('Bitte überweisen', $html);
+	}
+
+	public function testCashInvoiceAsksForNoTransfer(): void {
+		$invoice = $this->invoice();
+		$invoice->setPaymentMethod('cash');
+
+		$html = html_entity_decode(strip_tags($this->html($invoice, $this->settings())));
+
+		$this->assertMatchesRegularExpression('#Zahlungsart: bar\. Betrag: 238,00\s€\.#u', $html);
+		$this->assertStringNotContainsString('Bitte überweisen', $html);
+	}
+
+	public function testNoGirocodeOnDirectDebitOrCashButOnTransfer(): void {
+		if (!extension_loaded('gd')) {
+			$this->markTestSkipped('GD fehlt, der Girocode wird ohne GD nicht gezeichnet');
+		}
+		$s = $this->settings();
+		$s->setGirocodeEnabled(1);
+		$cash = $this->invoice();
+		$cash->setPaymentMethod('cash');
+		$transfer = $this->invoice();
+		$transfer->setPaymentMethod('transfer');
+
+		$this->assertStringNotContainsString('Zahlen mit Girocode', $this->html($this->directDebit($this->invoice()), $s));
+		$this->assertStringNotContainsString('Zahlen mit Girocode', $this->html($cash, $s));
+		$this->assertStringContainsString('Zahlen mit Girocode', $this->html($transfer, $s));
+	}
+
 	public function testSellerLegalInformationGoesIntoTheXmlAsBt33(): void {
 		$s = $this->settings();
 		$s->setManagement('Geschäftsführer: Erika Muster');
@@ -333,6 +396,25 @@ class InvoiceLayoutTest extends TestCase {
 			'Geschäftsführer: Erika Muster | Sitz Berlin | Amtsgericht Charlottenburg HRB 12345',
 			'Aufsichtsrat: Max Beispiel | Vereinsregister VR 1',
 		], $this->footerLines($this->html($this->invoice(), $s)));
+	}
+
+	public function testFooterShowsTheAccountHolderBeforeTheBankName(): void {
+		$s = $this->settings();
+		$s->setAccountHolder('Erika Muster');
+
+		$lines = $this->footerLines($this->html($this->invoice(), $s));
+
+		$this->assertStringStartsWith('Kontoinhaber Erika Muster | Sparkasse Berlin', $lines[1]);
+	}
+
+	public function testFooterStaysUnchangedWithoutAnAccountHolder(): void {
+		$s = $this->settings();
+		$s->setAccountHolder("  \n ");
+
+		$lines = $this->footerLines($this->html($this->invoice(), $s));
+
+		$this->assertStringStartsWith('Sparkasse Berlin | IBAN', $lines[1]);
+		$this->assertStringNotContainsString('Kontoinhaber', $this->footer($this->html($this->invoice(), $s)));
 	}
 
 	public function testFooterBreaksOnlyBetweenTwoDetails(): void {

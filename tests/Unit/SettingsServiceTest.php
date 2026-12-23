@@ -503,6 +503,102 @@ class SettingsServiceTest extends TestCase {
 		$this->assertSame([['rateBp' => 780, 'label' => 'x']], $settings->taxRatesList());
 	}
 
+	public function testSepaDefaultsWithoutStoredValues(): void {
+		$json = $this->existing()->jsonSerialize();
+
+		$this->assertNull($json['sepaCreditorId']);
+		$this->assertSame(14, $json['sepaPrenoticeDays']);
+		$this->assertSame(2, $json['sepaLeadDays']);
+	}
+
+	public function testSaveStoresTheSepaFieldsNormalized(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save(['sepaCreditorId' => ' de98 zzz 09999999999 ', 'sepaPrenoticeDays' => '5', 'sepaLeadDays' => 3]);
+
+		$this->assertSame('DE98ZZZ09999999999', $saved->getSepaCreditorId());
+		$this->assertSame(5, $saved->getSepaPrenoticeDays());
+		$this->assertSame(3, $saved->getSepaLeadDays());
+	}
+
+	public function testSaveClearsTheCreditorIdWithAnEmptyValue(): void {
+		$current = $this->existing();
+		$current->setSepaCreditorId('DE98ZZZ09999999999');
+		$this->mapper->method('findByOwner')->willReturn($current);
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$this->assertNull($this->service->save(['sepaCreditorId' => ''])->getSepaCreditorId());
+	}
+
+	/** @return array<string, array{array<string, mixed>}> */
+	public static function invalidSepaSettings(): array {
+		return [
+			'creditor id with wrong check digits' => [['sepaCreditorId' => 'DE97ZZZ09999999999']],
+			'creditor id too short' => [['sepaCreditorId' => 'DE98ZZZ0999']],
+			'creditor id not text' => [['sepaCreditorId' => ['DE98ZZZ09999999999']]],
+			'prenotice zero' => [['sepaPrenoticeDays' => 0]],
+			'prenotice above 60' => [['sepaPrenoticeDays' => 61]],
+			'prenotice fraction' => [['sepaPrenoticeDays' => '1.5']],
+			'prenotice empty' => [['sepaPrenoticeDays' => '']],
+			'lead days zero' => [['sepaLeadDays' => 0]],
+			'lead days above 10' => [['sepaLeadDays' => 11]],
+			'lead days text' => [['sepaLeadDays' => 'zwei']],
+		];
+	}
+
+	/** @param array<string, mixed> $data */
+	#[\PHPUnit\Framework\Attributes\DataProvider('invalidSepaSettings')]
+	public function testSaveRejectsInvalidSepaSettings(array $data): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->expects($this->never())->method('update');
+
+		$this->expectException(ValidationException::class);
+		$this->service->save($data);
+	}
+
+	public function testSaveStoresTheAccountHolder(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$saved = $this->service->save(['accountHolder' => 'Erika Muster']);
+
+		$this->assertSame('Erika Muster', $saved->getAccountHolder());
+		$this->assertSame('Erika Muster', $saved->jsonSerialize()['accountHolder']);
+	}
+
+	public function testSaveRejectsTooLongAccountHolder(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->expectException(ValidationException::class);
+		$this->service->save(['accountHolder' => str_repeat('x', 71)]);
+	}
+
+	public function testSaveRejectsControlCharactersInTheAccountHolder(): void {
+		$this->mapper->method('findByOwner')->willReturn($this->existing());
+		$this->mapper->method('update')->willReturnArgument(0);
+		foreach (["Erika\nDE00", "Erika\rMuster", "Erika\tMuster", "Erika\x01", ['Erika']] as $holder) {
+			try {
+				$this->service->save(['accountHolder' => $holder]);
+				$this->fail('accepted: ' . json_encode($holder));
+			} catch (ValidationException $e) {
+				$this->assertStringContainsString('accountHolder', $e->getMessage());
+			}
+		}
+	}
+
+	public function testEffectiveAccountHolderFallsBackToTheCompanyName(): void {
+		$settings = $this->existing();
+		$settings->setCompanyName('Muster GmbH');
+
+		$this->assertSame('Muster GmbH', $settings->effectiveAccountHolder());
+
+		$settings->setAccountHolder("   \n  ");
+		$this->assertSame('Muster GmbH', $settings->effectiveAccountHolder());
+
+		$settings->setAccountHolder('Erika Muster');
+		$this->assertSame('Erika Muster', $settings->effectiveAccountHolder());
+	}
+
 	private function existing(): Settings {
 		$settings = new Settings();
 		$settings->setOwnerUserId('alice');

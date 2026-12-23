@@ -36,6 +36,8 @@ use OCP\DB\Types;
  * @method void setBic(?string $bic)
  * @method ?string getBankName()
  * @method void setBankName(?string $bankName)
+ * @method ?string getAccountHolder()
+ * @method void setAccountHolder(?string $accountHolder)
  * @method ?string getContactPerson()
  * @method void setContactPerson(?string $contactPerson)
  * @method ?string getContactPhone()
@@ -132,6 +134,12 @@ use OCP\DB\Types;
  * @method void setIntroDefault(?string $introDefault)
  * @method ?string getClosingDefault()
  * @method void setClosingDefault(?string $closingDefault)
+ * @method ?string getSepaCreditorId()
+ * @method void setSepaCreditorId(?string $sepaCreditorId)
+ * @method ?int getSepaPrenoticeDays()
+ * @method void setSepaPrenoticeDays(?int $sepaPrenoticeDays)
+ * @method ?int getSepaLeadDays()
+ * @method void setSepaLeadDays(?int $sepaLeadDays)
  * @method ?\DateTime getCreatedAt()
  * @method void setCreatedAt(?\DateTime $createdAt)
  * @method ?\DateTime getUpdatedAt()
@@ -160,6 +168,11 @@ class Settings extends Entity implements JsonSerializable {
 	/** File-name scheme for generated PDFs; '{nummer}' = historical behaviour. */
 	public const DEFAULT_FILE_NAME_FORMAT = '{nummer}';
 
+	/** EPC SDD rulebook: pre-notification at the latest 14 calendar days before the due date unless agreed otherwise. */
+	public const DEFAULT_SEPA_PRENOTICE_DAYS = 14;
+	/** Interbank D-1 plus the usual one day of the creditor bank's cut-off. */
+	public const DEFAULT_SEPA_LEAD_DAYS = 2;
+
 	protected ?string $ownerUserId = null;
 	protected ?string $companyName = null;
 	protected ?string $companyAddress = null;
@@ -170,6 +183,7 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?string $iban = null;
 	protected ?string $bic = null;
 	protected ?string $bankName = null;
+	protected ?string $accountHolder = null;
 	protected ?string $contactPerson = null;
 	protected ?string $contactPhone = null;
 	protected ?string $contactEmail = null;
@@ -219,6 +233,9 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?string $greetingDefault = null;
 	protected ?string $introDefault = null;
 	protected ?string $closingDefault = null;
+	protected ?string $sepaCreditorId = null;
+	protected ?int $sepaPrenoticeDays = null;
+	protected ?int $sepaLeadDays = null;
 	protected ?\DateTime $createdAt = null;
 	protected ?\DateTime $updatedAt = null;
 
@@ -233,6 +250,7 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('iban', Types::STRING);
 		$this->addType('bic', Types::STRING);
 		$this->addType('bankName', Types::STRING);
+		$this->addType('accountHolder', Types::STRING);
 		$this->addType('contactPerson', Types::STRING);
 		$this->addType('contactPhone', Types::STRING);
 		$this->addType('contactEmail', Types::STRING);
@@ -282,6 +300,9 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('greetingDefault', Types::TEXT);
 		$this->addType('introDefault', Types::TEXT);
 		$this->addType('closingDefault', Types::TEXT);
+		$this->addType('sepaCreditorId', Types::STRING);
+		$this->addType('sepaPrenoticeDays', Types::INTEGER);
+		$this->addType('sepaLeadDays', Types::INTEGER);
 		$this->addType('createdAt', Types::DATETIME);
 		$this->addType('updatedAt', Types::DATETIME);
 	}
@@ -298,6 +319,7 @@ class Settings extends Entity implements JsonSerializable {
 			'iban' => $this->getIban(),
 			'bic' => $this->getBic(),
 			'bankName' => $this->getBankName(),
+			'accountHolder' => $this->getAccountHolder(),
 			'contactPerson' => $this->getContactPerson(),
 			'contactPhone' => $this->getContactPhone(),
 			'contactEmail' => $this->getContactEmail(),
@@ -348,12 +370,28 @@ class Settings extends Entity implements JsonSerializable {
 			'greetingDefault' => $this->getGreetingDefault(),
 			'introDefault' => $this->getIntroDefault(),
 			'closingDefault' => $this->getClosingDefault(),
+			'sepaCreditorId' => $this->getSepaCreditorId(),
+			'sepaPrenoticeDays' => $this->effectivePrenoticeDays(),
+			'sepaLeadDays' => $this->effectiveLeadDays(),
 		];
+	}
+
+	public function effectivePrenoticeDays(): int {
+		return $this->sepaPrenoticeDays ?? self::DEFAULT_SEPA_PRENOTICE_DAYS;
+	}
+
+	public function effectiveLeadDays(): int {
+		return $this->sepaLeadDays ?? self::DEFAULT_SEPA_LEAD_DAYS;
 	}
 
 	public function effectiveLogoPosition(): string {
 		$pos = (string)$this->getLogoPosition();
 		return in_array($pos, self::LOGO_POSITIONS, true) ? $pos : self::DEFAULT_LOGO_POSITION;
+	}
+
+	public function effectiveAccountHolder(): string {
+		$holder = trim((string)$this->getAccountHolder());
+		return $holder !== '' ? $holder : (string)$this->getCompanyName();
 	}
 
 	/** @return list<string> */

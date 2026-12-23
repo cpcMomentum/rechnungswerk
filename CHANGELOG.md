@@ -7,6 +7,100 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-23
+
+### Added
+
+- **Serienrechnungen (#20):** Serien und Rechnungsvorlagen lassen sich in der Oberfläche und über die
+  REST-Endpunkte `/recurring` mit Zeitplan, Leistungszeitraum, Vorschau, Pause, Fortsetzen, Beenden und `catchUp`
+  verwalten. Fällige Termine erzeugen im Hintergrund je nach Serie einen Entwurf, eine festgeschriebene Rechnung oder eine
+  festgeschriebene Rechnung, die gleich per E-Mail an den Kunden geht, mit eigenem Betreff und Text samt Platzhaltern.
+  Nachgeholte Termine bleiben Entwürfe; Fehler und Ergebnisse meldet Nextcloud der zuständigen Person. Anhänge der Serie
+  gehen auf jede Rechnung über. SEPA-Lastschrift ist mit Mandat und `sepa_export` möglich; ohne verwendbares Mandat
+  entsteht ein Entwurf mit Überweisung. Die Läufe
+  sind über `/recurring/{id}/runs` einsehbar. API-Schlüssel erhalten die Scopes `recurring:read` und `recurring:write`.
+  Die Funktion ist an `rw_recurring` gebunden: Ohne Flag bleiben Serien lesbar, pausierbar und löschbar; Anlegen,
+  Bearbeiten, Beenden und Fortsetzen sind gesperrt.
+- **E-Rechnungen prüfen:** Erhaltene E-Rechnungen (ZUGFeRD/Factur-X als PDF, XRechnung als CII oder UBL) lassen sich
+  hochladen, lesen und auf Fehler gegen EN 16931 und XRechnung prüfen. Eigene festgeschriebene Rechnungen lassen sich
+  direkt aus dem Editor prüfen. Dateien bis 10 MB, sie werden nicht gespeichert. Es ist eine Vorprüfung ohne amtliches Prüfwerkzeug (#306)
+- **Rücklastschriften:** Eine zurückgekommene Lastschrift lässt sich an der Rechnung oder in der Sammeldatei
+  erfassen, mit optionalem Grund, auch ohne WerkPlus-Freischaltung. Die Rechnung wird wieder fällig, ein erfasster
+  Zahlungseingang wird zurückgenommen (bei stornierten Rechnungen nicht), das Mandat wird nicht verändert. Nach einem
+  einmaligen oder letztmaligen Einzug ist kein erneuter Einzug möglich.
+- **Ansicht „Lastschriften“ (WerkPlus):** Probleme mit Grund und Link zur Rechnung, die Positionen jeder Sammeldatei
+  und wann und von wem sie eingereicht oder verworfen wurde; die Rechnungsliste zeigt den Einzugsstand (#334)
+- **Schnittstelle für die Handy-App:** Capabilities (`ICapability`), Rechnungsliste mit `search`, `customerId` und
+  `paymentStatus`, `GET /api/v1/invoices/open-summary` für offene und überfällige Posten, `limit`/`offset` mit
+  `X-Total-Count` bei Rechnungen, Angeboten und Kunden, Kundensuche; Routen und Beträge sind in `docs/api.md`
+  beschrieben
+- **Fehlercodes für Angebote und Kunden:** Fehlerantworten der Angebots- und Kunden-Routen tragen wie die der
+  Rechnungen ein stabiles `code` neben `error` (`QUOTE_NOT_FOUND`, `CUSTOMER_NOT_FOUND`, `QUOTE_STATE_INVALID`, dazu die
+  bestehenden `VALIDATION_FAILED`, `NOT_AUTHENTICATED`, `FORBIDDEN`, `PDF_GENERATION_FAILED`, `MAIL_SEND_FAILED`,
+  `NUMBER_FORMAT_INVALID`, `CUSTOMER_NUMBER_EXISTS`);
+  `error` bleibt unverändert
+- **Kundenversand:** Anhänge je Beleg mitversenden — bis zu 10 Dateien pro Rechnung, Storno oder
+  Angebot (je maximal 10 MB, zusammen maximal 20 MB; PDF, Bilder, Office- und OpenDocument-Formate
+  ohne Makros sowie ZIP), bei jedem Versand automatisch dabei, nie an DATEV (#489)
+- **KI-Zugriff über MCP:** Kunden können mit `create_customer` angelegt werden, mit denselben Prüfungen wie in der
+  Oberfläche. Die Kundennummer wird ohne Beachtung von Groß- und Kleinschreibung geprüft; Bankdaten bleiben gesperrt (#521)
+- **KI-Zugriff über MCP:** Anhänge an Rechnungen hochladen (`upload_invoice_attachment`) und auflisten
+  (`list_invoice_attachments`), mit denselben Grenzen wie in der Oberfläche, also bis 10 MB je Datei.
+  Angebote bleiben außen vor. Die Antwort von `send_invoice` nennt jetzt die mitgesendeten Anhänge (#490, #502)
+- **KI-Zugriff über MCP:** Anhänge einer Rechnung entfernen (`remove_invoice_attachment`), damit sich
+  zum Beispiel ein doppelter Dateiname auflösen lässt (#500)
+- **KI-Zugriff über MCP:** Eine Datei aus den eigenen Nextcloud-Dateien per Pfad an eine Rechnung hängen
+  (`attach_invoice_attachment_from_files`), ohne sie als Base64 mitzuschicken. Die Datei in Nextcloud bleibt
+  unverändert; Freigaben anderer Personen sind ausgenommen (#505)
+- **SEPA-Mandate (WerkPlus):** Klienten übergeben Lastschriftmandate per API-Schlüssel (`POST /api/v1/mandates`) mit
+  eigenen Rechten `mandates:create`, `mandates:read` und `mandates:revoke`. Die IBAN wird verschlüsselt
+  gespeichert und nur maskiert ausgegeben. Beim Kunden sind die Mandate zu sehen und lassen sich widerrufen.
+  Mandate und Oberfläche setzen die WerkPlus-Freischaltung `sepa_export` voraus (#334)
+- **Zahlungsart an der Rechnung:** Überweisung, Bargeld oder SEPA-Lastschrift (WerkPlus) mit Mandat. Eine
+  Lastschrift-Rechnung kündigt den Einzug an (Betrag, Einzugsdatum, gekürzte IBAN, Mandatsreferenz, Gläubiger-ID)
+  und lässt sich nur mit aktivem Mandat, Gläubiger-ID und eingehaltener Vorabankündigung festschreiben. Die
+  E-Rechnung trägt Zahlungsart 59 bzw. 10; auf Lastschrift- und Bar-Rechnungen entfällt der Girocode. Lastschrift
+  und Skonto schließen sich aus; Mandate mit Kunde gelten nur für Rechnungen an diesen Kunden. Gläubiger-ID,
+  Vorabankündigungsfrist und Einreichungsvorlauf stehen in den Einstellungen unter Bank (#334)
+- **SEPA-Sammeldateien (WerkPlus):** Neue Ansicht „Lastschriften“. Fällige Lastschrift-Rechnungen auswählen und eine
+  Sammeldatei im Format pain.008.001.08 (DK-Schema GBIC_5) erzeugen, je Basis- und Firmenlastschrift getrennt.
+  Einzugsdaten richten sich nach dem TARGET-Bankkalender und dem Einreichungsvorlauf. Jede Rechnung und jedes
+  Mandat wird beim Erzeugen neu geprüft; die Datei wird eingefroren und liefert bei jedem Download dieselben Bytes.
+  „Als eingereicht markieren“ zählt den Einzug am Mandat und beendet einmalige und letztmalige Mandate, „Verwerfen“
+  gibt die Rechnungen wieder frei. Eine Rechnung in einer offenen Datei lässt sich weder stornieren noch als bezahlt
+  markieren. Offene Dateien lassen sich auch nach dem Ende der WerkPlus-Lizenz abschließen (#334)
+- **Quellcode-Link:** In der Navigation führt „Quellcode (AGPL)“ zum Quellcode der installierten Version (#532)
+- **Bankverbindung:** Ein abweichender Kontoinhaber lässt sich angeben und steht auf der Rechnung, in der E-Rechnung und
+  im Girocode (#526)
+
+### Changed
+
+- **Kundenversand:** Der vorgeschlagene Mailtext beginnt mit „Guten Tag,“, wenn der Beleg keine eigene Anrede hat, auch
+  beim automatischen Versand aus einer Serie
+- **Kundenstamm:** Kundennummern werden auch in der Oberfläche und der REST-API beim Anlegen und Ändern
+  ohne Beachtung von Groß- und Kleinschreibung auf Dubletten geprüft (#521)
+- Neue Abhängigkeit `digitick/sepa-xml` 3.2.0 (LGPL-3.0-or-later) für die SEPA-Sammeldateien (#334)
+- **Abhängigkeiten:** `axios` auf 1.22.0 aktualisiert; schließt die Sicherheitslücke GHSA-6746-99mh-37fc
+- **API-Schlüssel:** Ein unbekanntes Recht beim Anlegen eines Schlüssels wird mit einer Fehlermeldung
+  abgelehnt, statt still weggelassen zu werden. Bestehende Schlüssel sind nicht betroffen (#334)
+- **KI-Zugriff über MCP:** Fachliche Fehler der Werkzeuge nennen zusätzlich den Fehlercode der
+  REST-Schnittstelle, etwa `(error code: ATTACHMENT_EXISTS)` (#500)
+- **KI-Zugriff über MCP:** Eine Anfrage darf jetzt bis 16 MiB groß sein (bisher 1 MiB), damit Anhänge
+  bis 10 MB hineinpassen. Webserver und PHP müssen Anfragen dieser Größe zulassen (#502)
+
+### Fixed
+
+- **Handy-Ansicht:** Das Menüsymbol verdeckt die Seitenüberschrift nicht mehr, „Neuer Kunde“ ist nicht mehr abgeschnitten
+- **Hintergrundjobs:** DATEV-Bestätigung, Nachziehen der Belege und Lizenzabgleich halten jetzt ihren Abstand ein. Bisher
+  setzte jeder Seitenaufruf sie zurück, sodass sie bei jedem Cron-Lauf starteten
+- **API-Schlüssel:** Die Tabelle passt wieder in ihre Karte und zeigt alle Rechte ungekürzt, „Widerrufen“ ist
+  erreichbar. Auf dem Handy wird die Karte nicht mehr breiter als der Bildschirm (#517)
+- **Rechnungseditor:** Das Summenfeld steht in „Steuer & Summen“ wieder oben rechts neben den Feldern (#528)
+- **Rechnungs-PDF:** Eine lange Absenderzeile über der Empfängeradresse wird umbrochen statt abgeschnitten.
+  Firmenadresse und Fußtext verlieren keine Buchstaben wie „ą“ oder „Å“ mehr (#525)
+- **Textbausteine:** Eine Rechnung aus einem Angebot übernimmt die Standard-Textbausteine für Rechnungen, wenn im
+  Angebot kein eigener Text steht. „Vorlage einfügen“ ist auch bei nur einem Baustein sichtbar (#522)
+
 ## [0.10.0] - 2026-12-14
 
 Eigene Steuersätze und steuerfreie Inlandsumsätze, KI-Zugriff über MCP,
@@ -840,7 +934,8 @@ Erster öffentlicher Release im Nextcloud App Store. Rechnungen und E-Rechnungen
   `SettingsService` (per-Owner-Stammdaten, jahresbasierter Nummernkreis)
 - REST-API `/api/v1/invoices` (CRUD + `/commit`, `/cancel`)
 
-[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.1...v0.9.2

@@ -20,6 +20,12 @@
 				<NcAppNavigationItem :name="t('rechnungswerk', 'Rechnungen')" :to="{ name: 'invoices' }">
 					<template #icon><FileDocumentIcon :size="20" /></template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem v-if="sepa || sepaOpenBatches()" :name="t('rechnungswerk', 'Lastschriften')" :to="{ name: 'sepa-batches' }">
+					<template #icon><BankTransferInIcon :size="20" /></template>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('rechnungswerk', 'Serienrechnungen')" :to="{ name: 'recurring' }">
+					<template #icon><CalendarClockOutlineIcon :size="20" /></template>
+				</NcAppNavigationItem>
 				<NcAppNavigationItem :name="t('rechnungswerk', 'Angebote')" :to="{ name: 'quotes' }">
 					<template #icon><FileDocumentOutlineIcon :size="20" /></template>
 				</NcAppNavigationItem>
@@ -35,6 +41,9 @@
 				<NcAppNavigationItem :name="t('rechnungswerk', 'Auswertung')" :to="{ name: 'reports' }">
 					<template #icon><ChartBarIcon :size="20" /></template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('rechnungswerk', 'E-Rechnung prüfen')" :to="{ name: 'einvoice-check' }">
+					<template #icon><FileCheckOutlineIcon :size="20" /></template>
+				</NcAppNavigationItem>
 				<template #footer>
 					<NcAppNavigationItem :name="t('rechnungswerk', 'Protokoll')" :to="{ name: 'audit' }">
 						<template #icon><HistoryIcon :size="20" /></template>
@@ -48,6 +57,7 @@
 					<NcAppNavigationItem v-if="isAdmin" :name="t('rechnungswerk', 'Verwaltung')" :to="{ name: 'settings' }">
 						<template #icon><ShieldAccountIcon :size="20" /></template>
 					</NcAppNavigationItem>
+					<SourceCodeLink />
 				</template>
 			</NcAppNavigation>
 			<NcAppContent>
@@ -76,15 +86,21 @@ import PackageVariantIcon from 'vue-material-design-icons/PackageVariant.vue'
 import TextBoxIcon from 'vue-material-design-icons/TextBox.vue'
 import BullhornOutlineIcon from 'vue-material-design-icons/BullhornOutline.vue'
 import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
+import FileCheckOutlineIcon from 'vue-material-design-icons/FileCheckOutline.vue'
 import CogIcon from 'vue-material-design-icons/Cog.vue'
 import ShieldAccountIcon from 'vue-material-design-icons/ShieldAccount.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import LockIcon from 'vue-material-design-icons/Lock.vue'
+import BankTransferInIcon from 'vue-material-design-icons/BankTransferIn.vue'
+import CalendarClockOutlineIcon from 'vue-material-design-icons/CalendarClockOutline.vue'
 import WhatsNewDialog from '@/components/WhatsNewDialog.vue'
+import SourceCodeLink from '@/components/SourceCodeLink.vue'
 import { usePermissionStore } from '@/stores/permissionStore'
+import { sepaEnabled, sepaOpenBatches } from '@/werkplusFeatures'
 
 const store = usePermissionStore()
 const hasAccess = computed(() => store.info?.hasAccess ?? false)
+const sepa = sepaEnabled()
 const isAdmin = computed(() => store.info?.isAdmin ?? false)
 const whatsNew = ref<InstanceType<typeof WhatsNewDialog> | null>(null)
 

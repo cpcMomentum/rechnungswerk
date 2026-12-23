@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -10,10 +10,20 @@ import type { PermissionInfo } from '@/api/permissions'
 
 const getPermissionInfo = vi.fn<() => Promise<PermissionInfo>>()
 const openArchive = vi.fn()
+const links = vi.hoisted(() => ({
+	buy: '',
+	features: '',
+	trial: '',
+	source: 'https://werkwolke.de/quellcode?app=rechnungswerk&version=0.10.0',
+}))
 
 vi.mock('@/api/permissions', () => ({
 	getPermissionInfo: () => getPermissionInfo(),
 }))
+vi.mock('@/werkplusLinks', () => ({ werkplusLinks: () => links }))
+const sepa = vi.fn<() => boolean>(() => false)
+const openBatches = vi.fn<() => boolean>(() => false)
+vi.mock('@/werkplusFeatures', () => ({ sepaEnabled: () => sepa(), sepaOpenBatches: () => openBatches() }))
 
 vi.mock('@/components/WhatsNewDialog.vue', () => ({
 	default: {
@@ -63,19 +73,19 @@ describe('App-Navigation', () => {
 	})
 
 	it('ordnet den Fuss nach dem Design-System', async () => {
-		const wrapper = await mountApp({ isAdmin: true, hasAccess: true, canEdit: true })
+		const wrapper = await mountApp({ isAdmin: true, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
 
-		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen', 'Verwaltung'])
+		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen', 'Verwaltung', 'Quellcode (AGPL)'])
 	})
 
 	it('blendet die Verwaltung fuer Nicht-Admins aus', async () => {
-		const wrapper = await mountApp({ isAdmin: false, hasAccess: true, canEdit: true })
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
 
-		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen'])
+		expect(footer(wrapper)).toEqual(['Protokoll', 'Neuerungen', 'Einstellungen', 'Quellcode (AGPL)'])
 	})
 
 	it('oeffnet bei „Neuerungen" das Archiv, ohne die Seite zu wechseln', async () => {
-		const wrapper = await mountApp({ isAdmin: false, hasAccess: true, canEdit: true })
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
 		const item = wrapper.findAll('.stub-nav').find(a => a.text() === 'Neuerungen')!
 		const event = new MouseEvent('click', { cancelable: true })
 
@@ -85,8 +95,34 @@ describe('App-Navigation', () => {
 		expect(event.defaultPrevented).toBe(true)
 	})
 
+	it('zeigt „Lastschriften“ nur mit der WerkPlus-Freischaltung', async () => {
+		const main = (w: Awaited<ReturnType<typeof mountApp>>) => w.findAll('.stub-nav').map(a => a.text())
+		sepa.mockReturnValue(false)
+		expect(main(await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true }))).not.toContain('Lastschriften')
+
+		sepa.mockReturnValue(true)
+		const items = main(await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true }))
+		expect(items.indexOf('Lastschriften')).toBe(items.indexOf('Rechnungen') + 1)
+	})
+
+	it('zeigt „Lastschriften“ nach Lizenzende weiter, solange Sammeldateien offen sind', async () => {
+		sepa.mockReturnValue(false)
+		openBatches.mockReturnValue(true)
+
+		const items = (await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })).findAll('.stub-nav').map(a => a.text())
+		expect(items).toContain('Lastschriften')
+		openBatches.mockReturnValue(false)
+	})
+
+	it('zeigt den Bereich Serienrechnungen in der Hauptnavigation', async () => {
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
+		const items = wrapper.findAll('.stub-nav').map(a => a.text())
+
+		expect(items).toContain('Serienrechnungen')
+	})
+
 	it('zeigt ohne Zugriff weder Navigation noch Neuerungen', async () => {
-		const wrapper = await mountApp({ isAdmin: false, hasAccess: false, canEdit: false })
+		const wrapper = await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: false, canEdit: false })
 
 		expect(wrapper.find('.stub-nav').exists()).toBe(false)
 		expect(wrapper.find('.stub-empty').text()).toBe('Kein Zugriff')

@@ -13,6 +13,8 @@ return [
 
 		// Invoices
 		['name' => 'invoice#index',   'url' => '/api/v1/invoices',             'verb' => 'GET'],
+		// Muss vor {id} stehen, sonst frisst {id} den Pfad.
+		['name' => 'invoice#openSummary', 'url' => '/api/v1/invoices/open-summary', 'verb' => 'GET'],
 		['name' => 'invoice#show',    'url' => '/api/v1/invoices/{id}',        'verb' => 'GET'],
 		['name' => 'invoice#create',  'url' => '/api/v1/invoices',             'verb' => 'POST'],
 		['name' => 'invoice#update',  'url' => '/api/v1/invoices/{id}',        'verb' => 'PATCH'],
@@ -42,6 +44,34 @@ return [
 		['name' => 'quote#preview',   'url' => '/api/v1/quotes/{id}/preview',   'verb' => 'GET'],
 		['name' => 'quote#send',      'url' => '/api/v1/quotes/{id}/send',      'verb' => 'POST'],
 
+		// Serienrechnungen (Sitzung oder API-Schlüssel mit recurring:*)
+		['name' => 'recurring#index',    'url' => '/api/v1/recurring',              'verb' => 'GET'],
+		['name' => 'recurring#create',   'url' => '/api/v1/recurring',              'verb' => 'POST'],
+		['name' => 'recurring#show',     'url' => '/api/v1/recurring/{id}',         'verb' => 'GET'],
+		['name' => 'recurring#update',   'url' => '/api/v1/recurring/{id}',         'verb' => 'PATCH'],
+		['name' => 'recurring#destroy',  'url' => '/api/v1/recurring/{id}',         'verb' => 'DELETE'],
+		['name' => 'recurring#pause',    'url' => '/api/v1/recurring/{id}/pause',   'verb' => 'POST'],
+		['name' => 'recurring#resume',   'url' => '/api/v1/recurring/{id}/resume',  'verb' => 'POST'],
+		['name' => 'recurring#end',      'url' => '/api/v1/recurring/{id}/end',     'verb' => 'POST'],
+		['name' => 'recurring#preview',  'url' => '/api/v1/recurring/{id}/preview', 'verb' => 'GET'],
+		['name' => 'recurring#runs',     'url' => '/api/v1/recurring/{id}/runs',    'verb' => 'GET'],
+
+		// Anhänge für den Kundenversand — nur mit Sitzung, kein Maschinenzugang.
+		// Löschen per ?name=: Endungen wie .png würden sonst von statische-Datei-Regeln abgefangen.
+		['name' => 'attachment#indexInvoice',   'url' => '/api/v1/invoices/{id}/attachments', 'verb' => 'GET'],
+		['name' => 'attachment#uploadInvoice',  'url' => '/api/v1/invoices/{id}/attachments', 'verb' => 'POST'],
+		['name' => 'attachment#destroyInvoice', 'url' => '/api/v1/invoices/{id}/attachments', 'verb' => 'DELETE'],
+		['name' => 'attachment#indexQuote',     'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'GET'],
+		['name' => 'attachment#uploadQuote',    'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'POST'],
+		['name' => 'attachment#destroyQuote',   'url' => '/api/v1/quotes/{id}/attachments',   'verb' => 'DELETE'],
+		['name' => 'attachment#indexRecurring',   'url' => '/api/v1/recurring/{id}/attachments', 'verb' => 'GET'],
+		['name' => 'attachment#uploadRecurring',  'url' => '/api/v1/recurring/{id}/attachments', 'verb' => 'POST'],
+		['name' => 'attachment#destroyRecurring', 'url' => '/api/v1/recurring/{id}/attachments', 'verb' => 'DELETE'],
+
+		// E-Rechnungen prüfen: eigene festgeschriebene Rechnung oder hochgeladene fremde E-Rechnung, nur Sitzung
+		['name' => 'e_invoice_check#check',        'url' => '/api/v1/einvoice-check',            'verb' => 'POST'],
+		['name' => 'e_invoice_check#checkInvoice', 'url' => '/api/v1/invoices/{id}/einvoice-check', 'verb' => 'GET'],
+
 		// Umsatzbericht (Jahr/Quartal/Monat/Woche), Anzeige und Export
 		['name' => 'report#show', 'url' => '/api/v1/reports',     'verb' => 'GET'],
 		['name' => 'report#csv',  'url' => '/api/v1/reports/csv', 'verb' => 'GET'],
@@ -68,6 +98,20 @@ return [
 		['name' => 'customer#create',   'url' => '/api/v1/customers',               'verb' => 'POST'],
 		['name' => 'customer#update',   'url' => '/api/v1/customers/{id}',          'verb' => 'PATCH'],
 		['name' => 'customer#destroy',  'url' => '/api/v1/customers/{id}',          'verb' => 'DELETE'],
+
+		// SEPA-Mandate (Sitzung oder API-Schlüssel mit mandates:*)
+		['name' => 'mandate#index',  'url' => '/api/v1/mandates',              'verb' => 'GET'],
+		['name' => 'mandate#show',   'url' => '/api/v1/mandates/{id}',         'verb' => 'GET'],
+		['name' => 'mandate#create', 'url' => '/api/v1/mandates',              'verb' => 'POST'],
+		['name' => 'mandate#revoke', 'url' => '/api/v1/mandates/{id}/revoke',  'verb' => 'POST'],
+		['name' => 'sepa_batch#due',     'url' => '/api/v1/direct-debits/due',          'verb' => 'GET'],
+		['name' => 'sepa_batch#index',   'url' => '/api/v1/sepa-batches',               'verb' => 'GET'],
+		['name' => 'sepa_batch#create',  'url' => '/api/v1/sepa-batches',               'verb' => 'POST'],
+		['name' => 'sepa_batch#show',    'url' => '/api/v1/sepa-batches/{id}',          'verb' => 'GET'],
+		['name' => 'sepa_batch#xml',     'url' => '/api/v1/sepa-batches/{id}/xml',      'verb' => 'GET'],
+		['name' => 'sepa_batch#submit',  'url' => '/api/v1/sepa-batches/{id}/submit',   'verb' => 'POST'],
+		['name' => 'sepa_batch#discard', 'url' => '/api/v1/sepa-batches/{id}/discard',  'verb' => 'POST'],
+		['name' => 'sepa_batch#returnDebit', 'url' => '/api/v1/invoices/{id}/debit-return', 'verb' => 'POST'],
 
 		// KI-Zugriff über MCP (WerkPlus rw_mcp). Bearer-Token statt Sitzung.
 		['name' => 'mcp#handle', 'url' => '/mcp', 'verb' => 'POST'],

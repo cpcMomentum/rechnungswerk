@@ -10,7 +10,10 @@ für deutsche Unternehmen — mit frei wählbarem Empfänger pro Rechnung und au
 - ZUGFeRD-Erzeugung (PDF/A-3 + eingebettetes EN16931-CII-XML)
 - GoBD-konforme Festschreibung (Entwurf → festgeschrieben → Storno/Gutschrift)
 - Automatische DATEV-Übergabe per Upload Mail beim Festschreiben
-- Kundenversand: PDF-Download und In-App-Versand (Empfänger aus Nextcloud-Kontakten)
+- Kundenversand: PDF-Download und In-App-Versand (Empfänger aus Nextcloud-Kontakten), auf Wunsch mit weiteren Anhängen je Beleg
+- E-Rechnungen prüfen: erhaltene ZUGFeRD-, Factur-X- und XRechnung-Dateien lesen und auf Fehler prüfen (Vorprüfung)
+- Serienrechnungen (WerkPlus) nach Zeitplan: Entwurf, festgeschrieben oder gleich versendet
+- SEPA-Lastschriften (WerkPlus) als Sammeldatei für die Bank
 - Produktkatalog für wiederkehrende Leistungen
 - Umsatzbericht für Jahr, Quartal, Monat oder Woche — nach Rechnungsdatum oder Zahlungseingang, mit Export als CSV und PDF
 - Stammdaten/Einstellungen (Nummernformat, Firmendaten, Logo, Standardtexte, §19)

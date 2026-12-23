@@ -12,6 +12,8 @@ namespace OCA\Rechnungswerk\AppInfo;
 use OCA\Rechnungswerk\BackgroundJob\DatevConfirmationJob;
 use OCA\Rechnungswerk\BackgroundJob\DocumentBackfillJob;
 use OCA\Rechnungswerk\BackgroundJob\EntitlementRefreshJob;
+use OCA\Rechnungswerk\BackgroundJob\RecurringInvoiceJob;
+use OCA\Rechnungswerk\Capabilities;
 use OCA\Rechnungswerk\Listener\UserDeletedListener;
 use OCA\Rechnungswerk\Mcp\Core\McpApp;
 use OCA\Rechnungswerk\Mcp\Core\OidcTokenValidator;
@@ -31,6 +33,14 @@ use OCP\User\Events\UserDeletedEvent;
 class Application extends App implements IBootstrap {
 	public const APP_ID = 'rechnungswerk';
 
+	private const BACKGROUND_JOBS = [
+		DatevConfirmationJob::class,
+		// Stays registered to catch documents whose freezing failed on finalize.
+		DocumentBackfillJob::class,
+		EntitlementRefreshJob::class,
+		RecurringInvoiceJob::class,
+	];
+
 	public function __construct() {
 		parent::__construct(self::APP_ID);
 
@@ -44,6 +54,7 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function register(IRegistrationContext $context): void {
+		$context->registerCapability(Capabilities::class);
 		$context->registerNotifierService(Notifier::class);
 		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
 		$context->registerSetupCheck(McpSetupCheck::class);
@@ -53,14 +64,12 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function boot(IBootContext $context): void {
-		// Register the DATEV confirmation poller. IJobList::add is idempotent,
-		// so re-adding on every boot is safe.
 		$jobList = $context->getServerContainer()->get(IJobList::class);
-		$jobList->add(DatevConfirmationJob::class);
-		// Zieht die Belege des Bestands nach (#181, Schritt 3). Bleibt dauerhaft
-		// registriert: er faengt auch die seltenen Faelle ein, in denen das
-		// Einfrieren beim Festschreiben fehlschlaegt.
-		$jobList->add(DocumentBackfillJob::class);
-		$jobList->add(EntitlementRefreshJob::class);
+		foreach (self::BACKGROUND_JOBS as $job) {
+			// add() resets the last run and the reservation of an existing job, which would defeat its interval and lock.
+			if (!$jobList->has($job, null)) {
+				$jobList->add($job);
+			}
+		}
 	}
 }

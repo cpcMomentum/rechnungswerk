@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
@@ -35,9 +35,11 @@ export async function apiGet<T>(path: string): Promise<T> {
 	}
 }
 
-export async function apiPost<T, B = unknown>(path: string, body: B): Promise<T> {
+export async function apiPost<T, B = unknown>(path: string, body: B, config?: { headers?: Record<string, string> }): Promise<T> {
 	try {
-		const { data } = await axios.post<T>(apiUrl(path), body)
+		const { data } = config === undefined
+			? await axios.post<T>(apiUrl(path), body)
+			: await axios.post<T>(apiUrl(path), body, config)
 		return data
 	} catch (e) {
 		throw wrapError(e)
@@ -65,6 +67,27 @@ export async function apiPut<T, B = unknown>(path: string, body: B): Promise<T> 
 export async function apiDelete<T = void>(path: string): Promise<T> {
 	try {
 		const { data } = await axios.delete<T>(apiUrl(path))
+		return data
+	} catch (e) {
+		throw wrapError(e)
+	}
+}
+
+/**
+ * Multipart-Upload: kein eigener Content-Type (axios setzt die FormData-Boundary),
+ * Fortschritt über onUploadProgress.
+ */
+export async function apiUpload<T>(path: string, file: File, onProgress?: (percent: number) => void): Promise<T> {
+	try {
+		const form = new FormData()
+		form.append('file', file)
+		const { data } = await axios.post<T>(apiUrl(path), form, {
+			onUploadProgress: (event) => {
+				if (onProgress !== undefined && event.total !== undefined && event.total > 0) {
+					onProgress(Math.round((event.loaded / event.total) * 100))
+				}
+			},
+		})
 		return data
 	} catch (e) {
 		throw wrapError(e)

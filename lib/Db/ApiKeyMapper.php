@@ -58,4 +58,10 @@ class ApiKeyMapper extends QBMapper {
 			return null;
 		}
 	}
+
+	/** A key that is gone counts as revoked. */
+	public function isRevoked(int $id): bool {
+		$key = $this->find($id);
+		return $key === null || $key->getRevokedAt() !== null;
+	}
 }

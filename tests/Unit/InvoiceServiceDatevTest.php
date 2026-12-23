@@ -21,6 +21,7 @@ use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\ArchiveService;
+use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
 use OCA\Rechnungswerk\Service\DocumentStore;
@@ -48,6 +49,7 @@ class InvoiceServiceDatevTest extends TestCase {
 	private ArchiveService $archiveService;
 	private DocumentStore $documentStore;
 	private MailService $mailService;
+	private AttachmentService $attachmentService;
 	private AuditService $auditService;
 	private InvoiceService $service;
 	private IDBConnection $db;
@@ -73,6 +75,7 @@ class InvoiceServiceDatevTest extends TestCase {
 		$this->archiveService = $this->createMock(ArchiveService::class);
 		$this->documentStore = $this->createMock(DocumentStore::class);
 		$this->mailService = $this->createMock(MailService::class);
+		$this->attachmentService = $this->createMock(AttachmentService::class);
 		$this->db = $this->createMock(IDBConnection::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->auditService = $this->createMock(AuditService::class);
@@ -122,6 +125,9 @@ class InvoiceServiceDatevTest extends TestCase {
 			$this->l10nStub(),
 			$this->auditService,
 			$this->companyClock(),
+			$this->attachmentService,
+			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
 		);
 	}
 
@@ -201,6 +207,27 @@ class InvoiceServiceDatevTest extends TestCase {
 		$this->assertSame(Invoice::DATEV_PENDING, $this->stored->getDatevStatus());
 		$this->assertSame('msg-1', $this->stored->getDatevMessageId());
 		$this->assertContains(AuditEntry::DATEV_SEND, $this->recorded);
+	}
+
+	public function testDatevSendCarriesNoAttachmentsEvenWhenTheInvoiceHasSome(): void {
+		$draft = $this->draftForCommit();
+		$calls = [];
+		$this->mailService->method('sendInvoicePdf')->willReturnCallback(
+			// PHPUnit füllt Default-Parameter in die Mock-Methode: Argument 8 ist
+			// der Anhangs-Parameter (Default []), Argument 2 der Betreff.
+			static function (...$args) use (&$calls): ?string {
+				$calls[] = [(string)($args[1] ?? ''), $args[7] ?? 'nicht übergeben'];
+				return 'msg-1';
+			}
+		);
+		// Der DATEV-Weg liest Anhänge nie.
+		$this->attachmentService->expects($this->never())->method('forMail');
+
+		$this->service->commit(7);
+
+		$this->assertCount(1, $calls);
+		$this->assertStringStartsWith('ZUGFeRD-Rechnung', $calls[0][0]);
+		$this->assertSame([], $calls[0][1], 'Der DATEV-Versand trägt keine Anhänge');
 	}
 
 	public function testWithAutoSendOffNothingIsSentAndNoStatusAppears(): void {

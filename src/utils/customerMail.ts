@@ -5,12 +5,14 @@ const SUBJECT_TITLE: Record<InvoiceType, string> = {
 	invoice: 'Rechnung',
 	quote: 'Angebot',
 	cancellation: 'Stornorechnung',
+	recurring_template: 'Serienvorlage',
 }
 
 const SUBJECT_WITHOUT_NUMBER: Record<InvoiceType, string> = {
 	invoice: 'Ihre Rechnung',
 	quote: 'Ihr Angebot',
 	cancellation: 'Ihre Stornorechnung',
+	recurring_template: 'Ihre Serienvorlage',
 }
 
 export function customerMailSubject(type: InvoiceType, number: string | null | undefined): string {
@@ -18,8 +20,11 @@ export function customerMailSubject(type: InvoiceType, number: string | null | u
 	return nr !== '' ? `${SUBJECT_TITLE[type]} ${nr}` : SUBJECT_WITHOUT_NUMBER[type]
 }
 
+/** Placeholder instead of a number: a series fills it in once the invoice is committed. */
+export const RECURRING_MAIL_SUBJECT = customerMailSubject('invoice', '{rechnungsnummer}')
+
 export function customerMailFallbackBody(isQuote: boolean): string {
 	return isQuote
-		? 'anbei erhalten Sie unser Angebot als PDF.'
-		: 'anbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).'
+		? 'Guten Tag,\n\nanbei erhalten Sie unser Angebot als PDF.'
+		: 'Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).'
 }
