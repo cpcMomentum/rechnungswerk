@@ -78,6 +78,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Kundenstamm:** Kundennummern werden auch in der Oberfläche und der REST-API beim Anlegen und Ändern
   ohne Beachtung von Groß- und Kleinschreibung auf Dubletten geprüft (#521)
 - Neue Abhängigkeit `digitick/sepa-xml` 3.2.0 (LGPL-3.0-or-later) für die SEPA-Sammeldateien (#334)
+- **Abhängigkeiten:** `axios` auf 1.22.0 aktualisiert; schließt die Sicherheitslücke GHSA-6746-99mh-37fc
 - **API-Schlüssel:** Ein unbekanntes Recht beim Anlegen eines Schlüssels wird mit einer Fehlermeldung
   abgelehnt, statt still weggelassen zu werden. Bestehende Schlüssel sind nicht betroffen (#334)
 - **KI-Zugriff über MCP:** Fachliche Fehler der Werkzeuge nennen zusätzlich den Fehlercode der
