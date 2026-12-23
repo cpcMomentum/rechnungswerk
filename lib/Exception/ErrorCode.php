@@ -27,6 +27,10 @@ final class ErrorCode {
 	public const RECURRING_FEATURE_LOCKED = 'RECURRING_FEATURE_LOCKED';
 	/** Steht nur an der Serie: Der Entwurf zum Termin ließ sich nicht anlegen, der nächste Lauf versucht es erneut. */
 	public const RECURRING_RUN_FAILED = 'RECURRING_RUN_FAILED';
+	/** Die folgenden drei stehen nur am Lauf: technischer Fehler beim Festschreiben, Lauf abgebrochen, Versand unbestätigt. */
+	public const RECURRING_COMMIT_FAILED = 'RECURRING_COMMIT_FAILED';
+	public const RECURRING_INTERRUPTED = 'RECURRING_INTERRUPTED';
+	public const RECURRING_SEND_UNCLEAR = 'RECURRING_SEND_UNCLEAR';
 
 	/** Lastschrift-Rechnung ohne aktives Mandat, Gläubiger-ID oder eingehaltene Vorabankündigung. */
 	public const DIRECT_DEBIT_NOT_READY = 'DIRECT_DEBIT_NOT_READY';

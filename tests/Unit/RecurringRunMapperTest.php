@@ -25,6 +25,7 @@ class RecurringRunMapperTest extends TestCase {
 	/** @var list<array{mixed, mixed}> */
 	private array $parameters = [];
 	private int|false $countResult = 0;
+	private int $affected = 0;
 
 	private function mapper(): RecurringRunMapper {
 		$this->columns = [];
@@ -46,7 +47,7 @@ class RecurringRunMapperTest extends TestCase {
 		$func->method('count')->willReturn($this->createMock(IQueryFunction::class));
 
 		$qb = $this->createMock(IQueryBuilder::class);
-		foreach (['select', 'from', 'where', 'andWhere'] as $method) {
+		foreach (['select', 'from', 'update', 'set', 'where', 'andWhere'] as $method) {
 			$qb->method($method)->willReturnSelf();
 		}
 		$qb->method('expr')->willReturn($expr);
@@ -56,6 +57,7 @@ class RecurringRunMapperTest extends TestCase {
 			return ':p';
 		});
 		$qb->method('executeQuery')->willReturn($result);
+		$qb->method('executeStatement')->willReturnCallback(fn (): int => $this->affected);
 		$qb->method('getSQL')->willReturn('SELECT *');
 
 		$db = $this->createMock(IDBConnection::class);
@@ -79,5 +81,27 @@ class RecurringRunMapperTest extends TestCase {
 		$this->assertSame(['recurring_id', 'occurrence_index'], $this->columns);
 		$this->countResult = 11;
 		$this->assertTrue($mapper->hasRun(7, 2));
+	}
+
+	public function testAdvanceOnlyMovesARunThatIsStillInTheExpectedState(): void {
+		$mapper = $this->mapper();
+		$this->affected = 1;
+		$this->assertTrue($mapper->advance(77, 'committing', 'sending'));
+		$this->assertSame(['id', 'status'], $this->columns);
+		$this->affected = 0;
+		$this->assertFalse($mapper->advance(77, 'committing', 'sending'));
+	}
+
+	public function testStaleRunsAreThoseThatWereInterrupted(): void {
+		$mapper = $this->mapper();
+		$before = new \DateTime('2026-03-01 10:00');
+		$this->assertSame([], $mapper->findStale($before));
+		$this->assertSame([[['committing', 'sending'], IQueryBuilder::PARAM_STR_ARRAY], [$before, IQueryBuilder::PARAM_DATETIME_MUTABLE]], $this->parameters);
+	}
+
+	public function testNoSeriesMeansNoQueryForFailures(): void {
+		$mapper = $this->mapper();
+		$this->assertSame([], $mapper->openFailures([]));
+		$this->assertSame([], $this->parameters);
 	}
 }

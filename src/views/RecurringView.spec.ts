@@ -129,7 +129,7 @@ describe('RecurringView', () => {
 		const wrapper = await mountView()
 
 		expect(wrapper.find('.stub-empty').text()).toContain('Noch keine Serienrechnungen')
-		expect(wrapper.find('.stub-empty').text()).toContain('prüft und festschreibt')
+		expect(wrapper.find('.stub-empty').text()).toContain('als Entwurf zur Prüfung oder gleich festgeschrieben')
 		await button(wrapper, 'Serie anlegen').trigger('click')
 		expect(push).toHaveBeenCalledWith({ name: 'recurring-new' })
 	})
@@ -245,5 +245,14 @@ describe('RecurringView', () => {
 		await flushPromises()
 
 		expect(wrapper.find('.stub-note').text()).toContain('kann nicht gelöscht werden')
+	})
+
+	it('nennt in der Liste, was an einer Serie noch offen ist', async () => {
+		api.list.mockResolvedValue([{ ...series(1), openFailure: 'send_failed' }, { ...series(2), openFailure: 'commit_failed' }])
+		const wrapper = await mountView()
+
+		const rows = wrapper.findAll('.rw-recurring-row')
+		expect(rows[0].text()).toContain('Versand gescheitert')
+		expect(rows[1].text()).toContain('Festschreiben gescheitert')
 	})
 })

@@ -47,6 +47,7 @@
 				{{ t('rechnungswerk', 'Serie öffnen') }}
 			</router-link>
 		</NcNoteCard>
+		<NcNoteCard v-if="automationFailure" type="warning" data-test="automation-failure" :text="automationFailureText" />
 
 		<!-- Kopfdaten -->
 		<section v-if="!isRecurring" class="rw-section">
@@ -133,8 +134,6 @@
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Enddatum') }}</span>
 					<input v-model="schedule.endDate" class="rw-input" type="date" :readonly="readonly" /></label>
 			</div>
-			<NcNoteCard type="info"
-				:text="t('rechnungswerk', 'Zu jedem Termin entsteht automatisch ein Rechnungsentwurf. Eine Person prüft ihn und schreibt ihn fest.')" />
 			<p class="rw-hint">{{ t('rechnungswerk', 'Platzhalter in Anrede, Positionen und Schlusstext: {placeholders}. Sie werden je Termin durch den Leistungszeitraum ersetzt.',
 				{ placeholders: '{leistungsmonat}, {quartal}, {jahr}, {zeitraum_von}, {zeitraum_bis}' }) }}</p>
 			<NcNoteCard v-if="unknownPlaceholders.length > 0" type="warning"
@@ -151,6 +150,19 @@
 				</ol>
 			</div>
 			<p v-else-if="!recurring" class="rw-hint">{{ t('rechnungswerk', 'Die nächsten drei Termine werden nach dem Speichern gezeigt.') }}</p>
+		</section>
+
+		<section v-if="isRecurring" class="rw-section">
+			<h3>{{ t('rechnungswerk', 'Festschreiben und Versand') }}</h3>
+			<RecurringModeFields
+				v-model:mode="schedule.mode"
+				v-model:mailSubject="schedule.mailSubject"
+				v-model:mailBody="schedule.mailBody"
+				:defaultSubject="RECURRING_MAIL_SUBJECT"
+				:defaultBody="mailBodyFrom(form.greeting, form.extraText)"
+				:recipientEmail="form.recipientEmail"
+				:datev="handsOverToDatev"
+				:readonly="readonly" />
 		</section>
 
 		<section v-if="isRecurring && recurring" class="rw-section">
@@ -171,7 +183,7 @@
 					<tbody>
 						<tr v-for="run in recurringRuns" :key="run.id">
 							<td>{{ formatIsoDate(run.runDate) }}</td>
-							<td data-test="recurring-run-status">{{ run.invoice ? t('rechnungswerk', INVOICE_STATUS_LABELS[run.invoice.status]) : '—' }}</td>
+							<td data-test="recurring-run-status">{{ runStatusLabel(run) }}</td>
 							<td>
 								<router-link v-if="run.invoice" class="rw-doc-link" :to="{ name: 'invoice-detail', params: { id: String(run.invoice.id) } }">
 									{{ run.invoice.number ?? t('rechnungswerk', 'Entwurf') }}
@@ -179,7 +191,7 @@
 								<span v-else>{{ t('rechnungswerk', 'gelöscht') }}</span>
 							</td>
 							<td class="num">{{ run.invoice ? formatCents(run.invoice.totalCents) : '—' }}</td>
-							<td>{{ run.catchUp ? t('rechnungswerk', 'nachgeholt') : '' }}</td>
+							<td>{{ run.catchUp ? t('rechnungswerk', 'nachgeholt') : run.status === 'sent' ? t('rechnungswerk', 'an den Kunden gesendet') : '' }}</td>
 						</tr>
 					</tbody>
 				</table>
@@ -348,7 +360,6 @@
 				:readonly="readonly"
 				:directDebit="invoice?.directDebit ?? null"
 				:canRecordReturn="permissionStore.info?.canEdit === true"
-				:disableDirectDebit="isRecurring"
 				@recordReturn="openDebitReturn" />
 			<div class="rw-form-row">
 				<label class="rw-field payterm-days"><span>{{ t('rechnungswerk', 'Zahlungsziel (Tage)') }}</span>
@@ -418,9 +429,13 @@
 		</section>
 
 		<!-- Anhänge für den Kundenversand -->
-		<section v-if="!isRecurring" class="rw-section">
+		<section class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Anhänge für den Kundenversand') }}</h3>
-			<DocumentAttachments v-if="invoice" :kind="isQuote ? 'quote' : 'invoice'" :documentId="invoice.id" />
+			<template v-if="isRecurring && recurring">
+				<p class="rw-hint">{{ t('rechnungswerk', 'Diese Anhänge übernimmt jede Rechnung, die die Serie ab jetzt erzeugt.') }}</p>
+				<DocumentAttachments kind="recurring" :documentId="recurring.id" :readonly="readonly" />
+			</template>
+			<DocumentAttachments v-else-if="!isRecurring && invoice" :kind="isQuote ? 'quote' : 'invoice'" :documentId="invoice.id" />
 			<p v-else class="rw-hint">{{ t('rechnungswerk', 'Anhänge lassen sich nach dem ersten Speichern hinzufügen.') }}</p>
 		</section>
 
@@ -606,13 +621,14 @@ import InvoiceItemsTable from '@/components/InvoiceItemsTable.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
 import DocumentAttachments from '@/components/DocumentAttachments.vue'
+import RecurringModeFields from '@/components/RecurringModeFields.vue'
 import PaymentMethodField from '@/components/PaymentMethodField.vue'
 import DebitReturnDialog from '@/components/DebitReturnDialog.vue'
 import WerkPlusUnlockLink from '@/components/WerkPlusUnlockLink.vue'
 import { recurringEnabled } from '@/werkplusFeatures'
 import { submitDebitReturn } from '@/utils/debitReturn'
 import { usePermissionStore } from '@/stores/permissionStore'
-import { customerMailFallbackBody } from '@/utils/customerMail'
+import { customerMailFallbackBody, RECURRING_MAIL_SUBJECT } from '@/utils/customerMail'
 import { sendNotice } from '@/utils/sendNotice'
 import { canSendToDatev } from '@/utils/datev'
 import AuditTrail from '@/components/AuditTrail.vue'
@@ -868,30 +884,50 @@ const missingSellerIdentifier = computed(() => {
 	return !isQuote.value && !isRecurring.value && !!s && !s.vatId?.trim() && !s.registerNumber?.trim()
 })
 
+const handsOverToDatev = computed(() => !!settingsStore.settings?.datevAutoSend && !!settingsStore.settings.datevUploadMail)
+
 const finalizeMessage = computed(() => {
 	if (isQuote.value) {
 		return t('rechnungswerk', 'Das Angebot erhält seine endgültige Nummer und ist danach unveränderbar.')
 	}
 	const msg = t('rechnungswerk', 'Die Rechnung erhält ihre endgültige Nummer und kann danach nur noch storniert werden.')
-	const s = settingsStore.settings
-	return s?.datevAutoSend && s.datevUploadMail
+	return handsOverToDatev.value
 		? msg + ' ' + t('rechnungswerk', 'Sie wird automatisch an DATEV übergeben.')
 		: msg
 })
 
-const defaultMailBody = computed(() => {
-	// Opening already bundles salutation + intro (see onMounted / invoice.greeting);
-	// fall back to the default text snippet for this document type (#126/#141).
-	const opening = (invoice.value?.greeting
-		?? textSnippetStore.defaultContent(snippetDocType.value, 'opening')).trim()
-	const closing = (invoice.value?.extraText
-		?? textSnippetStore.defaultContent(snippetDocType.value, 'closing')).trim()
-	const fallback = customerMailFallbackBody(isQuote.value)
-	const parts = [
-		opening !== '' ? opening : fallback,
-		closing,
-	].filter(p => p !== '')
-	return parts.join('\n\n')
+function mailBodyFrom(opening: string, closing: string): string {
+	return [
+		opening.trim() !== '' ? opening.trim() : customerMailFallbackBody(isQuote.value),
+		closing.trim(),
+	].filter(p => p !== '').join('\n\n')
+}
+
+// Opening already bundles salutation + intro (see onMounted / invoice.greeting);
+// fall back to the default text snippet for this document type (#126/#141).
+const defaultMailBody = computed(() => mailBodyFrom(
+	invoice.value?.greeting ?? textSnippetStore.defaultContent(snippetDocType.value, 'opening'),
+	invoice.value?.extraText ?? textSnippetStore.defaultContent(snippetDocType.value, 'closing'),
+))
+
+function runStatusLabel(run: RecurringRun): string {
+	if (run.openFailure) {
+		return run.openFailure === 'commit_failed'
+			? t('rechnungswerk', 'Festschreiben gescheitert')
+			: t('rechnungswerk', 'Versand gescheitert')
+	}
+	return run.invoice ? t('rechnungswerk', INVOICE_STATUS_LABELS[run.invoice.status]) : '—'
+}
+
+/** The unresolved failure of the run that created this invoice. */
+const automationFailure = ref<RecurringRun | null>(null)
+const automationFailureText = computed(() => {
+	if (automationFailure.value?.openFailure === 'commit_failed') {
+		return t('rechnungswerk', 'Das automatische Festschreiben ist gescheitert. Schreibe die Rechnung von Hand fest; falls etwas fehlt, siehst du dabei den Grund.')
+	}
+	return automationFailure.value?.errorCode === 'RECURRING_SEND_UNCLEAR'
+		? t('rechnungswerk', 'Der automatische Versand brach ab. Ob die E-Mail hinausging, ist unklar. Bitte prüfe das, bevor du die Rechnung erneut sendest.')
+		: t('rechnungswerk', 'Diese Rechnung wurde nicht automatisch an den Kunden gesendet. Bitte sende sie von Hand.')
 })
 const headerTitle = computed(() => {
 	if (isRecurring.value) {
@@ -1007,6 +1043,7 @@ function resetEditor() {
 	savedState = null
 	formReady.value = false
 	saveWarnings.value = []
+	automationFailure.value = null
 }
 
 /** Fill the shared editor form without changing which document owns it. */
@@ -1043,10 +1080,8 @@ function fillForm(detail: InvoiceDetail) {
 	form.greeting = detail.greeting ?? ''
 	form.extraText = detail.extraText ?? ''
 	form.paymentTermDays = detail.paymentTermDays ?? ''
-	form.paymentMethod = isRecurring.value && detail.paymentMethod === 'sepa_dd'
-		? 'transfer'
-		: detail.paymentMethod ?? 'transfer'
-	form.mandateId = isRecurring.value ? null : detail.mandateId ?? null
+	form.paymentMethod = detail.paymentMethod ?? 'transfer'
+	form.mandateId = detail.mandateId ?? null
 	form.roundingAdjustmentCents = detail.roundingAdjustmentCents
 		? (detail.roundingAdjustmentCents / 100).toFixed(2)
 		: ''
@@ -1132,6 +1167,7 @@ async function load(id: number, token: number = navToken) {
 	} else {
 		// Quotes and invoices share ids but have different endpoints.
 		detail = await docStore.value.get(id)
+		loadAutomationFailure(detail, token)
 	}
 	if (token !== navToken) {
 		return
@@ -1152,6 +1188,23 @@ async function load(id: number, token: number = navToken) {
 
 function addNote() {
 	notes.value.push('')
+}
+
+// A late answer must not bring back a warning that sending has settled.
+let failureRequest = 0
+async function loadAutomationFailure(detail: InvoiceDetail, token: number) {
+	if (isQuote.value || detail.recurringId == null) {
+		return
+	}
+	try {
+		const request = ++failureRequest
+		const runs = await recurringStore.runs(detail.recurringId)
+		if (token === navToken && request === failureRequest) {
+			automationFailure.value = runs.find(run => run.invoiceId === detail.id && run.openFailure !== null) ?? null
+		}
+	} catch {
+		// Supplementary, the invoice itself is complete without it.
+	}
 }
 
 async function loadRuns(seriesId: number) {
@@ -1254,10 +1307,6 @@ function buildInput(): InvoiceInput {
 	} else {
 		delete input.validUntil
 		delete input.offerFreeform
-	}
-	if (isRecurring.value) {
-		input.paymentMethod = form.paymentMethod === 'cash' ? 'cash' : 'transfer'
-		input.mandateId = null
 	}
 	return input
 }
@@ -1365,6 +1414,7 @@ async function save(confirmed = false): Promise<InvoiceDetail | RecurringSeries 
 			Object.assign(schedule, scheduleFromSeries(saved))
 			recurringPreviewPeriods.value = saved.preview?.periods ?? []
 			unknownPlaceholders.value = saved.unknownPlaceholders ?? []
+			saveWarnings.value = saved.warnings ?? []
 			recurringFromInvoiceId.value = null
 			loadRuns(saved.id)
 			// Before the replace below, so switching to the detail route does not ask.
@@ -1489,6 +1539,7 @@ async function doFinalize() {
 	saving.value = true
 	try {
 		const committed = await docStore.value.commit(saved.id)
+		loadAutomationFailure(committed, navToken)
 		invoice.value = committed
 		notice.value = ''
 		if (isQuote.value) {
@@ -1589,6 +1640,8 @@ async function doSend(data: { to: string, subject: string, body: string }) {
 			? await sendQuote(invoice.value.id, data)
 			: await sendInvoice(invoice.value.id, data)
 		auditRefresh.value++
+		failureRequest++
+		automationFailure.value = null
 		sendDialogOpen.value = false
 		notice.value = sendNotice(isQuote.value, data.to, result.attachments?.length ?? 0)
 	} catch (e) {

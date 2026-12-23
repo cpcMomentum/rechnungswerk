@@ -12,11 +12,13 @@ namespace OCA\Rechnungswerk\Tests\Unit\Controller;
 use OCA\Rechnungswerk\Controller\AttachmentController;
 use OCA\Rechnungswerk\Exception\CodedException;
 use OCA\Rechnungswerk\Exception\ErrorCode;
+use OCA\Rechnungswerk\Exception\FeatureLockedException;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\AttachmentService;
 use OCA\Rechnungswerk\Service\PermissionService;
+use OCA\Rechnungswerk\Service\RecurringService;
 use OCA\Rechnungswerk\Tests\Unit\TranslatorStub;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -25,6 +27,7 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\IRequest;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -42,6 +45,7 @@ class AttachmentControllerTest extends TestCase {
 	private AttachmentService $attachments;
 	private PermissionService $permissions;
 	private LoggerInterface $logger;
+	private RecurringService $recurring;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -49,6 +53,7 @@ class AttachmentControllerTest extends TestCase {
 		$this->attachments = $this->createMock(AttachmentService::class);
 		$this->permissions = $this->createMock(PermissionService::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->recurring = $this->createMock(RecurringService::class);
 	}
 
 	/**
@@ -69,6 +74,7 @@ class AttachmentControllerTest extends TestCase {
 			$this->permissions,
 			$this->l10nStub(),
 			$this->logger,
+			$this->recurring,
 		);
 		return $controller;
 	}
@@ -403,6 +409,45 @@ class AttachmentControllerTest extends TestCase {
 			} else {
 				$this->assertEmpty($method->getAttributes(UserRateLimit::class), $action . ' trägt UserRateLimit');
 			}
+		}
+	}
+
+	// --- Serien -----------------------------------------------------------------
+
+	public function testSeriesFilesAreStoredUnderTheTemplate(): void {
+		$this->permissions->method('hasAccess')->willReturn(true);
+		$this->permissions->method('canEdit')->willReturn(true);
+		$this->recurring->method('templateId')->with(9)->willReturn(11);
+		$this->recurring->expects($this->exactly(2))->method('claimTemplateForSession')->with(9)->willReturn(11);
+		$this->request->method('getUploadedFile')->willReturn($this->uploadedFile('a.pdf', 'x'));
+		$this->attachments->expects($this->once())->method('list')->with('recurring', 11)->willReturn([]);
+		$this->attachments->expects($this->once())->method('add')->with('recurring', 11, 'a.pdf')->willReturn(['name' => 'a.pdf']);
+		$this->attachments->expects($this->once())->method('remove')->with('recurring', 11, 'a.pdf');
+
+		$this->assertSame(200, $this->controller()->indexRecurring(9)->getStatus());
+		$this->assertSame(201, $this->controller()->uploadRecurring(9)->getStatus());
+		$this->assertSame(204, $this->controller()->destroyRecurring(9, 'a.pdf')->getStatus());
+	}
+
+	/** @return array<string, array{\Throwable, int, string}> */
+	public static function refusedSeries(): array {
+		return [
+			'locked' => [new FeatureLockedException('WerkPlus', 'rw_recurring', ErrorCode::RECURRING_FEATURE_LOCKED), 403, 'RECURRING_FEATURE_LOCKED'],
+			'ended' => [(new IllegalStateException('beendet'))->withErrorCode(ErrorCode::RECURRING_STATE_INVALID), 409, 'RECURRING_STATE_INVALID'],
+			'missing' => [(new NotFoundException('weg'))->withErrorCode(ErrorCode::RECURRING_NOT_FOUND), 404, 'RECURRING_NOT_FOUND'],
+		];
+	}
+
+	#[DataProvider('refusedSeries')]
+	public function testFilesOfARefusedSeriesStayUntouched(\Throwable $reason, int $status, string $code): void {
+		$this->permissions->method('canEdit')->willReturn(true);
+		$this->recurring->method('claimTemplateForSession')->willThrowException($reason);
+		$this->request->method('getUploadedFile')->willReturn($this->uploadedFile('a.pdf', 'x'));
+		$this->attachments->expects($this->never())->method('add');
+		$this->attachments->expects($this->never())->method('remove');
+
+		foreach ([$this->controller()->uploadRecurring(9), $this->controller()->destroyRecurring(9, 'a.pdf')] as $response) {
+			$this->assertSame([$status, $code], [$response->getStatus(), $response->getData()['code']]);
 		}
 	}
 }

@@ -34,7 +34,6 @@ use Psr\Log\LoggerInterface;
 class InvoiceService {
 
 	use IdempotencyKeyTrait;
-	use RecurringPhaseOneTrait;
 
 	public const LIST_LIMIT_MAX = ListPaging::LIMIT_MAX;
 	public const IDEMPOTENCY_KEY_MAX = 255;
@@ -208,6 +207,15 @@ class InvoiceService {
 		$filter = $this->listFilter($query);
 		unset($filter['limit'], $filter['offset']);
 		return $this->invoiceMapper->countFiltered($filter);
+	}
+
+	/** @return ?string null once the invoice is gone */
+	public function statusOf(int $id): ?string {
+		try {
+			return $this->findById($id)->getStatus();
+		} catch (NotFoundException) {
+			return null;
+		}
 	}
 
 	/**
@@ -943,7 +951,6 @@ class InvoiceService {
 	}
 
 	public function createRecurringTemplate(string $userId, array $data, ?int $apiKeyId = null, bool $manageTransaction = true): array {
-		$this->assertPhaseOnePaymentData($data);
 		$now = new DateTime(); // tz-ok: Zeitstempel
 		$template = new Invoice();
 		$template->setOwnerUserId($userId);
@@ -987,7 +994,6 @@ class InvoiceService {
 	}
 
 	public function createRecurringTemplateFromInvoice(int $id, string $userId, array $data, ?int $apiKeyId = null, bool $manageTransaction = true): array {
-		$this->assertPhaseOnePaymentData($data);
 		$source = $this->assertRecurringSource($this->findById($id));
 		$sourceItems = $this->itemMapper->findByInvoice((int)$source->getId());
 		$warnings = [];
@@ -1013,8 +1019,7 @@ class InvoiceService {
 			if (($requestedItems ?? $sourceItems) === []) {
 				throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
 			}
-			$this->copyDocumentHeader($source, $template);
-			$this->clearRecurringPaymentData($template, $data);
+			$reset = $this->copyDocumentHeader($source, $template);
 			$this->applyHeader($template, $this->withoutPreviousRecipient($source, $data));
 			$this->directDebitService->applyToDraft($template, $data, $settings);
 			$template = $this->invoiceMapper->insert($template);
@@ -1038,6 +1043,9 @@ class InvoiceService {
 			throw $e;
 		}
 
+		if ($reset !== null && !array_key_exists('paymentMethod', $data)) {
+			$warnings[] = $reset;
+		}
 		array_push($warnings, ...$this->directDebitService->warnings($template, $settings));
 		return $this->present($template) + ['warnings' => $warnings];
 	}
@@ -1053,7 +1061,7 @@ class InvoiceService {
 		callable $render,
 		DateTimeInterface $periodStart,
 		DateTimeInterface $periodEnd,
-	): Invoice {
+	): RecurringDraft {
 		$template = $this->assertRecurringTemplate($this->findById((int)$series->getTemplateId()));
 		$now = new DateTime(); // tz-ok: Zeitstempel
 		$draft = new Invoice();
@@ -1063,7 +1071,7 @@ class InvoiceService {
 		$draft->setInvoiceType(Invoice::TYPE_INVOICE);
 		$draft->setCreatedAt($now);
 		$draft->setUpdatedAt($now);
-		$this->copyDocumentHeader($template, $draft);
+		$reset = $this->copyDocumentHeader($template, $draft);
 		if ($customer !== null) {
 			$this->refreshRecipient($draft, $customer);
 		}
@@ -1083,7 +1091,29 @@ class InvoiceService {
 		$draft = $this->invoiceMapper->insert($draft);
 		$this->copyDocumentItems($draft, $items);
 		$this->recomputeTotals($draft, null, $this->labelsFromBreakdown($template->getTaxBreakdown()));
-		return $this->invoiceMapper->update($draft);
+		$draft = $this->invoiceMapper->update($draft);
+		// Files know no transaction: a draft that is not kept must not leave them behind for a reused id.
+		try {
+			$this->attachmentService->copyAll($template, $draft);
+		} catch (\Throwable $e) {
+			$this->discardAttachments((int)$draft->getId());
+			throw $e;
+		}
+		return new RecurringDraft($draft, $reset !== null);
+	}
+
+	/** Removes the files of a document whose row is gone; a failure is only logged. */
+	public function discardAttachments(int $documentId): void {
+		$document = new Invoice();
+		$document->setId($documentId);
+		try {
+			$this->attachmentService->removeAll($document);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Rechnungswerk: Anhang-Ablage konnte nicht bereinigt werden', [
+				'invoice' => $documentId,
+				'exception' => $e,
+			]);
+		}
 	}
 
 	/**
@@ -1175,7 +1205,6 @@ class InvoiceService {
 	}
 
 	public function updateRecurringTemplate(int $id, array $data, ?int $apiKeyId = null, bool $manageTransaction = true): array {
-		$this->assertPhaseOnePaymentData($data);
 		$template = $this->assertRecurringTemplate($this->findById($id));
 		$this->assertDraft($template);
 		$warnings = [];
@@ -1194,7 +1223,6 @@ class InvoiceService {
 			if ($items === null && $this->itemMapper->findByInvoice((int)$template->getId()) === []) {
 				throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
 			}
-			$this->clearRecurringPaymentData($template, $data);
 			$this->applyHeader($template, $this->withoutPreviousRecipient($template, $data));
 			$this->directDebitService->applyToDraft($template, $data, $settings);
 			array_push($warnings, ...$this->directDebitService->warnings($template, $settings));
@@ -1251,14 +1279,7 @@ class InvoiceService {
 		}
 
 		if ($manageTransaction) {
-			try {
-				$this->attachmentService->removeAll($template);
-			} catch (\Throwable $e) {
-				$this->logger->warning('Rechnungswerk: Anhang-Ablage konnte nicht bereinigt werden', [
-					'invoice' => $template->getId(),
-					'exception' => $e,
-				]);
-			}
+			$this->discardAttachments($id);
 		}
 	}
 
@@ -1416,27 +1437,6 @@ class InvoiceService {
 			throw new NotFoundException($this->l10n->t('Rechnung nicht gefunden.'));
 		}
 		return $invoice;
-	}
-
-	/** @param array<string, mixed> $data */
-	private function clearRecurringPaymentData(Invoice $template, array $data): void {
-		$method = $template->getPaymentMethod();
-		if (array_key_exists('paymentMethod', $data)) {
-			$requested = $data['paymentMethod'];
-			$method = $requested === null || $requested === ''
-				? Invoice::PAYMENT_METHOD_TRANSFER
-				: (string)$requested;
-		}
-		if ($method === Invoice::PAYMENT_METHOD_DIRECT_DEBIT) {
-			$method = Invoice::PAYMENT_METHOD_TRANSFER;
-		}
-		$template->setPaymentMethod($method);
-		$template->setMandateId(null);
-		$template->setSepaMandateRef(null);
-		$template->setSepaDebtorIban(null);
-		$template->setSepaCreditorId(null);
-		$template->setSepaScheme(null);
-		$template->setDebitStatus(null);
 	}
 
 	private function assertRecurringSource(Invoice $invoice): Invoice {

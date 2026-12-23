@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Notification;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Service\RecurringSummary;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IGroupManager;
 use OCP\Notification\IManager as INotificationManager;
@@ -59,18 +60,51 @@ class NotificationService {
 		}
 	}
 
-	/** @param non-empty-list<int> $invoiceIds */
-	public function notifyRecurringDrafts(string $userId, array $invoiceIds): void {
-		$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING_DRAFTS, (string)$invoiceIds[0], Notifier::SUBJECT_RECURRING_DRAFTS, [
-			'count' => count($invoiceIds),
-			'invoiceId' => $invoiceIds[0],
+	public function notifyRecurringSummary(string $userId, RecurringSummary $summary): void {
+		$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING_SUMMARY, (string)$summary->invoiceIds[0], Notifier::SUBJECT_RECURRING_SUMMARY, [
+			'invoiceId' => $summary->invoiceIds[0],
+			'drafts' => $summary->drafts,
+			'caughtUp' => $summary->caughtUp,
+			'committed' => $summary->committed,
+			'sent' => $summary->sent,
+			'handoverFailed' => $summary->handoverFailed,
 		]);
 	}
 
-	public function notifyRecurringFailed(string $userId, int $recurringId, string $name): void {
+	/** Committing or sending one occurrence failed; $reason is empty for technical errors. */
+	public function notifyRecurringInvoiceFailed(string $userId, int $invoiceId, string $name, string $runDate, string $status, string $errorCode, string $reason): void {
+		$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING_INVOICE, (string)$invoiceId, Notifier::SUBJECT_RECURRING_INVOICE_FAILED, [
+			'invoiceId' => $invoiceId,
+			'name' => $name,
+			'runDate' => $runDate,
+			'status' => $status,
+			'errorCode' => $errorCode,
+			'reason' => $reason,
+		]);
+	}
+
+	public function notifyRecurringDirectDebitReset(string $userId, int $invoiceId, string $name, string $runDate): void {
+		$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING_INVOICE, (string)$invoiceId, Notifier::SUBJECT_RECURRING_DIRECT_DEBIT_RESET, [
+			'invoiceId' => $invoiceId,
+			'name' => $name,
+			'runDate' => $runDate,
+		]);
+	}
+
+	public function notifyRecurringKeyRevoked(string $userId, int $invoiceId, string $name, string $runDate): void {
+		$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING_INVOICE, (string)$invoiceId, Notifier::SUBJECT_RECURRING_KEY_REVOKED, [
+			'invoiceId' => $invoiceId,
+			'name' => $name,
+			'runDate' => $runDate,
+		]);
+	}
+
+	public function notifyRecurringFailed(string $userId, int $recurringId, string $name, string $runDate, string $reason): void {
 		$this->notifyRecurring($userId, Notifier::OBJECT_RECURRING, (string)$recurringId, Notifier::SUBJECT_RECURRING_FAILED, [
 			'recurringId' => $recurringId,
 			'name' => $name,
+			'runDate' => $runDate,
+			'reason' => $reason,
 		]);
 	}
 

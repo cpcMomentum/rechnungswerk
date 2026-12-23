@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Service;
 use DateTime;
 use DateTimeInterface;
 use DateTimeZone;
+use OCA\Rechnungswerk\Db\ApiKeyMapper;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\Recurring;
@@ -30,7 +31,6 @@ use OCP\IL10N;
 class RecurringService {
 
 	use IdempotencyKeyTrait;
-	use RecurringPhaseOneTrait;
 
 	private const INTERVALS = [1, 3, 6, 12];
 	private const MIN_DATE = '2000-01-01';
@@ -57,6 +57,8 @@ class RecurringService {
 		private readonly EntitlementService $entitlements,
 		private readonly RecurringLapse $lapse,
 		private readonly RecurringSchedule $schedule,
+		private readonly MailService $mail,
+		private readonly ApiKeyMapper $apiKeys,
 	) {
 	}
 
@@ -91,6 +93,7 @@ class RecurringService {
 			if ($templateId < 1) {
 				throw new ValidationException($this->l10n->t('Die Serienvorlage konnte nicht angelegt werden.'));
 			}
+			$this->assertMailable($values['mode'], $template);
 
 			$series = new Recurring();
 			$series->setOwnerUserId($userId);
@@ -133,7 +136,7 @@ class RecurringService {
 			throw $e;
 		}
 
-		return ['series' => $this->presentWithPreview($series), 'created' => true];
+		return ['series' => $this->presentWithPreview($series) + ['warnings' => $template['warnings'] ?? []], 'created' => true];
 	}
 
 	/**
@@ -160,8 +163,14 @@ class RecurringService {
 			static fn (Recurring $item): bool => isset($templates[(int)$item->getTemplateId()]),
 		));
 
+		$failures = array_column(
+			$this->runs->openFailures(array_map(static fn (Recurring $item): int => (int)$item->getId(), $series)),
+			'status', 'recurringId',
+		);
+
 		return array_map(
-			fn (Recurring $item): array => $this->present($item, $templates[(int)$item->getTemplateId()]),
+			fn (Recurring $item): array => $this->present($item, $templates[(int)$item->getTemplateId()])
+				+ ['openFailure' => $failures[(int)$item->getId()] ?? null],
 			$series,
 		);
 	}
@@ -169,6 +178,31 @@ class RecurringService {
 	/** @return array<string, mixed> */
 	public function get(int $id): array {
 		return $this->present($this->find($id));
+	}
+
+	/** Whether a series created from this invoice would take over its mandate. */
+	public function sourceUsesDirectDebit(mixed $invoiceId): bool {
+		$id = $this->optionalId($invoiceId, 'fromInvoiceId');
+		return $id !== null && $this->invoices->get($id)['paymentMethod'] === Invoice::PAYMENT_METHOD_DIRECT_DEBIT;
+	}
+
+	/** The id under which the attachments of a series are stored. */
+	public function templateId(int $id): int {
+		return (int)$this->find($id)->getTemplateId();
+	}
+
+	/**
+	 * Call before a session changes the attachments. Like any other edit it takes the series away from its API key,
+	 * otherwise that key could redirect the files to a recipient of its own.
+	 */
+	public function claimTemplateForSession(int $id): int {
+		$this->assertRecurringEnabled();
+		$series = $this->find($id);
+		$this->assertNotEnded($series);
+		if ($series->getApiKeyId() !== null) {
+			$this->update($id, []);
+		}
+		return (int)$series->getTemplateId();
 	}
 
 	/**
@@ -195,8 +229,12 @@ class RecurringService {
 			$datesChanged = $this->datesChanged($series, $data);
 			$this->assertDateChangeAllowed($series, $datesChanged);
 			$values = $this->validate($data, $series);
+			$template = [];
 			if ($templateData !== []) {
-				$this->invoices->updateRecurringTemplate((int)$series->getTemplateId(), $templateData, $apiKeyId, false);
+				$template = $this->invoices->updateRecurringTemplate((int)$series->getTemplateId(), $templateData, $apiKeyId, false);
+			}
+			if ($values['mode'] === Recurring::MODE_COMMIT_SEND) {
+				$this->assertMailable($values['mode'], $this->invoices->getRecurringTemplate((int)$series->getTemplateId()));
 			}
 			$this->applyValues($series, $values);
 			$this->schedule->moveTo($series, $datesChanged ? $this->firstIndex($values) : (int)$series->getNextIndex());
@@ -214,7 +252,7 @@ class RecurringService {
 			throw $e;
 		}
 
-		return $this->presentWithPreview($series);
+		return $this->presentWithPreview($series) + ['warnings' => $template['warnings'] ?? []];
 	}
 
 	/** @return array<string, mixed> */
@@ -230,6 +268,10 @@ class RecurringService {
 			}
 			$series->setStatus(Recurring::STATUS_PAUSED);
 			$series->setPauseReason(Recurring::PAUSE_MANUAL);
+			// A person stopped it, so its key must not start it again; the trace to a revoked key stays, it blocks the automatic modes.
+			if ($apiKeyId === null && $series->getApiKeyId() !== null && !$this->apiKeys->isRevoked($series->getApiKeyId())) {
+				$series->setApiKeyId(null);
+			}
 			$series->setUpdatedAt(new DateTime());
 			$series = $this->mapper->update($series);
 			$this->audit->recordRecurring(AuditEntry::RECURRING_PAUSE, $series);
@@ -370,8 +412,11 @@ class RecurringService {
 		)));
 		$invoices = $invoiceIds === [] ? [] : $this->invoices->recurringRunInvoices((int)$series->getId(), $invoiceIds);
 
-		return array_map(static function (RecurringRun $run) use ($invoices): array {
+		$failures = array_column($this->runs->openFailures([(int)$series->getId()]), 'status', 'id');
+
+		return array_map(static function (RecurringRun $run) use ($invoices, $failures): array {
 			$data = $run->jsonSerialize();
+			$data['openFailure'] = $failures[(int)$run->getId()] ?? null;
 			$invoice = $run->getInvoiceId() !== null ? $invoices[$run->getInvoiceId()] ?? null : null;
 			$data['invoice'] = $invoice === null ? null : [
 				'id' => (int)$invoice->getId(),
@@ -403,6 +448,7 @@ class RecurringService {
 			$this->audit->discard();
 			throw $e;
 		}
+		$this->invoices->discardAttachments((int)$series->getTemplateId());
 	}
 
 	private function find(int $id): Recurring {
@@ -433,7 +479,7 @@ class RecurringService {
 		$data = $this->present($series);
 		return $data + [
 			'preview' => $this->previewOf($series),
-			'unknownPlaceholders' => $this->unknownPlaceholders($data['template']),
+			'unknownPlaceholders' => $this->unknownPlaceholders($series, $data['template']),
 		];
 	}
 
@@ -441,12 +487,15 @@ class RecurringService {
 	 * @param array<string, mixed> $template as presented by InvoiceService, items are entities
 	 * @return list<string>
 	 */
-	private function unknownPlaceholders(array $template): array {
+	private function unknownPlaceholders(Recurring $series, array $template): array {
 		$texts = [$template['greeting'] ?? '', $template['extraText'] ?? ''];
 		foreach ($template['items'] ?? [] as $item) {
 			array_push($texts, (string)$item->getName(), (string)$item->getDescription());
 		}
-		return RecurringPlaceholders::unknown(implode("\n", $texts));
+		return array_values(array_unique([
+			...RecurringPlaceholders::unknown(implode("\n", $texts)),
+			...RecurringPlaceholders::unknown($series->getMailSubject() . "\n" . $series->getMailBody(), true),
+		]));
 	}
 
 	private function assertRecurringEnabled(): void {
@@ -458,6 +507,13 @@ class RecurringService {
 			);
 		}
 		$this->lapse->settle();
+	}
+
+	/** @param array<string, mixed> $template */
+	private function assertMailable(string $mode, array $template): void {
+		if ($mode === Recurring::MODE_COMMIT_SEND && !$this->mail->isValidAddress(trim((string)($template['recipientEmail'] ?? '')))) {
+			throw new ValidationException($this->l10n->t('Zum automatischen Senden braucht die Serie eine gültige E-Mail-Adresse des Empfängers.'));
+		}
 	}
 
 	private function notFound(): NotFoundException {
@@ -532,7 +588,6 @@ class RecurringService {
 	 * @return array<string, mixed>
 	 */
 	private function validate(array $data, ?Recurring $existing = null): array {
-		$this->assertPhaseOnePaymentData($data);
 		$catchUp = $data['catchUp'] ?? false;
 		if (!is_bool($catchUp)) {
 			throw new ValidationException($this->l10n->t('Die Angabe für catchUp muss ein boolescher Wert sein.'));
@@ -600,7 +655,7 @@ class RecurringService {
 
 		$mode = $this->enum(
 			array_key_exists('mode', $data) ? $data['mode'] : ($existing?->getMode() ?? Recurring::MODE_DRAFT),
-			'mode', [Recurring::MODE_DRAFT],
+			'mode', Recurring::MODES,
 		);
 		$mailSubject = $this->optionalString(
 			array_key_exists('mailSubject', $data) ? $data['mailSubject'] : $existing?->getMailSubject(),
@@ -613,7 +668,7 @@ class RecurringService {
 		if ($mailBodyValue !== null && !is_scalar($mailBodyValue)) {
 			throw new ValidationException($this->l10n->t('Der Mailtext ist ungültig.'));
 		}
-		$mailBody = $mailBodyValue === null ? null : (string)$mailBodyValue;
+		$mailBody = trim((string)$mailBodyValue) === '' ? null : (string)$mailBodyValue;
 		if ($mailBody !== null && (!mb_check_encoding($mailBody, 'UTF-8')
 			|| mb_strlen($mailBody) > self::MAX_MAIL_BODY_LENGTH
 			|| preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $mailBody) === 1)) {

@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 		<template v-if="readonly">
 			<p class="rw-payment-method__frozen">
 				<span>{{ t('rechnungswerk', 'Zahlungsart') }}: {{ methodLabel(method) }}</span>
-				<template v-if="method === 'sepa_dd' && disableDirectDebit !== true && directDebit">
+				<template v-if="method === 'sepa_dd' && directDebit">
 					<br>
 					{{ t('rechnungswerk', 'Mandat {reference}, Konto {iban}, Gläubiger-ID {creditor}', {
 						reference: directDebit.mandateReference ?? '—',
@@ -15,10 +15,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 						creditor: directDebit.creditorId ?? '—',
 					}) }}
 				</template>
-				<template v-if="method === 'sepa_dd' && disableDirectDebit !== true && directDebit?.status">
+				<template v-if="method === 'sepa_dd' && directDebit?.status">
 					<br>
 					<span class="rw-payment-method__status">{{ debitStatusLabel(directDebit.status) }}</span>
-					<NcButton v-if="canRecordReturn && disableDirectDebit !== true && directDebit.status === 'submitted'" class="rw-return" variant="tertiary"
+					<NcButton v-if="canRecordReturn && directDebit.status === 'submitted'" class="rw-return" variant="tertiary"
 						@click="emit('recordReturn')">
 						{{ t('rechnungswerk', 'Als Rücklastschrift erfassen') }}
 					</NcButton>
@@ -31,22 +31,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 					<select class="rw-input" :value="method" @change="onMethod(($event.target as HTMLSelectElement).value as PaymentMethod)">
 						<option v-for="m in methods" :key="m" :value="m">{{ methodLabel(m) }}</option>
 					</select></label>
-				<label v-if="method === 'sepa_dd' && disableDirectDebit !== true" class="rw-field"><span>{{ t('rechnungswerk', 'Mandat') }}</span>
+				<label v-if="method === 'sepa_dd'" class="rw-field"><span>{{ t('rechnungswerk', 'Mandat') }}</span>
 					<select class="rw-input" :value="mandateId ?? ''" @change="onMandate(($event.target as HTMLSelectElement).value)">
 						<option value="">{{ t('rechnungswerk', '— Mandat wählen —') }}</option>
 						<option v-for="m in mandates" :key="m.id" :value="m.id">{{ mandateLabel(m) }}</option>
 					</select></label>
 			</div>
-			<label v-if="method === 'sepa_dd' && disableDirectDebit !== true && (customerId === null || searchActive || mandates.length >= USABLE_MANDATES_LIMIT)" class="rw-field rw-payment-method__search">
+			<label v-if="method === 'sepa_dd' && (customerId === null || searchActive || mandates.length >= USABLE_MANDATES_LIMIT)" class="rw-field rw-payment-method__search">
 				<span>{{ t('rechnungswerk', 'Mandat suchen (Referenz oder Kontoinhaber)') }}</span>
 				<input v-model="search" class="rw-input" type="search" maxlength="70"></label>
-			<p v-if="method === 'sepa_dd' && disableDirectDebit !== true && loadFailed" class="rw-hint rw-payment-method__warn">
+			<p v-if="method === 'sepa_dd' && loadFailed" class="rw-hint rw-payment-method__warn">
 				{{ t('rechnungswerk', 'Die Mandate konnten nicht geladen werden. Die bisherige Auswahl bleibt erhalten.') }}
 			</p>
-			<p v-else-if="method === 'sepa_dd' && disableDirectDebit !== true && loaded && mandates.length === 0" class="rw-hint rw-payment-method__warn">
+			<p v-else-if="method === 'sepa_dd' && loaded && mandates.length === 0" class="rw-hint rw-payment-method__warn">
 				{{ t('rechnungswerk', 'Kein verwendbares Mandat für diesen Empfänger. Mandate kommen über die Schnittstelle herein.') }}
 			</p>
-			<p v-if="method === 'sepa_dd' && disableDirectDebit !== true" class="rw-hint">
+			<p v-if="method === 'sepa_dd'" class="rw-hint">
 				{{ t('rechnungswerk', 'Die Rechnung kündigt den Einzug an; eingezogen wird am Fälligkeitstag. Er muss mindestens {days} Tage nach dem Rechnungsdatum liegen.', { days: prenoticeDays }) }}
 			</p>
 		</template>
@@ -70,7 +70,6 @@ const props = defineProps<{
 	readonly: boolean
 	directDebit: DirectDebitInfo | null
 	canRecordReturn?: boolean
-	disableDirectDebit?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -93,9 +92,6 @@ let loadToken = 0
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 const methods = computed<PaymentMethod[]>(() => {
-	if (props.disableDirectDebit === true) {
-		return ['transfer', 'cash']
-	}
 	return sepaEnabled() || props.method === 'sepa_dd' ? ['transfer', 'cash', 'sepa_dd'] : ['transfer', 'cash']
 })
 
@@ -144,7 +140,7 @@ function onMandate(value: string) {
 }
 
 async function load() {
-	if (props.readonly || props.method !== 'sepa_dd' || props.disableDirectDebit === true) {
+	if (props.readonly || props.method !== 'sepa_dd') {
 		return
 	}
 	const token = ++loadToken

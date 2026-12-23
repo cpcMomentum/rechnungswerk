@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Tests\Unit;
 
 use DateTime;
+use OCA\Rechnungswerk\Db\ApiKeyMapper;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\Recurring;
@@ -24,15 +25,19 @@ use OCA\Rechnungswerk\Service\AuthContext;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\PermissionService;
 use OCA\Rechnungswerk\Service\RecurrenceCalculator;
+use OCA\Rechnungswerk\Service\RecurringDraft;
 use OCA\Rechnungswerk\Service\RecurringDraftFactory;
+use OCA\Rechnungswerk\Service\RecurringFinisher;
 use OCA\Rechnungswerk\Service\RecurringLapse;
 use OCA\Rechnungswerk\Service\RecurringRunner;
 use OCA\Rechnungswerk\Service\RecurringSchedule;
+use OCA\Rechnungswerk\Service\RecurringSummary;
 use OCP\DB\Exception as DbException;
 use OCP\IDBConnection;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -44,6 +49,7 @@ class RecurringRunnerTest extends TestCase {
 	private RecurringMapper&MockObject $mapper;
 	private RecurringRunMapper&MockObject $runMapper;
 	private RecurringDraftFactory&MockObject $drafts;
+	private RecurringFinisher&MockObject $finisher;
 	private AuditService&MockObject $audit;
 	private RecurringLapse&MockObject $lapse;
 	private NotificationService&MockObject $notifications;
@@ -54,6 +60,9 @@ class RecurringRunnerTest extends TestCase {
 	/** @var list<RecurringRun> */
 	private array $runs = [];
 	private int $draftId = 500;
+	private bool $directDebitReset = false;
+	/** @var list<int> */
+	private array $validKeys = [7];
 	private bool $flag = true;
 	/** @var array<string, bool> */
 	private array $access = ['alice' => true, 'bob' => true];
@@ -90,7 +99,7 @@ class RecurringRunnerTest extends TestCase {
 		$this->runMapper->method('update')->willReturnArgument(0);
 		$this->auth = new AuthContext($this->createMock(IRequest::class), $this->createMock(ApiKeyService::class), null);
 		$this->drafts = $this->createMock(RecurringDraftFactory::class);
-		$this->drafts->method('create')->willReturnCallback(function (Recurring $series): Invoice {
+		$this->drafts->method('create')->willReturnCallback(function (Recurring $series): RecurringDraft {
 			$this->actors[] = (string)$this->auth->getUserId();
 			if (isset($this->failing[(int)$series->getId()])) {
 				array_pop($this->runs);
@@ -98,8 +107,9 @@ class RecurringRunnerTest extends TestCase {
 			}
 			$invoice = new Invoice();
 			$invoice->setId($this->draftId++);
-			return $invoice;
+			return new RecurringDraft($invoice, $this->directDebitReset);
 		});
+		$this->finisher = $this->createMock(RecurringFinisher::class);
 		$this->audit = $this->createMock(AuditService::class);
 		$this->lapse = $this->createMock(RecurringLapse::class);
 		$this->notifications = $this->createMock(NotificationService::class);
@@ -120,10 +130,12 @@ class RecurringRunnerTest extends TestCase {
 			$user->method('isEnabled')->willReturn($uid !== 'gesperrt');
 			return $user;
 		});
+		$apiKeys = $this->createMock(ApiKeyMapper::class);
+		$apiKeys->method('isRevoked')->willReturnCallback(fn (int $id): bool => !in_array($id, $this->validKeys, true));
 		return new RecurringRunner(
-			$this->mapper, $this->runMapper, new RecurringSchedule(new RecurrenceCalculator()), $this->drafts,
+			$this->mapper, $this->runMapper, new RecurringSchedule(new RecurrenceCalculator()), $this->drafts, $this->finisher,
 			$this->audit, $this->auth, $permissions, $users, $entitlements, $this->lapse, $this->notifications,
-			$this->companyClock($now), $this->db, $this->createMock(LoggerInterface::class),
+			$this->companyClock($now), $apiKeys, $this->db, $this->createMock(LoggerInterface::class),
 		);
 	}
 
@@ -141,6 +153,7 @@ class RecurringRunnerTest extends TestCase {
 		$series->setNextIndex((int)$date->format('n') - 1);
 		$series->setNextRunDate($date);
 		$series->setStatus(Recurring::STATUS_ACTIVE);
+		$series->setMode(Recurring::MODE_DRAFT);
 		return $this->series[$id] = $series;
 	}
 
@@ -305,7 +318,7 @@ class RecurringRunnerTest extends TestCase {
 		$this->addSeries(1);
 		$this->addSeries(2);
 		$this->failing[1] = new \RuntimeException('kaputt');
-		$this->notifications->expects($this->once())->method('notifyRecurringFailed')->with('alice', 1, 'Miete 1');
+		$this->notifications->expects($this->once())->method('notifyRecurringFailed')->with('alice', 1, 'Miete 1', '2026-03-01', '');
 
 		$this->runner()->run();
 		$this->assertSame([2], array_map(static fn (RecurringRun $r): ?int => $r->getRecurringId(), $this->runs));
@@ -382,14 +395,150 @@ class RecurringRunnerTest extends TestCase {
 		$this->addSeries(1, '2026-02-01');
 		$this->addSeries(2, '2026-03-01', 'bob');
 		$sent = [];
-		$this->notifications->expects($this->exactly(2))->method('notifyRecurringDrafts')
-			->willReturnCallback(function (string $uid, array $ids) use (&$sent): void {
-				$sent[$uid] = $ids;
+		$this->notifications->expects($this->exactly(2))->method('notifyRecurringSummary')
+			->willReturnCallback(function (string $uid, RecurringSummary $summary) use (&$sent): void {
+				$sent[$uid] = $summary->invoiceIds;
 			});
 
 		$this->runner()->run();
 
 		$this->assertSame(['alice' => [500, 502], 'bob' => [501]], $sent);
+	}
+
+	private function automatic(int $id, string $next, string $mode = Recurring::MODE_COMMIT): Recurring {
+		$series = $this->addSeries($id, $next);
+		$series->setMode($mode);
+		return $series;
+	}
+
+	public function testAnOnTimeOccurrenceOfAnAutomaticSeriesIsFinishedAsTheOwnerAfterTheTransaction(): void {
+		$this->automatic(1, '2026-03-15');
+		$open = false;
+		$this->db->method('beginTransaction')->willReturnCallback(function () use (&$open): void {
+			$open = true;
+		});
+		$this->db->method('commit')->willReturnCallback(function () use (&$open): void {
+			$open = false;
+		});
+		$this->finisher->expects($this->once())->method('finish')->willReturnCallback(
+			function (Recurring $series, RecurringRun $run) use (&$open): array {
+				$this->assertFalse($open);
+				$this->assertSame('alice', $this->auth->getUserId());
+				$this->assertSame([1, 500, RecurringRun::STATUS_COMMITTING], [$series->getId(), $run->getInvoiceId(), $run->getStatus()]);
+				return ['status' => RecurringRun::STATUS_SENT, 'handoverFailed' => true];
+			},
+		);
+		$this->notifications->expects($this->once())->method('notifyRecurringSummary')->willReturnCallback(
+			fn (string $uid, RecurringSummary $s) => $this->assertSame([[500], 0, 1, 1, 1], [$s->invoiceIds, $s->drafts, $s->committed, $s->sent, $s->handoverFailed]),
+		);
+
+		$this->runner()->run();
+	}
+
+	public function testACaughtUpOccurrenceStaysADraftInAnAutomaticSeries(): void {
+		$this->automatic(1, '2026-03-01');
+		$this->finisher->expects($this->never())->method('finish');
+		$this->notifications->expects($this->once())->method('notifyRecurringSummary')->willReturnCallback(
+			fn (string $uid, RecurringSummary $s) => $this->assertSame([1, 1], [$s->drafts, $s->caughtUp]),
+		);
+
+		$this->runner()->run();
+
+		$this->assertSame(RecurringRun::STATUS_CREATED, $this->runs[0]->getStatus());
+	}
+
+	public function testWithoutAUsableMandateTheInvoiceStaysADraftAndTheOwnerIsTold(): void {
+		$this->directDebitReset = true;
+		$this->automatic(1, '2026-03-15', Recurring::MODE_COMMIT_SEND);
+		$this->finisher->expects($this->never())->method('finish');
+		$this->notifications->expects($this->once())->method('notifyRecurringDirectDebitReset')->with('alice', 500, 'Miete 1', '2026-03-15');
+		$this->notifications->expects($this->once())->method('notifyRecurringSummary')->willReturnCallback(
+			fn (string $uid, RecurringSummary $s) => $this->assertSame([1, 0], [$s->drafts, $s->caughtUp]),
+		);
+
+		$this->runner()->run();
+
+		$this->assertSame(RecurringRun::STATUS_CREATED, $this->runs[0]->getStatus());
+	}
+
+	public function testAFailedCommitIsNotPartOfTheSummary(): void {
+		$this->automatic(1, '2026-03-15');
+		$this->finisher->method('finish')->willReturn(['status' => RecurringRun::STATUS_COMMIT_FAILED, 'handoverFailed' => false]);
+		$this->notifications->expects($this->never())->method('notifyRecurringSummary');
+
+		$this->runner()->run();
+	}
+
+	public function testABrokenFinishDoesNotRepeatTheOccurrenceNorStopTheOthers(): void {
+		$this->automatic(1, '2026-03-15');
+		$this->automatic(2, '2026-03-15');
+		$this->finisher->method('finish')->willReturnCallback(static fn (Recurring $s): array => $s->getId() === 1
+			? throw new \RuntimeException('weg') : ['status' => RecurringRun::STATUS_COMMITTED, 'handoverFailed' => false]);
+		$this->notifications->expects($this->never())->method('notifyRecurringFailed');
+
+		$this->runner()->run();
+		$this->runner()->run();
+
+		$this->assertCount(2, $this->runs);
+		$this->assertNull($this->series[1]->getLastErrorCode());
+	}
+
+	public function testInterruptedRunsAreClosedBeforeNewOnesStart(): void {
+		$this->automatic(1, '2026-03-15');
+		$order = [];
+		$this->finisher->expects($this->once())->method('closeInterrupted')->willReturnCallback(function () use (&$order): void {
+			$order[] = 'close';
+		});
+		$this->finisher->method('finish')->willReturnCallback(function () use (&$order): array {
+			$order[] = 'finish';
+			return ['status' => RecurringRun::STATUS_COMMITTED, 'handoverFailed' => false];
+		});
+
+		$this->runner()->run();
+
+		$this->assertSame(['close', 'finish'], $order);
+	}
+
+	public function testFilesOfARolledBackDraftAreRemoved(): void {
+		$this->addSeries(1);
+		$this->audit->method('record')->willThrowException(new \RuntimeException('Protokoll'));
+		$steps = [];
+		$this->drafts->expects($this->once())->method('discard')->willReturnCallback(function (Invoice $i) use (&$steps): void {
+			$steps[] = 'files of ' . $i->getId();
+		});
+		$this->db->expects($this->once())->method('rollBack')->willReturnCallback(static function () use (&$steps): void {
+			$steps[] = 'rollback';
+		});
+
+		$this->runner()->run();
+
+		$this->assertSame(['files of 500', 'rollback'], $steps);
+	}
+
+	/** @return array<string, array{?int, bool}> */
+	public static function keys(): array {
+		return [
+			'set up by a person' => [null, true],
+			'valid key' => [7, true],
+			'revoked key' => [8, false],
+		];
+	}
+
+	#[DataProvider('keys')]
+	public function testARevokedKeyNoLongerCommitsAnything(?int $keyId, bool $automatic): void {
+		$this->automatic(1, '2026-03-15', Recurring::MODE_COMMIT_SEND);
+		$this->series[1]->setApiKeyId($keyId);
+		$this->finisher->expects($automatic ? $this->once() : $this->never())->method('finish')->willReturn(['status' => RecurringRun::STATUS_SENT, 'handoverFailed' => false]);
+		$this->notifications->expects($automatic ? $this->never() : $this->once())->method('notifyRecurringKeyRevoked')->with('alice', 500, 'Miete 1', '2026-03-15');
+		$actions = [];
+		$this->audit->method('record')->willReturnCallback(static function (string $action) use (&$actions): void {
+			$actions[] = $action;
+		});
+
+		$this->runner()->run();
+
+		$this->assertSame($automatic ? RecurringRun::STATUS_COMMITTING : RecurringRun::STATUS_CREATED, $this->runs[0]->getStatus());
+		$this->assertSame($automatic ? [AuditEntry::RECURRING_CREATE, AuditEntry::RECURRING_AUTOMATIC] : [AuditEntry::RECURRING_CREATE], $actions);
 	}
 
 	public function testOneRunIsLimitedAndSharesTheLimitBetweenSeries(): void {

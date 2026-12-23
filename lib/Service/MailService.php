@@ -32,6 +32,10 @@ class MailService {
 	) {
 	}
 
+	public function isValidAddress(string $address): bool {
+		return $this->mailer->validateMailAddress($address);
+	}
+
 	/**
 	 * Send a single invoice PDF as a mail attachment.
 	 *

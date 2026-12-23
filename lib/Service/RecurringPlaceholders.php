@@ -29,34 +29,37 @@ final class RecurringPlaceholders {
 	];
 
 	private const KNOWN = ['leistungsmonat', 'quartal', 'jahr', 'zeitraum_von', 'zeitraum_bis'];
+	private const NUMBER = 'rechnungsnummer';
 
-	public static function render(string $text, DateTimeInterface $start, DateTimeInterface $end): string {
+	/** $number only exists once the invoice is committed; without it {rechnungsnummer} stays as it is. */
+	public static function render(string $text, DateTimeInterface $start, DateTimeInterface $end, ?string $number = null): string {
 		return (string)preg_replace_callback(
 			'/\{([a-z_]+)\}/',
-			static fn (array $matches): string => self::value($matches[1], $start, $end) ?? $matches[0],
+			static fn (array $matches): string => self::value($matches[1], $start, $end, $number) ?? $matches[0],
 			$text,
 		);
 	}
 
 	/** @return list<string> */
-	public static function unknown(string $text): array {
+	public static function unknown(string $text, bool $inMail = false): array {
 		preg_match_all('/\{([a-z_]+)\}/', $text, $matches);
 		$unknown = [];
 		foreach ($matches[1] as $name) {
-			if (!in_array($name, self::KNOWN, true) && !in_array($name, $unknown, true)) {
+			if (!in_array($name, self::KNOWN, true) && !($inMail && $name === self::NUMBER) && !in_array($name, $unknown, true)) {
 				$unknown[] = $name;
 			}
 		}
 		return $unknown;
 	}
 
-	private static function value(string $name, DateTimeInterface $start, DateTimeInterface $end): ?string {
+	private static function value(string $name, DateTimeInterface $start, DateTimeInterface $end, ?string $number): ?string {
 		return match ($name) {
 			'leistungsmonat' => self::MONTHS[(int)$start->format('n')],
 			'quartal' => (intdiv((int)$start->format('n') - 1, 3) + 1) . '. Quartal',
 			'jahr' => $start->format('Y'),
 			'zeitraum_von' => $start->format('d.m.Y'),
 			'zeitraum_bis' => $end->format('d.m.Y'),
+			self::NUMBER => $number,
 			default => null,
 		};
 	}
