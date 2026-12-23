@@ -46,6 +46,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
+    "ajv": "8.20.0",
     "eslint": "^10.17.0",
     "happy-dom": "^21.0.4",
     "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.32.0",
