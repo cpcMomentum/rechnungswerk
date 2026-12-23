@@ -19,6 +19,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   sind über `/recurring/{id}/runs` einsehbar. API-Schlüssel erhalten die Scopes `recurring:read` und `recurring:write`.
   Die Funktion ist an `rw_recurring` gebunden: Ohne Flag bleiben Serien lesbar, pausierbar und löschbar; Anlegen,
   Bearbeiten, Beenden und Fortsetzen sind gesperrt.
+- **E-Rechnungen prüfen:** Erhaltene E-Rechnungen (ZUGFeRD/Factur-X als PDF, XRechnung als CII oder UBL) lassen sich
+  hochladen, lesen und auf Fehler gegen EN 16931 und XRechnung prüfen. Eigene festgeschriebene Rechnungen lassen sich
+  direkt aus dem Editor prüfen. Dateien bis 10 MB, sie werden nicht gespeichert. Es ist eine Vorprüfung ohne amtliches Prüfwerkzeug (#306)
 - **Rücklastschriften:** Eine zurückgekommene Lastschrift lässt sich an der Rechnung oder in der Sammeldatei
   erfassen, mit optionalem Grund, auch ohne WerkPlus-Freischaltung. Die Rechnung wird wieder fällig, ein erfasster
   Zahlungseingang wird zurückgenommen (bei stornierten Rechnungen nicht), das Mandat wird nicht verändert. Nach einem
