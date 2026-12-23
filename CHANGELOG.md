@@ -15,6 +15,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **KI-Zugriff über MCP:** Wer den Zugriff auf RechnungsWerk verloren hat, kann die eigenen Schlüssel weiter sehen und
   widerrufen, und zwar auf der Seite „Kein Zugriff“. Neue Schlüssel gibt es weiter nur mit Zugriff.
 
+### Fixed
+
+- **Update:** Dateien aus einer Vorversion werden nur noch entfernt, wenn die Signatur zur installierten Version gehört.
+  Bisher konnten bei einer Installation aus dem Repository benötigte Dateien verloren gehen; Installationen aus dem
+  App Store waren nicht betroffen (#548)
+
 ## [0.11.0] - 2026-12-23
 
 ### Added
