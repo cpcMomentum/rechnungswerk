@@ -21,6 +21,7 @@ use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Db\TextSnippet;
 use OCA\Rechnungswerk\Exception\ErrorCode;
+use OCA\Rechnungswerk\Exception\FeatureLockedException;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\NumberFormatException;
@@ -73,7 +74,19 @@ class InvoiceService {
 		private readonly AttachmentService $attachmentService,
 		private readonly DirectDebitService $directDebitService,
 		private readonly TextSnippetService $textSnippetService,
+		private readonly EntitlementService $entitlementService,
 	) {
+	}
+
+	/**
+	 * Only new business is locked: a started order can still be edited, paid and settled without WerkPlus.
+	 *
+	 * @throws FeatureLockedException
+	 */
+	public function assertAdvancesEnabled(): void {
+		if (!$this->entitlementService->hasFeature(OrderService::FLAG)) {
+			throw new FeatureLockedException($this->l10n->t('Abschlagsrechnungen sind Teil von WerkPlus.'), OrderService::FLAG, ErrorCode::ORDER_FEATURE_LOCKED);
+		}
 	}
 
 	/**
@@ -345,7 +358,7 @@ class InvoiceService {
 		$this->assertAdvanceFieldsUntouched($invoice, $data);
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
 		$warnings = [];
-		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings, $this->billedTaxation($this->billedInvoices($invoice))) : null;
+		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings, $this->fixedTaxation($invoice, $this->billedInvoices($invoice))) : null;
 		// Outside the transaction: a failed INSERT of a missing settings row would abort it on PostgreSQL.
 		$settings = $this->settingsService->getCompany();
 
@@ -370,8 +383,7 @@ class InvoiceService {
 			if ($items !== null) {
 				$this->replaceItems($invoice, $items);
 			}
-			// The invoices fix the taxation of the order, whatever the settings say today.
-			$this->recomputeTotals($invoice, $this->billedTaxation($billed));
+			$this->recomputeTotals($invoice, $this->fixedTaxation($invoice, $billed));
 			$this->assertOrderCoversInvoices($invoice, $billed);
 			$invoice->setUpdatedAt(new DateTime());
 			// Edited by a person, so the creating key may no longer delete it.
@@ -455,6 +467,9 @@ class InvoiceService {
 	public function commit(int $id): array {
 		$invoice = $this->assertInvoiceType($this->findById($id));
 		$this->assertDraft($invoice);
+		if ($invoice->isAdvance()) {
+			$this->assertAdvancesEnabled();
+		}
 
 		$items = $this->itemMapper->findByInvoice((int)$invoice->getId());
 		if (count($items) === 0) {
@@ -2313,9 +2328,16 @@ class InvoiceService {
 		return array_values(array_filter($this->invoicesOfOrder($order), static fn (Invoice $i): bool => $i->getStatus() !== Invoice::STATUS_CANCELLED));
 	}
 
-	/** @param list<Invoice> $billed */
-	private function billedTaxation(array $billed): ?bool {
-		return $billed === [] ? null : (int)$billed[0]->getSmallBusiness() === 1;
+	/**
+	 * A billed order and its advances keep the taxation of the order, whatever the settings say today.
+	 *
+	 * @param list<Invoice> $billed
+	 */
+	private function fixedTaxation(Invoice $invoice, array $billed): ?bool {
+		if ($invoice->isAdvance()) {
+			return (int)$this->findOrder((int)$invoice->getOrderId())->getSmallBusiness() === 1;
+		}
+		return $billed === [] ? null : (int)$invoice->getSmallBusiness() === 1;
 	}
 
 	/**

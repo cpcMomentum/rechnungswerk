@@ -1306,6 +1306,22 @@ mailBody: 'Guten Tag,\n\nViele Grüße',
 			}
 			expect(await small({ invoices: [{ status: 'committed' }] })).toBe(true)
 			expect(await small({ invoices: [{ status: 'cancelled' }] })).toBe(false)
+
+			mocks.route.name = 'invoice-detail'
+			mocks.invoice.get.mockResolvedValue({ ...advance(), smallBusiness: true })
+			const draft = await mountEditor({ id: '3' })
+			expect(draft.findComponent({ name: 'InvoiceItemsTable' }).props('smallBusiness')).toBe(true)
+		})
+
+		it.each([[true, 'draft', false], [false, 'draft', true], [false, 'committed', false]])('sperrt das Festschreiben eines Abschlags nur ohne WerkPlus (%s, %s)', async (enabled, status, locked) => {
+			mocks.progressEnabled.value = enabled
+			mocks.route.name = 'invoice-detail'
+			mocks.invoice.get.mockResolvedValue({ ...advance(), status })
+			const wrapper = await mountEditor({ id: '3' })
+			expect(wrapper.find('.stub-unlock').exists()).toBe(locked)
+			if (status === 'draft') {
+				expect(button(wrapper, 'Festschreiben').attributes('disabled') !== undefined).toBe(locked)
+			}
 		})
 
 		it('macht aus einem Angebot einen Auftrag', async () => {

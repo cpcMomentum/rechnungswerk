@@ -81,6 +81,7 @@ class InvoiceControllerRecurringTemplateTest extends TestCase {
 			$this->createMock(AttachmentService::class),
 			$this->createMock(DirectDebitService::class),
 			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\EntitlementService::class),
 		);
 	}
 

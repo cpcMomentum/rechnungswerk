@@ -600,6 +600,7 @@ Kundendaten enthalten.
 | `INVOICE_STATE_INVALID` | 409 | Vorgang passt aus anderem Grund nicht zum Beleg |
 | `RECURRING_NOT_FOUND` | 404 | unbekannte Serien-ID |
 | `RECURRING_STATE_INVALID` | 409 | Serie ist beendet, hat bereits Läufe oder der Zeitplan ist nach Läufen nicht mehr änderbar |
+| `ORDER_FEATURE_LOCKED` | 403 | Abschlagsrechnungen gehören zu WerkPlus; ohne `rw_progress_invoices` lässt sich ein Abschlag nicht festschreiben |
 | `RECURRING_FEATURE_LOCKED` | 403 | Serienrechnungen gehören zu WerkPlus; ohne `rw_recurring` sind Anlegen, Bearbeiten, Beenden und Fortsetzen gesperrt |
 | `DIRECT_DEBIT_NOT_READY` | 409 | Lastschrift-Rechnung ohne gültige Gläubiger-ID, ohne verwendbares Mandat oder mit zu kurzer Vorabankündigung |
 | `DIRECT_DEBIT_SCHEDULED` | 409 | Storno oder Zahlungseingang einer Rechnung, die in einer offenen Sammeldatei steckt |

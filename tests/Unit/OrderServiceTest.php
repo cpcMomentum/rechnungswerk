@@ -117,6 +117,8 @@ class OrderServiceTest extends TestCase {
 		$snippets->method('defaultContent')->willReturnCallback(static fn (string $type, string $slot): string => $type . ' ' . $slot);
 		$db = $this->createMock(IDBConnection::class);
 
+		$entitlements = $this->createMock(EntitlementService::class);
+		$entitlements->method('hasFeature')->willReturnCallback(fn (string $flag): bool => $flag === OrderService::FLAG && $this->enabled);
 		$this->invoices = new InvoiceService(
 			$mapper, $itemMapper, $settingsService,
 			$this->createMock(ZugferdService::class), $this->createMock(ArchiveService::class),
@@ -124,11 +126,9 @@ class OrderServiceTest extends TestCase {
 			$countries, $db, $this->createMock(LoggerInterface::class),
 			new NumberFormatMessage($this->l10nStub()), $this->l10nStub(), $audit,
 			$this->companyClock('2026-12-23T10:00:00Z'), $this->createMock(AttachmentService::class),
-			$this->createMock(DirectDebitService::class), $snippets,
+			$this->createMock(DirectDebitService::class), $snippets, $entitlements,
 		);
-		$entitlements = $this->createMock(EntitlementService::class);
-		$entitlements->method('hasFeature')->willReturnCallback(fn (string $flag): bool => $flag === OrderService::FLAG && $this->enabled);
-		$this->orders = new OrderService($this->invoices, $mapper, $settingsService, $entitlements, $audit, $db, $this->l10nStub());
+		$this->orders = new OrderService($this->invoices, $mapper, $settingsService, $audit, $db, $this->l10nStub());
 	}
 
 	/** @return array<string, mixed> */
@@ -422,6 +422,26 @@ class OrderServiceTest extends TestCase {
 		$this->assertSame(1, $this->rows[$empty]->getSmallBusiness());
 	}
 
+	public function testSavingADraftNeverMixesTheTaxationOfAnOrder(): void {
+		$id = $this->order();
+		$draft = $this->advance($id);
+		$this->committed($id);
+		$this->settings->setSmallBusiness(1);
+
+		$this->invoices->updateInvoice((int)$draft->getId(), ['introText' => 'Neu']);
+		$this->orders->update($id, ['orderTitle' => 'Neu']);
+
+		$this->assertSame(0, $draft->getSmallBusiness());
+		$this->assertSame(357000, $draft->getTotalCents());
+		$this->assertSame(0, $this->rows[$id]->getSmallBusiness());
+		$this->assertRefused(IllegalStateException::class, 'Kleinunternehmer', fn () => $this->invoices->commit((int)$draft->getId()));
+	}
+
+	public function testAnOrderWithoutARecipientTakesNoAdvance(): void {
+		$id = $this->order(['recipientName' => ' ']);
+		$this->assertRefused(ValidationException::class, 'Empfänger', fn () => $this->advance($id));
+	}
+
 	public function testTextsAndDatesOfAnAdvanceStayEditable(): void {
 		$advance = $this->advance($this->order());
 
@@ -620,15 +640,18 @@ class OrderServiceTest extends TestCase {
 
 	public function testWithoutWerkPlusOnlyNewBusinessIsLocked(): void {
 		$id = $this->order();
-		$advance = $this->advance($id);
+		$advance = $this->committed($id);
+		$draft = $this->advance($id);
 		$this->enabled = false;
 
-		foreach ([fn () => $this->order(), fn () => $this->advance($id), fn () => $this->orders->create('alice', ['quoteId' => 70])] as $action) {
+		foreach ([fn () => $this->order(), fn () => $this->advance($id), fn () => $this->invoices->commit((int)$draft->getId()), fn () => $this->orders->create('alice', ['quoteId' => 70])] as $action) {
 			$this->assertRefused(FeatureLockedException::class, 'WerkPlus', $action);
 		}
 
-		$this->invoices->commit((int)$advance->getId());
+		$this->assertSame(Invoice::STATUS_DRAFT, $draft->getStatus());
 		$this->invoices->markPaid((int)$advance->getId(), null, '100,00');
+		$this->invoices->markUnpaid((int)$advance->getId());
+		$this->invoices->cancel((int)$advance->getId(), 'alice');
 		$this->orders->update($id, ['orderTitle' => 'Dachausbau Süd']);
 		$this->assertSame('Dachausbau Süd', $this->orders->list()[0]['orderTitle']);
 	}

@@ -23,8 +23,7 @@ use OCP\IL10N;
 /** Orders and the advance invoices billed against them. */
 class OrderService {
 
-	/** Placeholder until the WerkPlus registry names the flag; must not be merged like this. */
-	public const FLAG = 'rw_flag_name_pending';
+	public const FLAG = 'rw_progress_invoices';
 	public const STATUS_RUNNING = 'running';
 	public const STATUS_SETTLED = 'settled';
 
@@ -36,7 +35,6 @@ class OrderService {
 		private readonly InvoiceService $invoices,
 		private readonly InvoiceMapper $mapper,
 		private readonly SettingsService $settings,
-		private readonly EntitlementService $entitlements,
 		private readonly AuditService $audit,
 		private readonly IDBConnection $db,
 		private readonly IL10N $l10n,
@@ -69,7 +67,7 @@ class OrderService {
 	 * @throws FeatureLockedException|NotFoundException|IllegalStateException|ValidationException
 	 */
 	public function create(string $userId, array $data): array {
-		$this->assertEnabled();
+		$this->invoices->assertAdvancesEnabled();
 		$quoteId = $data['quoteId'] ?? null;
 		if ($quoteId !== null && $quoteId !== '') {
 			return $this->withInvoices($this->invoices->createOrderFromQuote((int)$quoteId, $userId, $data['orderTitle'] ?? null));
@@ -97,7 +95,7 @@ class OrderService {
 	 * @throws FeatureLockedException|NotFoundException|IllegalStateException|ValidationException
 	 */
 	public function createAdvance(int $id, string $userId, array $data): array {
-		$this->assertEnabled();
+		$this->invoices->assertAdvancesEnabled();
 		$label = is_scalar($data['label'] ?? null) ? trim((string)$data['label']) : '';
 		if ($label === '' || mb_strlen($label) > self::LABEL_MAX) {
 			throw new ValidationException($this->l10n->t('Bitte angeben, wofür der Abschlag ist (höchstens 255 Zeichen).'));
@@ -115,6 +113,9 @@ class OrderService {
 		try {
 			$order = $this->invoices->lockOrder($id);
 			$this->invoices->assertOrderTaxation($order, $settings);
+			if (trim((string)$order->getRecipientName()) === '') {
+				throw new ValidationException($this->l10n->t('Bitte zuerst im Auftrag den Empfänger angeben.'));
+			}
 			$live = $this->live($this->mapper->findByOrderIds([$id])[$id] ?? []);
 			$this->assertRunning($live);
 			$remaining = ProgressBilling::remaining($order, $live);
@@ -210,13 +211,6 @@ class OrderService {
 			return ProgressBilling::splitNet($remaining, $netCents);
 		} catch (InvalidArgumentException) {
 			throw new ValidationException($this->l10n->t('Der Betrag lässt sich nicht auf die Steuersätze des Auftrags verteilen. Je Steuersatz darf die Summe der Positionen nicht negativ sein, und mehr als 30 Mio. € je Auftrag sind nicht möglich.'));
-		}
-	}
-
-	/** Only new business is locked: a started order can still be edited, paid and settled without WerkPlus. */
-	private function assertEnabled(): void {
-		if (!$this->entitlements->hasFeature(self::FLAG)) {
-			throw new FeatureLockedException($this->l10n->t('Abschlagsrechnungen sind Teil von WerkPlus.'), self::FLAG, ErrorCode::ORDER_FEATURE_LOCKED);
 		}
 	}
 }

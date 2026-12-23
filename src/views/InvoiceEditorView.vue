@@ -28,6 +28,12 @@
 				<WerkPlusUnlockLink />
 			</template>
 		</NcNoteCard>
+		<NcNoteCard v-if="advanceLocked" type="info"
+			:text="t('rechnungswerk', 'Abschlagsrechnungen sind Teil von WerkPlus. Ohne WerkPlus lässt sich dieser Entwurf nicht festschreiben.')">
+			<template #actions>
+				<WerkPlusUnlockLink />
+			</template>
+		</NcNoteCard>
 		<NcNoteCard v-if="readonly && !recurringLocked && !orderLocked" type="info"
 			:text="isOrder
 				? t('rechnungswerk', 'Du hast keine Berechtigung, diesen Auftrag zu ändern.')
@@ -489,7 +495,7 @@
 					<template #icon><EyeOutlineIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Vorschau') }}
 				</NcButton>
-				<NcButton variant="primary" :disabled="saving" @click="askFinalize">
+				<NcButton variant="primary" :disabled="saving || advanceLocked" @click="askFinalize">
 					<template #icon><LockIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Festschreiben') }}
 				</NcButton>
@@ -765,9 +771,10 @@ const auditRefresh = ref(0)
 watch(invoice, () => { auditRefresh.value++ })
 const isAdvance = computed(() => invoice.value?.billingKind === 'partial')
 const expectsPeriod = computed(() => isOrder.value || isAdvance.value)
-// The invoices of an order fix its taxation, whatever the settings say today.
+// A billed order and its advances keep their taxation, whatever the settings say today.
 const smallBusiness = computed(() => {
-	const order = isOrder.value ? invoice.value as unknown as OrderDetail | null : null
+	const order = isOrder.value || isAdvance.value ? invoice.value as unknown as OrderDetail | null : null
+	if (isAdvance.value) { return order?.smallBusiness === true }
 	return order?.invoices?.some(inv => inv.status !== 'cancelled')
 		? order.smallBusiness === true
 		: settingsStore.settings?.smallBusiness ?? false
@@ -870,6 +877,7 @@ const recurringLocked = computed(() => isRecurring.value && !recurringEnabled())
 // The server refuses a changed rhythm after the first run.
 const hasRuns = computed(() => recurringRuns.value.length > 0)
 const orderLocked = computed(() => isOrder.value && !props.id && !progressInvoicesEnabled())
+const advanceLocked = computed(() => isAdvance.value && invoice.value?.status === 'draft' && !progressInvoicesEnabled())
 const readonly = computed(() => isOrder.value
 	? !canEdit.value || orderLocked.value
 	: isRecurring.value
