@@ -7,6 +7,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-23
+
 ### Added
 
 - **Serienrechnungen (#20):** Serien und Rechnungsvorlagen lassen sich in der Oberfläche und über die
@@ -932,7 +934,8 @@ Erster öffentlicher Release im Nextcloud App Store. Rechnungen und E-Rechnungen
   `SettingsService` (per-Owner-Stammdaten, jahresbasierter Nummernkreis)
 - REST-API `/api/v1/invoices` (CRUD + `/commit`, `/cancel`)
 
-[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.1...v0.9.2
