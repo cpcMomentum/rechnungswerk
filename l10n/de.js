@@ -744,8 +744,6 @@ OC.L10N.register(
     "Seit" : "Seit",
     "Gesperrt" : "Gesperrt",
     "Aktiv" : "Aktiv",
-    "Entsperren" : "Entsperren",
-    "Sperren" : "Sperren",
     "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest." : "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.",
     "Die Einstellung konnte nicht gespeichert werden." : "Die Einstellung konnte nicht gespeichert werden.",
     "Bitte eine ganze Zahl eingeben." : "Bitte eine ganze Zahl eingeben.",
@@ -1402,6 +1400,10 @@ OC.L10N.register(
     "Der API-Schlüssel der Serie ist widerrufen. Wer die Serie in RechnungsWerk prüft und speichert, schaltet das automatische Festschreiben wieder ein." : "Der API-Schlüssel der Serie ist widerrufen. Wer die Serie in RechnungsWerk prüft und speichert, schaltet das automatische Festschreiben wieder ein.",
     "Serie „%1$s“, Termin %2$s: Die Rechnung ist festgeschrieben, danach brach der Lauf ab." : "Serie „%1$s“, Termin %2$s: Die Rechnung ist festgeschrieben, danach brach der Lauf ab.",
     "Bitte prüfen, ob sie an DATEV übergeben und abgelegt wurde." : "Bitte prüfen, ob sie an DATEV übergeben und abgelegt wurde.",
-    "Eine Serie braucht ein Mandat für wiederkehrende Zahlungen." : "Eine Serie braucht ein Mandat für wiederkehrende Zahlungen."
+    "Eine Serie braucht ein Mandat für wiederkehrende Zahlungen." : "Eine Serie braucht ein Mandat für wiederkehrende Zahlungen.",
+    "Du hast keinen Zugriff mehr auf RechnungsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen." : "Du hast keinen Zugriff mehr auf RechnungsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen.",
+    "Person sperren" : "Person sperren",
+    "Person entsperren" : "Person entsperren",
+    "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte." : "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte."
 },
 "nplurals=2; plural=(n != 1);");

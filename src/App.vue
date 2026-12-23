@@ -11,6 +11,11 @@
 				<NcEmptyContent :name="t('rechnungswerk', 'Kein Zugriff')"
 					:description="t('rechnungswerk', 'Du bist für RechnungsWerk nicht freigeschaltet. Wende dich an einen Administrator.')">
 					<template #icon><LockIcon :size="20" /></template>
+					<template #action>
+						<div class="rw-no-access-keys">
+							<McpKeysSettings silent />
+						</div>
+					</template>
 				</NcEmptyContent>
 			</NcAppContent>
 		</template>
@@ -95,6 +100,7 @@ import BankTransferInIcon from 'vue-material-design-icons/BankTransferIn.vue'
 import CalendarClockOutlineIcon from 'vue-material-design-icons/CalendarClockOutline.vue'
 import WhatsNewDialog from '@/components/WhatsNewDialog.vue'
 import SourceCodeLink from '@/components/SourceCodeLink.vue'
+import McpKeysSettings from '@/components/McpKeysSettings.vue'
 import { usePermissionStore } from '@/stores/permissionStore'
 import { sepaEnabled, sepaOpenBatches } from '@/werkplusFeatures'
 
@@ -118,5 +124,11 @@ onMounted(() => {
 <style scoped>
 .rw-app-loading {
 	margin: 25vh auto 0;
+}
+
+.rw-no-access-keys {
+	width: min(640px, 100%);
+	margin-inline: auto;
+	text-align: start;
 }
 </style>

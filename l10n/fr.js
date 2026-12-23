@@ -744,8 +744,6 @@ OC.L10N.register(
     "Seit" : "Depuis",
     "Gesperrt" : "Bloqué",
     "Aktiv" : "Actif",
-    "Entsperren" : "Débloquer",
-    "Sperren" : "Bloquer",
     "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest." : "Pour bloquer tous les accès à la fois, désactive le point d'accès MCP.",
     "Die Einstellung konnte nicht gespeichert werden." : "Le paramètre n'a pas pu être enregistré.",
     "Bitte eine ganze Zahl eingeben." : "Saisis un nombre entier.",
@@ -1402,6 +1400,10 @@ OC.L10N.register(
     "Der API-Schlüssel der Serie ist widerrufen. Wer die Serie in RechnungsWerk prüft und speichert, schaltet das automatische Festschreiben wieder ein." : "La clé API de la série a été révoquée. Vérifier et enregistrer la série dans RechnungsWerk réactive la validation automatique.",
     "Serie „%1$s“, Termin %2$s: Die Rechnung ist festgeschrieben, danach brach der Lauf ab." : "Série « %1$s », échéance du %2$s : la facture est validée, puis l’exécution a été interrompue.",
     "Bitte prüfen, ob sie an DATEV übergeben und abgelegt wurde." : "Merci de vérifier si elle a été transmise à DATEV et archivée.",
-    "Eine Serie braucht ein Mandat für wiederkehrende Zahlungen." : "Une série a besoin d’un mandat pour des paiements récurrents."
+    "Eine Serie braucht ein Mandat für wiederkehrende Zahlungen." : "Une série a besoin d’un mandat pour des paiements récurrents.",
+    "Du hast keinen Zugriff mehr auf RechnungsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen." : "Tu n’as plus accès à RechnungsWerk. Tes clés ne fonctionnent donc pas, mais elles seraient de nouveau valables dès que tu retrouveras l’accès. Tu peux les révoquer ici.",
+    "Person sperren" : "Bloquer la personne",
+    "Person entsperren" : "Débloquer la personne",
+    "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte." : "Un blocage s’applique à toute la personne : à toutes ses clés et à tous ses outils connectés, y compris ceux créés plus tard."
 },
 "nplurals=2; plural=(n > 1);");

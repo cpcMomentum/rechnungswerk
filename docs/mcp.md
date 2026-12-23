@@ -87,7 +87,8 @@ Der einfache Weg für Claude Code, Cursor und VS Code, ohne oidc.
 
 1. Als Admin in RechnungsWerk unter **Verwaltung › KI-Zugriff über MCP** den Endpunkt
    einschalten. Die Endpunkt-URL wird dabei automatisch eingetragen. Dort steht auch, wie viele
-   Tage ein Schlüssel gilt (Standard 90) und welche Zugriffe es gibt; einzelne lassen sich sperren.
+   Tage ein Schlüssel gilt (Standard 90) und welche Zugriffe es gibt. Eine Sperre gilt für die ganze
+   Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.
 2. Jede Person mit Zugriff auf RechnungsWerk legt unter **Einstellungen › KI-Zugriff** einen
    Schlüssel an (nur lesend oder mit Schreibrecht, höchstens 5 gültige). Er beginnt mit `rwmcp_`
    und wird nur einmal angezeigt.
@@ -104,7 +105,8 @@ claude mcp add --transport http rechnungswerk "$URL" --header "Authorization: Be
 ```
 
 Der Schlüssel handelt mit den Rechten der Person. Wer den Zugriff auf RechnungsWerk verliert, kommt
-nicht mehr durch; beim Löschen eines Kontos verschwinden seine Schlüssel.
+nicht mehr durch, kann seine Schlüssel aber weiter auf der Seite „Kein Zugriff“ ansehen und widerrufen. Beim Löschen eines Kontos verschwinden seine Schlüssel.
+Für Schlüssel gibt es keine Fehlversuchsbremse; ein Widerruf hebt eine Sperre der Person nicht auf.
 
 ## Einrichten mit oidc (claude.ai)
 
