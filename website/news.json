@@ -1,4 +1,51 @@
 {
   "contract": "website-news-v1",
-  "entries": []
+  "entries": [
+    {
+      "id": "serienrechnungen",
+      "version": "0.11.0",
+      "plus": true,
+      "title": {
+        "de": "Rechnungen, die sich von selbst schreiben",
+        "en": "Invoices that write themselves"
+      },
+      "text": {
+        "de": "Miete, Wartung, Abo: Jeden Monat dieselbe Rechnung zu schreiben kostet Zeit, und schnell ist eine vergessen. RechnungsWerk erstellt sie jetzt zum Termin, monatlich bis jährlich. Sie entscheiden, ob ein Entwurf zum Prüfen entsteht oder die Rechnung gleich per E-Mail an den Kunden geht.",
+        "en": "Rent, maintenance, subscriptions: writing the same invoice every month takes time, and one is easily forgotten. RechnungsWerk now creates it on the scheduled date, from monthly to yearly. You decide whether it creates a draft for you to check or emails the invoice to the customer right away."
+      },
+      "image": {
+        "file": "serienrechnungen.png",
+        "alt": {
+          "de": "Liste der Serienrechnungen in RechnungsWerk mit Empfänger, Intervall, nächstem Termin und Betrag",
+          "en": "List of recurring invoices in RechnungsWerk with recipient, interval, next date and amount"
+        }
+      }
+    },
+    {
+      "id": "sepa-lastschriften",
+      "version": "0.11.0",
+      "plus": true,
+      "title": {
+        "de": "Fällige Beträge per Lastschrift einziehen",
+        "en": "Collect due amounts by direct debit"
+      },
+      "text": {
+        "de": "Statt auf Überweisungen zu warten, ziehen Sie fällige Rechnungen selbst ein. RechnungsWerk sammelt sie in einer Datei für Ihre Bank. Kommt eine Lastschrift zurück, ist die Rechnung nach dem Erfassen wieder offen. Die Einzugsermächtigungen übernimmt RechnungsWerk über eine Schnittstelle, etwa aus Ihrem Webshop.",
+        "en": "Instead of waiting for transfers, you collect due invoices yourself. RechnungsWerk gathers them in one file for your bank. If a debit is returned, the invoice is open again once you record it. RechnungsWerk receives the debit mandates through an interface, for example from your online shop."
+      }
+    },
+    {
+      "id": "erechnung-pruefen",
+      "version": "0.11.0",
+      "plus": false,
+      "title": {
+        "de": "Erhaltene E-Rechnungen lesen und prüfen",
+        "en": "Read and check e-invoices you receive"
+      },
+      "text": {
+        "de": "Ein Lieferant schickt eine E-Rechnung, und beim Öffnen erscheint nur Code. RechnungsWerk zeigt den Inhalt jetzt lesbar an und weist auf Fehler hin. Die Datei wird dabei nicht gespeichert. Es ist eine Vorprüfung und ersetzt kein amtliches Prüfwerkzeug.",
+        "en": "A supplier sends an e-invoice, and opening it shows nothing but code. RechnungsWerk now displays the content in readable form and points out errors. The file is not stored. This is a preliminary check and does not replace an official validation tool."
+      }
+    }
+  ]
 }
