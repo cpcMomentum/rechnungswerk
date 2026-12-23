@@ -109,7 +109,7 @@ export interface Customer {
 }
 
 export type InvoiceStatus = 'draft' | 'committed' | 'cancelled'
-export type InvoiceType = 'invoice' | 'cancellation' | 'quote' | 'recurring_template'
+export type InvoiceType = 'invoice' | 'cancellation' | 'quote' | 'recurring_template' | 'order'
 /** Derived payment status (#117); null for drafts and cancellation documents. */
 export type PaymentStatus = 'unpaid' | 'overdue' | 'paid'
 /** Derived quote status (#111); null for non-quote documents. */
@@ -126,6 +126,7 @@ export const INVOICE_TYPE_LABELS: Record<InvoiceType, string> = {
 	cancellation: 'Storno',
 	quote: 'Angebot',
 	recurring_template: 'Serienvorlage',
+	order: 'Auftrag',
 }
 
 export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
@@ -237,6 +238,12 @@ export interface Invoice {
 	quoteStatus: QuoteStatus | null
 	/** Series whose run produced this invoice; null for standalone documents. */
 	recurringId: number | null
+	/** Order this advance or final invoice belongs to. */
+	orderId: number | null
+	orderTitle: string | null
+	billingKind: 'partial' | 'final' | null
+	/** Money received for a paid advance; null when it was paid in full. */
+	receivedCents: number | null
 	createdAt: string | null
 	updatedAt: string | null
 }
@@ -245,6 +252,22 @@ export interface Invoice {
 export interface InvoiceDetail extends Invoice {
 	items: InvoiceItem[]
 	/** Nur in Antworten auf Anlegen, Ändern und Duplizieren, z. B. PAYMENT_TERM_BELOW_PRENOTICE. */
+	warnings?: string[]
+}
+
+/** An agreed job; the figures cover its advance invoices, net. */
+export interface Order extends Invoice {
+	orderStatus: 'running' | 'settled'
+	invoicedNetCents: number
+	draftNetCents: number
+	receivedNetCents: number
+	remainingNetCents: number
+}
+
+export interface OrderDetail extends Order {
+	items: InvoiceItem[]
+	invoices: Invoice[]
+	smallBusiness?: boolean
 	warnings?: string[]
 }
 

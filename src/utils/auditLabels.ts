@@ -27,7 +27,7 @@ export function auditActionLabel(action: string): string {
 	case 'revise': return t('rechnungswerk', 'Als Überarbeitung angelegt')
 	case 'accept': return t('rechnungswerk', 'Als angenommen markiert')
 	case 'reject': return t('rechnungswerk', 'Als abgelehnt markiert')
-	case 'convert': return t('rechnungswerk', 'In Rechnung übernommen')
+	case 'convert': return t('rechnungswerk', 'In Rechnung oder Auftrag übernommen')
 	case 'convert_document': return t('rechnungswerk', 'Aus Angebot angelegt')
 	case 'supersede': return t('rechnungswerk', 'Durch Überarbeitung ersetzt')
 	case 'datev_send': return t('rechnungswerk', 'An DATEV gesendet')
@@ -62,6 +62,9 @@ export function auditDocumentLabel(entry: AuditEntry): string {
 	if (entry.documentType === 'recurring_template') {
 		return t('rechnungswerk', 'Serienvorlage {id}', { id: entry.documentId })
 	}
+	if (entry.documentType === 'order') {
+		return t('rechnungswerk', 'Auftrag {id}', { id: entry.documentId })
+	}
 	return entry.documentType === 'quote'
 		? t('rechnungswerk', 'Angebotsentwurf {id}', { id: entry.documentId })
 		: t('rechnungswerk', 'Rechnungsentwurf {id}', { id: entry.documentId })
@@ -71,9 +74,8 @@ export function auditDocumentRoute(entry: AuditEntry): { name: string, params: {
 	if (entry.documentType === 'recurring_template') {
 		return null
 	}
-	const name = entry.documentType === 'recurring'
-		? 'recurring-detail'
-		: entry.documentType === 'quote' ? 'quote-detail' : 'invoice-detail'
+	const names: Record<string, string> = { recurring: 'recurring-detail', quote: 'quote-detail', order: 'order-detail' }
+	const name = names[entry.documentType] ?? 'invoice-detail'
 	return { name, params: { id: String(entry.documentId) } }
 }
 

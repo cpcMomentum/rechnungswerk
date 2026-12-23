@@ -7,6 +7,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Aufträge und Abschlagsrechnungen (#264, WerkPlus):** Ein Auftrag entsteht aus einem Angebot oder von Hand und wird in
+  Abschlägen abgerechnet, nach Betrag oder Prozent der Auftragssumme. Der Auftrag zeigt, was berechnet, erhalten und noch
+  offen ist. Beim Zahlungseingang eines Abschlags lässt sich ein niedrigerer Betrag erfassen
+
 ### Changed
 
 - **KI-Zugriff über MCP:** Eine Sperre gilt jetzt für die ganze Person, mit allen ihren Schlüsseln und

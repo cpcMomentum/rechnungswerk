@@ -50,7 +50,7 @@ describe('auditActionLabel', () => {
 			revise: 'Als Überarbeitung angelegt',
 			accept: 'Als angenommen markiert',
 			reject: 'Als abgelehnt markiert',
-			convert: 'In Rechnung übernommen',
+			convert: 'In Rechnung oder Auftrag übernommen',
 			convert_document: 'Aus Angebot angelegt',
 			supersede: 'Durch Überarbeitung ersetzt',
 			datev_send: 'An DATEV gesendet',
@@ -81,6 +81,8 @@ describe('auditActionLabel', () => {
 		expect(auditDocumentLabel({ ...base, documentType: 'quote' })).toBe('Angebotsentwurf 7')
 		expect(auditDocumentLabel({ ...base, documentType: 'invoice' })).toBe('Rechnungsentwurf 7')
 		expect(auditDocumentLabel({ ...base, documentType: 'invoice', documentNumber: 'RE-7' })).toBe('RE-7')
+		expect(auditDocumentLabel({ ...base, documentType: 'order' })).toBe('Auftrag 7')
+		expect(auditDocumentRoute({ ...base, documentType: 'order' })).toEqual({ name: 'order-detail', params: { id: '7' } })
 		expect(auditDocumentRoute({ ...base, documentType: 'quote' })).toEqual({ name: 'quote-detail', params: { id: '7' } })
 		expect(auditDocumentRoute({ ...base, documentType: 'invoice' })).toEqual({ name: 'invoice-detail', params: { id: '7' } })
 	})

@@ -45,6 +45,12 @@ class InvoiceService {
 		'recipientCity', 'recipientCountry', 'recipientEmail', 'recipientVatId', 'recipientCustomerNumber',
 		'recipientContactPerson', 'recipientPhone', 'supplierNumber',
 	];
+	/** Set by the order; changing them on an advance would break the final invoice. */
+	private const ADVANCE_LOCKED_FIELDS = [
+		'items', 'customerId', 'specialTaxCase', 'taxExemptionReason', 'roundingAdjustmentCents', 'discountTerms',
+	];
+	private const MAX_TAX_RATE_BP = 9990;
+	private const ORDER_TITLE_MAX = 255;
 	public const SEARCH_MAX_LENGTH = 100;
 	public const WARNING_IDEMPOTENT_REPLAY = 'IDEMPOTENT_REPLAY';
 	public const WARNING_TAX_RATE_OVERRIDDEN = 'TAX_RATE_OVERRIDDEN_SMALL_BUSINESS';
@@ -336,9 +342,10 @@ class InvoiceService {
 		$invoice = $this->findById($id);
 		$this->assertNotRecurringTemplate($invoice);
 		$this->assertDraft($invoice);
+		$this->assertAdvanceFieldsUntouched($invoice, $data);
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
 		$warnings = [];
-		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings) : null;
+		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings, $this->billedTaxation($this->billedInvoices($invoice))) : null;
 		// Outside the transaction: a failed INSERT of a missing settings row would abort it on PostgreSQL.
 		$settings = $this->settingsService->getCompany();
 
@@ -350,15 +357,22 @@ class InvoiceService {
 			$invoice = $this->findByIdForUpdate($id);
 			$this->assertNotRecurringTemplate($invoice);
 			$this->assertDraft($invoice);
+			$billed = $this->billedInvoices($invoice);
+			$recipient = $this->recipientIdentity($invoice);
 			$this->applyHeader($invoice, $data);
-			if ($invoice->getInvoiceType() === Invoice::TYPE_INVOICE) {
+			if ($invoice->isAdvance() || $billed !== []) {
+				$this->assertSameRecipient($invoice, $recipient);
+			}
+			if (in_array($invoice->getInvoiceType(), [Invoice::TYPE_INVOICE, Invoice::TYPE_ORDER], true)) {
 				$this->directDebitService->applyToDraft($invoice, $data, $settings);
 				array_push($warnings, ...$this->directDebitService->warnings($invoice, $settings));
 			}
 			if ($items !== null) {
 				$this->replaceItems($invoice, $items);
 			}
-			$this->recomputeTotals($invoice);
+			// The invoices fix the taxation of the order, whatever the settings say today.
+			$this->recomputeTotals($invoice, $this->billedTaxation($billed));
+			$this->assertOrderCoversInvoices($invoice, $billed);
 			$invoice->setUpdatedAt(new DateTime());
 			// Edited by a person, so the creating key may no longer delete it.
 			$invoice->setApiKeyId(null);
@@ -404,6 +418,9 @@ class InvoiceService {
 			$this->assertNotRecurringTemplate($invoice);
 			$this->assertCreatedByKey($invoice, $apiKeyId);
 			$this->assertDraft($invoice);
+			if ($invoice->getInvoiceType() === Invoice::TYPE_ORDER && $this->invoicesOfOrder($invoice) !== []) {
+				throw $this->orderState($this->l10n->t('Zu diesem Auftrag gibt es schon Rechnungen. Er lässt sich deshalb nicht löschen.'));
+			}
 			$this->itemMapper->deleteByInvoice((int)$invoice->getId());
 			$this->invoiceMapper->delete($invoice);
 			$this->auditService->record(AuditEntry::DELETE, $invoice);
@@ -464,6 +481,9 @@ class InvoiceService {
 			$invoice = $this->findByIdForUpdate($id);
 			$this->assertInvoiceType($invoice);
 			$this->assertDraft($invoice);
+			if ($invoice->isAdvance()) {
+				$this->assertOrderTaxation($this->findOrder((int)$invoice->getOrderId()), $settings);
+			}
 
 			$today = $this->clock->today();
 			$number = $this->settingsService->reserveNextNumber($today);
@@ -825,9 +845,12 @@ class InvoiceService {
 			$storno->setTaxExemptionReason($original->getTaxExemptionReason());
 			$storno->setRoundingAdjustmentCents(-(int)$original->getRoundingAdjustmentCents());
 			// Same supply as the original; an intra-community storno is invalid without it (BR-IC-11).
-			$storno->setPerformanceDate($original->getPerformanceDate());
-			$storno->setPerformancePeriodStart($original->getPerformancePeriodStart());
-			$storno->setPerformancePeriodEnd($original->getPerformancePeriodEnd());
+			// An advance only names an expected period, which must not read as performed.
+			if (!$original->isAdvance() || $original->getSpecialTaxCase() === Invoice::SPECIAL_TAX_INTRA_COMMUNITY) {
+				$storno->setPerformanceDate($original->getPerformanceDate());
+				$storno->setPerformancePeriodStart($original->getPerformancePeriodStart());
+				$storno->setPerformancePeriodEnd($original->getPerformancePeriodEnd());
+			}
 			$storno->setGreeting($original->getGreeting());
 			$storno->setCustomFields($original->getCustomFields());
 			// The storno corrects the original, so it carries the same business
@@ -933,6 +956,11 @@ class InvoiceService {
 			$copy->setCreatedAt($now);
 			$copy->setUpdatedAt($now);
 			$reset = $this->copyDocumentHeader($original, $copy);
+			if ($original->isAdvance()) {
+				$copy->setPerformanceDate(null);
+				$copy->setPerformancePeriodStart(null);
+				$copy->setPerformancePeriodEnd(null);
+			}
 			$copy = $this->invoiceMapper->insert($copy);
 			$this->copyDocumentItems($copy, $originalItems);
 			$this->recomputeTotals($copy, null, $this->labelsFromBreakdown($original->getTaxBreakdown()));
@@ -1644,6 +1672,9 @@ class InvoiceService {
 				$invoice->{'set' . ucfirst($dateField)}($this->parseDate($data[$dateField]));
 			}
 		}
+		if ($invoice->getInvoiceType() === Invoice::TYPE_ORDER && array_key_exists('orderTitle', $data)) {
+			$invoice->setOrderTitle($this->parseOrderTitle($data['orderTitle']));
+		}
 		// Quote-only fields (#111); harmless no-ops for invoices, which never send them.
 		if (array_key_exists('offerFreeform', $data)) {
 			$invoice->setOfferFreeform(!empty($data['offerFreeform']) ? 1 : 0);
@@ -1721,12 +1752,12 @@ class InvoiceService {
 	 * @param list<string> $warnings Hinweise an den Klienten, siehe WARNING_*
 	 * @return InvoiceItem[]
 	 */
-	private function extractItems(array $data, array &$warnings = []): array {
+	private function extractItems(array $data, array &$warnings = [], ?bool $smallBusiness = null): array {
 		$raw = $data['items'] ?? [];
 		if (!is_array($raw)) {
 			return [];
 		}
-		$smallBusiness = $this->settingsService->getCompany()->getSmallBusiness() === 1;
+		$smallBusiness ??= $this->settingsService->getCompany()->getSmallBusiness() === 1;
 
 		$items = [];
 		$sort = 0;
@@ -1752,6 +1783,9 @@ class InvoiceService {
 				throw $this->numberFormatMessage->asValidationException($e);
 			}
 			$taxRateBp = $smallBusiness ? 0 : (int)($row['taxRateBp'] ?? 0);
+			if ($taxRateBp < 0 || $taxRateBp > self::MAX_TAX_RATE_BP) {
+				throw new ValidationException($this->l10n->t('Der Steuersatz einer Position ist ungültig.'));
+			}
 			if ($smallBusiness && (int)($row['taxRateBp'] ?? 0) !== 0 && !in_array(self::WARNING_TAX_RATE_OVERRIDDEN, $warnings, true)) {
 				$warnings[] = self::WARNING_TAX_RATE_OVERRIDDEN;
 			}
@@ -1931,21 +1965,30 @@ class InvoiceService {
 	 * (default today). Only regular committed invoices are payable — drafts and
 	 * cancellation documents are rejected.
 	 *
+	 * @param ?string $received amount in euro as typed, only for advances; without it a recorded amount stays
 	 * @return array<string, mixed>
 	 * @throws NotFoundException
 	 * @throws IllegalStateException
+	 * @throws ValidationException
 	 */
-	public function markPaid(int $id, ?string $date = null): array {
+	public function markPaid(int $id, ?string $date = null, ?string $received = null): array {
 		$invoice = $this->assertNotScheduled($this->assertPayable($this->assertInvoiceType($this->findById($id))));
 		$paidAt = $this->parseDate($date) ?? $this->clock->today();
 
 		$this->db->beginTransaction();
 		try {
 			$invoice = $this->assertNotScheduled($this->assertPayable($this->assertInvoiceType($this->findByIdForUpdate($id))));
+			if ($received !== null && trim($received) !== '') {
+				$cents = $this->receivedCents($invoice, $received);
+				if ($invoice->getPaidAt() !== null && $cents !== $invoice->getReceivedCents()) {
+					throw $this->orderState($this->l10n->t('Für diese Abschlagsrechnung ist schon eine Zahlung erfasst. Nimm sie zuerst zurück, um den Betrag zu ändern.'));
+				}
+				$invoice->setReceivedCents($cents);
+			}
 			$invoice->setPaidAt($paidAt);
 			$invoice->setUpdatedAt(new DateTime());
 			$this->invoiceMapper->update($invoice);
-			$this->auditService->record(AuditEntry::PAY, $invoice);
+			$this->auditService->record(AuditEntry::PAY, $invoice, $invoice->isAdvance() ? $invoice->getReceivedCents() ?? $invoice->getTotalCents() : null);
 			$this->db->commit();
 			$this->auditService->flush();
 		} catch (\Throwable $e) {
@@ -1971,6 +2014,7 @@ class InvoiceService {
 		try {
 			$invoice = $this->assertPayable($this->assertInvoiceType($this->findByIdForUpdate($id)));
 			$invoice->setPaidAt(null);
+			$invoice->setReceivedCents(null);
 			$invoice->setUpdatedAt(new DateTime());
 			$this->invoiceMapper->update($invoice);
 			$this->auditService->record(AuditEntry::UNPAY, $invoice);
@@ -1999,6 +2043,9 @@ class InvoiceService {
 			throw (new IllegalStateException($this->l10n->t('Die Rechnung steckt in einer offenen Sammeldatei. Erst die Sammeldatei verwerfen, dann stornieren.')))
 				->withErrorCode(ErrorCode::DIRECT_DEBIT_SCHEDULED);
 		}
+		if ($invoice->isAdvance() && $invoice->getPaidAt() !== null) {
+			throw $this->orderState($this->l10n->t('Diese Abschlagsrechnung ist bezahlt. Nimm zuerst die Zahlung zurück, dann lässt sie sich stornieren.'));
+		}
 		return $invoice;
 	}
 
@@ -2020,6 +2067,318 @@ class InvoiceService {
 			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können als bezahlt markiert werden.'));
 		}
 		return $invoice;
+	}
+
+	/** @return ?int null when the advance was paid in full */
+	private function receivedCents(Invoice $invoice, string $received): ?int {
+		if (!$invoice->isAdvance()) {
+			throw new ValidationException($this->l10n->t('Ein erhaltener Betrag lässt sich nur bei Abschlagsrechnungen angeben.'));
+		}
+		$cents = $this->parseEuroCents($received);
+		$total = (int)$invoice->getTotalCents();
+		if ($cents < 1 || $cents > $total) {
+			throw new ValidationException($this->l10n->t('Der erhaltene Betrag muss zwischen 0,01 € und %1$s € liegen.', [self::euro($total)]));
+		}
+		return $cents === $total ? null : $cents;
+	}
+
+	/** @throws ValidationException */
+	public function parseEuroCents(mixed $value): int {
+		try {
+			$e4 = NumberInput::parsePrice($value);
+		} catch (NumberFormatException $e) {
+			throw $this->numberFormatMessage->asValidationException($e);
+		}
+		if ($e4 % 100 !== 0) {
+			throw new ValidationException($this->l10n->t('Bitte einen Betrag mit höchstens zwei Nachkommastellen angeben.'));
+		}
+		return intdiv($e4, 100);
+	}
+
+	public static function euro(int $cents): string {
+		return number_format($cents / 100, 2, ',', '.');
+	}
+
+	// --- Orders ---------------------------------------------------------
+
+	/**
+	 * @param array<string, mixed> $data
+	 * @return array<string, mixed>
+	 * @throws ValidationException
+	 */
+	public function createOrder(string $userId, array $data): array {
+		$order = $this->newOrder($userId);
+		$this->applyHeader($order, $data + ['orderTitle' => null]);
+		$settings = $this->settingsService->getCompany();
+		$this->directDebitService->applyToDraft($order, $data, $settings);
+		$warnings = [];
+		$items = $this->extractItems($data, $warnings);
+
+		$this->db->beginTransaction();
+		try {
+			$order = $this->invoiceMapper->insert($order);
+			$this->replaceItems($order, $items);
+			$this->recomputeTotals($order);
+			$this->invoiceMapper->update($order);
+			$this->auditService->record(AuditEntry::CREATE, $order);
+			$this->db->commit();
+			$this->auditService->flush();
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			$this->auditService->discard();
+			throw $e;
+		}
+		return $this->present($order) + ['warnings' => $warnings];
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 * @throws NotFoundException|IllegalStateException|ValidationException
+	 */
+	public function createOrderFromQuote(int $quoteId, string $userId, mixed $title): array {
+		$this->assertQuoteConvertible($this->assertCommittedQuote($this->findById($quoteId)));
+		$title = $this->parseOrderTitle($title);
+		$this->settingsService->getCompany();
+		$opening = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_OPENING);
+		$closing = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_CLOSING);
+		$quoteOpening = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_QUOTE, TextSnippet::SLOT_OPENING);
+		$quoteClosing = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_QUOTE, TextSnippet::SLOT_CLOSING);
+
+		$this->db->beginTransaction();
+		try {
+			$quote = $this->assertCommittedQuote($this->findByIdForUpdate($quoteId));
+			$this->assertQuoteConvertible($quote);
+			$order = $this->newOrder($userId);
+			$this->copyDocumentHeader($quote, $order);
+			$order->setOrderTitle($title);
+			$order->setGreeting($this->convertedQuoteText($quote->getGreeting(), $quoteOpening, $opening));
+			$order->setExtraText($this->convertedQuoteText($quote->getExtraText(), $quoteClosing, $closing));
+			$order->setReferenceNumber($quote->getNumber());
+			$order->setRelatedQuoteId((int)$quote->getId());
+			$order = $this->invoiceMapper->insert($order);
+			$this->copyDocumentItems($order, $this->itemMapper->findByInvoice((int)$quote->getId()));
+			$this->recomputeTotals($order, null, $this->labelsFromBreakdown($quote->getTaxBreakdown()));
+			$this->invoiceMapper->update($order);
+
+			$quote->setQuoteStatus(Invoice::QUOTE_CONVERTED);
+			$quote->setUpdatedAt(new DateTime());
+			$this->invoiceMapper->update($quote);
+			$this->auditService->record(AuditEntry::CONVERT, $quote);
+			$this->auditService->record(AuditEntry::CONVERT_DOCUMENT, $order);
+			$this->db->commit();
+			$this->auditService->flush();
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			$this->auditService->discard();
+			throw $e;
+		}
+		return $this->present($order);
+	}
+
+	/** @return array<string, mixed> */
+	public function getOrder(int $id): array {
+		return $this->present($this->findOrder($id));
+	}
+
+	/**
+	 * @param array<string, mixed> $data
+	 * @return array<string, mixed>
+	 * @throws NotFoundException|IllegalStateException|ValidationException
+	 */
+	public function updateOrder(int $id, array $data): array {
+		$this->findOrder($id);
+		return $this->update($id, $data);
+	}
+
+	/** @throws NotFoundException|IllegalStateException */
+	public function deleteOrder(int $id): void {
+		$this->findOrder($id);
+		$this->delete($id);
+	}
+
+	/**
+	 * @param Invoice[] $invoices
+	 * @return list<array<string, mixed>>
+	 */
+	public function withPaymentStatus(array $invoices): array {
+		return array_values(array_map(
+			fn (Invoice $invoice): array => $invoice->jsonSerialize() + ['paymentStatus' => $this->derivePaymentStatus($invoice)],
+			$invoices,
+		));
+	}
+
+	/** Runs in the caller's transaction and serialises everything that is billed against the order. */
+	public function lockOrder(int $id): Invoice {
+		$this->findOrder($id);
+		return $this->findByIdForUpdate($id);
+	}
+
+	/**
+	 * Runs in the caller's transaction, which holds the lock on the order.
+	 *
+	 * @param list<array{rateBp: int, netCents: int}> $parts one line per tax rate
+	 * @return array{invoice: Invoice, warnings: list<string>}
+	 */
+	public function insertAdvance(Invoice $order, string $userId, string $label, array $parts): array {
+		$now = new DateTime(); // tz-ok: Zeitstempel
+		$advance = new Invoice();
+		$advance->setOwnerUserId($userId);
+		$advance->setStatus(Invoice::STATUS_DRAFT);
+		$advance->setInvoiceType(Invoice::TYPE_INVOICE);
+		$advance->setCreatedAt($now);
+		$advance->setUpdatedAt($now);
+		$reset = $this->copyDocumentHeader($order, $advance);
+		$advance->setRoundingAdjustmentCents(0);
+		$advance->setDiscountTerms(null);
+		$advance->setOrderId((int)$order->getId());
+		$advance->setOrderTitle($order->getOrderTitle());
+		$advance->setBillingKind(Invoice::BILLING_PARTIAL);
+		$advance = $this->invoiceMapper->insert($advance);
+		foreach ($parts as $i => $part) {
+			$line = new InvoiceItem();
+			$line->setInvoiceId((int)$advance->getId());
+			$line->setName($label);
+			$line->setQuantity('1');
+			$line->setUnitCode(InvoiceItem::UNIT_PIECE);
+			$line->setUnitPriceE4($part['netCents'] * 100);
+			$line->setTaxRateBp($part['rateBp']);
+			$line->setLineTotalCents($part['netCents']);
+			$line->setSortOrder($i);
+			$this->itemMapper->insert($line);
+		}
+		$this->recomputeTotals($advance, null, $this->labelsFromBreakdown($order->getTaxBreakdown()));
+		$this->invoiceMapper->update($advance);
+		$this->auditService->record(AuditEntry::CREATE, $advance);
+		return ['invoice' => $advance, 'warnings' => $reset === null ? [] : [$reset]];
+	}
+
+	/**
+	 * All advances and the final invoice must share one tax case, or the deductions no longer match.
+	 *
+	 * @throws IllegalStateException
+	 */
+	public function assertOrderTaxation(Invoice $order, Settings $settings): void {
+		if ((int)$order->getSmallBusiness() !== (int)$settings->getSmallBusiness()) {
+			throw $this->orderState($this->l10n->t('Seit dem Anlegen des Auftrags wurde die Einstellung zur Kleinunternehmerregelung geändert. Alle Rechnungen eines Auftrags brauchen dieselbe Besteuerung.'));
+		}
+	}
+
+	private function newOrder(string $userId): Invoice {
+		$now = new DateTime(); // tz-ok: Zeitstempel
+		$order = new Invoice();
+		$order->setOwnerUserId($userId);
+		$order->setStatus(Invoice::STATUS_DRAFT);
+		$order->setInvoiceType(Invoice::TYPE_ORDER);
+		$order->setCreatedAt($now);
+		$order->setUpdatedAt($now);
+		return $order;
+	}
+
+	/** @throws NotFoundException */
+	private function findOrder(int $id): Invoice {
+		try {
+			$order = $this->invoiceMapper->findOne($id);
+		} catch (DoesNotExistException) {
+			$order = null;
+		}
+		if ($order?->getInvoiceType() !== Invoice::TYPE_ORDER) {
+			throw new NotFoundException($this->l10n->t('Auftrag nicht gefunden.'));
+		}
+		return $order;
+	}
+
+	/** @throws ValidationException */
+	private function parseOrderTitle(mixed $value): string {
+		$title = is_scalar($value) ? trim((string)$value) : '';
+		if ($title === '') {
+			throw new ValidationException($this->l10n->t('Bitte eine Bezeichnung für den Auftrag angeben.'));
+		}
+		if (mb_strlen($title) > self::ORDER_TITLE_MAX) {
+			throw new ValidationException($this->l10n->t('Die Bezeichnung des Auftrags darf höchstens 255 Zeichen lang sein.'));
+		}
+		return $title;
+	}
+
+	/** @return Invoice[] */
+	private function invoicesOfOrder(Invoice $order): array {
+		$id = (int)$order->getId();
+		return $this->invoiceMapper->findByOrderIds([$id])[$id] ?? [];
+	}
+
+	/** @return list<Invoice> */
+	private function billedInvoices(Invoice $order): array {
+		if ($order->getInvoiceType() !== Invoice::TYPE_ORDER) {
+			return [];
+		}
+		return array_values(array_filter($this->invoicesOfOrder($order), static fn (Invoice $i): bool => $i->getStatus() !== Invoice::STATUS_CANCELLED));
+	}
+
+	/** @param list<Invoice> $billed */
+	private function billedTaxation(array $billed): ?bool {
+		return $billed === [] ? null : (int)$billed[0]->getSmallBusiness() === 1;
+	}
+
+	/**
+	 * @param list<Invoice> $invoices
+	 * @throws IllegalStateException
+	 */
+	private function assertOrderCoversInvoices(Invoice $order, array $invoices): void {
+		if ($invoices === []) {
+			return;
+		}
+		foreach ($invoices as $invoice) {
+			if ($invoice->getCustomerId() !== $order->getCustomerId()
+				|| $invoice->getSpecialTaxCase() !== $order->getSpecialTaxCase()) {
+				throw $this->orderState($this->l10n->t('Kunde und Steuerfall lassen sich nicht mehr ändern, weil es zu diesem Auftrag schon Rechnungen gibt.'));
+			}
+		}
+		foreach (ProgressBilling::remaining($order, $invoices) as $group) {
+			if ($group['netCents'] < 0) {
+				throw $this->orderState($this->l10n->t('Mit diesen Positionen wäre der Auftrag kleiner als die schon angelegten Abschläge.'));
+			}
+		}
+	}
+
+	/**
+	 * @param array<string, mixed> $data
+	 * @throws ValidationException
+	 */
+	private function assertAdvanceFieldsUntouched(Invoice $invoice, array $data): void {
+		if ($invoice->isAdvance() && array_intersect(self::ADVANCE_LOCKED_FIELDS, array_keys($data)) !== []) {
+			throw new ValidationException($this->l10n->t('Betrag, Kunde und Steuerfall einer Abschlagsrechnung kommen aus dem Auftrag. Für einen anderen Betrag den Entwurf löschen und neu anlegen.'));
+		}
+	}
+
+	/** @return list<string> */
+	private function recipientIdentity(Invoice $invoice): array {
+		$country = (string)$invoice->getRecipientCountry();
+		return [
+			(string)$invoice->getRecipientName(),
+			(string)$invoice->getRecipientVatId(),
+			$this->countryService->resolve($country) ?? $country,
+		];
+	}
+
+	/**
+	 * The final invoice deducts the advance, so both must go to the same recipient; gaps may be filled in.
+	 *
+	 * @param list<string> $before
+	 * @throws ValidationException|IllegalStateException
+	 */
+	private function assertSameRecipient(Invoice $invoice, array $before): void {
+		foreach ($this->recipientIdentity($invoice) as $i => $value) {
+			if ($before[$i] === '' || $value === $before[$i]) {
+				continue;
+			}
+			if (!$invoice->isAdvance()) {
+				throw $this->orderState($this->l10n->t('Kunde und Steuerfall lassen sich nicht mehr ändern, weil es zu diesem Auftrag schon Rechnungen gibt.'));
+			}
+			throw new ValidationException($this->l10n->t('Name, USt-IdNr. und Land des Empfängers kommen aus dem Auftrag und lassen sich auf der Abschlagsrechnung nicht ändern.'));
+		}
+	}
+
+	private function orderState(string $message): IllegalStateException {
+		return (new IllegalStateException($message))->withErrorCode(ErrorCode::ORDER_STATE_INVALID);
 	}
 
 	// --- Quotes (#111) ---------------------------------------------------
@@ -2593,7 +2952,7 @@ class InvoiceService {
 	private function assertQuoteConvertible(Invoice $quote): void {
 		$status = $quote->getQuoteStatus();
 		if ($status === Invoice::QUOTE_CONVERTED) {
-			throw new IllegalStateException($this->l10n->t('Dieses Angebot wurde bereits in eine Rechnung übernommen.'));
+			throw new IllegalStateException($this->l10n->t('Dieses Angebot wurde bereits in eine Rechnung oder einen Auftrag übernommen.'));
 		}
 		if ($status === Invoice::QUOTE_REJECTED) {
 			throw new IllegalStateException($this->l10n->t('Ein abgelehntes Angebot kann nicht in eine Rechnung übernommen werden.'));

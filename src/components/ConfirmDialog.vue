@@ -1,6 +1,6 @@
 <template>
 	<NcDialog :open="open" :name="name" @update:open="onUpdateOpen">
-		<div class="confirm-dialog">
+		<div class="confirm-dialog app-rechnungswerk">
 			<p class="confirm-dialog__message">{{ message }}</p>
 			<slot />
 		</div>

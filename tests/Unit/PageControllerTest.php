@@ -13,6 +13,7 @@ use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Controller\PageController;
 use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\EntitlementService;
+use OCA\Rechnungswerk\Service\OrderService;
 use OCA\Rechnungswerk\Db\SepaBatchMapper;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IInitialState;
@@ -22,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 class PageControllerTest extends TestCase {
 
 	/** @return array<string, mixed> */
-	private function provided(bool $sepa, int $openBatches = 0, bool $broken = false, bool $recurring = false): array {
+	private function provided(bool $sepa, int $openBatches = 0, bool $broken = false, bool $recurring = false, bool $progress = false): array {
 		$provided = [];
 		$state = $this->createMock(IInitialState::class);
 		$state->method('provideInitialState')->willReturnCallback(function (string $key, mixed $value) use (&$provided): void {
@@ -34,6 +35,7 @@ class PageControllerTest extends TestCase {
 		$entitlement->method('hasFeature')->willReturnCallback(static fn (string $flag) => match ($flag) {
 			'sepa_export' => $sepa,
 			'rw_recurring' => $recurring,
+			OrderService::FLAG => $progress,
 			default => false,
 		});
 
@@ -77,6 +79,11 @@ class PageControllerTest extends TestCase {
 	public function testRecurringFlagReachesTheFrontendIndependentlyOfSepa(): void {
 		$this->assertTrue($this->provided(sepa: false, recurring: true)['recurringEnabled']);
 		$this->assertFalse($this->provided(sepa: false)['recurringEnabled']);
+	}
+
+	public function testTheProgressInvoiceFlagReachesTheFrontend(): void {
+		$this->assertTrue($this->provided(sepa: false, progress: true)['progressInvoicesEnabled']);
+		$this->assertFalse($this->provided(sepa: true, recurring: true)['progressInvoicesEnabled']);
 	}
 
 	public function testOpenBatchFilesStayReachableWhenTheLicenseEnds(): void {

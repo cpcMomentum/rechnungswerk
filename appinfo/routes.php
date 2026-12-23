@@ -44,6 +44,14 @@ return [
 		['name' => 'quote#preview',   'url' => '/api/v1/quotes/{id}/preview',   'verb' => 'GET'],
 		['name' => 'quote#send',      'url' => '/api/v1/quotes/{id}/send',      'verb' => 'POST'],
 
+		// Aufträge mit Abschlagsrechnungen, nur Sitzung
+		['name' => 'order#index',         'url' => '/api/v1/orders',               'verb' => 'GET'],
+		['name' => 'order#create',        'url' => '/api/v1/orders',               'verb' => 'POST'],
+		['name' => 'order#show',          'url' => '/api/v1/orders/{id}',          'verb' => 'GET'],
+		['name' => 'order#update',        'url' => '/api/v1/orders/{id}',          'verb' => 'PATCH'],
+		['name' => 'order#destroy',       'url' => '/api/v1/orders/{id}',          'verb' => 'DELETE'],
+		['name' => 'order#createAdvance', 'url' => '/api/v1/orders/{id}/advances', 'verb' => 'POST'],
+
 		// Serienrechnungen (Sitzung oder API-Schlüssel mit recurring:*)
 		['name' => 'recurring#index',    'url' => '/api/v1/recurring',              'verb' => 'GET'],
 		['name' => 'recurring#create',   'url' => '/api/v1/recurring',              'verb' => 'POST'],

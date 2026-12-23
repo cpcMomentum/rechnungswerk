@@ -105,7 +105,7 @@ describe('App-Navigation', () => {
 
 		sepa.mockReturnValue(true)
 		const items = main(await mountApp({ isAdmin: false, isNextcloudAdmin: false, hasAccess: true, canEdit: true }))
-		expect(items.indexOf('Lastschriften')).toBe(items.indexOf('Rechnungen') + 1)
+		expect(items.indexOf('Lastschriften')).toBe(items.indexOf('Aufträge') + 1)
 	})
 
 	it('zeigt „Lastschriften“ nach Lizenzende weiter, solange Sammeldateien offen sind', async () => {
@@ -122,6 +122,7 @@ describe('App-Navigation', () => {
 		const items = wrapper.findAll('.stub-nav').map(a => a.text())
 
 		expect(items).toContain('Serienrechnungen')
+		expect(items.indexOf('Aufträge')).toBe(items.indexOf('Rechnungen') + 1)
 	})
 
 	it('zeigt ohne Zugriff weder Navigation noch Neuerungen', async () => {

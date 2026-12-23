@@ -15,6 +15,8 @@ import MyContactView from '@/views/MyContactView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 import AuditView from '@/views/AuditView.vue'
 import SepaBatchesView from '@/views/SepaBatchesView.vue'
+import OrdersView from '@/views/OrdersView.vue'
+import OrderView from '@/views/OrderView.vue'
 import RecurringView from '@/views/RecurringView.vue'
 import EInvoiceCheckView from '@/views/EInvoiceCheckView.vue'
 
@@ -28,6 +30,10 @@ const routes: RouteRecordRaw[] = [
 	{ path: '/quotes', name: 'quotes', component: QuotesView },
 	{ path: '/quotes/new', name: 'quote-new', component: InvoiceEditorView },
 	{ path: '/quotes/:id', name: 'quote-detail', component: InvoiceEditorView, props: true },
+	{ path: '/orders', name: 'orders', component: OrdersView },
+	{ path: '/orders/new', name: 'order-new', component: InvoiceEditorView },
+	{ path: '/orders/:id', name: 'order-detail', component: OrderView, props: true },
+	{ path: '/orders/:id/edit', name: 'order-edit', component: InvoiceEditorView, props: true },
 	{ path: '/recurring', name: 'recurring', component: RecurringView },
 	{ path: '/recurring/new', name: 'recurring-new', component: InvoiceEditorView },
 	{ path: '/recurring/:id', name: 'recurring-detail', component: InvoiceEditorView, props: true },

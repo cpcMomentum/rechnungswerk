@@ -19,3 +19,8 @@ export function sepaOpenBatches(): boolean {
 export function recurringEnabled(): boolean {
 	return loadState<unknown>('rechnungswerk', 'recurringEnabled', false) === true
 }
+
+/** Without the flag started orders can still be edited and paid; only new orders and advances are locked. */
+export function progressInvoicesEnabled(): boolean {
+	return loadState<unknown>('rechnungswerk', 'progressInvoicesEnabled', false) === true
+}

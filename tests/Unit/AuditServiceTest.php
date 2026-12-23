@@ -126,6 +126,16 @@ class AuditServiceTest extends TestCase {
 		$this->service->flush();
 	}
 
+	public function testTheReceivedAmountReachesTheAuditLog(): void {
+		$this->mapper->method('insert')->willReturnArgument(0);
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped')
+			->with($this->callback(static fn (CriticalActionPerformedEvent $event): bool
+				=> str_ends_with(vsprintf($event->getLogMessage(), $event->getParameters()), 'amount in cents 238000')));
+
+		$this->service->record(AuditEntry::PAY, $this->draft(), 238000);
+		$this->service->flush();
+	}
+
 	public function testEventWaitsForFlush(): void {
 		$this->mapper->method('insert')->willReturnArgument(0);
 		$this->eventDispatcher->expects($this->never())->method('dispatchTyped');

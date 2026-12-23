@@ -297,6 +297,7 @@ class SepaBatchService {
 			$invoice->setDebitStatus(Invoice::DEBIT_RETURNED);
 			if ($paymentCleared) {
 				$invoice->setPaidAt(null);
+				$invoice->setReceivedCents(null);
 				$invoice->setUpdatedAt(new DateTime()); // tz-ok: change timestamp, not a calendar day
 			}
 			$this->invoiceMapper->update($invoice);

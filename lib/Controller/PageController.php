@@ -13,6 +13,7 @@ use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Db\SepaBatchMapper;
 use OCA\Rechnungswerk\Service\ApiKeyService;
 use OCA\Rechnungswerk\Service\EntitlementService;
+use OCA\Rechnungswerk\Service\OrderService;
 use OCA\Rechnungswerk\Service\WerkPlusLinks;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
@@ -42,6 +43,7 @@ class PageController extends Controller {
 		$this->initialState->provideInitialState('apiKeyScopes', $this->apiKeyService->grantableScopes());
 		$this->initialState->provideInitialState('sepaEnabled', $this->entitlementService->hasFeature('sepa_export'));
 		$this->initialState->provideInitialState('recurringEnabled', $this->entitlementService->hasFeature('rw_recurring'));
+		$this->initialState->provideInitialState('progressInvoicesEnabled', $this->entitlementService->hasFeature(OrderService::FLAG));
 		// Open batch files must stay reachable after the license ends, or their invoices could never be cancelled.
 		$this->initialState->provideInitialState('sepaOpenBatches', $this->hasOpenBatches());
 		return new TemplateResponse(Application::APP_ID, 'index');

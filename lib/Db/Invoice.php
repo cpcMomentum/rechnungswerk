@@ -180,12 +180,15 @@ class Invoice extends Entity implements JsonSerializable {
 	/** Quotes (#111) live on the same table as a third document type. */
 	public const TYPE_QUOTE = 'quote';
 	public const TYPE_RECURRING_TEMPLATE = 'recurring_template';
+	/** An agreed job that advance invoices and one final invoice are billed against. */
+	public const TYPE_ORDER = 'order';
 
 	public const TYPES = [
 		self::TYPE_INVOICE,
 		self::TYPE_CANCELLATION,
 		self::TYPE_QUOTE,
 		self::TYPE_RECURRING_TEMPLATE,
+		self::TYPE_ORDER,
 	];
 
 	/** Document types that behave like real invoices (own sequential number circle). */
