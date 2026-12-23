@@ -213,10 +213,15 @@ class ZugferdService {
 		if ($relatedNumber !== null && $relatedNumber !== '') {
 			$builder->setDocumentInvoiceReferencedDocument($relatedNumber, null, $relatedIssueDate);
 		}
+		if ($invoice->isFinalInvoice()) {
+			foreach ($this->deductedAdvances($items) as $advance) {
+				$builder->addDocumentInvoiceReferencedDocument($advance['number'], null, $advance['date']);
+			}
+		}
 
 		// §19 small business and the special tax cases (reverse charge /
 		// intra-community / export) are all VAT-exempt: one tax category, 0 %.
-		$taxExempt = $smallBusiness || $invoice->isTaxExemptCase();
+		$taxExempt = $invoice->isTaxExempt();
 		[$exemptCategory, $exemptReason] = $taxExempt
 			? $this->exemptCategoryAndReason($invoice, $smallBusiness)
 			: [null, null];
@@ -242,8 +247,9 @@ class ZugferdService {
 		$end = $invoice->getPerformancePeriodEnd();
 		if ($start !== null && $end !== null) {
 			$builder->setDocumentBillingPeriod($start, $end, null);
-		} elseif ($invoice->getPerformanceDate() !== null) {
-			// BT-72: actual delivery / performance date.
+		} elseif ($invoice->getPerformanceDate() !== null
+			&& (!$invoice->isAdvance() || $invoice->getSpecialTaxCase() === Invoice::SPECIAL_TAX_INTRA_COMMUNITY)) {
+			// BT-72: actual delivery / performance date. An advance has none yet, only BR-IC-11 insists on it.
 			$builder->setDocumentSupplyChainEvent($invoice->getPerformanceDate());
 		}
 		if (($invoice->getOrderNumber() ?? '') !== '') {
@@ -275,6 +281,9 @@ class ZugferdService {
 	 * so no human-readable text is lost in the machine-readable XML (#41).
 	 */
 	private function applyNotes(ZugferdDocumentBuilder $builder, Invoice $invoice, Settings $settings): void {
+		if ($invoice->isAdvance()) {
+			$builder->addDocumentNote($this->advanceNote($invoice));
+		}
 		foreach ($invoice->getNotesArray() as $note) {
 			$builder->addDocumentNote($note);
 		}
@@ -295,6 +304,40 @@ class ZugferdService {
 		if ($closing !== '') {
 			$builder->addDocumentNote($closing);
 		}
+	}
+
+	/** An advance must be recognisable as such and name the expected time of the service (UStAE 14.8 Abs. 4). */
+	private function advanceNote(Invoice $invoice): string {
+		$start = $invoice->getPerformancePeriodStart();
+		$end = $invoice->getPerformancePeriodEnd();
+		$when = match (true) {
+			$start !== null && $end !== null => 'Voraussichtlicher Leistungszeitraum: ' . $start->format('d.m.Y') . ' bis ' . $end->format('d.m.Y') . '.',
+			$invoice->getPerformanceDate() !== null => 'Voraussichtliches Leistungsdatum: ' . $invoice->getPerformanceDate()->format('d.m.Y') . '.',
+			default => 'Der Zeitpunkt der Leistung steht noch nicht fest.',
+		};
+		return 'Abschlagsrechnung für eine noch nicht abgeschlossene Leistung. ' . $when;
+	}
+
+	/**
+	 * @param InvoiceItem[] $items
+	 * @return array<int, array{number: string, date: ?\DateTimeInterface, label: string, netCents: int}> by advance id
+	 */
+	private function deductedAdvances(array $items): array {
+		$advances = [];
+		foreach ($items as $item) {
+			$id = $item->getAdvanceInvoiceId();
+			if ($id === null) {
+				continue;
+			}
+			$advances[$id] ??= [
+				'number' => (string)$item->getAdvanceNumber(),
+				'date' => $item->getAdvanceDate(),
+				'label' => (string)$item->getName(),
+				'netCents' => 0,
+			];
+			$advances[$id]['netCents'] += (int)$item->getLineTotalCents();
+		}
+		return $advances;
 	}
 
 	/** Percent string for a rate in basis points: 780 -> "7,8", 1900 -> "19". */
@@ -821,9 +864,11 @@ class ZugferdService {
 		$recipient = implode('<br>', array_map($e, $recipientLines));
 
 		$isQuote = $invoice->getInvoiceType() === Invoice::TYPE_QUOTE;
-		$title = match ($invoice->getInvoiceType()) {
-			Invoice::TYPE_INVOICE => 'Rechnung',
-			Invoice::TYPE_QUOTE => 'Angebot',
+		$title = match (true) {
+			$invoice->isAdvance() => 'Abschlagsrechnung',
+			$invoice->isFinalInvoice() => 'Schlussrechnung',
+			$invoice->getInvoiceType() === Invoice::TYPE_INVOICE => 'Rechnung',
+			$isQuote => 'Angebot',
 			default => 'Stornorechnung',
 		};
 		$hasNumber = ($invoice->getNumber() ?? '') !== '';
@@ -842,9 +887,13 @@ class ZugferdService {
 		// BT-72 / BG-14: performance date or period.
 		$ps = $invoice->getPerformancePeriodStart();
 		$pe = $invoice->getPerformancePeriodEnd();
-		if ($ps !== null && $pe !== null) {
+		if (trim((string)$invoice->getOrderTitle()) !== '') {
+			$meta[] = ['Auftrag', $e($invoice->getOrderTitle())];
+		}
+		// An advance names the expected period in its own note.
+		if ($ps !== null && $pe !== null && !$invoice->isAdvance()) {
 			$meta[] = ['Leistungszeitraum', $ps->format('d.m.Y') . ' – ' . $pe->format('d.m.Y')];
-		} elseif ($invoice->getPerformanceDate() !== null) {
+		} elseif ($invoice->getPerformanceDate() !== null && !$invoice->isAdvance()) {
 			$meta[] = ['Leistungsdatum', $invoice->getPerformanceDate()->format('d.m.Y')];
 		}
 		if ($isQuote) {
@@ -938,7 +987,7 @@ class ZugferdService {
 		// steuerfrei, waehrend sie weiter 19,00 EUR Steuer ausweist — ein XML,
 		// das EN16931 verletzt.
 		$smallBusiness = (int)$invoice->getSmallBusiness() === 1;
-		$exempt = $smallBusiness || $invoice->isTaxExemptCase();
+		$exempt = $invoice->isTaxExempt();
 		// #144: A §19 small-business invoice must not show a VAT rate at all — a
 		// "0 %" column reads like a tax rate, which contradicts the exemption
 		// (0 % ≠ steuerbefreit). So for small business we drop the VAT column and
@@ -948,8 +997,12 @@ class ZugferdService {
 		// ZUGFeRD XML is unaffected — it still carries category "E" per position.
 		$hideVat = $smallBusiness;
 
+		$advances = $invoice->isFinalInvoice() ? $this->deductedAdvances($items) : [];
 		$rows = '';
 		foreach ($items as $item) {
+			if ($advances !== [] && $item->getAdvanceInvoiceId() !== null) {
+				continue;
+			}
 			$desc = ($item->getDescription() ?? '') !== ''
 				? '<div class="item-desc">' . nl2br($e($item->getDescription())) . '</div>' : '';
 			$ratePercent = $exempt ? 0 : (int)$item->getTaxRateBp() / 100;
@@ -997,9 +1050,21 @@ class ZugferdService {
 		$subtotalRow = $hideVat
 			? ''
 			: '<tr><td>Zwischensumme</td><td class="num">' . $this->formatMoney((int)$invoice->getSubtotalCents()) . '</td></tr>';
+		if ($advances !== []) {
+			$net = $hideVat ? '' : ' (netto)';
+			$remainder = (int)$invoice->getSubtotalCents();
+			$row = fn (string $label, int $cents): string => '<tr><td>' . $e($label . $net) . '</td><td class="num">' . $this->formatMoney($cents) . '</td></tr>';
+			$subtotalRow = $row('Leistung insgesamt', $remainder - array_sum(array_column($advances, 'netCents')));
+			foreach ($advances as $advance) {
+				$subtotalRow .= $row($advance['label'], $advance['netCents']);
+			}
+			if (!$hideVat) {
+				$subtotalRow .= $row('Restbetrag', $remainder);
+			}
+		}
 		$roundingAdjustmentCents = (int)$invoice->getRoundingAdjustmentCents();
 		// Non-zero adjustment: mirror the XML three-line split (BT-112, BT-114, BT-115).
-		$grandRow = '<tr class="grand"><td>Gesamtbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
+		$grandRow = '<tr class="grand"><td>' . ($advances !== [] ? 'Noch zu zahlen' : 'Gesamtbetrag') . '</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
 		if ($roundingAdjustmentCents !== 0) {
 			$taxTotal = 0;
 			foreach ($invoice->getTaxBreakdownArray() as $group) {
@@ -1007,7 +1072,7 @@ class ZugferdService {
 			}
 			$grandRow = '<tr><td>Gesamtbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getSubtotalCents() + $taxTotal) . '</td></tr>'
 				. '<tr><td>Rundungsausgleich</td><td class="num">' . $this->formatMoney($roundingAdjustmentCents) . '</td></tr>'
-				. '<tr class="grand"><td>Zahlbetrag</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
+				. '<tr class="grand"><td>' . ($advances !== [] ? 'Noch zu zahlen' : 'Zahlbetrag') . '</td><td class="num">' . $this->formatMoney((int)$invoice->getTotalCents()) . '</td></tr>';
 		}
 
 		$paymentHtml = '';
@@ -1063,6 +1128,9 @@ class ZugferdService {
 				$quoteNoteHtml = '<p class="quote-note">' . $e(implode(' ', $quoteParts)) . '</p>';
 			}
 		}
+
+		$advanceNoteHtml = $invoice->isAdvance() ? '<p class="quote-note">' . $e($this->advanceNote($invoice)) . '</p>' : '';
+		$totalsClass = $advances !== [] ? 'totals totals--final' : 'totals';
 
 		$exemptNote = (!$smallBusiness && $invoice->isTaxExemptCase()) ? $this->specialTaxCaseLabel($invoice) : null;
 		$exemptNoteHtml = $exemptNote !== null ? '<p class="exempt-note">' . $e($exemptNote) . '</p>' : '';
@@ -1139,6 +1207,8 @@ table.items td { padding: 2mm; border-bottom: 0.6pt solid #e0e0e0; vertical-alig
 table.items td.num, table.items th.num { text-align: right; white-space: nowrap; }
 .item-desc { color: #666; font-size: 8pt; margin-top: 0.5mm; }
 table.totals { width: 75mm; margin-left: auto; border-collapse: collapse; margin-top: 2mm; page-break-inside: avoid; }
+table.totals--final { width: 125mm; }
+table.totals--final td.num { white-space: nowrap; }
 table.totals td { padding: 1mm 2mm; }
 table.totals td.num { text-align: right; }
 table.totals tr.grand td { border-top: 1.5pt solid {$accent}; font-weight: bold; font-size: 10.5pt; color: {$accent}; }
@@ -1172,7 +1242,7 @@ td.qr img { width: 24mm; height: 24mm; }
   <thead><tr>{$itemsHead}</tr></thead>
   <tbody>{$rows}</tbody>
 </table>
-<table class="totals">
+<table class="{$totalsClass}">
   {$subtotalRow}
   {$taxRows}
   {$grandRow}
@@ -1180,6 +1250,7 @@ td.qr img { width: 24mm; height: 24mm; }
 {$exemptNoteHtml}
 {$smallBusinessNoteHtml}
 {$quoteNoteHtml}
+{$advanceNoteHtml}
 {$paymentHtml}
 {$notesHtml}
 {$closingHtml}

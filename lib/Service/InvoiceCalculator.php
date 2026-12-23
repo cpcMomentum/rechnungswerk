@@ -187,7 +187,7 @@ final class InvoiceCalculator {
 	 *
 	 * Placeholders: {nummer}, {YYYY}/{MM}/{DD} (issue date, falling back to the
 	 * commit date), {kunde} (recipient name, transliterated), {typ}
-	 * (Rechnung/Storno). The rendered name is sanitized for file systems; an
+	 * (Rechnung/Abschlagsrechnung/Schlussrechnung/Storno). The rendered name is sanitized for file systems; an
 	 * empty result falls back to the historical 'rechnung-{id}'.
 	 */
 	public static function buildPdfFileName(Invoice $invoice, Settings $settings): string {
@@ -214,7 +214,12 @@ final class InvoiceCalculator {
 			'{MM}' => $date !== null ? $date->format('m') : '',
 			'{DD}' => $date !== null ? $date->format('d') : '',
 			'{kunde}' => self::transliterate((string)$invoice->getRecipientName()),
-			'{typ}' => $invoice->getInvoiceType() === Invoice::TYPE_CANCELLATION ? 'Storno' : 'Rechnung',
+			'{typ}' => match (true) {
+				$invoice->getInvoiceType() === Invoice::TYPE_CANCELLATION => 'Storno',
+				$invoice->isAdvance() => 'Abschlagsrechnung',
+				$invoice->isFinalInvoice() => 'Schlussrechnung',
+				default => 'Rechnung',
+			},
 		]);
 
 		$name = self::sanitizeFileName($name);
