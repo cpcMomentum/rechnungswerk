@@ -1365,6 +1365,87 @@ mailBody: 'Guten Tag,\n\nViele Grüße',
 			}
 		})
 
+		describe('Schlussrechnung', () => {
+			const line = (over = {}) => ({ ...invoiceDraft().items[0], name: 'Dachausbau', quantity: '1.000', unitPriceE4: 100000000, taxRateBp: 1900, lineTotalCents: 1000000, advanceInvoiceId: null, ...over })
+			const deduction = line({ id: 99, name: 'Abzüglich Abschlagsrechnung RE-41', quantity: '-1.000', unitPriceE4: 30000000, lineTotalCents: -300000, advanceInvoiceId: 4 })
+			const final = (over = {}) => ({ ...advance(), billingKind: 'final', items: [line(), deduction], ...over })
+			const order = (invoices: object[]) => ({ ...orderDetail(), invoices })
+			const paid = { id: 4, billingKind: 'partial', status: 'committed', paymentStatus: 'paid', number: 'RE-41' }
+
+			async function open(doc: object, invoices: object[] = [paid]) {
+				mocks.route.name = 'invoice-detail'
+				mocks.invoice.get.mockResolvedValue(doc)
+				mocks.orders.get.mockResolvedValue(order(invoices))
+				return mountEditor({ id: '3' })
+			}
+
+			it('zeigt die Abzüge gesperrt, rechnet sie ein und sendet sie nicht mit', async () => {
+				const wrapper = await open(final())
+				expect(wrapper.findComponent({ name: 'InvoiceItemsTable' }).props('items') as object[]).toHaveLength(1)
+				expect(wrapper.find('[data-test="deductions"]').text()).toContain('RE-41')
+				expect(wrapper.find('.rw-totals').text()).toMatch(/8[.,]330[.,]00/)
+
+				await wrapper.find('textarea').setValue('Hallo')
+				await button(wrapper, 'Speichern').trigger('click')
+				await flushPromises()
+				const input = mocks.invoice.update.mock.calls[0][1]
+				expect(input.items).toHaveLength(1)
+				expect(input).not.toHaveProperty('customerId')
+				expect(input).not.toHaveProperty('specialTaxCase')
+				expect(input).not.toHaveProperty('taxExemptionReason')
+				expect(input).toHaveProperty('discountTerms')
+			})
+
+			it.each([
+				['bezahlt', [paid], false, ''],
+				['storniert', [{ ...paid, status: 'cancelled', paymentStatus: null }], false, ''],
+				['offen', [{ ...paid, paymentStatus: 'overdue' }], true, 'RE-41'],
+				['im Entwurf', [{ ...paid, status: 'draft', paymentStatus: null, number: null }], true, 'Entwurf'],
+			])('sperrt das Festschreiben, solange ein Abschlag offen ist: %s', async (_name, invoices, blocked, hint) => {
+				const wrapper = await open(final(), invoices)
+				expect(button(wrapper, 'Festschreiben').attributes('disabled') !== undefined).toBe(blocked)
+				expect(wrapper.find('[data-test="open-advances"]').exists()).toBe(blocked)
+				if (blocked) {
+					expect(wrapper.find('[data-test="open-advances"]').text()).toContain(hint)
+				}
+			})
+
+			it('sperrt das Festschreiben, wenn die Abschläge höher sind als die Endsumme', async () => {
+				const wrapper = await open(final({ items: [line({ unitPriceE4: 10000000 }), deduction] }))
+				expect(button(wrapper, 'Festschreiben').attributes('disabled')).toBeDefined()
+				expect(wrapper.text()).toContain('höher als die Endsumme')
+			})
+
+			it('trägt den Hinweis auf offene Abschläge nicht in eine neue Rechnung', async () => {
+				const wrapper = await open(final(), [{ ...paid, paymentStatus: 'unpaid' }])
+				expect(wrapper.find('[data-test="open-advances"]').exists()).toBe(true)
+				mocks.route.name = 'invoice-new'
+				await wrapper.setProps({ id: undefined })
+				await flushPromises()
+				expect(wrapper.find('[data-test="open-advances"]').exists()).toBe(false)
+			})
+
+			it('nennt den Rundungsausgleich, wenn nur er den Rest unter null zieht', async () => {
+				const wrapper = await open(final({ roundingAdjustmentCents: -5, items: [line({ unitPriceE4: 30000000 }), deduction] }))
+				expect(button(wrapper, 'Festschreiben').attributes('disabled')).toBeDefined()
+				expect(wrapper.text()).toContain('Der Rundungsausgleich ist höher als der Rest')
+			})
+
+			it('lässt sich auch bearbeiten, wenn der Auftrag nicht geladen werden kann', async () => {
+				mocks.route.name = 'invoice-detail'
+				mocks.invoice.get.mockResolvedValue(final())
+				mocks.orders.get.mockRejectedValue(new Error('offline'))
+				const wrapper = await mountEditor({ id: '3' })
+				expect(button(wrapper, 'Festschreiben').attributes('disabled')).toBeUndefined()
+			})
+
+			it('zeigt am Storno die Abzüge als gewöhnliche Zeilen', async () => {
+				const wrapper = await open(final({ billingKind: null, orderId: null, invoiceType: 'cancellation', status: 'committed' }))
+				expect(wrapper.findComponent({ name: 'InvoiceItemsTable' }).props('items') as object[]).toHaveLength(2)
+				expect(wrapper.find('[data-test="deductions"]').exists()).toBe(false)
+			})
+		})
+
 		it('macht aus einem Angebot einen Auftrag', async () => {
 			mocks.route.name = 'quote-detail'
 			mocks.quote.get.mockResolvedValue(committedQuote())

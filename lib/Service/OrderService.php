@@ -20,7 +20,7 @@ use OCA\Rechnungswerk\Exception\ValidationException;
 use OCP\IDBConnection;
 use OCP\IL10N;
 
-/** Orders and the advance invoices billed against them. */
+/** Orders and the advance and final invoices billed against them. */
 class OrderService {
 
 	public const FLAG = 'rw_progress_invoices';
@@ -113,11 +113,9 @@ class OrderService {
 		try {
 			$order = $this->invoices->lockOrder($id);
 			$this->invoices->assertOrderTaxation($order, $settings);
-			if (trim((string)$order->getRecipientName()) === '') {
-				throw new ValidationException($this->l10n->t('Bitte zuerst im Auftrag den Empfänger angeben.'));
-			}
+			$this->assertRecipient($order);
 			$live = $this->live($this->mapper->findByOrderIds([$id])[$id] ?? []);
-			$this->assertRunning($live);
+			$this->assertNoFinalInvoice($live);
 			$remaining = ProgressBilling::remaining($order, $live);
 			$left = array_sum(array_column($remaining, 'netCents'));
 			if ($netCents > $left) {
@@ -135,6 +133,47 @@ class OrderService {
 	}
 
 	/**
+	 * A started order can be finished without WerkPlus, also after its advances were cancelled.
+	 *
+	 * @return array<string, mixed> the new invoice draft
+	 * @throws FeatureLockedException|NotFoundException|IllegalStateException|ValidationException
+	 */
+	public function createFinal(int $id, string $userId): array {
+		$settings = $this->settings->getCompany();
+
+		$this->db->beginTransaction();
+		try {
+			$order = $this->invoices->lockOrder($id);
+			$invoices = $this->mapper->findByOrderIds([$id])[$id] ?? [];
+			if (!$this->isStarted($invoices)) {
+				$this->invoices->assertAdvancesEnabled();
+			}
+			$live = $this->live($invoices);
+			$this->assertNoFinalInvoice($live);
+			$this->invoices->assertOrderTaxation($order, $settings);
+			$this->assertRecipient($order);
+			$created = $this->invoices->insertFinal($order, $userId, $live);
+			$this->db->commit();
+			$this->audit->flush();
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			$this->audit->discard();
+			throw $e;
+		}
+		return ['warnings' => $created['warnings']] + $this->invoices->get((int)$created['invoice']->getId());
+	}
+
+	/** @param Invoice[] $invoices */
+	private function isStarted(array $invoices): bool {
+		foreach ($invoices as $invoice) {
+			if ($invoice->isAdvance() && $invoice->getStatus() !== Invoice::STATUS_DRAFT) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * @param array<string, mixed> $order
 	 * @return array<string, mixed>
 	 */
@@ -146,7 +185,7 @@ class OrderService {
 
 	/**
 	 * @param Invoice[] $invoices
-	 * @return array{orderStatus: string, invoicedNetCents: int, draftNetCents: int, receivedNetCents: int, remainingNetCents: int}
+	 * @return array{orderStatus: string, invoicedNetCents: int, draftNetCents: int, receivedNetCents: int, remainingNetCents: int, finalNetCents: ?int, started: bool}
 	 */
 	private function billing(Invoice $order, array $invoices): array {
 		$live = $this->live($invoices);
@@ -164,12 +203,15 @@ class OrderService {
 				$received += array_sum(array_column(ProgressBilling::received($invoice), 'netCents'));
 			}
 		}
+		$final = ProgressBilling::settledBy($live);
 		return [
-			'orderStatus' => $this->isSettled($live) ? self::STATUS_SETTLED : self::STATUS_RUNNING,
+			'orderStatus' => $final !== null ? self::STATUS_SETTLED : self::STATUS_RUNNING,
 			'invoicedNetCents' => $invoiced,
 			'draftNetCents' => $draft,
 			'receivedNetCents' => $received,
-			'remainingNetCents' => (int)$order->getSubtotalCents() - $invoiced - $draft,
+			'remainingNetCents' => $final !== null ? 0 : (int)$order->getSubtotalCents() - $invoiced - $draft,
+			'finalNetCents' => $final !== null ? (int)$final->getSubtotalCents() + $received : null,
+			'started' => $this->isStarted($invoices),
 		];
 	}
 
@@ -181,23 +223,23 @@ class OrderService {
 		return array_values(array_filter($invoices, static fn (Invoice $i): bool => $i->getStatus() !== Invoice::STATUS_CANCELLED));
 	}
 
-	/** @param list<Invoice> $live */
-	private function isSettled(array $live): bool {
-		foreach ($live as $invoice) {
-			if ($invoice->isFinalInvoice() && $invoice->getStatus() === Invoice::STATUS_COMMITTED) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	/**
 	 * @param list<Invoice> $live
 	 * @throws IllegalStateException
 	 */
-	private function assertRunning(array $live): void {
-		if ($this->isSettled($live)) {
-			throw (new IllegalStateException($this->l10n->t('Dieser Auftrag ist schon abgerechnet.')))->withErrorCode(ErrorCode::ORDER_STATE_INVALID);
+	private function assertNoFinalInvoice(array $live): void {
+		$this->invoices->assertNotSettled($live);
+		foreach ($live as $invoice) {
+			if ($invoice->isFinalInvoice()) {
+				throw (new IllegalStateException($this->l10n->t('Zu diesem Auftrag gibt es schon einen Entwurf der Schlussrechnung. Schreibe ihn fest oder lösche ihn zuerst.')))->withErrorCode(ErrorCode::ORDER_STATE_INVALID);
+			}
+		}
+	}
+
+	/** @throws ValidationException */
+	private function assertRecipient(Invoice $order): void {
+		if (trim((string)$order->getRecipientName()) === '') {
+			throw new ValidationException($this->l10n->t('Bitte zuerst im Auftrag den Empfänger angeben.'));
 		}
 	}
 

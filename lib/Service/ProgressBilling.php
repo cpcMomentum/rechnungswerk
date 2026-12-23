@@ -66,6 +66,16 @@ final class ProgressBilling {
 		return $groups;
 	}
 
+	/** @param Invoice[] $invoices of one order */
+	public static function settledBy(array $invoices): ?Invoice {
+		foreach ($invoices as $invoice) {
+			if ($invoice->isFinalInvoice() && $invoice->getStatus() === Invoice::STATUS_COMMITTED) {
+				return $invoice;
+			}
+		}
+		return null;
+	}
+
 	/**
 	 * Net and tax per rate of the money received; received_cents is null when the advance was paid in full.
 	 *

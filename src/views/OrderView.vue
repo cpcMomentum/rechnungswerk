@@ -71,9 +71,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 									<div v-if="inv.receivedCents !== null" class="rw-subline">{{ t('rechnungswerk', 'erhalten {amount}', { amount: formatCents(inv.receivedCents) }) }}</div>
 								</td>
 								<td class="rw-col-actions">
-									<div v-if="canEdit && inv.status === 'committed'" class="rw-actions">
-										<template v-if="inv.paymentStatus !== 'paid'">
-											<NcButton variant="tertiary" data-test="pay" :disabled="busy" @click.stop="askPayment(inv)">
+									<div v-if="canEdit && inv.status === 'committed' && (running || inv.billingKind === 'final')" class="rw-actions">
+										<template v-if="inv.paymentStatus !== 'paid' || nothingLeft(inv)">
+											<NcButton v-if="!nothingLeft(inv)" variant="tertiary" data-test="pay" :disabled="busy" @click.stop="askPayment(inv)">
 												{{ t('rechnungswerk', 'Zahlung erfassen') }}
 											</NcButton>
 											<NcButton variant="tertiary" data-test="cancel" :disabled="busy" @click.stop="target = inv; dialog = 'cancel'">
@@ -128,9 +128,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 					<template #icon><PencilOutlineIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Bearbeiten') }}
 				</NcButton>
-				<NcButton v-if="running && !locked && order.remainingNetCents > 0" variant="primary" data-test="advance" :disabled="busy" @click="dialogError = ''; dialog = 'advance'">
+				<NcButton v-if="running && !hasFinal && !locked && order.remainingNetCents > 0" data-test="advance" :disabled="busy" @click="dialogError = ''; dialog = 'advance'">
 					<template #icon><PlusIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Abschlagsrechnung erstellen') }}
+				</NcButton>
+				<NcButton v-if="running && !hasFinal && (order.started || !locked)" variant="primary" data-test="final" :disabled="busy" @click="doFinal">
+					<template #icon><FileCheckOutlineIcon :size="20" /></template>
+					{{ t('rechnungswerk', 'Schlussrechnung erstellen') }}
 				</NcButton>
 			</div>
 
@@ -150,7 +154,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 				@close="dialog = null" @confirm="doUnpay" />
 			<ConfirmDialog :open="dialog === 'cancel'"
 				:name="t('rechnungswerk', 'Rechnung stornieren')"
-				:message="t('rechnungswerk', 'Es wird ein Stornobeleg erstellt. Der Betrag gilt danach als nicht berechnet.')"
+				:message="target?.billingKind === 'final'
+					? t('rechnungswerk', 'Es wird ein Stornobeleg erstellt. Danach kannst du die Abschläge wieder ändern und eine neue Schlussrechnung schreiben.')
+					: t('rechnungswerk', 'Es wird ein Stornobeleg erstellt. Der Betrag gilt danach als nicht berechnet.')"
 				:confirmLabel="t('rechnungswerk', 'Stornorechnung erstellen')" destructive
 				@close="dialog = null" @confirm="doCancel" />
 			<ConfirmDialog :open="dialog === 'delete'"
@@ -172,6 +178,7 @@ import NcBreadcrumbs from '@nextcloud/vue/components/NcBreadcrumbs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import FileCheckOutlineIcon from 'vue-material-design-icons/FileCheckOutline.vue'
 import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import AdvanceDialog from '@/components/AdvanceDialog.vue'
@@ -180,7 +187,7 @@ import AuditTrail from '@/components/AuditTrail.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import WerkPlusUnlockLink from '@/components/WerkPlusUnlockLink.vue'
 import { cancelInvoice, markInvoicePaid, markInvoiceUnpaid } from '@/api/invoices'
-import { createAdvance, deleteOrder, getOrder, type AdvanceInput } from '@/api/orders'
+import { createAdvance, createFinal, deleteOrder, getOrder, type AdvanceInput } from '@/api/orders'
 import { usePermissionStore } from '@/stores/permissionStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { INVOICE_STATUS_LABELS, UNIT_CODE_LABELS, type Invoice, type OrderDetail } from '@/types/api'
@@ -198,6 +205,7 @@ const locked = !progressInvoicesEnabled()
 
 const order = ref<OrderDetail | null>(null)
 const running = computed(() => order.value?.orderStatus === 'running')
+const hasFinal = computed(() => order.value?.invoices.some(inv => inv.billingKind === 'final' && inv.status !== 'cancelled') === true)
 const target = ref<Invoice | null>(null)
 const dialog = ref<'advance' | 'payment' | 'unpay' | 'cancel' | 'delete' | null>(null)
 const dialogError = ref('')
@@ -206,14 +214,26 @@ const notice = ref('')
 const busy = ref(false)
 const refresh = ref(0)
 
-const figures = computed(() => order.value === null
-	? []
-	: [
-			{ label: t('rechnungswerk', 'Auftragssumme netto'), cents: order.value.subtotalCents },
-			{ label: t('rechnungswerk', 'Berechnet netto'), cents: order.value.invoicedNetCents },
-			{ label: t('rechnungswerk', 'Erhalten netto'), cents: order.value.receivedNetCents },
-			{ label: t('rechnungswerk', 'Noch zu berechnen netto'), cents: order.value.subtotalCents - order.value.invoicedNetCents },
-		])
+const nothingLeft = (inv: Invoice): boolean => inv.billingKind === 'final' && inv.totalCents === 0
+
+const figures = computed(() => {
+	const o = order.value
+	if (o === null) { return [] }
+	if (o.finalNetCents !== null) {
+		return [
+			{ label: t('rechnungswerk', 'Auftragssumme netto'), cents: o.subtotalCents },
+			{ label: t('rechnungswerk', 'Endsumme netto'), cents: o.finalNetCents },
+			{ label: t('rechnungswerk', 'Erhaltene Abschläge netto'), cents: o.receivedNetCents },
+			{ label: t('rechnungswerk', 'Rest netto'), cents: o.finalNetCents - o.receivedNetCents },
+		]
+	}
+	return [
+		{ label: t('rechnungswerk', 'Auftragssumme netto'), cents: o.subtotalCents },
+		{ label: t('rechnungswerk', 'Berechnet netto'), cents: o.invoicedNetCents },
+		{ label: t('rechnungswerk', 'Erhalten netto'), cents: o.receivedNetCents },
+		{ label: t('rechnungswerk', 'Noch zu berechnen netto'), cents: o.subtotalCents - o.invoicedNetCents },
+	]
+})
 
 function statusText(inv: Invoice): string {
 	if (inv.paymentStatus === 'paid') { return t('rechnungswerk', 'Bezahlt') }
@@ -270,7 +290,25 @@ async function doAdvance(data: AdvanceInput) {
 	}
 }
 
-async function doPay(data: { date: string, received: string }) {
+async function doFinal() {
+	if (busy.value) { return }
+	busy.value = true
+	error.value = ''
+	notice.value = ''
+	try {
+		const draft = await createFinal(Number(props.id))
+		if (draft.warnings?.includes('DIRECT_DEBIT_RESET_TO_TRANSFER')) {
+			showWarning(t('rechnungswerk', 'Die Schlussrechnung wird per Überweisung bezahlt: Das Mandat des Auftrags ist nicht mehr verwendbar.'))
+		}
+		openInvoice(draft.id)
+	} catch (e) {
+		error.value = messageOf(e, t('rechnungswerk', 'Anlegen fehlgeschlagen'))
+	} finally {
+		busy.value = false
+	}
+}
+
+async function doPay(data: { date: string, received?: string }) {
 	if (busy.value || !target.value) { return }
 	busy.value = true
 	try {

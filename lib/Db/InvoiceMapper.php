@@ -85,6 +85,26 @@ class InvoiceMapper extends QBMapper {
 		return $numbers;
 	}
 
+	/**
+	 * @param int[] $ids
+	 * @return int[] those that are advance invoices
+	 */
+	public function findAdvanceIds(array $ids): array {
+		$found = [];
+		foreach (array_chunk(array_values(array_unique($ids)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('id')->from($this->tableName)
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('billing_kind', $qb->createNamedParameter(Invoice::BILLING_PARTIAL)));
+			$result = $qb->executeQuery();
+			while ($row = $result->fetch()) {
+				$found[] = (int)$row['id'];
+			}
+			$result->closeCursor();
+		}
+		return $found;
+	}
+
 	public function findByIdempotencyKey(string $hash): ?Invoice {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)

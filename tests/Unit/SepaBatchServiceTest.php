@@ -29,6 +29,7 @@ use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\EntitlementService;
+use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\Pain008Builder;
 use OCA\Rechnungswerk\Service\SepaBatchService;
 use OCA\Rechnungswerk\Service\SepaFileStore;
@@ -58,10 +59,13 @@ class SepaBatchServiceTest extends TestCase {
 	private SepaItemMapper&MockObject $items;
 	private SepaFileStore&MockObject $store;
 	private AuditService&MockObject $audit;
+	private InvoiceService&MockObject $invoiceService;
 	private bool $sepa = true;
 	private Settings $settings;
 	/** @var array<int, Invoice> */
 	private array $invoiceRows = [];
+	/** @var array<int, Invoice[]> */
+	private array $invoicesByOrder = [];
 	/** @var array<int, Mandate> */
 	private array $mandateRows = [];
 	/** @var list<SepaItem> */
@@ -92,6 +96,7 @@ class SepaBatchServiceTest extends TestCase {
 		$this->items = $this->createMock(SepaItemMapper::class);
 		$this->store = $this->createMock(SepaFileStore::class);
 		$this->audit = $this->createMock(AuditService::class);
+		$this->invoiceService = $this->createMock(InvoiceService::class);
 		$this->settings = new Settings();
 		$this->settings->setCompanyName('Muster GmbH');
 		$this->settings->setIban('DE89370400440532013000');
@@ -105,6 +110,8 @@ class SepaBatchServiceTest extends TestCase {
 			return $this->invoiceRows[$id] ?? throw new DoesNotExistException('gone');
 		});
 		$this->invoices->method('findDirectDebitDue')->willReturnCallback(fn () => array_values($this->invoiceRows));
+		$this->invoices->method('findOne')->willReturnCallback(fn (int $id): Invoice => $this->invoiceRows[$id] ?? throw new DoesNotExistException('gone'));
+		$this->invoices->method('findByOrderIds')->willReturnCallback(fn (array $ids): array => array_intersect_key($this->invoicesByOrder, array_flip($ids)));
 		$this->invoices->method('update')->willReturnArgument(0);
 		$this->mandateMapper->method('find')->willReturnCallback(function (int $id): ?Mandate {
 			$this->mandateReads[] = 'find:' . $id;
@@ -182,7 +189,7 @@ class SepaBatchServiceTest extends TestCase {
 		return new SepaBatchService(
 			$this->invoices, $this->mandateMapper, $this->batches, $this->items, $settingsService, $crypto,
 			$this->companyClock($now, 'Europe/Berlin'), new TargetCalendar(), new Pain008Builder(), $this->store,
-			$entitlement, $this->audit, $this->db(), $random, $time, $this->l10nStub(), $this->createMock(LoggerInterface::class), $this->users(),
+			$entitlement, $this->audit, $this->db(), $random, $time, $this->l10nStub(), $this->createMock(LoggerInterface::class), $this->users(), $this->invoiceService,
 		);
 	}
 
@@ -877,6 +884,50 @@ class SepaBatchServiceTest extends TestCase {
 		$this->assertNull($invoice->getReceivedCents());
 		$this->assertSame([AuditEntry::UNPAY, AuditEntry::DEBIT_RETURNED], $actions);
 		$this->assertNull($this->insertedItems[0]->getReturnReason());
+	}
+
+	public function testAReturnOfADeductedAdvanceNeedsTheFinalInvoiceCancelledFirst(): void {
+		$advance = $this->submitted(paidAt: '2026-12-30');
+		$advance->setBillingKind(Invoice::BILLING_PARTIAL);
+		$advance->setOrderId(9);
+		$final = new Invoice();
+		$final->setInvoiceType(Invoice::TYPE_INVOICE);
+		$final->setBillingKind(Invoice::BILLING_FINAL);
+		$final->setStatus(Invoice::STATUS_COMMITTED);
+		$final->setNumber('RE-2026-0077');
+		$this->invoicesByOrder = [9 => [$advance, $final]];
+		$this->invoiceRows[9] = new Invoice();
+		$this->locks = [];
+
+		try {
+			$this->service()->recordReturn(1, null, 'carol');
+			$this->fail('Erwartete IllegalStateException');
+		} catch (IllegalStateException $e) {
+			$this->assertSame(ErrorCode::ORDER_STATE_INVALID, $e->getErrorCode());
+			$this->assertStringContainsString('RE-2026-0077', $e->getMessage());
+		}
+		$this->assertNotNull($advance->getPaidAt());
+		$this->assertSame(['invoice:9', 'invoice:1'], $this->locks);
+
+		$final->setStatus(Invoice::STATUS_CANCELLED);
+		$this->invoiceService->expects($this->once())->method('refreshFinalDraft')->with($this->callback(static fn (Invoice $i): bool => $i === $advance && $i->getPaidAt() === null));
+		$this->assertTrue($this->service()->recordReturn(1, null, 'carol')['paymentCleared']);
+	}
+
+	public function testACancelledAdvanceWasNotDeductedAndTakesItsReturn(): void {
+		$advance = $this->submitted();
+		$advance->setBillingKind(Invoice::BILLING_PARTIAL);
+		$advance->setOrderId(9);
+		$advance->setStatus(Invoice::STATUS_CANCELLED);
+		$final = new Invoice();
+		$final->setInvoiceType(Invoice::TYPE_INVOICE);
+		$final->setBillingKind(Invoice::BILLING_FINAL);
+		$final->setStatus(Invoice::STATUS_COMMITTED);
+		$this->invoicesByOrder = [9 => [$advance, $final]];
+		$this->invoiceRows[9] = new Invoice();
+		$this->invoiceService->expects($this->never())->method('refreshFinalDraft');
+
+		$this->assertTrue($this->service()->recordReturn(1, null, 'carol')['cancelled']);
 	}
 
 	/** @return array<string, array{?string}> */

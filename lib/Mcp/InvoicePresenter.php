@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Mcp;
 
 use OCA\Rechnungswerk\Db\Customer;
+use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\Product;
 
 /** Bringt Beträge in Euro mit Punkt und lässt Bankdaten der Kunden draußen. */
@@ -41,9 +42,13 @@ class InvoicePresenter {
 
 	/** @return array<string, mixed> */
 	public function detail(array $invoice): array {
-		$items = array_map(static function (mixed $item): array {
-			$item = $item instanceof \JsonSerializable ? (array)$item->jsonSerialize() : (array)$item;
-
+		$rows = array_map(
+			static fn (mixed $item): array => $item instanceof \JsonSerializable ? (array)$item->jsonSerialize() : (array)$item,
+			$invoice['items'] ?? [],
+		);
+		// Listed apart, so a model that sends the items back does not deduct them twice.
+		$isDeduction = static fn (array $item): bool => ($invoice['billingKind'] ?? null) === Invoice::BILLING_FINAL && ($item['advanceInvoiceId'] ?? null) !== null;
+		$items = array_map(static function (array $item): array {
 			return [
 				'product_id' => $item['productId'] ?? null,
 				'name' => $item['name'] ?? '',
@@ -54,7 +59,12 @@ class InvoicePresenter {
 				'tax_rate' => self::percent((int)($item['taxRateBp'] ?? 0)),
 				'line_total_net' => self::cents((int)($item['lineTotalCents'] ?? 0)),
 			];
-		}, $invoice['items'] ?? []);
+		}, array_values(array_filter($rows, static fn (array $item): bool => !$isDeduction($item))));
+		$deductions = array_map(static fn (array $item): array => [
+			'name' => $item['name'] ?? '',
+			'tax_rate' => self::percent((int)($item['taxRateBp'] ?? 0)),
+			'line_total_net' => self::cents((int)($item['lineTotalCents'] ?? 0)),
+		], array_values(array_filter($rows, $isDeduction)));
 		$taxes = array_map(static fn (array $row): array => [
 			'tax_rate' => self::percent((int)($row['rateBp'] ?? 0)),
 			'net' => self::cents((int)($row['netCents'] ?? 0)),
@@ -82,6 +92,7 @@ class InvoicePresenter {
 			'buyer_reference' => $invoice['buyerReference'] ?? null,
 			'extra_text' => $invoice['extraText'] ?? null,
 			'items' => $items,
+			'deductions' => $deductions,
 			'taxes' => $taxes,
 		];
 	}

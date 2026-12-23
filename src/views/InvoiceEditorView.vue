@@ -34,6 +34,13 @@
 				<WerkPlusUnlockLink />
 			</template>
 		</NcNoteCard>
+		<NcNoteCard v-if="openAdvances.length > 0" type="warning" data-test="open-advances">
+			{{ t('rechnungswerk', 'Noch nicht erledigte Abschläge: {list}. Erfasse im Auftrag zuerst die Zahlung, storniere sie oder lösche den Entwurf. Danach lässt sich die Schlussrechnung festschreiben.', { list: openAdvances.join(', ') }, undefined, { escape: false }) }}
+		</NcNoteCard>
+		<NcNoteCard v-else-if="overpaid" type="warning"
+			:text="roundingExceedsRest
+				? t('rechnungswerk', 'Der Rundungsausgleich ist höher als der Rest. Setze ihn auf 0, dann lässt sich die Schlussrechnung festschreiben.')
+				: t('rechnungswerk', 'Die erhaltenen Abschläge sind höher als die Endsumme. So lässt sich die Schlussrechnung nicht festschreiben.')" />
 		<NcNoteCard v-if="readonly && !recurringLocked && !orderLocked" type="info"
 			:text="isOrder
 				? t('rechnungswerk', 'Du hast keine Berechtigung, diesen Auftrag zu ändern.')
@@ -65,6 +72,8 @@
 		<NcNoteCard v-if="!isOrder && invoice?.orderId != null" type="info">
 			{{ isAdvance && !readonly
 				? t('rechnungswerk', 'Betrag, Kunde und Steuerfall kommen aus dem Auftrag „{title}“. Für einen anderen Betrag den Entwurf löschen und neu anlegen.', { title: invoice.orderTitle ?? '' }, undefined, { escape: false })
+				: isFinal && !readonly
+				? t('rechnungswerk', 'Diese Schlussrechnung gehört zum Auftrag „{title}“. Du kannst die Positionen anpassen, etwa für Nachträge. Kunde und Steuerfall kommen aus dem Auftrag. Prüfe den Leistungszeitraum: Er stammt aus der Planung.', { title: invoice.orderTitle ?? '' }, undefined, { escape: false })
 				: t('rechnungswerk', 'Diese Rechnung gehört zum Auftrag „{title}“.', { title: invoice.orderTitle ?? '' }, undefined, { escape: false }) }}
 			<router-link class="rw-doc-link" :to="{ name: 'order-detail', params: { id: String(invoice.orderId) } }">
 				{{ t('rechnungswerk', 'Auftrag öffnen') }}
@@ -231,15 +240,15 @@
 		<!-- Empfänger -->
 		<section class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Empfänger') }}</h3>
-			<div v-if="!readonly && !isAdvance" class="rw-form-row">
+			<div v-if="!readonly && !orderBound" class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Kunde übernehmen') }}</span>
 					<CustomerPicker @select="onCustomerSelect" />
 					<span class="rw-hint">{{ t('rechnungswerk', 'Kunde auswählen, um die Empfängerdaten automatisch zu übernehmen.') }}</span></label>
 			</div>
 			<div class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Name') }}</span>
-					<ContactPicker v-if="!readonly && !isAdvance" v-model="form.recipientName" @select="onContactSelect" />
-					<input v-else-if="!readonly" v-model="form.recipientName" class="rw-input" type="text" :readonly="isAdvance && !!invoice?.recipientName" />
+					<ContactPicker v-if="!readonly && !orderBound" v-model="form.recipientName" @select="onContactSelect" />
+					<input v-else-if="!readonly" v-model="form.recipientName" class="rw-input" type="text" :readonly="orderBound && !!invoice?.recipientName" />
 					<input v-else class="rw-input" type="text" readonly :value="form.recipientName" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'E-Mail') }}</span>
 					<input v-model="form.recipientEmail" class="rw-input" type="email" :readonly="readonly" /></label>
@@ -257,11 +266,11 @@
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Ort') }}</span>
 					<input v-model="form.recipientCity" class="rw-input" type="text" :readonly="readonly" /></label>
 				<label class="rw-field rw-field--country"><span>{{ t('rechnungswerk', 'Land') }}</span>
-					<CountrySelect v-model="form.recipientCountry" :disabled="readonly || (isAdvance && !!invoice?.recipientCountry)" /></label>
+					<CountrySelect v-model="form.recipientCountry" :disabled="readonly || (orderBound && !!invoice?.recipientCountry)" /></label>
 			</div>
 			<div class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'USt-IdNr. (optional)') }}</span>
-					<input v-model="form.recipientVatId" class="rw-input" type="text" :readonly="readonly || (isAdvance && !!invoice?.recipientVatId)" /></label>
+					<input v-model="form.recipientVatId" class="rw-input" type="text" :readonly="readonly || (orderBound && !!invoice?.recipientVatId)" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Ansprechpartner (optional)') }}</span>
 					<input v-model="form.recipientContactPerson" class="rw-input" type="text" :readonly="readonly" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Telefon (optional)') }}</span>
@@ -323,6 +332,33 @@
 				:defaultTaxRateBp="settingsStore.settings?.defaultTaxRateBp ?? 1900" />
 		</section>
 
+		<section v-if="isFinal" class="rw-section" data-test="deductions">
+			<h3>{{ t('rechnungswerk', 'Erhaltene Abschläge') }}</h3>
+			<p class="rw-hint">
+				{{ deductions.length > 0
+					? t('rechnungswerk', 'Erhaltene Abschläge werden automatisch abgezogen. Die Abzüge lassen sich nicht ändern.')
+					: t('rechnungswerk', 'Zu diesem Auftrag gibt es keinen erhaltenen Abschlag.') }}
+			</p>
+			<div v-if="deductions.length > 0" class="rw-table-wrap">
+				<table class="rw-table">
+					<thead>
+						<tr>
+							<th>{{ t('rechnungswerk', 'Bezeichnung') }}</th>
+							<th v-if="!smallBusiness" class="num">{{ t('rechnungswerk', 'USt') }}</th>
+							<th class="num">{{ t('rechnungswerk', 'Summe netto') }}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="item in deductions" :key="item.id">
+							<td>{{ item.name }}</td>
+							<td v-if="!smallBusiness" class="num">{{ formatTaxRate(taxExempt ? 0 : item.taxRateBp) }}</td>
+							<td class="num">{{ formatCents(item.lineTotalCents) }}</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+
 		<!-- Steuer & Summen -->
 		<section class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Steuer & Summen') }}</h3>
@@ -330,7 +366,7 @@
 				<div class="rw-taxsums__fields">
 					<div class="rw-form-row">
 						<label class="rw-field"><span>{{ t('rechnungswerk', 'Steuerfall') }}</span>
-							<select v-model="form.specialTaxCase" class="rw-input" :disabled="readonly || isAdvance">
+							<select v-model="form.specialTaxCase" class="rw-input" :disabled="readonly || orderBound">
 								<option value="">{{ t('rechnungswerk', 'Regelbesteuerung') }}</option>
 								<option value="reverse_charge">{{ t('rechnungswerk', 'Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)') }}</option>
 								<option value="intra_community">{{ t('rechnungswerk', 'Innergemeinschaftliche Lieferung (steuerfrei)') }}</option>
@@ -340,7 +376,7 @@
 					</div>
 					<div v-if="form.specialTaxCase === 'exempt_domestic'" class="rw-form-row">
 						<label class="rw-field"><span>{{ t('rechnungswerk', 'Befreiungsgrund') }}</span>
-							<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly || isAdvance" /></label>
+							<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly || orderBound" /></label>
 					</div>
 					<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
 						:text="t('rechnungswerk', 'Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.')" />
@@ -495,7 +531,7 @@
 					<template #icon><EyeOutlineIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Vorschau') }}
 				</NcButton>
-				<NcButton variant="primary" :disabled="saving || advanceLocked" @click="askFinalize">
+				<NcButton variant="primary" :disabled="saving || advanceLocked || openAdvances.length > 0 || overpaid" @click="askFinalize">
 					<template #icon><LockIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Festschreiben') }}
 				</NcButton>
@@ -770,11 +806,15 @@ const catchUp = ref(false)
 const auditRefresh = ref(0)
 watch(invoice, () => { auditRefresh.value++ })
 const isAdvance = computed(() => invoice.value?.billingKind === 'partial')
+const isFinal = computed(() => !isRecurring.value && invoice.value?.billingKind === 'final')
+const orderBound = computed(() => isAdvance.value || isFinal.value)
+const deductions = computed(() => isFinal.value ? invoice.value?.items.filter(item => item.advanceInvoiceId != null) ?? [] : [])
+const openAdvances = ref<string[]>([])
 const expectsPeriod = computed(() => isOrder.value || isAdvance.value)
 // Committed documents, advances and billed orders keep their taxation, whatever the settings say today.
 const smallBusiness = computed(() => {
 	const doc = isRecurring.value ? null : invoice.value as InvoiceDetail & Partial<Pick<OrderDetail, 'invoices'>> | null
-	const fixed = doc !== null && (doc.status !== 'draft' || isAdvance.value
+	const fixed = doc !== null && (doc.status !== 'draft' || orderBound.value
 		|| (isOrder.value && doc.invoices?.some(inv => inv.status !== 'cancelled') === true))
 	return fixed ? doc.smallBusiness === true : settingsStore.settings?.smallBusiness ?? false
 })
@@ -1019,10 +1059,16 @@ const roundingAdjustmentCents = computed(() => {
 // Spiegelt InvoiceService::MAX_ROUNDING_ADJUSTMENT_CENTS.
 const roundingAdjustmentInvalid = computed(() => Math.abs(roundingAdjustmentCents.value) > 99)
 
-const totals = computed(() => computeTotals(items.value.map(i => ({
-	taxRateBp: i.taxRateBp,
-	lineTotalCents: lineTotalCents(i.quantity, euroInputToE4(i.priceInput)),
-})), taxExempt.value, roundingAdjustmentCents.value))
+const totals = computed(() => computeTotals([
+	...items.value.map(i => ({
+		taxRateBp: i.taxRateBp,
+		lineTotalCents: lineTotalCents(i.quantity, euroInputToE4(i.priceInput)),
+	})),
+	...deductions.value,
+], taxExempt.value, roundingAdjustmentCents.value))
+
+const overpaid = computed(() => isFinal.value && invoice.value?.status === 'draft' && (totals.value.subtotalCents < 0 || totals.value.totalCents < 0))
+const roundingExceedsRest = computed(() => totals.value.subtotalCents >= 0 && totals.value.totalCents >= totals.value.roundingAdjustmentCents)
 
 const totalsTaxCents = computed(() => totals.value.taxBreakdown.reduce((sum, row) => sum + row.taxCents, 0))
 
@@ -1088,6 +1134,7 @@ watch(() => [route.name, props.id] as const, async ([, newId]) => {
 
 /** Blank editor state for a fresh invoice (SPA navigation, no remount). */
 function resetEditor() {
+	openAdvances.value = []
 	invoice.value = null
 	recurring.value = null
 	recurringPreviewPeriods.value = []
@@ -1159,7 +1206,8 @@ function fillForm(detail: InvoiceDetail) {
 	form.validUntil = detail.validUntil ?? ''
 	orderTitle.value = detail.orderTitle ?? ''
 	form.offerFreeform = detail.offerFreeform ?? false
-	items.value = detail.items.length > 0 ? detail.items.map(itemFromInvoiceItem) : [emptyItem()]
+	const own = detail.invoiceType === 'cancellation' ? detail.items : detail.items.filter(item => item.advanceInvoiceId == null)
+	items.value = own.length > 0 ? own.map(itemFromInvoiceItem) : [emptyItem()]
 }
 
 function resetSchedule(today = '') {
@@ -1243,6 +1291,8 @@ async function load(id: number, token: number = navToken) {
 	if (token !== navToken) {
 		return
 	}
+	openAdvances.value = []
+	loadOpenAdvances(detail, token)
 	recurring.value = series
 	invoice.value = detail
 	recurringFromInvoiceId.value = null
@@ -1255,6 +1305,16 @@ async function load(id: number, token: number = navToken) {
 	}
 	fillForm(detail)
 	markSaved()
+}
+
+/** Only a hint: without it the server still refuses to commit. */
+async function loadOpenAdvances(detail: InvoiceDetail, token: number) {
+	if (detail.billingKind !== 'final' || detail.status !== 'draft' || detail.orderId == null) { return }
+	const order = await getOrder(detail.orderId).catch(() => null)
+	if (order === null || token !== navToken) { return }
+	openAdvances.value = order.invoices
+		.filter(inv => inv.billingKind === 'partial' && (inv.status === 'draft' || (inv.status === 'committed' && inv.paymentStatus !== 'paid')))
+		.map(inv => inv.number ?? t('rechnungswerk', '(Entwurf)'))
 }
 
 function addNote() {
@@ -1392,6 +1452,11 @@ function buildInput(): InvoiceInput {
 		delete input.taxExemptionReason
 		delete input.roundingAdjustmentCents
 		delete input.discountTerms
+	}
+	if (isFinal.value) {
+		delete input.customerId
+		delete input.specialTaxCase
+		delete input.taxExemptionReason
 	}
 	return input
 }

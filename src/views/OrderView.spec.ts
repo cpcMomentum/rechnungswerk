@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
 	get: vi.fn(),
 	list: vi.fn(),
 	advance: vi.fn(),
+	final: vi.fn(),
 	remove: vi.fn(),
 	pay: vi.fn(),
 	unpay: vi.fn(),
@@ -21,7 +22,7 @@ const m = vi.hoisted(() => ({
 }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: m.push }) }))
 vi.mock('@nextcloud/dialogs', () => ({ showWarning: m.warn }))
-vi.mock('@/api/orders', () => ({ listOrders: m.list, getOrder: m.get, createAdvance: m.advance, deleteOrder: m.remove }))
+vi.mock('@/api/orders', () => ({ listOrders: m.list, getOrder: m.get, createAdvance: m.advance, createFinal: m.final, deleteOrder: m.remove }))
 vi.mock('@/api/invoices', () => ({ markInvoicePaid: m.pay, markInvoiceUnpaid: m.unpay, cancelInvoice: m.cancel }))
 vi.mock('@/stores/permissionStore', () => ({ usePermissionStore: () => m.permission }))
 vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => ({ settings: { today: '2026-12-23' }, fetch: async () => {} }) }))
@@ -82,6 +83,8 @@ invoicedNetCents: 300000,
 draftNetCents: 0,
 receivedNetCents: 0,
 remainingNetCents: 700000,
+finalNetCents: null,
+started: true,
 relatedQuoteId: null,
 items: [],
 invoices: [invoice()],
@@ -123,6 +126,65 @@ describe('OrderView', () => {
 		expect(m.advance).toHaveBeenLastCalledWith(7, { label: 'A', netInput: '1' })
 		expect(m.push).toHaveBeenCalledWith({ name: 'invoice-detail', params: { id: '9' } })
 		expect(m.warn).toHaveBeenCalledOnce()
+	})
+
+	it('legt die Schlussrechnung an und öffnet den Entwurf', async () => {
+		const w = await show()
+		m.final.mockRejectedValueOnce({ message: 'Empfänger fehlt' })
+		await w.find('[data-test="final"]').trigger('click')
+		await flushPromises()
+		expect(w.text()).toContain('Empfänger fehlt')
+		expect(m.push).not.toHaveBeenCalled()
+
+		m.final.mockResolvedValueOnce({ id: 11, warnings: ['DIRECT_DEBIT_RESET_TO_TRANSFER'] })
+		await w.find('[data-test="final"]').trigger('click')
+		await flushPromises()
+		expect(m.final).toHaveBeenLastCalledWith(7)
+		expect(m.push).toHaveBeenCalledWith({ name: 'invoice-detail', params: { id: '11' } })
+		expect(m.warn).toHaveBeenCalledOnce()
+	})
+
+	it.each([
+		['ohne WerkPlus, angefangen', false, { started: true }, true],
+		['ohne WerkPlus, nicht angefangen', false, { started: false, invoices: [] }, false],
+		['mit WerkPlus, ohne Abschlag', true, { started: false, invoices: [] }, true],
+		['Entwurf vorhanden', true, { invoices: [invoice({ id: 8, billingKind: 'final', status: 'draft', number: null, paymentStatus: null })] }, false],
+		['Schlussrechnung storniert', true, { invoices: [invoice({ id: 8, billingKind: 'final', status: 'cancelled', paymentStatus: null })] }, true],
+		['abgerechnet', true, { orderStatus: 'settled' }, false],
+	])('bietet die Schlussrechnung an, wenn sie möglich ist: %s', async (_name, enabled, over, offered) => {
+		m.enabled.value = enabled
+		const w = await show(order(over))
+		expect(w.find('[data-test="final"]').exists()).toBe(offered)
+	})
+
+	it('nimmt keinen Abschlag mehr an, solange ein Entwurf der Schlussrechnung besteht', async () => {
+		const w = await show(order({ invoices: [invoice(), invoice({ id: 8, billingKind: 'final', status: 'draft', number: null, paymentStatus: null })] }))
+		expect(w.find('[data-test="advance"]').exists()).toBe(false)
+	})
+
+	it('zeigt bei einem abgerechneten Auftrag die Endsumme und sperrt die abgezogenen Abschläge', async () => {
+		const w = await show(order({
+			orderStatus: 'settled',
+			receivedNetCents: 300000,
+			remainingNetCents: 0,
+			finalNetCents: 1050000,
+			invoices: [invoice({ paymentStatus: 'paid', paidAt: '2026-12-22' }), invoice({ id: 8, billingKind: 'final' })],
+		}))
+		expect(w.findAll('.rw-kpi__num').map(n => n.text())).toEqual([1000000, 1050000, 300000, 750000].map(c => formatCents(c)))
+		expect(w.find('[data-test="unpay"]').exists()).toBe(false)
+		await w.find('[data-test="pay"]').trigger('click')
+		w.findComponent(AdvancePaymentDialog).vm.$emit('confirm', { date: '2026-12-22' })
+		await flushPromises()
+		expect(m.pay).toHaveBeenCalledWith(8, '2026-12-22', undefined)
+	})
+
+	it('bietet bei einer Schlussrechnung über 0 € kein Zurücknehmen der Zahlung an', async () => {
+		const w = await show(order({ orderStatus: 'settled', finalNetCents: 300000, invoices: [invoice({ id: 8, billingKind: 'final', totalCents: 0, paymentStatus: 'paid', paidAt: '2026-12-22' })] }))
+		expect(w.find('[data-test="unpay"]').exists()).toBe(false)
+		await w.find('[data-test="cancel"]').trigger('click')
+		await w.find('.stub-ok').trigger('click')
+		await flushPromises()
+		expect(m.cancel).toHaveBeenCalledWith(8)
 	})
 
 	it('erfasst eine Zahlung mit Betrag und lädt den Auftrag neu', async () => {
@@ -219,10 +281,11 @@ describe('OrdersView', () => {
 	}
 
 	it('listet Aufträge und öffnet sie', async () => {
-		const w = await list([order(), order({ id: 8, orderStatus: 'settled' })])
+		const w = await list([order(), order({ id: 8, orderStatus: 'settled', finalNetCents: 1050000 })])
 		const rows = w.findAll('tbody tr')
 		expect(rows[0].text()).toContain('Läuft')
 		expect(rows[1].text()).toContain('Abgerechnet')
+		expect(rows.map(r => r.findAll('td')[4].text())).toEqual([300000, 1050000].map(c => formatCents(c)))
 		await rows[1].trigger('click')
 		expect(m.push).toHaveBeenCalledWith({ name: 'order-detail', params: { id: '8' } })
 	})

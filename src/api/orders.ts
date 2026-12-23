@@ -28,5 +28,8 @@ export const updateOrder = (id: number, data: InvoiceInput): Promise<OrderDetail
 export const deleteOrder = (id: number): Promise<void> =>
 	apiDelete(`/orders/${id}`)
 
+export const createFinal = (id: number): Promise<InvoiceDetail> =>
+	apiPost<InvoiceDetail>(`/orders/${id}/final`, {})
+
 export const createAdvance = (id: number, data: AdvanceInput): Promise<InvoiceDetail> =>
 	apiPost<InvoiceDetail>(`/orders/${id}/advances`, { data })

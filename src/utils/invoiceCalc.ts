@@ -9,6 +9,9 @@
 import type { TaxBreakdownRow } from '@/types/api'
 import { parseQuantity } from './numberInput'
 
+/** PHP rounds halves away from zero, Math.round towards positive infinity. */
+const roundHalfAway = (value: number): number => Math.sign(value) * Math.round(Math.abs(value))
+
 /**
  * Line total in cents from a decimal quantity string and a unit price in
  * ten-thousandths of a euro (1/10000 €, #147). Rounded to whole cents once.
@@ -21,7 +24,7 @@ export function lineTotalCents(quantity: string | number, unitPriceE4: number): 
 		return 0
 	}
 	const milli = Math.round(Number(normalized) * 1000)
-	return Math.round((milli * unitPriceE4) / 100000)
+	return roundHalfAway((milli * unitPriceE4) / 100000)
 }
 
 export interface Totals {
@@ -47,7 +50,7 @@ export function computeTotals(lines: Array<{ taxRateBp: number, lineTotalCents: 
 		.map(([rateBp, netCents]) => ({
 			rateBp,
 			netCents,
-			taxCents: taxExempt ? 0 : Math.round((netCents * rateBp) / 10000),
+			taxCents: taxExempt ? 0 : roundHalfAway((netCents * rateBp) / 10000),
 		}))
 
 	const totalTax = breakdown.reduce((sum, row) => sum + row.taxCents, 0)

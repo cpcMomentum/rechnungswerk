@@ -53,6 +53,7 @@ class OrderControllerTest extends TestCase {
 		yield 'update' => ['update', [7, []], true];
 		yield 'destroy' => ['destroy', [7], true];
 		yield 'createAdvance' => ['createAdvance', [7, []], true];
+		yield 'createFinal' => ['createFinal', [7], true];
 	}
 
 	/** @param list<mixed> $args */
@@ -81,9 +82,11 @@ class OrderControllerTest extends TestCase {
 	public function testCreatingPassesTheSignedInUser(): void {
 		$this->service->expects($this->once())->method('create')->with('alice', ['orderTitle' => 'x'])->willReturn(['id' => 7]);
 		$this->service->expects($this->once())->method('createAdvance')->with(7, 'alice', ['label' => 'x'])->willReturn(['id' => 8]);
+		$this->service->expects($this->once())->method('createFinal')->with(7, 'alice')->willReturn(['id' => 9]);
 
 		$this->assertSame(Http::STATUS_CREATED, $this->controller()->create(['orderTitle' => 'x'])->getStatus());
 		$this->assertSame(Http::STATUS_CREATED, $this->controller()->createAdvance(7, ['label' => 'x'])->getStatus());
+		$this->assertSame(Http::STATUS_CREATED, $this->controller()->createFinal(7)->getStatus());
 	}
 
 	public function testUpdatingAndDeleting(): void {

@@ -42,9 +42,11 @@ die Stellen, an denen die API etwas anderes tut, als ein Feldname vermuten läss
 | `GET /mandates/{id}` | ein Mandat lesen | `mandates:read` |
 | `POST /mandates/{id}/revoke` | selbst angelegtes Mandat widerrufen | `mandates:revoke` |
 
-Aufträge und das Anlegen von Abschlagsrechnungen gibt es nur in der Oberfläche. Abschlagsrechnungen selbst erscheinen
-unter `/invoices`: `billingKind` ist dort `partial`, `orderId` und `orderTitle` nennen den Auftrag, `receivedCents` den
-erhaltenen Betrag, falls er unter dem Rechnungsbetrag liegt.
+Aufträge und das Anlegen von Abschlags- und Schlussrechnungen gibt es nur in der Oberfläche. Die Rechnungen selbst erscheinen
+unter `/invoices`: Bei einem Abschlag ist `billingKind` dort `partial`, `orderId` und `orderTitle` nennen den Auftrag, `receivedCents` den
+erhaltenen Betrag, falls er unter dem Rechnungsbetrag liegt. Eine Schlussrechnung trägt `billingKind` `final`. Ihre
+Abzugszeilen haben die Menge `-1` und nennen in `advanceInvoiceId` den abgezogenen Abschlag. Solange sie festgeschrieben
+ist, führen Storno, `pay` und `unpay` eines abgezogenen Abschlags zu 409.
 
 Ändern (`PATCH`), Duplizieren und „unbezahlt“ sind bei Rechnungen der Oberfläche vorbehalten. Serienrechnungen haben eigene Endpunkte unter `/recurring`.
 
@@ -601,6 +603,7 @@ Kundendaten enthalten.
 | `RECURRING_NOT_FOUND` | 404 | unbekannte Serien-ID |
 | `RECURRING_STATE_INVALID` | 409 | Serie ist beendet, hat bereits Läufe oder der Zeitplan ist nach Läufen nicht mehr änderbar |
 | `ORDER_FEATURE_LOCKED` | 403 | Abschlagsrechnungen gehören zu WerkPlus; ohne `rw_progress_invoices` lässt sich ein Abschlag nicht festschreiben |
+| `ORDER_STATE_INVALID` | 409 | Der Stand des Auftrags lässt die Änderung nicht zu, etwa bei einem offenen Abschlag oder nach der Schlussrechnung |
 | `RECURRING_FEATURE_LOCKED` | 403 | Serienrechnungen gehören zu WerkPlus; ohne `rw_recurring` sind Anlegen, Bearbeiten, Beenden und Fortsetzen gesperrt |
 | `DIRECT_DEBIT_NOT_READY` | 409 | Lastschrift-Rechnung ohne gültige Gläubiger-ID, ohne verwendbares Mandat oder mit zu kurzer Vorabankündigung |
 | `DIRECT_DEBIT_SCHEDULED` | 409 | Storno oder Zahlungseingang einer Rechnung, die in einer offenen Sammeldatei steckt |

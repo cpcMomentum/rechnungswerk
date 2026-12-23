@@ -66,6 +66,7 @@ class SepaBatchService {
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
 		private readonly IUserManager $userManager,
+		private readonly InvoiceService $invoiceService,
 	) {
 	}
 
@@ -277,7 +278,7 @@ class SepaBatchService {
 		$reason = $this->parseReason($reason);
 		$this->db->beginTransaction();
 		try {
-			$invoice = $this->lockInvoice($invoiceId);
+			$invoice = $this->lockInvoiceAfterItsOrder($invoiceId);
 			if ($invoice === null || $invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
 				throw (new NotFoundException($this->l10n->t('Rechnung nicht gefunden.')))->withErrorCode(ErrorCode::INVOICE_NOT_FOUND);
 			}
@@ -286,6 +287,7 @@ class SepaBatchService {
 				throw (new IllegalStateException($this->l10n->t('Eine Rücklastschrift lässt sich nur für eine eingereichte Lastschrift erfassen, die noch nicht zurückgekommen ist.')))
 					->withErrorCode(ErrorCode::DIRECT_DEBIT_NOT_SUBMITTED);
 			}
+			$this->assertNotDeducted($invoice);
 			$item->setStatus(SepaItem::STATUS_RETURNED);
 			$item->setReturnReason($reason);
 			$item->setReturnedAt($this->timeFactory->getTime());
@@ -302,6 +304,7 @@ class SepaBatchService {
 			}
 			$this->invoiceMapper->update($invoice);
 			if ($paymentCleared) {
+				$this->invoiceService->refreshFinalDraft($invoice);
 				$this->auditService->record(AuditEntry::UNPAY, $invoice);
 			}
 			$this->auditService->record(AuditEntry::DEBIT_RETURNED, $invoice);
@@ -495,6 +498,31 @@ class SepaBatchService {
 			$this->db->rollBack();
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: rollback after a SEPA batch error failed', ['exception' => $e, 'cause' => $cause->getMessage()]);
+		}
+	}
+
+	private function lockInvoiceAfterItsOrder(int $id): ?Invoice {
+		try {
+			$orderId = $this->invoiceMapper->findOne($id)->getOrderId();
+		} catch (DoesNotExistException) {
+			return null;
+		}
+		if ($orderId !== null) {
+			$this->lockInvoice($orderId);
+		}
+		return $this->lockInvoice($id);
+	}
+
+	/** @throws IllegalStateException */
+	private function assertNotDeducted(Invoice $invoice): void {
+		if (!$invoice->isAdvance() || $invoice->getStatus() === Invoice::STATUS_CANCELLED) {
+			return;
+		}
+		$id = (int)$invoice->getOrderId();
+		$final = ProgressBilling::settledBy($this->invoiceMapper->findByOrderIds([$id])[$id] ?? []);
+		if ($final !== null) {
+			throw (new IllegalStateException($this->l10n->t('Dieser Abschlag ist in der Schlussrechnung %1$s abgezogen. Storniere zuerst die Schlussrechnung.', [(string)$final->getNumber()])))
+				->withErrorCode(ErrorCode::ORDER_STATE_INVALID);
 		}
 	}
 
