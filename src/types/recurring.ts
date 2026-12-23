@@ -81,7 +81,8 @@ export interface RecurringSeries extends RecurringSchedule {
 	preview?: RecurringPreview
 	/** Only in the list. */
 	openFailure?: 'commit_failed' | 'send_failed' | null
-	/** Only in answers to create and update. */
+	/** Only in answers to get, create and update. */
 	unknownPlaceholders?: string[]
+	/** Only in answers to create and update. */
 	warnings?: string[]
 }

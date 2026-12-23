@@ -25,6 +25,6 @@ export const RECURRING_MAIL_SUBJECT = customerMailSubject('invoice', '{rechnungs
 
 export function customerMailFallbackBody(isQuote: boolean): string {
 	return isQuote
-		? 'anbei erhalten Sie unser Angebot als PDF.'
-		: 'anbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).'
+		? 'Guten Tag,\n\nanbei erhalten Sie unser Angebot als PDF.'
+		: 'Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).'
 }

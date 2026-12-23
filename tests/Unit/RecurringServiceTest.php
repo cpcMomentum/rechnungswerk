@@ -299,6 +299,13 @@ class RecurringServiceTest extends TestCase {
 		$this->service->create('alice', $this->data(['mode' => Recurring::MODE_COMMIT_SEND]));
 	}
 
+	public function testReadingASeriesNamesItsUnknownPlaceholders(): void {
+		$this->current = $this->series();
+		$this->template = ['greeting' => 'Zu {betrag}'];
+
+		$this->assertSame(['betrag'], $this->service->get(9)['unknownPlaceholders']);
+	}
+
 	public function testTheInvoiceNumberIsOnlyKnownInTheMail(): void {
 		$this->current = $this->series();
 		$this->template = ['greeting' => 'Zu {rechnungsnummer}'];

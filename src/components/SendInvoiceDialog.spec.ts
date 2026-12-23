@@ -88,8 +88,8 @@ describe('customerMail', () => {
 	})
 
 	it('Ersatztext ist fest deutsch', () => {
-		expect(customerMailFallbackBody(true)).toBe('anbei erhalten Sie unser Angebot als PDF.')
-		expect(customerMailFallbackBody(false)).toBe('anbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).')
+		expect(customerMailFallbackBody(true)).toBe('Guten Tag,\n\nanbei erhalten Sie unser Angebot als PDF.')
+		expect(customerMailFallbackBody(false)).toBe('Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).')
 	})
 })
 

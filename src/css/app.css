@@ -575,6 +575,13 @@
 	.app-rechnungswerk .rw-view {
 		padding: 16px 12px 20px;
 	}
+	/* The navigation toggle floats over the top left corner. */
+	.app-rechnungswerk .rw-view > :first-child {
+		padding-inline-start: 36px;
+	}
+	.app-rechnungswerk .rw-view__head {
+		flex-wrap: wrap;
+	}
 	.app-rechnungswerk .rw-settingspage {
 		flex-direction: column;
 	}
