@@ -70,6 +70,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Changed
 
+- **Kundenversand:** Der vorgeschlagene Mailtext beginnt mit „Guten Tag,“, wenn der Beleg keine eigene Anrede hat, auch
+  beim automatischen Versand aus einer Serie
 - **Kundenstamm:** Kundennummern werden auch in der Oberfläche und der REST-API beim Anlegen und Ändern
   ohne Beachtung von Groß- und Kleinschreibung auf Dubletten geprüft (#521)
 - Neue Abhängigkeit `digitick/sepa-xml` 3.2.0 (LGPL-3.0-or-later) für die SEPA-Sammeldateien (#334)
@@ -82,6 +84,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Fixed
 
+- **Handy-Ansicht:** Das Menüsymbol verdeckt die Seitenüberschrift nicht mehr, „Neuer Kunde“ ist nicht mehr abgeschnitten
 - **Hintergrundjobs:** DATEV-Bestätigung, Nachziehen der Belege und Lizenzabgleich halten jetzt ihren Abstand ein. Bisher
   setzte jeder Seitenaufruf sie zurück, sodass sie bei jedem Cron-Lauf starteten
 - **API-Schlüssel:** Die Tabelle passt wieder in ihre Karte und zeigt alle Rechte ungekürzt, „Widerrufen“ ist

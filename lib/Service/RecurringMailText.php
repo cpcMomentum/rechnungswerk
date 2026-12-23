@@ -15,7 +15,7 @@ use DateTimeImmutable;
 final class RecurringMailText {
 
 	public const DEFAULT_SUBJECT = 'Rechnung {rechnungsnummer}';
-	private const DEFAULT_OPENING = 'anbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).';
+	private const DEFAULT_OPENING = "Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).";
 
 	/**
 	 * @param array<string, mixed> $invoice as presented by InvoiceService

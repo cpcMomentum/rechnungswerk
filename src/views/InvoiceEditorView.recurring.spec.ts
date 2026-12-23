@@ -967,6 +967,13 @@ fromInvoiceId: 3,
 		expect(wrapper.text()).toContain('Prüfe bitte die Vorlage der Serie')
 	})
 
+	it('warnt schon beim Öffnen einer Serie über unbekannte Platzhalter', async () => {
+		mocks.recurring.get.mockResolvedValue({ ...series(), unknownPlaceholders: ['farbton'] })
+		const wrapper = await mountEditor()
+
+		expect(wrapper.text()).toContain('Unbekannte Platzhalter in der Vorlage: farbton')
+	})
+
 	it('sperrt nach dem ersten Lauf nur Intervall, Ankertag und ersten Termin', async () => {
 		mocks.recurring.runs.mockResolvedValue([run()])
 		const wrapper = await mountEditor()

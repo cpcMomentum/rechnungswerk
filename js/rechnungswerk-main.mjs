@@ -6609,7 +6609,7 @@ var v9 = { class: "rw-view rw-view--narrow" }, y9 = { class: "rw-editor-head" },
 			return Tt.value ? e + " " + y("rechnungswerk", "Sie wird automatisch an DATEV übergeben.") : e;
 		});
 		function en(e, t) {
-			return [e.trim() === "" ? p.value ? "anbei erhalten Sie unser Angebot als PDF." : "anbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF)." : e.trim(), t.trim()].filter((e) => e !== "").join("\n\n");
+			return [e.trim() === "" ? p.value ? "Guten Tag,\n\nanbei erhalten Sie unser Angebot als PDF." : "Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF)." : e.trim(), t.trim()].filter((e) => e !== "").join("\n\n");
 		}
 		let tn = j(() => en(S.value?.greeting ?? d.defaultContent(v.value, "opening"), S.value?.extraText ?? d.defaultContent(v.value, "closing"))), nn = T(null), rn = j(() => nn.value?.openFailure === "commit_failed" ? y("rechnungswerk", "Das automatische Festschreiben ist gescheitert. Schreibe die Rechnung von Hand fest; falls etwas fehlt, siehst du dabei den Grund.") : nn.value?.errorCode === "RECURRING_SEND_UNCLEAR" ? y("rechnungswerk", "Der automatische Versand brach ab. Ob die E-Mail hinausging, ist unklar. Bitte prüfe das, bevor du die Rechnung erneut sendest.") : y("rechnungswerk", "Diese Rechnung wurde nicht automatisch an den Kunden gesendet. Bitte sende sie von Hand.")), an = j(() => g.value ? C.value?.name?.trim() || se.value.trim() || y("rechnungswerk", "Neue Serie") : S.value ? S.value.number ?? y("rechnungswerk", "Entwurf") : p.value ? y("rechnungswerk", "Neues Angebot") : y("rechnungswerk", "Neue Rechnung")), on = j(() => {
 			if (P.roundingAdjustmentCents === "") return 0;
@@ -6697,7 +6697,7 @@ var v9 = { class: "rw-view rw-view--narrow" }, y9 = { class: "rw-editor-head" },
 				n = await s.get(e);
 				let [i, a] = await Promise.all([s.preview(e), s.runs(e).catch(() => null)]);
 				if (t !== dn) return;
-				r = n.template, re.value = i.periods ?? [], E.value = a ?? [], ie.value = a === null, ae.value = [];
+				r = n.template, re.value = i.periods ?? [], E.value = a ?? [], ie.value = a === null, ae.value = n.unknownPlaceholders ?? [];
 			} else r = await _.value.get(e), bn(r, t);
 			t === dn && (C.value = n, S.value = r, oe.value = null, n ? (se.value = n.name, Object.assign(O, h9(n))) : (se.value = "", Object.assign(O, ce())), pn(r), tr());
 		}
@@ -7954,7 +7954,7 @@ var v9 = { class: "rw-view rw-view--narrow" }, y9 = { class: "rw-editor-head" },
 			]);
 		};
 	}
-}), [["__scopeId", "data-v-ec893048"]]), sO = { class: "rw-view" }, cO = { class: "rw-view__head" }, lO = { key: 2 }, uO = { class: "rw-filterbar" }, dO = ["onClick"], fO = { class: "rw-chip__n" }, pO = { class: "rw-table-wrap" }, mO = { class: "rw-table" }, hO = { class: "num" }, gO = ["onClick"], _O = { class: "rw-status-cell" }, vO = { class: "rw-qstatus-text" }, yO = { class: "rw-nowrap" }, bO = { class: "num" }, xO = { class: "rw-col-actions" }, SO = { class: "rw-actions" }, CO = /*#__PURE__*/ X(/* @__PURE__ */ H({
+}), [["__scopeId", "data-v-6e60b870"]]), sO = { class: "rw-view" }, cO = { class: "rw-view__head" }, lO = { key: 2 }, uO = { class: "rw-filterbar" }, dO = ["onClick"], fO = { class: "rw-chip__n" }, pO = { class: "rw-table-wrap" }, mO = { class: "rw-table" }, hO = { class: "num" }, gO = ["onClick"], _O = { class: "rw-status-cell" }, vO = { class: "rw-qstatus-text" }, yO = { class: "rw-nowrap" }, bO = { class: "num" }, xO = { class: "rw-col-actions" }, SO = { class: "rw-actions" }, CO = /*#__PURE__*/ X(/* @__PURE__ */ H({
 	__name: "QuotesView",
 	setup(e) {
 		let t = gs(), r = g7(), i = T(""), a = [
@@ -9612,7 +9612,7 @@ var Ek = { class: "rw-view" }, eA = { class: "rw-view__head" }, tA = { class: "r
 			])
 		]));
 	}
-}), [["__scopeId", "data-v-1eff74a5"]]), EI = {
+}), [["__scopeId", "data-v-4a598f1b"]]), EI = {
 	name: "ContentSaveIcon",
 	emits: ["click"],
 	props: {

@@ -429,8 +429,8 @@ Der Leistungszeitraum richtet sich nach `periodType` und `billingMode`: `calenda
 `from_run` von Termin zu Termin: im Voraus vom Termin bis zum Tag vor dem nächsten, im Nachhinein vom vorigen Termin bis
 zum Tag vor diesem. Die Vorschau nennt je Termin `date`, `start` und `end`. In Positionsname, Beschreibung, Anrede
 und Schlusstext können die Platzhalter `{leistungsmonat}`, `{quartal}`, `{jahr}`, `{zeitraum_von}` und
-`{zeitraum_bis}` stehen. Unbekannte Platzhalter bleiben im Text stehen; die Antwort nach dem Speichern nennt sie unter
-`unknownPlaceholders`, sofern sie nur aus Kleinbuchstaben und Unterstrichen bestehen.
+`{zeitraum_bis}` stehen. Unbekannte Platzhalter bleiben im Text stehen; `GET /recurring/{id}` und die Antwort nach dem
+Speichern nennen sie unter `unknownPlaceholders`, sofern sie nur aus Kleinbuchstaben und Unterstrichen bestehen.
 
 Liegt der erste Termin in der Vergangenheit, wird standardmäßig der nächste künftige Termin verwendet. Mit
 `catchUp: true` entstehen für die verpassten Termine nachträglich Entwürfe. Die Oberfläche fragt diese Entscheidung

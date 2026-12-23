@@ -205,6 +205,12 @@ async function confirmDelete() {
 	align-items: center;
 	gap: 8px;
 }
+@media (max-width: 700px) {
+	.rw-view__actions {
+		flex-shrink: 1;
+		flex-wrap: wrap;
+	}
+}
 .rw-import {
 	padding: 20px 24px 28px;
 	display: flex;

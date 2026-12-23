@@ -1163,7 +1163,7 @@ async function load(id: number, token: number = navToken) {
 		recurringPreviewPeriods.value = preview.periods ?? []
 		recurringRuns.value = runs ?? []
 		runsFailed.value = runs === null
-		unknownPlaceholders.value = []
+		unknownPlaceholders.value = series.unknownPlaceholders ?? []
 	} else {
 		// Quotes and invoices share ids but have different endpoints.
 		detail = await docStore.value.get(id)
@@ -1776,6 +1776,14 @@ function fail(e: unknown, fallback: string) {
 .rw-editor-head :deep(.breadcrumb) {
 	flex: 1 1 auto;
 	min-width: 0;
+}
+@media (max-width: 700px) {
+	.rw-editor-head {
+		flex-wrap: wrap;
+	}
+	.rw-editor-head :deep(.breadcrumb) {
+		flex-basis: 100%;
+	}
 }
 /* Section header with an inline "insert template" action (#126/#141). */
 .rw-section-head {

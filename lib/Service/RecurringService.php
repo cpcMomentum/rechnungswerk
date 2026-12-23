@@ -177,7 +177,9 @@ class RecurringService {
 
 	/** @return array<string, mixed> */
 	public function get(int $id): array {
-		return $this->present($this->find($id));
+		$series = $this->find($id);
+		$data = $this->present($series);
+		return $data + ['unknownPlaceholders' => $this->unknownPlaceholders($series, $data['template'])];
 	}
 
 	/** Whether a series created from this invoice would take over its mandate. */

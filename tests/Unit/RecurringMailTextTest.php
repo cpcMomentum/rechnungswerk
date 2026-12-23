@@ -39,6 +39,6 @@ class RecurringMailTextTest extends TestCase {
 	public function testAnInvoiceWithoutAGreetingGetsTheStandardSentence(): void {
 		$mail = RecurringMailText::render(null, null, ['greeting' => ' ', 'extraText' => null] + self::INVOICE);
 
-		$this->assertSame('anbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).', $mail['body']);
+		$this->assertSame("Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung als E-Rechnung (ZUGFeRD-PDF).", $mail['body']);
 	}
 }
