@@ -36,6 +36,12 @@ use OCP\DB\Types;
  * @method void setLineTotalCents(int $lineTotalCents)
  * @method int getSortOrder()
  * @method void setSortOrder(int $sortOrder)
+ * @method ?int getAdvanceInvoiceId()
+ * @method void setAdvanceInvoiceId(?int $advanceInvoiceId)
+ * @method ?string getAdvanceNumber()
+ * @method void setAdvanceNumber(?string $advanceNumber)
+ * @method ?\DateTime getAdvanceDate()
+ * @method void setAdvanceDate(?\DateTime $advanceDate)
  */
 class InvoiceItem extends Entity implements JsonSerializable {
 	// UN/ECE Recommendation 20 unit codes used in EN16931.
@@ -90,6 +96,10 @@ class InvoiceItem extends Entity implements JsonSerializable {
 	protected ?int $taxRateBp = null;
 	protected ?int $lineTotalCents = null;
 	protected ?int $sortOrder = null;
+	/** Set on lines of a final invoice that deduct an advance, with its number and date for BG-3. */
+	protected ?int $advanceInvoiceId = null;
+	protected ?string $advanceNumber = null;
+	protected ?\DateTime $advanceDate = null;
 
 	public function __construct() {
 		$this->addType('invoiceId', Types::INTEGER);
@@ -104,6 +114,9 @@ class InvoiceItem extends Entity implements JsonSerializable {
 		$this->addType('taxRateBp', Types::INTEGER);
 		$this->addType('lineTotalCents', Types::INTEGER);
 		$this->addType('sortOrder', Types::INTEGER);
+		$this->addType('advanceInvoiceId', Types::INTEGER);
+		$this->addType('advanceNumber', Types::STRING);
+		$this->addType('advanceDate', Types::DATE);
 	}
 
 	public function jsonSerialize(): array {
@@ -120,6 +133,7 @@ class InvoiceItem extends Entity implements JsonSerializable {
 			'taxRateBp' => $this->getTaxRateBp(),
 			'lineTotalCents' => $this->getLineTotalCents(),
 			'sortOrder' => $this->getSortOrder(),
+			'advanceInvoiceId' => $this->getAdvanceInvoiceId(),
 		];
 	}
 }

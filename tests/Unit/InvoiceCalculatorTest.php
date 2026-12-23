@@ -370,4 +370,12 @@ class InvoiceCalculatorTest extends TestCase {
 		$this->assertSame(3800, $totals['taxBreakdown'][1]['taxCents']);
 		$this->assertSame(34580, $totals['totalCents']);
 	}
+
+	public function testFileNameNamesAdvanceAndFinalInvoice(): void {
+		[$invoice, $settings] = $this->fileNameFixtures('{typ}-{nummer}');
+		$invoice->setBillingKind(Invoice::BILLING_PARTIAL);
+		$this->assertSame('Abschlagsrechnung-RE-2026-0007.pdf', InvoiceCalculator::buildPdfFileName($invoice, $settings));
+		$invoice->setBillingKind(Invoice::BILLING_FINAL);
+		$this->assertSame('Schlussrechnung-RE-2026-0007.pdf', InvoiceCalculator::buildPdfFileName($invoice, $settings));
+	}
 }
