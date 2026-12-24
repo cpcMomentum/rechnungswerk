@@ -126,17 +126,25 @@ class ProgressInvoiceDocumentTest extends TestCase {
 		$this->assertStringNotContainsString('TotalPrepaidAmount', $xml);
 	}
 
-	public function testFinalInvoiceXmlReferencesEveryAdvanceOnce(): void {
+	public function testFinalInvoiceXmlReferencesItsOnlyAdvance(): void {
 		$items = [
 			$this->item('Dachausbau', 1000000),
 			...ProgressBilling::deductionItems($this->advance(5, 'RE-2026-0005', 200000, 100000), 1),
-			...ProgressBilling::deductionItems($this->advance(6, 'RE-2026-0006', 200000), 3),
 		];
 		$xml = $this->service->buildXml($this->invoice('RE-2026-0007', Invoice::BILLING_FINAL, $items), $items, $this->settings());
 
 		preg_match_all('#<ram:InvoiceReferencedDocument>.*?<ram:IssuerAssignedID>(.*?)</ram:IssuerAssignedID>.*?<qdt:DateTimeString[^>]*>(\d+)<#s', $xml, $m);
-		$this->assertSame(['RE-2026-0005', 'RE-2026-0006'], $m[1]);
-		$this->assertSame(['20260516', '20260516'], $m[2]);
+		$this->assertSame(['RE-2026-0005'], $m[1]);
+		$this->assertSame(['20260516'], $m[2]);
+	}
+
+	public function testFinalInvoiceXmlNamesSeveralAdvancesOnlyInTheLines(): void {
+		[$invoice, $items] = $this->finalInvoice();
+		$xml = $this->service->buildXml($invoice, $items, $this->settings());
+
+		$this->assertStringNotContainsString('InvoiceReferencedDocument', $xml);
+		$this->assertStringContainsString('Abzüglich Abschlagsrechnung RE-2026-0005 vom 16.05.2026', $xml);
+		$this->assertStringContainsString('Abzüglich Abschlagsrechnung RE-2026-0006 vom 16.05.2026', $xml);
 	}
 
 	public function testFinalInvoiceShowsTheDeductionsBelowTheServices(): void {

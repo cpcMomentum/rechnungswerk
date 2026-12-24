@@ -214,8 +214,10 @@ class ZugferdService {
 			$builder->setDocumentInvoiceReferencedDocument($relatedNumber, null, $relatedIssueDate);
 		}
 		if ($invoice->isFinalInvoice()) {
-			foreach ($this->deductedAdvances($items) as $advance) {
-				$builder->addDocumentInvoiceReferencedDocument($advance['number'], null, $advance['date']);
+			$advances = array_values($this->deductedAdvances($items));
+			// The KoSIT schema allows a single reference; several advances are named in their lines.
+			if (count($advances) === 1) {
+				$builder->setDocumentInvoiceReferencedDocument($advances[0]['number'], null, $advances[0]['date']);
 			}
 		}
 
