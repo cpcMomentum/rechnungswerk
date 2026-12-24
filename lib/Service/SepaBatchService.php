@@ -73,9 +73,9 @@ class SepaBatchService {
 	/** @return array{until: string, earliestCollection: string, blocking: list<string>, items: list<array<string, mixed>>} */
 	public function due(?string $until): array {
 		$this->assertUnlocked();
-		$today = DateTimeImmutable::createFromMutable($this->clock->today());
+		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$limit = $until === null || $until === '' ? $today->modify('+' . self::MAX_DAYS_AHEAD . ' days') : $this->parseDate($until);
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany(null);
 		$earliest = $this->calendar->addBusinessDays($today, $settings->effectiveLeadDays());
 
 		$latest = $this->latestCollection($today);
@@ -118,12 +118,12 @@ class SepaBatchService {
 			throw $this->invalid($this->l10n->t('Die Lastschriftart muss CORE oder B2B sein.'));
 		}
 		$ids = $this->parseIds($invoiceIds);
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany(null);
 		$blocking = $this->blocking($settings);
 		if ($blocking !== []) {
 			throw $this->invalid(implode(' ', $blocking));
 		}
-		$today = DateTimeImmutable::createFromMutable($this->clock->today());
+		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$earliest = $this->calendar->addBusinessDays($today, $settings->effectiveLeadDays());
 		$latest = $this->latestCollection($today);
 		$frozen = null;
@@ -199,7 +199,7 @@ class SepaBatchService {
 	/** @return array<string, mixed> */
 	public function get(int $id): array {
 		$batch = $this->batchMapper->find($id) ?? throw $this->notFound();
-		$today = DateTimeImmutable::createFromMutable($this->clock->today());
+		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$items = [];
 		foreach ($this->itemMapper->findByBatch($id) as $item) {
 			$mandate = $this->mandateMapper->find($item->getMandateId());
@@ -226,7 +226,7 @@ class SepaBatchService {
 
 	/** @return array{batch: array<string, mixed>, warnings: array<string, list<string>>} a final or one-off collection ends its mandate */
 	public function submit(int $id, string $userId): array {
-		$today = DateTimeImmutable::createFromMutable($this->clock->today());
+		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$revoked = [];
 		$this->db->beginTransaction();
 		try {
@@ -389,6 +389,7 @@ class SepaBatchService {
 
 		sort($dates);
 		$batch = new SepaBatch();
+		$batch->setCompanyId($settings->getId());
 		$batch->setMsgId($msgId);
 		$batch->setScheme($scheme);
 		$batch->setStatus(SepaBatch::STATUS_CREATED);

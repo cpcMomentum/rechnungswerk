@@ -13,12 +13,14 @@ use OCA\Rechnungswerk\Db\Customer;
 use OCA\Rechnungswerk\Db\CustomerMapper;
 use OCA\Rechnungswerk\Db\Mandate;
 use OCA\Rechnungswerk\Db\MandateMapper;
+use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\MandateService;
+use OCA\Rechnungswerk\Service\SettingsService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\Exception as DbException;
@@ -70,12 +72,21 @@ class MandateServiceTest extends TestCase {
 			$this->mapper,
 			$this->customers,
 			$crypto,
-			$this->companyClock('2026-12-16T10:00:00Z', 'Europe/Berlin'),
+			$this->companyClock('2026-12-16T10:00:00Z', 'Europe/Berlin', '', [8 => 'Pacific/Kiritimati']),
+			$this->settingsService(),
 			$this->audit,
 			$time,
 			$logger,
 			$this->l10nStub(),
 		);
+	}
+
+	private function settingsService(): SettingsService {
+		$company = new Settings();
+		$company->setId(5);
+		$service = $this->createMock(SettingsService::class);
+		$service->method('getCompany')->willReturn($company);
+		return $service;
 	}
 
 	/** @return array<string, mixed> */
@@ -111,6 +122,7 @@ class MandateServiceTest extends TestCase {
 		$this->assertSame(1, $stored->getRecurring());
 		$this->assertSame('alice', $stored->getCreatedBy());
 		$this->assertSame(3, $stored->getApiKeyId());
+		$this->assertSame(5, $stored->getCompanyId());
 		$this->assertSame(self::NOW, $stored->getCreatedAt());
 		$this->assertSame(11, $result['mandate']['id']);
 		$this->assertSame('DE89 •••• 3000', $result['mandate']['ibanMasked']);
@@ -530,6 +542,20 @@ class MandateServiceTest extends TestCase {
 
 		$this->expectException(ValidationException::class);
 		$this->service()->list($query);
+	}
+
+	public function testAMandateExpiresOnTheDayOfItsOwnCompany(): void {
+		$m = new Mandate();
+		$m->setId(5);
+		$m->setStatus(Mandate::STATUS_ACTIVE);
+		$m->setRecurring(1);
+		$m->setFinalRequested(0);
+		$m->setSignedAt(new \DateTime('2023-12-16'));
+		$this->mapper->method('find')->willReturn($m);
+		$this->assertSame(Mandate::STATUS_ACTIVE, $this->service()->get(5)['status']);
+
+		$m->setCompanyId(8);
+		$this->assertSame(Mandate::STATUS_EXPIRED, $this->service()->get(5)['status']);
 	}
 
 	public function testExpiredMandatePresentsAsExpired(): void {

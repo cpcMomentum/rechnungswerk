@@ -191,7 +191,7 @@ class DirectDebitService {
 	}
 
 	private function usable(Mandate $mandate): bool {
-		return $mandate->effectiveStatus($this->clock->today()) === Mandate::STATUS_ACTIVE;
+		return $mandate->effectiveStatus($this->clock->today($mandate->getCompanyId())) === Mandate::STATUS_ACTIVE;
 	}
 
 	/** A customer's mandate only for that customer; an invoice without customer only takes mandates without one. */

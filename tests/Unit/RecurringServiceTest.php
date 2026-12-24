@@ -101,7 +101,7 @@ class RecurringServiceTest extends TestCase {
 			$this->invoices,
 			$this->audit,
 			$this->createMock(IDBConnection::class),
-			$this->companyClock('2026-03-15T10:00:00Z'),
+			$this->companyClock('2026-03-15T10:00:00Z', null, '', [8 => 'Pacific/Kiritimati']),
 			$this->l10nStub(),
 			$this->entitlements,
 			$this->lapse,
@@ -195,6 +195,15 @@ class RecurringServiceTest extends TestCase {
 		$this->assertStringNotContainsString('schluessel-1', (string)$this->inserted?->getIdempotencyKey());
 	}
 
+	public function testASeriesBelongsToTheCompanyOfItsTemplate(): void {
+		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11]);
+		$this->invoices->expects($this->once())->method('companyIdOf')->with(11)->willReturn(8);
+		$this->audit->expects($this->once())->method('recordRecurring')
+			->with(AuditEntry::CREATE, $this->callback(static fn (Recurring $series): bool => $series->getCompanyId() === 8));
+
+		$this->service->create('alice', $this->data());
+	}
+
 	public function testCreateFlushesAuditAfterCommit(): void {
 		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11]);
 		$this->audit->expects($this->once())->method('flush');
@@ -220,6 +229,29 @@ class RecurringServiceTest extends TestCase {
 		$this->assertSame([
 			'2026-03-31', '2026-04-30', '2026-05-31',
 		], $result['series']['preview']['dates']);
+	}
+
+	public function testTheFirstRunFollowsTheDayOfTheOwnCompany(): void {
+		$company = null;
+		$this->invoices->method('createRecurringTemplate')->willReturn(['id' => 11]);
+		$this->invoices->method('companyIdOf')->willReturnCallback(static function () use (&$company): ?int {
+			return $company;
+		});
+		$data = $this->data(['anchorDay' => 15, 'startDate' => '2026-02-15']);
+
+		$this->assertSame('2026-03-15', $this->service->create('alice', $data)['series']['nextRunDate']);
+		$company = 8;
+		$this->assertSame('2026-04-15', $this->service->create('alice', $data)['series']['nextRunDate']);
+	}
+
+	public function testResumeSkipsToTheDayOfTheOwnCompany(): void {
+		foreach ([[null, '2026-03-15'], [8, '2026-04-15']] as [$company, $next]) {
+			$this->current = $this->series([
+				'status' => Recurring::STATUS_PAUSED, 'startDate' => new DateTime('2026-01-15'), 'anchorDay' => 15,
+				'nextIndex' => 1, 'nextRunDate' => new DateTime('2026-02-15'), 'companyId' => $company,
+			]);
+			$this->assertSame($next, $this->service->resume(9, 'alice')['nextRunDate']);
+		}
 	}
 
 	public function testCreateSkipsPastOccurrencesByDefault(): void {

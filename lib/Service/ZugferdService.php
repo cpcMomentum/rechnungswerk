@@ -199,7 +199,7 @@ class ZugferdService {
 		$typeCode = $invoice->getInvoiceType() === Invoice::TYPE_INVOICE
 			? ZugferdInvoiceType::INVOICE
 			: ZugferdInvoiceType::CORRECTION;
-		$issueDate = $invoice->getIssueDate() ?? $invoice->getCommittedAt() ?? $this->clock->today();
+		$issueDate = $invoice->getIssueDate() ?? $invoice->getCommittedAt() ?? $this->clock->today($invoice->getCompanyId());
 
 		$builder->setDocumentInformation(
 			$invoice->getNumber() ?? '',

@@ -18,6 +18,8 @@ use OCP\DB\Types;
  *
  * @method string getMsgId()
  * @method void setMsgId(string $msgId)
+ * @method ?int getCompanyId()
+ * @method void setCompanyId(?int $companyId)
  * @method string getScheme()
  * @method void setScheme(string $scheme)
  * @method string getStatus()
@@ -52,6 +54,7 @@ class SepaBatch extends Entity implements JsonSerializable {
 	public const STATUS_DISCARDED = 'discarded';
 
 	protected ?string $msgId = null;
+	protected ?int $companyId = null;
 	protected ?string $scheme = null;
 	protected ?string $status = null;
 	protected ?int $txCount = null;
@@ -68,6 +71,7 @@ class SepaBatch extends Entity implements JsonSerializable {
 
 	public function __construct() {
 		$this->addType('msgId', Types::STRING);
+		$this->addType('companyId', Types::INTEGER);
 		$this->addType('scheme', Types::STRING);
 		$this->addType('status', Types::STRING);
 		$this->addType('txCount', Types::INTEGER);

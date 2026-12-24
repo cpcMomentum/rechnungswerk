@@ -49,7 +49,7 @@ class DirectDebitServiceTest extends TestCase {
 		return new DirectDebitService(
 			$this->mandates,
 			$crypto,
-			$this->companyClock('2026-12-16T10:00:00Z', 'Europe/Berlin'),
+			$this->companyClock('2026-12-16T10:00:00Z', 'Europe/Berlin', '', [8 => 'Pacific/Kiritimati']),
 			$entitlement,
 			$this->l10nStub(),
 		);
@@ -174,6 +174,16 @@ class DirectDebitServiceTest extends TestCase {
 	public function testARevokedMandateCannotBeChosen(): void {
 		$this->mandates->method('find')->willReturn($this->mandate(status: Mandate::STATUS_REVOKED));
 
+		$this->expectException(ValidationException::class);
+		$this->service()->applyToDraft($this->draft(), ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
+	}
+
+	public function testAMandateExpiresOnTheDayOfItsOwnCompany(): void {
+		$mandate = $this->mandate(signedAt: '2023-12-16');
+		$this->mandates->method('find')->willReturn($mandate);
+		$this->service()->applyToDraft($this->draft(), ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
+
+		$mandate->setCompanyId(8);
 		$this->expectException(ValidationException::class);
 		$this->service()->applyToDraft($this->draft(), ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
 	}

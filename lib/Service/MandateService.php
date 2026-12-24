@@ -44,6 +44,7 @@ class MandateService {
 		private readonly CustomerMapper $customerMapper,
 		private readonly ICrypto $crypto,
 		private readonly CompanyClock $clock,
+		private readonly SettingsService $settingsService,
 		private readonly AuditService $auditService,
 		private readonly ITimeFactory $timeFactory,
 		private readonly LoggerInterface $logger,
@@ -68,6 +69,7 @@ class MandateService {
 		}
 
 		$mandate = new Mandate();
+		$mandate->setCompanyId($this->settingsService->getCompany(null)->getId());
 		$mandate->setReference($input['reference']);
 		$mandate->setScheme($input['scheme']);
 		$mandate->setRecurring($input['recurring']);
@@ -198,7 +200,7 @@ class MandateService {
 	/** @return array<string, mixed> */
 	private function present(Mandate $mandate): array {
 		$data = $mandate->jsonSerialize();
-		$data['status'] = $mandate->effectiveStatus($this->clock->today());
+		$data['status'] = $mandate->effectiveStatus($this->clock->today($mandate->getCompanyId()));
 		return $data;
 	}
 
@@ -342,7 +344,7 @@ class MandateService {
 		if ($date === false || $date->format('Y-m-d') !== $value) {
 			throw $this->invalid($this->l10n->t('Das Unterschriftsdatum muss ein gültiges Datum im Format JJJJ-MM-TT sein.'));
 		}
-		if ($value > $this->clock->today()->format('Y-m-d')) {
+		if ($value > $this->clock->today(null)->format('Y-m-d')) {
 			throw $this->invalid($this->l10n->t('Das Unterschriftsdatum darf nicht in der Zukunft liegen.'));
 		}
 		return $date;

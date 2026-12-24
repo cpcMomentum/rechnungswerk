@@ -17,6 +17,7 @@ use OCP\IDBConnection;
 
 /** @template-extends QBMapper<Recurring> */
 class RecurringMapper extends QBMapper {
+	use RequiresCompany;
 
 	public function __construct(IDBConnection $db) {
 		parent::__construct($db, 'rechnungswerk_recurring', Recurring::class);

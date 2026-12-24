@@ -154,6 +154,23 @@ class AuditServiceTest extends TestCase {
 		$this->addToAssertionCount(1);
 	}
 
+	public function testAnEntryKeepsTheCompanyOfItsDocument(): void {
+		$stored = [];
+		$this->mapper->method('insert')->willReturnCallback(function (AuditEntry $entry) use (&$stored): AuditEntry {
+			$stored[] = $entry->getCompanyId();
+			return $entry;
+		});
+		$document = $this->draft();
+		$document->setCompanyId(8);
+		$series = new \OCA\Rechnungswerk\Db\Recurring();
+		$series->setCompanyId(9);
+
+		$this->service->record(AuditEntry::COMMIT, $document);
+		$this->service->recordRecurring(AuditEntry::RECURRING_PAUSE, $series);
+
+		$this->assertSame([8, 9], $stored);
+	}
+
 	public function testRecordNowDispatchesRightAway(): void {
 		$this->mapper->method('insert')->willReturnArgument(0);
 		$this->eventDispatcher->expects($this->once())->method('dispatchTyped');
