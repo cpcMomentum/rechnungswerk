@@ -18,6 +18,10 @@ concurrency:
 env:
   MUSTANG_VERSION: '2.26.0'
   MUSTANG_SHA256: '42d7868cb68264874a7b8cab4c3587b03b23ccc7cd72373da917f66758bb9736'
+  KOSIT_VERSION: '1.6.3'
+  KOSIT_SHA256: '799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9'
+  KOSIT_CONFIG_TAG: 'v2026-08-31'
+  KOSIT_CONFIG_SHA256: '2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8'
 
 jobs:
   validate:
@@ -46,6 +50,15 @@ jobs:
           curl -fsSL -o mustang.jar "https://github.com/ZUGFeRD/mustangproject/releases/download/core-${MUSTANG_VERSION}/Mustang-CLI-${MUSTANG_VERSION}.jar"
           echo "${MUSTANG_SHA256}  mustang.jar" | sha256sum -c -
 
+      - name: KoSIT laden
+        run: |
+          curl -fsSL -o validator.jar "https://github.com/itplr-kosit/validator/releases/download/v${KOSIT_VERSION}/validator-${KOSIT_VERSION}-standalone.jar"
+          echo "${KOSIT_SHA256}  validator.jar" | sha256sum -c -
+          curl -fsSL -o xrechnung-config.zip "https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/${KOSIT_CONFIG_TAG}/xrechnung-3.0.2-validator-configuration-${KOSIT_CONFIG_TAG#v}.zip"
+          echo "${KOSIT_CONFIG_SHA256}  xrechnung-config.zip" | sha256sum -c -
+          mkdir -p build/kosit
+          unzip -q xrechnung-config.zip -d build/kosit
+
       - name: Validieren
         run: |
           mkdir -p build/reports
@@ -67,6 +80,28 @@ jobs:
             echo "::error::Ungueltige Musterrechnungen:$failed"
             exit 1
           fi
+
+      # Laeuft auch nach einem Mustang-Befund, nicht aber bei Abbruch.
+      - name: Validieren (KoSIT)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p build/kosit-xml build/reports
+          for pdf in build/einvoice/*.pdf; do
+            name=$(basename "$pdf" .pdf)
+            "$JAVA_HOME_21_X64/bin/java" -jar mustang.jar --action extract --source "$pdf" --out "build/kosit-xml/$name.xml" > /dev/null 2>&1 || true
+          done
+          missing=""
+          for pdf in build/einvoice/*.pdf; do
+            name=$(basename "$pdf" .pdf)
+            if [ ! -s "build/kosit-xml/$name.xml" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Fuer diese Musterrechnungen fehlt das XML:$missing"
+            exit 1
+          fi
+          "$JAVA_HOME_21_X64/bin/java" -jar validator.jar -s build/kosit/scenarios.xml -r build/kosit -o build/reports/kosit build/kosit-xml/*.xml
 
       - name: Berichte anhaengen
         if: always()
