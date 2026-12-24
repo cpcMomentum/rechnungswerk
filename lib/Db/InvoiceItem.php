@@ -96,7 +96,7 @@ class InvoiceItem extends Entity implements JsonSerializable {
 	protected ?int $taxRateBp = null;
 	protected ?int $lineTotalCents = null;
 	protected ?int $sortOrder = null;
-	/** Set on lines of a final invoice that deduct an advance, with its number and date for BG-3. */
+	/** Set on lines of a final invoice that deduct an advance. */
 	protected ?int $advanceInvoiceId = null;
 	protected ?string $advanceNumber = null;
 	protected ?\DateTime $advanceDate = null;
