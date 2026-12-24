@@ -2,6 +2,26 @@
   "contract": "website-news-v1",
   "entries": [
     {
+      "id": "abschlagsrechnungen",
+      "version": "0.12.0",
+      "plus": true,
+      "title": {
+        "de": "Größere Aufträge in Abschlägen abrechnen",
+        "en": "Bill larger orders in instalments"
+      },
+      "text": {
+        "de": "Bei längeren Aufträgen strecken Sie Material und Arbeitszeit oft wochenlang vor. Mit RechnungsWerk stellen Sie jetzt Abschläge in Rechnung und sehen zu jedem Auftrag, was berechnet, bezahlt und noch offen ist. Am Ende entsteht die Schlussrechnung, in der die erhaltenen Zahlungen bereits abgezogen sind.",
+        "en": "On longer orders, you often pre-finance materials and labour for weeks. With RechnungsWerk you can now bill in instalments and see for every order what has been invoiced, paid and is still open. At the end you create the final invoice, with the payments received already deducted."
+      },
+      "image": {
+        "file": "abschlagsrechnungen.png",
+        "alt": {
+          "de": "Auftrag in RechnungsWerk mit Auftragssumme, erhaltenen Zahlungen und drei Abschlagsrechnungen",
+          "en": "Order in RechnungsWerk with order total, payments received and three advance invoices"
+        }
+      }
+    },
+    {
       "id": "serienrechnungen",
       "version": "0.11.0",
       "plus": true,

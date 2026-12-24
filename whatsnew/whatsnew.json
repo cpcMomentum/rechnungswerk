@@ -1,4 +1,26 @@
 {
+	"0.12.0": [
+		{
+			"title": {
+				"de": "Abschlags- und Schlussrechnungen",
+				"en": "Advance and final invoices",
+				"fr": "Factures d'acompte et factures finales"
+			},
+			"text": {
+				"de": "Größere Aufträge lassen sich in Abschlägen abrechnen, nach Betrag oder Prozent der Auftragssumme. Ein Auftrag entsteht aus einem Angebot oder von Hand und zeigt, was berechnet, erhalten und noch offen ist. Die Schlussrechnung zieht die erhaltenen Abschläge ab.",
+				"en": "Larger orders can be billed with advance invoices, by amount or as a percentage of the order total. An order is created from a quote or by hand and shows what has been invoiced, received and is still open. The final invoice deducts the advances received.",
+				"fr": "Les commandes importantes se facturent par acomptes, en montant ou en pourcentage du total. Une commande se crée à partir d'un devis ou à la main et montre ce qui est facturé, reçu et reste à facturer. La facture finale déduit les acomptes reçus."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Aufträge",
+				"en": "Orders",
+				"fr": "Commandes"
+			},
+			"adminOnly": false,
+			"plus": true
+		}
+	],
 	"0.11.0": [
 		{
 			"title": {

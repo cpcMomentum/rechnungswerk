@@ -15,7 +15,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Die Schlussrechnung übernimmt die Leistungen aus dem Auftrag, zieht die erhaltenen Abschläge ab und weist Umsatzsteuer
   nur noch auf den Rest aus. Sie lässt sich festschreiben, sobald jeder Abschlag bezahlt oder storniert ist. Angefangene
   Aufträge lassen sich auch ohne WerkPlus abschließen
-- **Auswertung:** Abschläge zählen in beiden Sichten am Zahlungstag mit dem erhaltenen Betrag
+- **Auswertung:** Abschläge zählen in beiden Sichten am Zahlungstag mit dem erhaltenen Betrag. Die Belegliste kennzeichnet
+  Abschläge und Schlussrechnungen
 
 ### Changed
 
