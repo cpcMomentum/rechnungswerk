@@ -1426,6 +1426,7 @@ OC.L10N.register(
     "Auftrag {id}" : "Auftrag {id}",
     "Schlussrechnung" : "Schlussrechnung",
     "Abschlag" : "Abschlag",
+    "zählt am Zahlungstag" : "zählt am Zahlungstag",
     "Abschlagsrechnungen sind Teil von WerkPlus. Ohne WerkPlus lässt sich dieser Entwurf nicht festschreiben." : "Abschlagsrechnungen sind Teil von WerkPlus. Ohne WerkPlus lässt sich dieser Entwurf nicht festschreiben.",
     "Neue Aufträge und Abschlagsrechnungen sind Teil von WerkPlus. Angefangene Aufträge kannst du weiter bearbeiten." : "Neue Aufträge und Abschlagsrechnungen sind Teil von WerkPlus. Angefangene Aufträge können Sie weiter bearbeiten.",
     "Du hast keine Berechtigung, diesen Auftrag zu ändern." : "Sie haben keine Berechtigung, diesen Auftrag zu ändern.",
