@@ -24,7 +24,9 @@ use OCP\IL10N;
  * - BASIS_ISSUE (Rechnungsdatum): was im Zeitraum in Rechnung gestellt wurde.
  *   Das ist die Sicht der Soll-Versteuerung. Stornos zaehlen mit ihrem eigenen
  *   Datum und negativem Betrag, die stornierte Rechnung bleibt mit ihrem
- *   urspruenglichen Datum stehen — beide zusammen ergeben null.
+ *   urspruenglichen Datum stehen — beide zusammen ergeben null. Abschlaege
+ *   zaehlen erst mit der Zahlung und dem erhaltenen Betrag, weil die Steuer
+ *   dort mit der Vereinnahmung entsteht (§ 13 Abs. 1 Nr. 1 Buchst. a UStG).
  * - BASIS_PAYMENT (Zahlungseingang): was im Zeitraum bezahlt wurde. Das ist die
  *   Sicht der Ist-Versteuerung und der Einnahmenueberschussrechnung.
  *
@@ -89,7 +91,7 @@ class ReportService {
 
 		$invoices = $basis === self::BASIS_PAYMENT
 			? $this->invoiceMapper->findPaidBetween($fromDate, $toExclusive)
-			: $this->invoiceMapper->findIssuedBetween($fromDate, $toExclusive);
+			: $this->issuedOrReceived($fromDate, $toExclusive);
 
 		$rows = [];
 		$totals = ['count' => 0, 'netCents' => 0, 'taxCents' => 0, 'grossCents' => 0];
@@ -99,7 +101,7 @@ class ReportService {
 		$months = [];
 
 		foreach ($invoices as $invoice) {
-			$date = $basis === self::BASIS_PAYMENT ? $invoice->getPaidAt() : $invoice->getIssueDate();
+			$date = $this->countedOn($invoice, $basis);
 			if ($date === null) {
 				continue;
 			}
@@ -116,7 +118,7 @@ class ReportService {
 			if ($breakdown === []) {
 				$tax = $gross - $net - $adjustment;
 			}
-			if ($basis === self::BASIS_PAYMENT && $invoice->isAdvance() && $invoice->getReceivedCents() !== null) {
+			if ($invoice->isAdvance() && $invoice->getReceivedCents() !== null) {
 				$received = ProgressBilling::received($invoice);
 				$breakdown = $category === self::TAX_STANDARD ? $received : [];
 				$net = array_sum(array_column($received, 'netCents'));
@@ -128,6 +130,7 @@ class ReportService {
 				'id' => (int)$invoice->getId(),
 				'number' => $invoice->getNumber(),
 				'invoiceType' => $invoice->getInvoiceType(),
+				'billingKind' => $invoice->getBillingKind(),
 				'status' => $invoice->getStatus(),
 				'recipientName' => $invoice->getRecipientName(),
 				'date' => $date->format('Y-m-d'),
@@ -238,9 +241,9 @@ class ReportService {
 		foreach ($report['rows'] as $row) {
 			$other = $report['basis'] === self::BASIS_PAYMENT ? $row['issueDate'] : $row['paidAt'];
 			$line = [
-				$this->formatDay($row['date']),
+				$this->formatDay($report['basis'] === self::BASIS_PAYMENT ? $row['date'] : (string)$row['issueDate']),
 				(string)$row['number'],
-				$this->typeLabel((string)$row['invoiceType']),
+				$this->typeLabel((string)$row['invoiceType'], $row['billingKind']),
 				(string)$row['recipientName'],
 				$other !== null ? $this->formatDay($other) : '',
 				(string)$row['taxLabel'],
@@ -309,7 +312,11 @@ class ReportService {
 			$type = $row['invoiceType'] === Invoice::TYPE_CANCELLATION
 				? ' (' . $this->typeLabel(Invoice::TYPE_CANCELLATION) . ')'
 				: ($row['status'] === Invoice::STATUS_CANCELLED ? ' (' . $this->l10n->t('storniert') . ')' : '');
-			$note = $row['taxLabel'] !== '' ? '<br><span class="muted">' . $e($row['taxLabel']) . '</span>' : '';
+			$notes = array_filter([
+				!$payment && $row['billingKind'] === Invoice::BILLING_PARTIAL ? $this->l10n->t('Abschlag, zählt am Zahlungstag') : '',
+				$row['taxLabel'],
+			], static fn (string $text): bool => $text !== '');
+			$note = $notes !== [] ? '<br><span class="muted">' . $e(implode(', ', $notes)) . '</span>' : '';
 			$docRows .= '<tr><td>' . $e($this->formatDay($row['date'])) . '</td><td>' . $e($row['number'] . $type) . '</td><td>'
 				. $e($row['recipientName']) . $note . '</td><td class="num">' . $money($row['netCents']) . '</td><td class="num">'
 				. $money($row['taxCents']) . '</td><td class="num">' . $money($row['grossCents']) . '</td></tr>';
@@ -403,8 +410,39 @@ class ReportService {
 		};
 	}
 
-	private function typeLabel(string $type): string {
-		return $type === Invoice::TYPE_CANCELLATION ? $this->l10n->t('Storno') : $this->l10n->t('Rechnung');
+	private function typeLabel(string $type, ?string $billingKind = null): string {
+		return match (true) {
+			$type === Invoice::TYPE_CANCELLATION => $this->l10n->t('Storno'),
+			$billingKind === Invoice::BILLING_PARTIAL => $this->l10n->t('Abschlagsrechnung'),
+			$billingKind === Invoice::BILLING_FINAL => $this->l10n->t('Schlussrechnung'),
+			default => $this->l10n->t('Rechnung'),
+		};
+	}
+
+	/** @return Invoice[] */
+	private function issuedOrReceived(DateTime $from, DateTime $toExclusive): array {
+		$issued = array_filter(
+			$this->invoiceMapper->findIssuedBetween($from, $toExclusive),
+			static fn (Invoice $invoice): bool => !$invoice->isAdvance(),
+		);
+		$cancelled = array_filter(array_map(
+			static fn (Invoice $invoice): ?int => $invoice->getInvoiceType() === Invoice::TYPE_CANCELLATION ? $invoice->getRelatedInvoiceId() : null,
+			$issued,
+		));
+		// A cancelled advance was never counted, so its storno must not count either.
+		$advanceIds = $cancelled === [] ? [] : $this->invoiceMapper->findAdvanceIds($cancelled);
+		$invoices = [
+			...array_filter($issued, static fn (Invoice $invoice): bool => $invoice->getInvoiceType() !== Invoice::TYPE_CANCELLATION
+				|| !in_array($invoice->getRelatedInvoiceId(), $advanceIds, true)),
+			...array_filter($this->invoiceMapper->findPaidBetween($from, $toExclusive), static fn (Invoice $invoice): bool => $invoice->isAdvance()),
+		];
+		usort($invoices, fn (Invoice $a, Invoice $b): int => [$this->countedOn($a, self::BASIS_ISSUE)?->format('Y-m-d'), $a->getId()]
+			<=> [$this->countedOn($b, self::BASIS_ISSUE)?->format('Y-m-d'), $b->getId()]);
+		return $invoices;
+	}
+
+	private function countedOn(Invoice $invoice, string $basis): ?DateTime {
+		return $basis === self::BASIS_PAYMENT || $invoice->isAdvance() ? $invoice->getPaidAt() : $invoice->getIssueDate();
 	}
 
 	/** Basispunkte -> "19 %" bzw. "7,5 %". */

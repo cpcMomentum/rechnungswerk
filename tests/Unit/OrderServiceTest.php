@@ -96,6 +96,10 @@ class OrderServiceTest extends TestCase {
 		$itemMapper->method('deleteByInvoice')->willReturnCallback(function (int $id): void {
 			$this->items[$id] = [];
 		});
+		$itemMapper->method('delete')->willReturnCallback(function (InvoiceItem $item): InvoiceItem {
+			$this->items[$item->getInvoiceId()] = array_values(array_filter($this->items[$item->getInvoiceId()], static fn (InvoiceItem $i): bool => $i !== $item));
+			return $item;
+		});
 		$itemMapper->method('insert')->willReturnCallback(function (InvoiceItem $item): InvoiceItem {
 			$this->items[$item->getInvoiceId()][] = $item;
 			return $item;
@@ -676,5 +680,399 @@ class OrderServiceTest extends TestCase {
 
 		$final->setStatus(Invoice::STATUS_CANCELLED);
 		$this->assertSame(OrderService::STATUS_RUNNING, $this->orders->get($id)['orderStatus']);
+	}
+
+	private function paid(int $orderId, string $net = '3.000,00', ?string $received = null): Invoice {
+		$advance = $this->committed($orderId, $net);
+		$this->invoices->markPaid((int)$advance->getId(), '2026-12-20', $received);
+		return $advance;
+	}
+
+	private function finalInvoice(int $orderId): Invoice {
+		return $this->rows[$this->orders->createFinal($orderId, 'alice')['id']];
+	}
+
+	/** @return list<array{?string, int, ?int}> name, line total and deducted advance */
+	private function lines(Invoice $invoice): array {
+		return array_map(static fn (InvoiceItem $i): array => [$i->getName(), $i->getLineTotalCents(), $i->getAdvanceInvoiceId()], $this->items[$invoice->getId()]);
+	}
+
+	public function testTheFinalInvoiceDeductsWhatWasReceived(): void {
+		$id = $this->order();
+		$first = $this->paid($id);
+		$second = $this->paid($id, '2.000,00', '1.190,00');
+
+		$final = $this->finalInvoice($id);
+
+		$this->assertTrue($final->isFinalInvoice());
+		$this->assertSame([$id, 'Dachausbau', Invoice::STATUS_DRAFT, 5, 'Familie Sommer', 14, '2027-01-10'], [
+			$final->getOrderId(), $final->getOrderTitle(), $final->getStatus(), $final->getCustomerId(),
+			$final->getRecipientName(), $final->getPaymentTermDays(), $final->getPerformancePeriodStart()?->format('Y-m-d'),
+		]);
+		$this->assertSame([
+			['Dachausbau', 1000000, null],
+			['Abzüglich Abschlagsrechnung RE-2026-0041 vom 23.12.2026', -300000, $first->getId()],
+			['Abzüglich erhaltene Zahlung auf Abschlagsrechnung RE-2026-0042 vom 23.12.2026', -100000, $second->getId()],
+		], $this->lines($final));
+		$this->assertSame([600000, 714005], [$final->getSubtotalCents(), $final->getTotalCents()]);
+		$this->assertSame([0, 1, 2], array_map(static fn (InvoiceItem $i): int => $i->getSortOrder(), $this->items[$final->getId()]));
+	}
+
+	public function testMissingRecipientDataComesFromTheAdvance(): void {
+		$id = $this->order();
+		$advance = $this->advance($id);
+		$this->invoices->update((int)$advance->getId(), ['recipientVatId' => 'DE123456789']);
+
+		$this->assertSame('DE123456789', $this->finalInvoice($id)->getRecipientVatId());
+	}
+
+	public function testTheFinalDraftFollowsThePaymentsOfItsAdvances(): void {
+		$id = $this->order();
+		$advance = $this->committed($id);
+		$final = $this->finalInvoice($id);
+		$this->assertCount(1, $this->lines($final));
+
+		$this->invoices->markPaid((int)$advance->getId(), '2026-12-20', '2.380,00');
+		$this->assertSame([800000, [-200000]], [$final->getSubtotalCents(), array_column(array_slice($this->lines($final), 1), 1)]);
+
+		$this->invoices->markUnpaid((int)$advance->getId());
+		$this->assertCount(1, $this->lines($final));
+		$this->assertSame(1000000, $final->getSubtotalCents());
+	}
+
+	public function testEditingTheFinalDraftNeverTouchesTheDeductions(): void {
+		$id = $this->order();
+		$advance = $this->paid($id);
+		$final = $this->finalInvoice($id);
+		$forged = ['advanceInvoiceId' => $advance->getId(), 'unitPriceInput' => '1,00'] + $this->item('1,00');
+
+		$this->invoices->updateInvoice((int)$final->getId(), ['items' => [$this->item('10.000,00'), $forged, $this->item('500,00')]]);
+		$this->assertSame([1000000, 50000, -300000], array_column($this->lines($final), 1));
+		$this->assertSame(750000, $final->getSubtotalCents());
+
+		$this->invoices->updateInvoice((int)$final->getId(), ['greeting' => 'Guten Tag']);
+		$this->assertSame([1000000, 50000, -300000], array_column($this->lines($final), 1));
+	}
+
+	public function testADeductionSentBackWithoutItsMarkIsNotDeductedTwice(): void {
+		$id = $this->order();
+		$this->paid($id);
+		$final = $this->finalInvoice($id);
+		$echo = ['name' => $this->lines($final)[1][0], 'quantity' => '-1'] + $this->item('3.000,00');
+
+		$this->invoices->updateInvoice((int)$final->getId(), ['items' => [$this->item('10.000,00'), $echo]]);
+
+		$this->assertSame([1000000, -300000], array_column($this->lines($final), 1));
+	}
+
+	/** @return iterable<string, array{array<string, mixed>, string, int, list<int>}> order, received, total, deductions */
+	public static function finalTotals(): iterable {
+		$item = static fn (string $price, int $rate): array => ['name' => 'x', 'quantity' => '1', 'unitPriceInput' => $price, 'taxRateBp' => $rate];
+		yield 'mixed rates' => [['items' => [$item('8.000,00', 1900), $item('2.000,00', 700)]], '', 816200, [-60000, -240000]];
+		yield 'reverse charge' => [['specialTaxCase' => Invoice::SPECIAL_TAX_REVERSE_CHARGE, 'items' => [$item('10.000,00', 1900)]], '', 700000, [-300000]];
+		yield 'one cent of rounding' => [['items' => [$item('10.000,00', 1900)]], '1.000,01', 1090000, [-84034]];
+	}
+
+	/**
+	 * @param array<string, mixed> $order
+	 * @param list<int> $deductions
+	 */
+	#[DataProvider('finalTotals')]
+	public function testTheRemainderIsTaxedPerRate(array $order, string $received, int $total, array $deductions): void {
+		$id = $this->order($order + ['roundingAdjustmentCents' => 0, 'recipientVatId' => 'DE123456789']);
+		$this->paid($id, received: $received);
+		$final = $this->finalInvoice($id);
+
+		$this->invoices->commit((int)$final->getId());
+
+		$this->assertSame($total, $final->getTotalCents());
+		$this->assertSame($deductions, array_values(array_filter(array_column($this->lines($final), 1), static fn (int $cents): bool => $cents < 0)));
+	}
+
+	public function testASmallBusinessDeductsWithoutTax(): void {
+		$this->settings->setSmallBusiness(1);
+		$id = $this->order(['roundingAdjustmentCents' => 0]);
+		$this->paid($id);
+		$final = $this->finalInvoice($id);
+
+		$this->invoices->commit((int)$final->getId());
+
+		$this->assertSame([700000, 700000], [$final->getSubtotalCents(), $final->getTotalCents()]);
+	}
+
+	public function testAChangedTaxRateKeepsTheRateOfTheAdvance(): void {
+		$id = $this->order(['roundingAdjustmentCents' => 0]);
+		$this->paid($id);
+		$final = $this->finalInvoice($id);
+		$this->invoices->updateInvoice((int)$final->getId(), ['items' => [$this->item('10.000,00', 700)]]);
+
+		$this->invoices->commit((int)$final->getId());
+
+		$this->assertSame(1070000 - 357000, $final->getTotalCents());
+	}
+
+	public function testANegativeTotalIsRefusedEvenIfTheNetAmountIsNot(): void {
+		$id = $this->order(['roundingAdjustmentCents' => 0]);
+		$this->paid($id);
+		$final = $this->finalInvoice($id);
+		$this->invoices->updateInvoice((int)$final->getId(), ['items' => [$this->item('3.000,00', 700)]]);
+
+		$this->assertRefused(IllegalStateException::class, 'höher als die Endsumme', fn () => $this->invoices->commit((int)$final->getId()));
+	}
+
+	public function testARoundingAdjustmentBelowZeroIsNamedAsTheReason(): void {
+		$id = $this->order(['roundingAdjustmentCents' => -5]);
+		$this->paid($id, '10.000,00');
+		$final = $this->finalInvoice($id);
+
+		$this->assertRefused(IllegalStateException::class, 'Rundungsausgleich', fn () => $this->invoices->commit((int)$final->getId()));
+	}
+
+	public function testAFinalInvoiceWithoutARemainderIsSettledAtOnce(): void {
+		$id = $this->order(['roundingAdjustmentCents' => 0]);
+		$this->paid($id, '10.000,00');
+		$final = $this->finalInvoice($id);
+		$final->setPaymentMethod(Invoice::PAYMENT_METHOD_DIRECT_DEBIT);
+		$final->setMandateId(3);
+
+		$shown = $this->invoices->commit((int)$final->getId());
+
+		$this->assertSame([0, Invoice::PAYMENT_PAID], [$final->getTotalCents(), $shown['paymentStatus']]);
+		$this->assertSame([Invoice::PAYMENT_METHOD_TRANSFER, null], [$final->getPaymentMethod(), $final->getMandateId()]);
+		$this->assertNull($final->getDueDate());
+		$this->assertRefused(IllegalStateException::class, 'nichts mehr offen', fn () => $this->invoices->markUnpaid((int)$final->getId()));
+		$this->invoices->cancel((int)$final->getId(), 'alice');
+		$this->assertSame(Invoice::STATUS_CANCELLED, $final->getStatus());
+	}
+
+	public function testAFinalInvoiceWithARemainderStaysOpen(): void {
+		$id = $this->order();
+		$this->paid($id);
+		$final = $this->finalInvoice($id);
+
+		$this->assertSame(Invoice::PAYMENT_UNPAID, $this->invoices->commit((int)$final->getId())['paymentStatus']);
+	}
+
+	/** @return iterable<string, array{string}> */
+	public static function changes(): iterable {
+		yield 'update' => ['update'];
+		yield 'delete' => ['delete'];
+		yield 'commit' => ['commit'];
+		yield 'cancel' => ['cancel'];
+		yield 'pay' => ['markPaid'];
+		yield 'unpay' => ['markUnpaid'];
+	}
+
+	#[DataProvider('changes')]
+	public function testEveryChangeLocksTheOrderBeforeTheInvoice(string $change): void {
+		$id = $this->order();
+		$invoice = in_array($change, ['update', 'delete', 'commit'], true) ? $this->advance($id) : $this->committed($id);
+		$invoiceId = (int)$invoice->getId();
+		$this->log = [];
+
+		match ($change) {
+			'update' => $this->invoices->update($invoiceId, ['greeting' => 'x']),
+			'cancel' => $this->invoices->cancel($invoiceId, 'alice'),
+			default => $this->invoices->$change($invoiceId),
+		};
+
+		$locks = array_values(array_filter($this->log, static fn (string $entry): bool => str_starts_with($entry, 'lock')));
+		$this->assertSame(['lock ' . $id, 'lock ' . $invoiceId], array_slice($locks, 0, 2));
+	}
+
+	/** @return iterable<string, array{string, mixed}> */
+	public static function fieldsFixedOnTheFinalInvoice(): iterable {
+		yield 'customer' => ['customerId', 6];
+		yield 'tax case' => ['specialTaxCase', Invoice::SPECIAL_TAX_EXPORT];
+		yield 'exemption reason' => ['taxExemptionReason', 'x'];
+		yield 'recipient' => ['recipientName', 'Jemand anders'];
+	}
+
+	#[DataProvider('fieldsFixedOnTheFinalInvoice')]
+	public function testTheFinalInvoiceKeepsCustomerAndTaxCaseOfItsOrder(string $field, mixed $value): void {
+		$final = $this->finalInvoice($this->order());
+
+		$this->assertRefused(ValidationException::class, 'aus dem Auftrag', fn () => $this->invoices->updateInvoice((int)$final->getId(), [$field => $value]));
+	}
+
+	public function testAnOpenAdvanceBlocksTheFinalInvoice(): void {
+		$id = $this->order();
+		$open = $this->committed($id);
+		$final = $this->finalInvoice($id);
+		$commit = fn () => $this->invoices->commit((int)$final->getId());
+
+		$this->assertRefused(IllegalStateException::class, 'RE-2026-0041', $commit);
+		$this->assertSame([Invoice::STATUS_DRAFT, null], [$final->getStatus(), $final->getNumber()]);
+
+		$this->invoices->cancel((int)$open->getId(), 'alice');
+		$commit();
+		$this->assertSame(Invoice::STATUS_COMMITTED, $final->getStatus());
+		$this->assertSame(1000000, $final->getSubtotalCents());
+	}
+
+	public function testAnAdvanceInDraftBlocksTheFinalInvoice(): void {
+		$id = $this->order();
+		$draft = $this->advance($id);
+		$final = $this->finalInvoice($id);
+
+		$this->assertRefused(IllegalStateException::class, 'Entwurf', fn () => $this->invoices->commit((int)$final->getId()));
+		$this->invoices->deleteInvoice((int)$draft->getId());
+		$this->invoices->commit((int)$final->getId());
+		$this->assertSame(Invoice::STATUS_COMMITTED, $final->getStatus());
+	}
+
+	public function testAdvancesAboveTheFinalSumBlockTheFinalInvoice(): void {
+		$id = $this->order(['roundingAdjustmentCents' => 0]);
+		$this->paid($id);
+		$final = $this->finalInvoice($id);
+		$this->invoices->updateInvoice((int)$final->getId(), ['items' => [$this->item('2.999,99')]]);
+
+		$this->assertRefused(IllegalStateException::class, 'höher als die Endsumme', fn () => $this->invoices->commit((int)$final->getId()));
+
+		$this->invoices->updateInvoice((int)$final->getId(), ['items' => [$this->item('3.000,00')]]);
+		$this->invoices->commit((int)$final->getId());
+		$this->assertSame(0, $final->getTotalCents());
+	}
+
+	public function testCommittingRecalculatesTheDeductions(): void {
+		$id = $this->order();
+		$advance = $this->paid($id);
+		$final = $this->finalInvoice($id);
+		$advance->setReceivedCents(238000);
+		$this->log = [];
+
+		$this->invoices->commit((int)$final->getId());
+
+		$this->assertSame([1000000, -200000], array_column($this->lines($final), 1));
+		$this->assertSame('lock ' . $id, $this->log[0]);
+	}
+
+	public function testADeductedAdvanceIsFixedUntilTheFinalInvoiceIsCancelled(): void {
+		$id = $this->order();
+		$advance = $this->paid($id);
+		$final = $this->finalInvoice($id);
+		$this->invoices->commit((int)$final->getId());
+		$advanceId = (int)$advance->getId();
+
+		foreach ([
+			fn () => $this->invoices->markUnpaid($advanceId),
+			fn () => $this->invoices->markPaid($advanceId, '2026-12-22'),
+			fn () => $this->invoices->cancel($advanceId, 'alice'),
+		] as $action) {
+			$this->assertRefused(IllegalStateException::class, (string)$final->getNumber(), $action);
+		}
+
+		$this->invoices->cancel((int)$final->getId(), 'alice');
+		$this->invoices->markUnpaid($advanceId);
+		$this->invoices->cancel($advanceId, 'alice');
+		$this->assertSame(Invoice::STATUS_CANCELLED, $advance->getStatus());
+	}
+
+	public function testTheFinalInvoiceItselfStaysPayable(): void {
+		$id = $this->order();
+		$final = $this->finalInvoice($id);
+		$this->invoices->commit((int)$final->getId());
+
+		$this->invoices->markPaid((int)$final->getId());
+		$this->invoices->markUnpaid((int)$final->getId());
+		$this->assertNull($final->getPaidAt());
+	}
+
+	public function testTheStornoOfTheFinalInvoiceKeepsTheDeductionsRecognisable(): void {
+		$id = $this->order();
+		$advance = $this->paid($id);
+		$final = $this->finalInvoice($id);
+		$this->invoices->commit((int)$final->getId());
+
+		$storno = $this->rows[$this->invoices->cancel((int)$final->getId(), 'alice')['id']];
+
+		$line = $this->items[$storno->getId()][1];
+		$this->assertSame([300000, $advance->getId(), 'RE-2026-0041', '2026-12-23'], [
+			$line->getLineTotalCents(), $line->getAdvanceInvoiceId(), $line->getAdvanceNumber(), $line->getAdvanceDate()?->format('Y-m-d'),
+		]);
+		$this->assertSame(0, $storno->getTotalCents() + $final->getTotalCents());
+	}
+
+	public function testAfterACancelledFinalInvoiceTheOrderCanBeBilledAgainWithoutWerkPlus(): void {
+		$id = $this->order();
+		$this->paid($id);
+		$this->enabled = false;
+		$first = $this->finalInvoice($id);
+		$this->invoices->commit((int)$first->getId());
+		$this->invoices->cancel((int)$first->getId(), 'alice');
+
+		$second = $this->finalInvoice($id);
+		$this->invoices->commit((int)$second->getId());
+
+		$this->assertSame($first->getTotalCents(), $second->getTotalCents());
+	}
+
+	public function testWithoutWerkPlusOnlyAStartedOrderGetsItsFinalInvoice(): void {
+		$fresh = $this->order();
+		$drafted = $this->order();
+		$this->advance($drafted);
+		$cancelled = $this->order();
+		$this->invoices->cancel((int)$this->committed($cancelled)->getId(), 'alice');
+		$this->enabled = false;
+
+		foreach ([$fresh, $drafted] as $id) {
+			$this->assertRefused(FeatureLockedException::class, 'WerkPlus', fn () => $this->finalInvoice($id));
+		}
+		$this->assertTrue($this->finalInvoice($cancelled)->isFinalInvoice());
+	}
+
+	public function testAnOrderHasOneFinalInvoice(): void {
+		$id = $this->order();
+		$final = $this->finalInvoice($id);
+
+		$this->assertRefused(IllegalStateException::class, 'Entwurf', fn () => $this->finalInvoice($id));
+		$this->assertRefused(IllegalStateException::class, 'Entwurf', fn () => $this->advance($id));
+		$this->invoices->commit((int)$final->getId());
+		$this->assertRefused(IllegalStateException::class, 'abgerechnet', fn () => $this->finalInvoice($id));
+		$this->assertRefused(IllegalStateException::class, 'abgerechnet', fn () => $this->orders->update($id, ['orderTitle' => 'Neu']));
+	}
+
+	public function testTheFinalInvoiceNeedsARecipientAndTheTaxationOfItsOrder(): void {
+		$unnamed = $this->order(['recipientName' => '']);
+		$this->assertRefused(ValidationException::class, 'Empfänger', fn () => $this->finalInvoice($unnamed));
+
+		$id = $this->order();
+		$final = $this->finalInvoice($id);
+		$this->settings->setSmallBusiness(1);
+		$this->invoices->updateInvoice((int)$final->getId(), ['items' => [$this->item('10.000,00')]]);
+		$this->assertSame(0, $final->getSmallBusiness());
+		$this->assertRefused(IllegalStateException::class, 'Kleinunternehmer', fn () => $this->invoices->commit((int)$final->getId()));
+		$this->assertRefused(IllegalStateException::class, 'Kleinunternehmer', fn () => $this->finalInvoice($this->rowsOfOrderWithTaxation()));
+	}
+
+	private function rowsOfOrderWithTaxation(): int {
+		$this->settings->setSmallBusiness(0);
+		$id = $this->order();
+		$this->settings->setSmallBusiness(1);
+		return $id;
+	}
+
+	public function testACopyOfTheFinalInvoiceHasNoDeductions(): void {
+		$id = $this->order();
+		$this->paid($id);
+		$final = $this->finalInvoice($id);
+
+		$copy = $this->rows[$this->invoices->duplicate((int)$final->getId(), 'alice')['id']];
+
+		$this->assertSame([['Dachausbau', 1000000, null]], $this->lines($copy));
+		$this->assertSame([null, null, 1000000], [$copy->getOrderId(), $copy->getBillingKind(), $copy->getSubtotalCents()]);
+	}
+
+	public function testASettledOrderShowsItsFinalSum(): void {
+		$id = $this->order();
+		$this->paid($id);
+		$final = $this->finalInvoice($id);
+		$this->invoices->updateInvoice((int)$final->getId(), ['items' => [$this->item('10.500,00')]]);
+
+		$this->assertSame([null, 700000], [$this->orders->get($id)['finalNetCents'], $this->orders->get($id)['remainingNetCents']]);
+		$this->invoices->commit((int)$final->getId());
+
+		$order = $this->orders->get($id);
+		$this->assertSame([OrderService::STATUS_SETTLED, 1050000, 0], [$order['orderStatus'], $order['finalNetCents'], $order['remainingNetCents']]);
 	}
 }

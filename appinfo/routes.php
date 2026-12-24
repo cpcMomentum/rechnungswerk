@@ -51,6 +51,7 @@ return [
 		['name' => 'order#update',        'url' => '/api/v1/orders/{id}',          'verb' => 'PATCH'],
 		['name' => 'order#destroy',       'url' => '/api/v1/orders/{id}',          'verb' => 'DELETE'],
 		['name' => 'order#createAdvance', 'url' => '/api/v1/orders/{id}/advances', 'verb' => 'POST'],
+		['name' => 'order#createFinal',   'url' => '/api/v1/orders/{id}/final',    'verb' => 'POST'],
 
 		// Serienrechnungen (Sitzung oder API-Schlüssel mit recurring:*)
 		['name' => 'recurring#index',    'url' => '/api/v1/recurring',              'verb' => 'GET'],

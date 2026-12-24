@@ -50,6 +50,8 @@ class InvoiceService {
 	private const ADVANCE_LOCKED_FIELDS = [
 		'items', 'customerId', 'specialTaxCase', 'taxExemptionReason', 'roundingAdjustmentCents', 'discountTerms',
 	];
+	/** Same reason; the deduction lines are set by the server on top. */
+	private const FINAL_LOCKED_FIELDS = ['customerId', 'specialTaxCase', 'taxExemptionReason'];
 	private const MAX_TAX_RATE_BP = 9990;
 	private const ORDER_TITLE_MAX = 255;
 	public const SEARCH_MAX_LENGTH = 100;
@@ -355,7 +357,10 @@ class InvoiceService {
 		$invoice = $this->findById($id);
 		$this->assertNotRecurringTemplate($invoice);
 		$this->assertDraft($invoice);
-		$this->assertAdvanceFieldsUntouched($invoice, $data);
+		$this->assertOrderFieldsUntouched($invoice, $data);
+		if ($invoice->isFinalInvoice() && is_array($data['items'] ?? null)) {
+			$data['items'] = $this->withoutDeductions($invoice, $data['items']);
+		}
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
 		$warnings = [];
 		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings, $this->fixedTaxation($invoice, $this->billedInvoices($invoice))) : null;
@@ -367,13 +372,15 @@ class InvoiceService {
 			// Re-read under a row lock so a concurrent commit() cannot slip
 			// between our pre-check and this write and leave a committed
 			// invoice with its status overwritten back to draft.
+			$this->lockOrderOf($invoice);
 			$invoice = $this->findByIdForUpdate($id);
 			$this->assertNotRecurringTemplate($invoice);
 			$this->assertDraft($invoice);
 			$billed = $this->billedInvoices($invoice);
+			$this->assertNotSettled($billed);
 			$recipient = $this->recipientIdentity($invoice);
 			$this->applyHeader($invoice, $data);
-			if ($invoice->isAdvance() || $billed !== []) {
+			if ($invoice->getOrderId() !== null || $billed !== []) {
 				$this->assertSameRecipient($invoice, $recipient);
 			}
 			if (in_array($invoice->getInvoiceType(), [Invoice::TYPE_INVOICE, Invoice::TYPE_ORDER], true)) {
@@ -382,6 +389,9 @@ class InvoiceService {
 			}
 			if ($items !== null) {
 				$this->replaceItems($invoice, $items);
+			}
+			if ($invoice->isFinalInvoice()) {
+				$this->replaceDeductions($invoice);
 			}
 			$this->recomputeTotals($invoice, $this->fixedTaxation($invoice, $billed));
 			$this->assertOrderCoversInvoices($invoice, $billed);
@@ -426,6 +436,7 @@ class InvoiceService {
 			// Re-read under a row lock to prevent a concurrent commit() from
 			// slipping through: without this a committed (GoBD-relevant)
 			// invoice could be deleted by a concurrent in-flight delete call.
+			$this->lockOrderOf($this->findById($id));
 			$invoice = $this->findByIdForUpdate($id);
 			$this->assertNotRecurringTemplate($invoice);
 			$this->assertCreatedByKey($invoice, $apiKeyId);
@@ -493,11 +504,15 @@ class InvoiceService {
 			// transaction. Two concurrent commits on the same draft would
 			// otherwise both pass the pre-check and each reserve a number,
 			// leaving a gap in the sequence (GoBD violation).
+			$order = $this->lockOrderOf($invoice);
 			$invoice = $this->findByIdForUpdate($id);
 			$this->assertInvoiceType($invoice);
 			$this->assertDraft($invoice);
-			if ($invoice->isAdvance()) {
-				$this->assertOrderTaxation($this->findOrder((int)$invoice->getOrderId()), $settings);
+			if ($order !== null) {
+				$this->assertOrderTaxation($order, $settings);
+			}
+			if ($invoice->isFinalInvoice()) {
+				$this->settleAdvances($invoice);
 			}
 
 			$today = $this->clock->today();
@@ -509,6 +524,13 @@ class InvoiceService {
 				$due = (clone $today);
 				$due->modify('+' . (int)$invoice->getPaymentTermDays() . ' days');
 				$invoice->setDueDate($due);
+			}
+			if ($invoice->isFinalInvoice() && (int)$invoice->getTotalCents() === 0) {
+				// Nothing is left to collect, so it must neither need a mandate nor become overdue.
+				$invoice->setPaymentMethod(Invoice::PAYMENT_METHOD_TRANSFER);
+				$invoice->setMandateId(null);
+				$invoice->setPaidAt($today);
+				$invoice->setDueDate(null);
 			}
 			$this->directDebitService->prepareCommit($invoice, $settings);
 			$invoice->setCommittedAt($now);
@@ -844,6 +866,7 @@ class InvoiceService {
 		try {
 			// Lock the original and re-check inside the transaction so a double
 			// cancel cannot create two storno documents for the same invoice.
+			$this->lockOrderOf($this->findById($id));
 			$original = $this->assertCancellable($this->assertInvoiceType($this->findByIdForUpdate($id)));
 			$originalItems = $this->itemMapper->findByInvoice((int)$original->getId());
 
@@ -899,6 +922,9 @@ class InvoiceService {
 				$copy->setTaxRateBp($item->getTaxRateBp());
 				$copy->setLineTotalCents(-$item->getLineTotalCents());
 				$copy->setSortOrder($item->getSortOrder());
+				$copy->setAdvanceInvoiceId($item->getAdvanceInvoiceId());
+				$copy->setAdvanceNumber($item->getAdvanceNumber());
+				$copy->setAdvanceDate($item->getAdvanceDate());
 				$this->itemMapper->insert($copy);
 			}
 			// Der Storno korrigiert das Original und muss dessen Steuerfall fort-
@@ -1740,9 +1766,16 @@ class InvoiceService {
 		return $this->directDebitService->carryOver($from, $to);
 	}
 
-	/** @param InvoiceItem[] $items */
+	/**
+	 * Deductions belong to one final invoice only and are left out.
+	 *
+	 * @param InvoiceItem[] $items
+	 */
 	private function copyDocumentItems(Invoice $copy, array $items): void {
 		foreach ($items as $item) {
+			if ($item->getAdvanceInvoiceId() !== null) {
+				continue;
+			}
 			$line = new InvoiceItem();
 			$line->setInvoiceId((int)$copy->getId());
 			$line->setProductId($item->getProductId());
@@ -1992,6 +2025,7 @@ class InvoiceService {
 
 		$this->db->beginTransaction();
 		try {
+			$this->lockOrderOf($invoice);
 			$invoice = $this->assertNotScheduled($this->assertPayable($this->assertInvoiceType($this->findByIdForUpdate($id))));
 			if ($received !== null && trim($received) !== '') {
 				$cents = $this->receivedCents($invoice, $received);
@@ -2003,6 +2037,7 @@ class InvoiceService {
 			$invoice->setPaidAt($paidAt);
 			$invoice->setUpdatedAt(new DateTime());
 			$this->invoiceMapper->update($invoice);
+			$this->refreshFinalDraft($invoice);
 			$this->auditService->record(AuditEntry::PAY, $invoice, $invoice->isAdvance() ? $invoice->getReceivedCents() ?? $invoice->getTotalCents() : null);
 			$this->db->commit();
 			$this->auditService->flush();
@@ -2023,15 +2058,20 @@ class InvoiceService {
 	 * @throws IllegalStateException
 	 */
 	public function markUnpaid(int $id): array {
-		$this->assertPayable($this->assertInvoiceType($this->findById($id)));
+		$invoice = $this->assertPayable($this->assertInvoiceType($this->findById($id)));
 
 		$this->db->beginTransaction();
 		try {
+			$this->lockOrderOf($invoice);
 			$invoice = $this->assertPayable($this->assertInvoiceType($this->findByIdForUpdate($id)));
+			if ($invoice->isFinalInvoice() && (int)$invoice->getTotalCents() === 0) {
+				throw $this->orderState($this->l10n->t('Auf dieser Schlussrechnung ist nichts mehr offen, deshalb gibt es keine Zahlung zum Zurücknehmen.'));
+			}
 			$invoice->setPaidAt(null);
 			$invoice->setReceivedCents(null);
 			$invoice->setUpdatedAt(new DateTime());
 			$this->invoiceMapper->update($invoice);
+			$this->refreshFinalDraft($invoice);
 			$this->auditService->record(AuditEntry::UNPAY, $invoice);
 			$this->db->commit();
 			$this->auditService->flush();
@@ -2058,6 +2098,7 @@ class InvoiceService {
 			throw (new IllegalStateException($this->l10n->t('Die Rechnung steckt in einer offenen Sammeldatei. Erst die Sammeldatei verwerfen, dann stornieren.')))
 				->withErrorCode(ErrorCode::DIRECT_DEBIT_SCHEDULED);
 		}
+		$this->assertNotDeducted($invoice);
 		if ($invoice->isAdvance() && $invoice->getPaidAt() !== null) {
 			throw $this->orderState($this->l10n->t('Diese Abschlagsrechnung ist bezahlt. Nimm zuerst die Zahlung zurück, dann lässt sie sich stornieren.'));
 		}
@@ -2081,6 +2122,7 @@ class InvoiceService {
 			|| $invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
 			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können als bezahlt markiert werden.'));
 		}
+		$this->assertNotDeducted($invoice);
 		return $invoice;
 	}
 
@@ -2268,6 +2310,158 @@ class InvoiceService {
 	}
 
 	/**
+	 * Runs in the caller's transaction, which holds the lock on the order.
+	 *
+	 * @param list<Invoice> $advances not cancelled
+	 * @return array{invoice: Invoice, warnings: list<string>}
+	 */
+	public function insertFinal(Invoice $order, string $userId, array $advances): array {
+		$now = new DateTime(); // tz-ok: Zeitstempel
+		$final = new Invoice();
+		$final->setOwnerUserId($userId);
+		$final->setStatus(Invoice::STATUS_DRAFT);
+		$final->setInvoiceType(Invoice::TYPE_INVOICE);
+		$final->setCreatedAt($now);
+		$final->setUpdatedAt($now);
+		$reset = $this->copyDocumentHeader($order, $final);
+		foreach ($advances as $advance) {
+			if (trim((string)$final->getRecipientVatId()) === '') {
+				$final->setRecipientVatId($advance->getRecipientVatId());
+			}
+		}
+		$final->setOrderId((int)$order->getId());
+		$final->setOrderTitle($order->getOrderTitle());
+		$final->setBillingKind(Invoice::BILLING_FINAL);
+		$final = $this->invoiceMapper->insert($final);
+		$this->copyDocumentItems($final, $this->itemMapper->findByInvoice((int)$order->getId()));
+		$this->replaceDeductions($final);
+		$this->recomputeTotals($final, null, $this->labelsFromBreakdown($order->getTaxBreakdown()));
+		$this->invoiceMapper->update($final);
+		$this->auditService->record(AuditEntry::CREATE, $final);
+		return ['invoice' => $final, 'warnings' => $reset === null ? [] : [$reset]];
+	}
+
+	/** Every change to an invoice of an order takes this lock first, so payments and the final invoice cannot overtake each other. */
+	private function lockOrderOf(Invoice $invoice): ?Invoice {
+		return $invoice->getOrderId() === null ? null : $this->findByIdForUpdate((int)$invoice->getOrderId());
+	}
+
+	/** @return list<Invoice> the advances of the same order that are not cancelled */
+	private function advancesFor(Invoice $final): array {
+		$id = (int)$final->getOrderId();
+		return array_values(array_filter(
+			$this->invoiceMapper->findByOrderIds([$id])[$id] ?? [],
+			static fn (Invoice $i): bool => $i->isAdvance() && $i->getStatus() !== Invoice::STATUS_CANCELLED,
+		));
+	}
+
+	/**
+	 * Drops deductions a client sends back, also those that lost their mark on the way.
+	 *
+	 * @param array<mixed> $rows
+	 * @return array<mixed>
+	 */
+	private function withoutDeductions(Invoice $final, array $rows): array {
+		$names = [];
+		foreach ($this->itemMapper->findByInvoice((int)$final->getId()) as $item) {
+			if ($item->getAdvanceInvoiceId() !== null) {
+				$names[] = $item->getName();
+			}
+		}
+		return array_filter($rows, static fn (mixed $row): bool => !is_array($row)
+			|| (($row['advanceInvoiceId'] ?? null) === null && !in_array($row['name'] ?? null, $names, true)));
+	}
+
+	/** The deductions always come from the recorded payments, never from the client. */
+	private function replaceDeductions(Invoice $final): void {
+		$sort = 0;
+		foreach ($this->itemMapper->findByInvoice((int)$final->getId()) as $item) {
+			if ($item->getAdvanceInvoiceId() !== null) {
+				$this->itemMapper->delete($item);
+				continue;
+			}
+			$sort = max($sort, (int)$item->getSortOrder() + 1);
+		}
+		foreach ($this->advancesFor($final) as $advance) {
+			if ($advance->getStatus() !== Invoice::STATUS_COMMITTED || $advance->getPaidAt() === null) {
+				continue;
+			}
+			foreach (ProgressBilling::deductionItems($advance, $sort) as $line) {
+				$line->setInvoiceId((int)$final->getId());
+				$this->itemMapper->insert($line);
+				$sort++;
+			}
+		}
+	}
+
+	/**
+	 * Received money must be deducted (§ 14 Abs. 5 UStG), so every advance has to be settled one way or the other.
+	 *
+	 * @throws IllegalStateException
+	 */
+	private function settleAdvances(Invoice $final): void {
+		$open = [];
+		foreach ($this->advancesFor($final) as $advance) {
+			if ($advance->getStatus() === Invoice::STATUS_DRAFT) {
+				throw $this->orderState($this->l10n->t('Zu diesem Auftrag gibt es noch einen Abschlag im Entwurf. Schreibe ihn fest oder lösche ihn, bevor du die Schlussrechnung festschreibst.'));
+			}
+			if ($advance->getPaidAt() === null) {
+				$open[] = (string)$advance->getNumber();
+			}
+		}
+		if ($open !== []) {
+			throw $this->orderState($this->l10n->t('Diese Abschläge sind noch offen: %1$s. Erfasse zuerst die Zahlung oder storniere sie.', [implode(', ', $open)]));
+		}
+		$this->replaceDeductions($final);
+		$this->recomputeTotals($final);
+		$total = (int)$final->getTotalCents();
+		if ($total < 0 && (int)$final->getSubtotalCents() >= 0 && $total >= (int)$final->getRoundingAdjustmentCents()) {
+			throw $this->orderState($this->l10n->t('Der Rundungsausgleich ist höher als der Rest. Setze ihn auf 0, dann lässt sich die Schlussrechnung festschreiben.'));
+		}
+		if ($total < 0 || (int)$final->getSubtotalCents() < 0) {
+			throw $this->orderState($this->l10n->t('Die erhaltenen Abschläge sind höher als die Endsumme. So lässt sich die Schlussrechnung nicht festschreiben.'));
+		}
+	}
+
+	/** Keeps an open final invoice in step with the payment just recorded or taken back; needs the lock on the order. */
+	public function refreshFinalDraft(Invoice $advance): void {
+		if (!$advance->isAdvance()) {
+			return;
+		}
+		$id = (int)$advance->getOrderId();
+		foreach ($this->invoiceMapper->findByOrderIds([$id])[$id] ?? [] as $invoice) {
+			if ($invoice->isFinalInvoice() && $invoice->getStatus() === Invoice::STATUS_DRAFT) {
+				$final = $this->findByIdForUpdate((int)$invoice->getId());
+				$this->replaceDeductions($final);
+				$this->recomputeTotals($final, $this->fixedTaxation($final, []));
+				$this->invoiceMapper->update($final);
+			}
+		}
+	}
+
+	/**
+	 * @param Invoice[] $invoices of one order
+	 * @throws IllegalStateException
+	 */
+	public function assertNotSettled(array $invoices): void {
+		if (ProgressBilling::settledBy($invoices) !== null) {
+			throw $this->orderState($this->l10n->t('Dieser Auftrag ist schon abgerechnet.'));
+		}
+	}
+
+	/** @throws IllegalStateException */
+	private function assertNotDeducted(Invoice $invoice): void {
+		if (!$invoice->isAdvance()) {
+			return;
+		}
+		$id = (int)$invoice->getOrderId();
+		$final = ProgressBilling::settledBy($this->invoiceMapper->findByOrderIds([$id])[$id] ?? []);
+		if ($final !== null) {
+			throw $this->orderState($this->l10n->t('Dieser Abschlag ist in der Schlussrechnung %1$s abgezogen. Storniere zuerst die Schlussrechnung.', [(string)$final->getNumber()]));
+		}
+	}
+
+	/**
 	 * All advances and the final invoice must share one tax case, or the deductions no longer match.
 	 *
 	 * @throws IllegalStateException
@@ -2329,12 +2523,12 @@ class InvoiceService {
 	}
 
 	/**
-	 * A billed order and its advances keep the taxation of the order, whatever the settings say today.
+	 * A billed order and its invoices keep the taxation of the order, whatever the settings say today.
 	 *
 	 * @param list<Invoice> $billed
 	 */
 	private function fixedTaxation(Invoice $invoice, array $billed): ?bool {
-		if ($invoice->isAdvance()) {
+		if ($invoice->getOrderId() !== null) {
 			return (int)$this->findOrder((int)$invoice->getOrderId())->getSmallBusiness() === 1;
 		}
 		return $billed === [] ? null : (int)$invoice->getSmallBusiness() === 1;
@@ -2365,7 +2559,10 @@ class InvoiceService {
 	 * @param array<string, mixed> $data
 	 * @throws ValidationException
 	 */
-	private function assertAdvanceFieldsUntouched(Invoice $invoice, array $data): void {
+	private function assertOrderFieldsUntouched(Invoice $invoice, array $data): void {
+		if ($invoice->isFinalInvoice() && array_intersect(self::FINAL_LOCKED_FIELDS, array_keys($data)) !== []) {
+			throw new ValidationException($this->l10n->t('Kunde und Steuerfall einer Schlussrechnung kommen aus dem Auftrag und lassen sich hier nicht ändern.'));
+		}
 		if ($invoice->isAdvance() && array_intersect(self::ADVANCE_LOCKED_FIELDS, array_keys($data)) !== []) {
 			throw new ValidationException($this->l10n->t('Betrag, Kunde und Steuerfall einer Abschlagsrechnung kommen aus dem Auftrag. Für einen anderen Betrag den Entwurf löschen und neu anlegen.'));
 		}
@@ -2392,10 +2589,10 @@ class InvoiceService {
 			if ($before[$i] === '' || $value === $before[$i]) {
 				continue;
 			}
-			if (!$invoice->isAdvance()) {
+			if ($invoice->getOrderId() === null) {
 				throw $this->orderState($this->l10n->t('Kunde und Steuerfall lassen sich nicht mehr ändern, weil es zu diesem Auftrag schon Rechnungen gibt.'));
 			}
-			throw new ValidationException($this->l10n->t('Name, USt-IdNr. und Land des Empfängers kommen aus dem Auftrag und lassen sich auf der Abschlagsrechnung nicht ändern.'));
+			throw new ValidationException($this->l10n->t('Name, USt-IdNr. und Land des Empfängers kommen aus dem Auftrag und lassen sich auf seinen Rechnungen nicht ändern.'));
 		}
 	}
 

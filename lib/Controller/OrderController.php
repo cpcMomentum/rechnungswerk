@@ -74,6 +74,11 @@ class OrderController extends Controller {
 		return $this->rejection(true) ?? $this->run(fn (): DataResponse => new DataResponse($this->orders->createAdvance($id, (string)$this->guard->userId(), $data), Http::STATUS_CREATED));
 	}
 
+	#[NoAdminRequired]
+	public function createFinal(int $id): DataResponse {
+		return $this->rejection(true) ?? $this->run(fn (): DataResponse => new DataResponse($this->orders->createFinal($id, (string)$this->guard->userId()), Http::STATUS_CREATED));
+	}
+
 	private function rejection(bool $edit): ?DataResponse {
 		return $edit ? $this->guard->edit() : $this->guard->access();
 	}

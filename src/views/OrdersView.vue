@@ -46,7 +46,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 						</td>
 						<td>{{ order.recipientName ?? '—' }}</td>
 						<td class="num">{{ formatCents(order.subtotalCents) }}</td>
-						<td class="num">{{ formatCents(order.invoicedNetCents) }}</td>
+						<td class="num">{{ formatCents(order.finalNetCents ?? order.invoicedNetCents) }}</td>
 					</tr>
 				</tbody>
 			</table>

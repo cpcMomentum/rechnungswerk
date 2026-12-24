@@ -160,6 +160,8 @@ export interface InvoiceItem {
 	taxRateBp: number
 	lineTotalCents: number
 	sortOrder: number
+	/** Set on the lines of a final invoice that deduct an advance. */
+	advanceInvoiceId?: number | null
 }
 
 export interface Invoice {
@@ -263,6 +265,10 @@ export interface Order extends Invoice {
 	draftNetCents: number
 	receivedNetCents: number
 	remainingNetCents: number
+	/** Whole job net once the final invoice is committed, otherwise null. */
+	finalNetCents: number | null
+	/** An advance was committed at some time, so the order can be finished without WerkPlus. */
+	started: boolean
 }
 
 export interface OrderDetail extends Order {

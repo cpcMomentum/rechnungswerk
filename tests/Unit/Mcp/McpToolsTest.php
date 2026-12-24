@@ -198,6 +198,22 @@ class McpToolsTest extends TestCase {
 		$this->assertSame('kunde@example.com', $invoice['recipient']['email']);
 	}
 
+	public function testDeductionsOfAFinalInvoiceAreNoEditableItems(): void {
+		$line = ['name' => 'Dachausbau', 'quantity' => '1', 'unitPriceE4' => 100000000, 'taxRateBp' => 1900, 'lineTotalCents' => 1000000];
+		$deduction = ['name' => 'Abzüglich Abschlagsrechnung RE-41', 'quantity' => '-1', 'unitPriceE4' => 30000000, 'lineTotalCents' => -300000, 'advanceInvoiceId' => 4] + $line;
+		$row = $this->row(['id' => 5, 'billingKind' => 'final', 'items' => [$line, $deduction]]);
+		$this->invoices->method('get')->willReturnOnConsecutiveCalls($row, ['invoiceType' => 'cancellation', 'billingKind' => null] + $row);
+		$tool = new GetInvoice($this->access, $this->presenter);
+
+		$final = $this->call($tool, ['invoice_id' => 5])->structured()['invoice'];
+		$this->assertSame(['Dachausbau'], array_column($final['items'], 'name'));
+		$this->assertSame([['name' => 'Abzüglich Abschlagsrechnung RE-41', 'tax_rate' => '19', 'line_total_net' => '-3000.00']], $final['deductions']);
+
+		$storno = $this->call($tool, ['invoice_id' => 5])->structured()['invoice'];
+		$this->assertCount(2, $storno['items']);
+		$this->assertSame([], $storno['deductions']);
+	}
+
 	public function testOpenItemsListsOnlyUnpaidAndOverdueWithTheirSum(): void {
 		$this->invoices->method('list')->with(['status' => 'committed'])->willReturn([
 			$this->row(['id' => 1, 'paymentStatus' => 'overdue', 'totalCents' => 11900, 'dueDate' => '2026-11-01']),

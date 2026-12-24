@@ -169,7 +169,12 @@ class ReportServiceTest extends TestCase {
 				$this->callback(static fn (DateTime $d): bool => $d->format('Y-m-d H:i:s') === '2026-10-19 00:00:00'),
 			)
 			->willReturn([]);
-		$this->mapper->expects($this->never())->method('findPaidBetween');
+		$this->mapper->expects($this->once())->method('findPaidBetween')
+			->with(
+				$this->callback(static fn (DateTime $d): bool => $d->format('Y-m-d H:i:s') === '2026-10-12 00:00:00'),
+				$this->callback(static fn (DateTime $d): bool => $d->format('Y-m-d H:i:s') === '2026-10-19 00:00:00'),
+			)
+			->willReturn([]);
 
 		$report = $this->service->build('2026-10-12', '2026-10-18');
 
@@ -203,7 +208,41 @@ class ReportServiceTest extends TestCase {
 		$this->assertSame([200000, 38000], [$paid['taxGroups'][0]['netCents'], $paid['taxGroups'][0]['taxCents']]);
 
 		$issued = $this->service->build('2026-01-01', '2026-01-31');
-		$this->assertSame(357000, $issued['totals']['grossCents']);
+		$this->assertSame(238000, $issued['totals']['grossCents']);
+	}
+
+	public function testAdvancesCountOnTheDayOfPaymentInBothViews(): void {
+		$net = static fn (int $cents): array => [['rateBp' => 1900, 'netCents' => $cents, 'taxCents' => intdiv($cents * 19, 100)]];
+		$unpaid = $this->invoice(1, 'RE-1', '2026-02-02', $net(100000));
+		$cancelled = $this->invoice(2, 'RE-2', '2026-02-03', $net(200000), status: Invoice::STATUS_CANCELLED);
+		$paid = $this->invoice(3, 'RE-3', '2026-01-20', $net(300000), paidAt: '2026-02-04');
+		foreach ([$unpaid, $cancelled, $paid] as $advance) {
+			$advance->setBillingKind(Invoice::BILLING_PARTIAL);
+		}
+		$storno = $this->invoice(4, 'RE-4', '2026-02-05', $net(-200000), Invoice::TYPE_CANCELLATION);
+		$storno->setRelatedInvoiceId(2);
+		$ordinaryStorno = $this->invoice(5, 'RE-5', '2026-02-06', $net(-50000), Invoice::TYPE_CANCELLATION);
+		$ordinaryStorno->setRelatedInvoiceId(90);
+		$final = $this->invoice(6, 'RE-6', '2026-02-03', $net(700000));
+		$final->setBillingKind(Invoice::BILLING_FINAL);
+		$paidInvoice = $this->invoice(7, 'RE-7', '2026-01-02', $net(10000), paidAt: '2026-02-09');
+		$this->mapper->method('findIssuedBetween')->willReturn([$unpaid, $cancelled, $final, $storno, $ordinaryStorno]);
+		$this->mapper->method('findPaidBetween')->willReturn([$paid, $paidInvoice]);
+		$this->mapper->method('findAdvanceIds')->willReturnCallback(static fn (array $ids): array => array_values(array_intersect($ids, [1, 2, 3])));
+
+		$report = $this->service->build('2026-02-01', '2026-02-28');
+
+		$this->assertSame(['RE-6', 'RE-3', 'RE-5'], array_column($report['rows'], 'number'));
+		$this->assertSame(['final', 'partial', null], array_column($report['rows'], 'billingKind'));
+		$this->assertSame(['2026-02-03', '2026-02-04', '2026-02-06'], array_column($report['rows'], 'date'));
+		$this->assertSame(950000, $report['totals']['netCents']);
+		$csv = $this->service->toCsv($report);
+		$this->assertStringContainsString('20.01.2026;RE-3;Abschlagsrechnung;Kunde;04.02.2026;', $csv);
+		$this->assertStringContainsString('03.02.2026;RE-6;Schlussrechnung;', $csv);
+		$html = $this->service->toHtml($report);
+		$this->assertStringContainsString('04.02.2026</td><td>RE-3', $html);
+		$this->assertStringContainsString('Abschlag, zählt am Zahlungstag', $html);
+		$this->assertStringNotContainsString('zählt am Zahlungstag', $this->service->toHtml($this->service->build('2026-02-01', '2026-02-28', ReportService::BASIS_PAYMENT)));
 	}
 
 	/**
