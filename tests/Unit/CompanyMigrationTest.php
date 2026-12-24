@@ -55,8 +55,9 @@ class CompanyMigrationTest extends TestCase {
 			$this->indexCalls[] = 'add ' . $index . ' ' . implode(',', $columns);
 			return $table;
 		});
-		$table->method('dropIndex')->willReturnCallback(function (string $index): void {
+		$table->method('dropIndex')->willReturnCallback(function (string $index) use ($table) {
 			$this->indexCalls[] = 'drop ' . $index;
+			return $table;
 		});
 		return $table;
 	}
