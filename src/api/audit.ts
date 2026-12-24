@@ -4,6 +4,7 @@
  */
 
 import { apiGet } from './client'
+import { companyGet } from '@/company'
 
 export interface AuditEntry {
 	id: number
@@ -23,4 +24,4 @@ export const getDocumentAudit = (documentId: number, documentType: string): Prom
 	apiGet<AuditEntry[]>(`/audit/documents/${documentId}?type=${encodeURIComponent(documentType)}`)
 
 export const getAudit = (number: string, limit: number, offset: number): Promise<AuditEntry[]> =>
-	apiGet<AuditEntry[]>(`/audit?number=${encodeURIComponent(number)}&limit=${limit}&offset=${offset}`)
+	companyGet<AuditEntry[]>(`/audit?number=${encodeURIComponent(number)}&limit=${limit}&offset=${offset}`)

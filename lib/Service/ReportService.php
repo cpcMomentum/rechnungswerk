@@ -64,6 +64,7 @@ class ReportService {
 	 *     from: string,
 	 *     to: string,
 	 *     basis: string,
+	 *     companyId: ?int,
 	 *     rows: list<array<string, mixed>>,
 	 *     totals: array{count: int, netCents: int, taxCents: int, grossCents: int},
 	 *     taxGroups: list<array{category: string, rateBp: ?int, label: string, netCents: int, taxCents: int}>,
@@ -71,7 +72,8 @@ class ReportService {
 	 * }
 	 * @throws ValidationException
 	 */
-	public function build(string $from, string $to, string $basis = self::BASIS_ISSUE): array {
+	public function build(string $from, string $to, string $basis = self::BASIS_ISSUE, mixed $companyId = null): array {
+		$company = CompanyChoice::of($companyId, $this->settingsService, $this->l10n);
 		if (!in_array($basis, self::BASES, true)) {
 			throw new ValidationException($this->l10n->t('Unbekannte Berichtsart.'));
 		}
@@ -90,8 +92,8 @@ class ReportService {
 		$toExclusive = (clone $toDate)->modify('+1 day');
 
 		$invoices = $basis === self::BASIS_PAYMENT
-			? $this->invoiceMapper->findPaidBetween($fromDate, $toExclusive)
-			: $this->issuedOrReceived($fromDate, $toExclusive);
+			? $this->invoiceMapper->findPaidBetween($fromDate, $toExclusive, (int)$company->getId())
+			: $this->issuedOrReceived($fromDate, $toExclusive, (int)$company->getId());
 
 		$rows = [];
 		$totals = ['count' => 0, 'netCents' => 0, 'taxCents' => 0, 'grossCents' => 0];
@@ -197,6 +199,7 @@ class ReportService {
 			'from' => $fromDate->format('Y-m-d'),
 			'to' => $toDate->format('Y-m-d'),
 			'basis' => $basis,
+			'companyId' => $company->getId(),
 			'rows' => $rows,
 			'totals' => $totals,
 			'taxGroups' => $groups,
@@ -280,7 +283,8 @@ class ReportService {
 	public function toHtml(array $report): string {
 		$e = static fn (?string $s): string => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 		$money = static fn (int $cents): string => number_format($cents / 100, 2, ',', '.') . ' €';
-		$company = (string)$this->settingsService->getCompany(null)->getCompanyName();
+		$settings = $this->settingsService->getCompany($report['companyId'] ?? null);
+		$company = (string)$settings->getCompanyName();
 		$payment = $report['basis'] === self::BASIS_PAYMENT;
 
 		$groupRows = '';
@@ -345,7 +349,7 @@ class ReportService {
 			. '<h1>' . $e($this->l10n->t('Umsatzbericht')) . '</h1>'
 			. ($company !== '' ? '<p class="meta">' . $e($company) . '</p>' : '')
 			. '<p class="meta">' . $e($period . ' · ' . $basisLabel) . '</p>'
-			. '<p class="meta">' . $e($this->l10n->t('Erstellt am %s', [$this->clock->today(null)->format('d.m.Y')])) . '</p>'
+			. '<p class="meta">' . $e($this->l10n->t('Erstellt am %s', [$this->clock->today($settings->getId())->format('d.m.Y')])) . '</p>'
 			. '<h2>' . $e($this->l10n->t('Nach Steuersatz')) . '</h2>'
 			. '<table><thead><tr><th>' . $e($this->l10n->t('Steuerfall')) . '</th>' . $amountHead . '</tr></thead><tbody>'
 			. $groupRows . $sumRow . '</tbody></table>'
@@ -420,9 +424,9 @@ class ReportService {
 	}
 
 	/** @return Invoice[] */
-	private function issuedOrReceived(DateTime $from, DateTime $toExclusive): array {
+	private function issuedOrReceived(DateTime $from, DateTime $toExclusive, int $companyId): array {
 		$issued = array_filter(
-			$this->invoiceMapper->findIssuedBetween($from, $toExclusive),
+			$this->invoiceMapper->findIssuedBetween($from, $toExclusive, $companyId),
 			static fn (Invoice $invoice): bool => !$invoice->isAdvance(),
 		);
 		$cancelled = array_filter(array_map(
@@ -434,7 +438,7 @@ class ReportService {
 		$invoices = [
 			...array_filter($issued, static fn (Invoice $invoice): bool => $invoice->getInvoiceType() !== Invoice::TYPE_CANCELLATION
 				|| !in_array($invoice->getRelatedInvoiceId(), $advanceIds, true)),
-			...array_filter($this->invoiceMapper->findPaidBetween($from, $toExclusive), static fn (Invoice $invoice): bool => $invoice->isAdvance()),
+			...array_filter($this->invoiceMapper->findPaidBetween($from, $toExclusive, $companyId), static fn (Invoice $invoice): bool => $invoice->isAdvance()),
 		];
 		usort($invoices, fn (Invoice $a, Invoice $b): int => [$this->countedOn($a, self::BASIS_ISSUE)?->format('Y-m-d'), $a->getId()]
 			<=> [$this->countedOn($b, self::BASIS_ISSUE)?->format('Y-m-d'), $b->getId()]);

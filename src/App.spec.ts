@@ -54,6 +54,10 @@ vi.mock('@nextcloud/vue/components/NcEmptyContent', () => ({
 vi.mock('@/components/McpKeysSettings.vue', () => ({
 	default: { name: 'McpKeysSettings', props: { silent: Boolean }, template: '<div class="stub-mcp-keys" />' },
 }))
+vi.mock('@nextcloud/vue/components/NcButton', () => ({ default: { name: 'NcButton', template: '<button><slot /></button>' } }))
+vi.mock('@/components/CompanySwitcher.vue', () => ({ default: { name: 'CompanySwitcher', template: '<div class="stub-switcher" />' } }))
+const loadCompanies = vi.fn<() => Promise<void>>()
+vi.mock('@/company', async () => ({ companyReload: (await import('vue')).ref(0), loadCompanies: () => loadCompanies() }))
 vi.mock('@nextcloud/vue/components/NcLoadingIcon', () => ({ default: { name: 'NcLoadingIcon', template: '<span />' } }))
 
 import App from './App.vue'
@@ -73,6 +77,17 @@ const footer = (wrapper: Awaited<ReturnType<typeof mountApp>>) =>
 describe('App-Navigation', () => {
 	beforeEach(() => {
 		openArchive.mockReset()
+		loadCompanies.mockReset().mockResolvedValue()
+	})
+
+	it('zeigt ohne die Firmenliste keine Belege, sondern einen neuen Versuch', async () => {
+		loadCompanies.mockRejectedValueOnce(new Error('offline'))
+		const wrapper = await mountApp({ isAdmin: true, isNextcloudAdmin: false, hasAccess: true, canEdit: true })
+		expect(wrapper.find('router-view-stub').exists()).toBe(false)
+
+		await wrapper.find('button').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('router-view-stub').exists()).toBe(true)
 	})
 
 	it('ordnet den Fuss nach dem Design-System', async () => {

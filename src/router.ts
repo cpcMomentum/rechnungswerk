@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHashHistory, isNavigationFailure, NavigationFailureType, type RouteRecordRaw } from 'vue-router'
 import InvoicesView from '@/views/InvoicesView.vue'
 import InvoiceEditorView from '@/views/InvoiceEditorView.vue'
 import QuotesView from '@/views/QuotesView.vue'
@@ -19,6 +19,7 @@ import OrdersView from '@/views/OrdersView.vue'
 import OrderView from '@/views/OrderView.vue'
 import RecurringView from '@/views/RecurringView.vue'
 import EInvoiceCheckView from '@/views/EInvoiceCheckView.vue'
+import { selectCompany } from '@/company'
 
 const routes: RouteRecordRaw[] = [
 	{ path: '/', redirect: { name: 'invoices' } },
@@ -51,4 +52,22 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
 	history: createWebHashHistory(),
 	routes,
+})
+
+// "?company=" switches once the old view is left, so its own question about unsaved changes comes first.
+let wanted: number | null = null
+router.beforeEach((to) => {
+	if (typeof to.query.company !== 'string') {
+		return true
+	}
+	wanted = Number(to.query.company)
+	const query = { ...to.query }
+	delete query.company
+	return { path: to.path, query, replace: true }
+})
+router.afterEach((_to, _from, failure) => {
+	if (wanted !== null && !isNavigationFailure(failure, NavigationFailureType.aborted)) {
+		selectCompany(wanted)
+	}
+	wanted = null
 })

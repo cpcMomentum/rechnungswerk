@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Controller;
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Exception\AttachmentReadException;
 use OCA\Rechnungswerk\Exception\ErrorCode;
+use OCA\Rechnungswerk\Exception\FeatureLockedException;
 use OCA\Rechnungswerk\Exception\IllegalStateException;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
@@ -54,13 +55,13 @@ class QuoteController extends Controller {
 		}
 		try {
 			$query = [];
-			foreach (['limit', 'offset'] as $name) {
+			foreach (['companyId', 'limit', 'offset'] as $name) {
 				$query[$name] = $this->request->getParam($name);
 			}
 			return new DataResponse(
 				$this->invoiceService->listQuotes($query),
 				Http::STATUS_OK,
-				['X-Total-Count' => (string)$this->invoiceService->countQuotes()],
+				['X-Total-Count' => (string)$this->invoiceService->countQuotes($query)],
 			);
 		} catch (ValidationException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
@@ -86,6 +87,8 @@ class QuoteController extends Controller {
 		}
 		try {
 			return new DataResponse($this->invoiceService->createQuote($this->userId, $data), Http::STATUS_CREATED);
+		} catch (FeatureLockedException $e) {
+			return $this->locked($e);
 		} catch (ValidationException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		}
@@ -174,6 +177,10 @@ class QuoteController extends Controller {
 		}
 		try {
 			return new DataResponse($this->invoiceService->convertToInvoice($id, $this->userId), Http::STATUS_CREATED);
+		} catch (FeatureLockedException $e) {
+			return $this->locked($e);
+		} catch (ValidationException $e) {
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		} catch (NotFoundException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
@@ -189,6 +196,10 @@ class QuoteController extends Controller {
 		}
 		try {
 			return new DataResponse($this->invoiceService->reviseQuote($id, $this->userId), Http::STATUS_CREATED);
+		} catch (FeatureLockedException $e) {
+			return $this->locked($e);
+		} catch (ValidationException $e) {
+			return new DataResponse(['error' => $e->getMessage(), 'code' => $e->getErrorCode() ?? ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 		} catch (NotFoundException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::QUOTE_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
@@ -275,6 +286,15 @@ class QuoteController extends Controller {
 			return new DataResponse(['error' => 'Forbidden', 'code' => ErrorCode::FORBIDDEN], Http::STATUS_FORBIDDEN);
 		}
 		return null;
+	}
+
+	private function locked(FeatureLockedException $e): DataResponse {
+		return new DataResponse([
+			'error' => $e->getMessage(),
+			'code' => $e->getErrorCode(),
+			'feature' => $e->getFeature(),
+			'werkplusLimit' => true,
+		], Http::STATUS_FORBIDDEN);
 	}
 
 	private function guardEdit(): ?DataResponse {

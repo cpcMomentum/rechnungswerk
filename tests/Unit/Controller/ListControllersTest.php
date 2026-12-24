@@ -39,11 +39,36 @@ class ListControllersTest extends TestCase {
 	}
 
 	private function customers(CustomerService $service, ?string $userId = 'alice'): CustomerController {
-		return new CustomerController($this->request, $userId, $service, $this->createMock(InvoiceMapper::class), $this->permissions);
+		return new CustomerController($this->request, $userId, $service, $this->createMock(InvoiceMapper::class), $this->permissions, $this->createMock(\OCA\Rechnungswerk\Service\SettingsService::class), $this->createMock(\OCP\IL10N::class));
 	}
 
 	private function quotes(InvoiceService $service, ?string $userId = 'alice'): QuoteController {
 		return new QuoteController($this->request, $userId, $service, $this->permissions, $this->createMock(LoggerInterface::class));
+	}
+
+	public function testTheInvoicesOfACustomerBelongToOneCompany(): void {
+		$settings = $this->createMock(\OCA\Rechnungswerk\Service\SettingsService::class);
+		$settings->method('getCompany')->willReturnCallback(static function (?int $id): \OCA\Rechnungswerk\Db\Settings {
+			if ($id === 9) {
+				throw new \OCP\AppFramework\Db\DoesNotExistException('');
+			}
+			$company = new \OCA\Rechnungswerk\Db\Settings();
+			$company->setId($id ?? 3);
+			return $company;
+		});
+		$asked = [];
+		$mapper = $this->createMock(InvoiceMapper::class);
+		$mapper->method('findByCustomerId')->willReturnCallback(static function (int $customer, int $company) use (&$asked): array {
+			$asked[] = [$customer, $company];
+			return [];
+		});
+		$controller = new CustomerController($this->request, 'alice', $this->createMock(CustomerService::class), $mapper, $this->permissions, $settings, $this->createMock(\OCP\IL10N::class));
+
+		$this->assertSame(200, $controller->invoices(5)->getStatus());
+		$this->assertSame(200, $controller->invoices(5, '8')->getStatus());
+		$this->assertSame(400, $controller->invoices(5, '9')->getStatus());
+		$this->assertSame(400, $controller->invoices(5, ['8'])->getStatus());
+		$this->assertSame([[5, 3], [5, 8]], $asked);
 	}
 
 	public function testCustomerListPassesSearchAndPagingAndAnswersTheTotal(): void {
@@ -77,10 +102,10 @@ class ListControllersTest extends TestCase {
 	}
 
 	public function testQuoteListPassesPagingAndAnswersTheTotal(): void {
-		$this->request->method('getParam')->willReturnMap([['limit', null, '10'], ['offset', null, '20']]);
+		$this->request->method('getParam')->willReturnMap([['companyId', null, '8'], ['limit', null, '10'], ['offset', null, '20']]);
 		$service = $this->createMock(InvoiceService::class);
-		$service->expects($this->once())->method('listQuotes')->with(['limit' => '10', 'offset' => '20'])->willReturn([]);
-		$service->expects($this->once())->method('countQuotes')->willReturn(33);
+		$service->expects($this->once())->method('listQuotes')->with(['companyId' => '8', 'limit' => '10', 'offset' => '20'])->willReturn([]);
+		$service->expects($this->once())->method('countQuotes')->with(['companyId' => '8', 'limit' => '10', 'offset' => '20'])->willReturn(33);
 
 		$response = $this->quotes($service)->index();
 

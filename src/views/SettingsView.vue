@@ -14,6 +14,13 @@
 				@update:modelValue="activeSection = $event" />
 
 			<div class="rw-settingspage__content">
+				<section v-if="multipleCompanies && currentCompany && !SHARED_SECTIONS.includes(activeSection)" class="rw-section" data-test="settings-company">
+					<CompanyBadge :company="currentCompany" :detail="t('rechnungswerk', 'Diese Angaben gelten nur für diese Firma.')" />
+				</section>
+				<section v-show="activeSection === 'firmen'" class="rw-section">
+					<h3>{{ t('rechnungswerk', 'Firmen') }}</h3>
+					<CompaniesSection @edit="editCompany" />
+				</section>
 				<!-- Firma -->
 				<section v-show="activeSection === 'firma'" class="rw-section">
 					<h3>{{ t('rechnungswerk', 'Firma') }}</h3>
@@ -533,7 +540,7 @@
 					<McpSettings />
 				</section>
 
-					<div v-show="!['werkplus', 'mcp'].includes(activeSection)" class="rw-action-bar">
+					<div v-show="!['firmen', 'werkplus', 'mcp'].includes(activeSection)" class="rw-action-bar">
 						<NcButton variant="primary" :disabled="store.saving || savingPerms" @click="onSave">
 							<template #icon><ContentSaveIcon :size="20" /></template>
 							{{ t('rechnungswerk', 'Speichern') }}
@@ -586,7 +593,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { translate as t } from '@nextcloud/l10n'
 // FilePicker statt des seit NC 30 veralteten OC.dialogs (#221). Das Stylesheet
 // gehoert dazu: der Dialog wird von @nextcloud/dialogs selbst gerendert, ohne
@@ -622,6 +629,9 @@ import RobotIcon from 'vue-material-design-icons/Robot.vue'
 import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
+import DomainIcon from 'vue-material-design-icons/Domain.vue'
+import CompaniesSection from '@/components/CompaniesSection.vue'
+import CompanyBadge from '@/components/CompanyBadge.vue'
 import ApiKeysSection from '@/components/ApiKeysSection.vue'
 import McpSettings from '@/components/McpSettings.vue'
 import WerkPlusSettings from '@/components/WerkPlusSettings.vue'
@@ -634,6 +644,7 @@ import { formatTaxRate, formatTaxRateInput, parseTaxRatePercent } from '@/utils/
 import { DEFAULT_ACCENT, textColorOn, whiteWouldFail } from '@/utils/colorUtils'
 import { previewInvoiceNumber } from '@/utils/invoiceNumber'
 import { previewFileName } from '@/utils/fileName'
+import { currentCompany, loadCompanies, multipleCompanies } from '@/company'
 import { sepaEnabled } from '@/werkplusFeatures'
 import { isSettingsSectionVisible } from '@/utils/settingsAccess'
 
@@ -725,6 +736,7 @@ const navGroups = computed<SettingsGroup[]>(() => [
 	{
 		label: t('rechnungswerk', 'Firma'),
 		items: [
+			{ key: 'firmen', label: t('rechnungswerk', 'Firmen'), icon: DomainIcon },
 			{ key: 'firma', label: t('rechnungswerk', 'Firma'), icon: OfficeBuildingIcon },
 			{ key: 'bank', label: t('rechnungswerk', 'Bankverbindung'), icon: BankIcon },
 			{ key: 'branding', label: t('rechnungswerk', 'Branding'), icon: PaletteIcon },
@@ -772,7 +784,20 @@ const navGroups = computed<SettingsGroup[]>(() => [
 ].map(group => ({ ...group, items: group.items.filter(item => sectionVisible(item.key)) })))
 
 /** Der offene Bereich. Startet beim ersten, wie in projektwerk. */
-const activeSection = ref('firma')
+const route = useRoute()
+const activeSection = ref(route.query.section === 'firmen' ? 'firmen' : 'firma')
+watch(() => route.query.section, (section) => {
+	if (section === 'firmen') {
+		activeSection.value = 'firmen'
+	}
+})
+/** The same for every company. */
+const SHARED_SECTIONS = ['firmen', 'zugriff', 'werkplus', 'apikeys', 'mcp']
+
+function editCompany(id: number) {
+	activeSection.value = 'firma'
+	router.replace({ name: 'settings', query: { company: String(id) } })
+}
 
 function goToSnippets() {
 	router.push({ name: 'text-snippets' })
@@ -1341,6 +1366,7 @@ async function onSave() {
 		// step failed so a partial save is not silently misread as "all saved".
 		try {
 			await store.save(payload)
+			await loadCompanies()
 		} catch (e) {
 			fail(e, t('rechnungswerk', 'Speichern der Einstellungen fehlgeschlagen.'))
 			return

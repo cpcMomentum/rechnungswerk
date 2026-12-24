@@ -169,9 +169,9 @@ class AuditService {
 	}
 
 	/** @return list<array<string, mixed>> */
-	public function list(?string $number, int $limit, int $offset): array {
+	public function list(int $companyId, ?string $number, int $limit, int $offset): array {
 		$limit = max(1, min(self::PAGE_SIZE_MAX, $limit));
-		return $this->present($this->mapper->findPage($number, $limit, max(0, $offset)));
+		return $this->present($this->mapper->findPage($companyId, $number, $limit, max(0, $offset)));
 	}
 
 	/**

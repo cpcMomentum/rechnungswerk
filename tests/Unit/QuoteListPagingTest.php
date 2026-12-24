@@ -44,7 +44,11 @@ class QuoteListPagingTest extends TestCase {
 		parent::setUp();
 		$this->invoiceMapper = $this->createMock(InvoiceMapper::class);
 		$settingsService = $this->createMock(SettingsService::class);
-		$settingsService->method('getCompany')->willReturn(new Settings());
+		$settingsService->method('getCompany')->willReturnCallback(static function (?int $id): Settings {
+			$company = new Settings();
+			$company->setId($id ?? 5);
+			return $company;
+		});
 
 		$this->service = new InvoiceService(
 			$this->invoiceMapper,
@@ -69,19 +73,19 @@ class QuoteListPagingTest extends TestCase {
 	}
 
 	public function testWithoutParametersTheWholeStockIsRead(): void {
-		$this->invoiceMapper->expects($this->once())->method('findByTypes')->with([Invoice::TYPE_QUOTE], null, 0)->willReturn([]);
+		$this->invoiceMapper->expects($this->once())->method('findByTypes')->with([Invoice::TYPE_QUOTE], 5, null, 0)->willReturn([]);
 
 		$this->assertSame([], $this->service->listQuotes());
 	}
 
 	public function testPagingIsPassedToTheMapper(): void {
-		$this->invoiceMapper->expects($this->once())->method('findByTypes')->with([Invoice::TYPE_QUOTE], 20, 40)->willReturn([]);
+		$this->invoiceMapper->expects($this->once())->method('findByTypes')->with([Invoice::TYPE_QUOTE], 5, 20, 40)->willReturn([]);
 
 		$this->service->listQuotes(['limit' => '20', 'offset' => '40']);
 	}
 
 	public function testOffsetAloneGetsTheCap(): void {
-		$this->invoiceMapper->expects($this->once())->method('findByTypes')->with([Invoice::TYPE_QUOTE], 500, 10)->willReturn([]);
+		$this->invoiceMapper->expects($this->once())->method('findByTypes')->with([Invoice::TYPE_QUOTE], 5, 500, 10)->willReturn([]);
 
 		$this->service->listQuotes(['offset' => '10']);
 	}
@@ -114,5 +118,13 @@ class QuoteListPagingTest extends TestCase {
 
 		$this->assertSame('expired', $row['quoteStatus']);
 		$this->assertSame(250000, $row['totalCents']);
+	}
+
+	public function testQuotesAreListedAndCountedForTheNamedCompany(): void {
+		$this->invoiceMapper->expects($this->once())->method('findByTypes')->with([Invoice::TYPE_QUOTE], 8)->willReturn([]);
+		$this->invoiceMapper->expects($this->once())->method('countByTypes')->with([Invoice::TYPE_QUOTE], 8)->willReturn(0);
+
+		$this->service->listQuotes(['companyId' => '8']);
+		$this->service->countQuotes(['companyId' => '8']);
 	}
 }

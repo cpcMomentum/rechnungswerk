@@ -44,7 +44,19 @@ class QuoteCustomerErrorCodeTest extends TestCase {
 	}
 
 	private function customers(CustomerService $service, ?string $userId = 'alice', ?PermissionService $permissions = null): CustomerController {
-		return new CustomerController($this->createMock(IRequest::class), $userId, $service, $this->createMock(InvoiceMapper::class), $permissions ?? $this->permissions);
+		return new CustomerController($this->createMock(IRequest::class), $userId, $service, $this->createMock(InvoiceMapper::class), $permissions ?? $this->permissions, $this->createMock(\OCA\Rechnungswerk\Service\SettingsService::class), $this->createMock(\OCP\IL10N::class));
+	}
+
+	public function testFollowUpsOfALockedCompanyAnswerWithTheFeature(): void {
+		$service = $this->createMock(InvoiceService::class);
+		foreach (['createQuote', 'convertToInvoice', 'reviseQuote'] as $method) {
+			$service->method($method)->willThrowException(new \OCA\Rechnungswerk\Exception\FeatureLockedException('Gesperrt', 'tenants', 'COMPANY_FEATURE_LOCKED'));
+		}
+
+		foreach ([$this->quotes($service)->create([]), $this->quotes($service)->convert(9), $this->quotes($service)->revise(9)] as $response) {
+			$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+			$this->assertSame(['error' => 'Gesperrt', 'code' => 'COMPANY_FEATURE_LOCKED', 'feature' => 'tenants', 'werkplusLimit' => true], $response->getData());
+		}
 	}
 
 	public function testUnknownQuoteIsQuoteNotFound(): void {

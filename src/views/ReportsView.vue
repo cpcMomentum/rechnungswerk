@@ -1,7 +1,10 @@
 <template>
 	<div class="rw-view">
 		<div class="rw-view__head">
-			<h2>{{ t('rechnungswerk', 'Auswertung') }}</h2>
+			<div>
+				<h2>{{ t('rechnungswerk', 'Auswertung') }}</h2>
+				<p v-if="multipleCompanies" class="rw-muted" data-test="report-company">{{ currentCompany?.name }}</p>
+			</div>
 			<NcActions :menuName="t('rechnungswerk', 'Exportieren')" :disabled="!canExport">
 				<template #icon><DownloadIcon :size="20" /></template>
 				<NcActionButton :closeAfterClick="true" @click="exportAs('csv')">
@@ -199,6 +202,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { currentCompany, multipleCompanies } from '@/company'
 import { translate as t } from '@nextcloud/l10n'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'

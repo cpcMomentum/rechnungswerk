@@ -11,8 +11,11 @@ namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Exception\ErrorCode;
+use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\AuditService;
+use OCA\Rechnungswerk\Service\CompanyChoice;
 use OCA\Rechnungswerk\Service\PermissionService;
+use OCA\Rechnungswerk\Service\SettingsService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -27,17 +30,23 @@ class AuditController extends Controller {
 		private readonly ?string $userId,
 		private readonly AuditService $auditService,
 		private readonly PermissionService $permissionService,
+		private readonly SettingsService $settingsService,
 		private readonly IL10N $l10n,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
 	#[NoAdminRequired]
-	public function index(string $number = '', int $limit = 50, int $offset = 0): DataResponse {
+	public function index(string $number = '', int $limit = 50, int $offset = 0, mixed $companyId = null): DataResponse {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
-		return new DataResponse($this->auditService->list(trim($number), $limit, $offset));
+		try {
+			$company = CompanyChoice::of($companyId, $this->settingsService, $this->l10n);
+		} catch (ValidationException $e) {
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+		}
+		return new DataResponse($this->auditService->list((int)$company->getId(), trim($number), $limit, $offset));
 	}
 
 	#[NoAdminRequired]

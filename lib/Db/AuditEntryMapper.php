@@ -34,12 +34,16 @@ class AuditEntryMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
-	/** @return AuditEntry[] newest first */
-	public function findPage(?string $number, int $limit, int $offset): array {
+	/** @return AuditEntry[] newest first; an entry without a company shows everywhere rather than nowhere */
+	public function findPage(int $companyId, ?string $number, int $limit, int $offset): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')->from($this->tableName);
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->orX(
+				$qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)),
+				$qb->expr()->isNull('company_id'),
+			));
 		if ($number !== null && $number !== '') {
-			$qb->where($qb->expr()->iLike('document_number', $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($number) . '%')));
+			$qb->andWhere($qb->expr()->iLike('document_number', $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($number) . '%')));
 		}
 		$qb->orderBy('created_at', 'DESC')
 			->addOrderBy('id', 'DESC')

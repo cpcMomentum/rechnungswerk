@@ -79,7 +79,10 @@ class InvoiceController extends Controller {
 			return $r;
 		}
 		try {
-			return new DataResponse($this->invoiceService->openSummary(['customerId' => $this->request->getParam('customerId')]));
+			return new DataResponse($this->invoiceService->openSummary([
+				'customerId' => $this->request->getParam('customerId'),
+				'companyId' => $this->request->getParam('companyId'),
+			]));
 		} catch (ValidationException $e) {
 			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
 		}
@@ -296,6 +299,8 @@ class InvoiceController extends Controller {
 		}
 		try {
 			return new DataResponse($this->invoiceService->duplicate($id, $this->actingUserId()), Http::STATUS_CREATED);
+		} catch (FeatureLockedException $e) {
+			return $this->locked($e);
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {

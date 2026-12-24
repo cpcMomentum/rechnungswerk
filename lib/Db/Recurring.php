@@ -183,6 +183,7 @@ class Recurring extends Entity implements JsonSerializable {
 	public function jsonSerialize(): array {
 		return [
 			'id' => $this->getId(),
+			'companyId' => $this->getCompanyId(),
 			'name' => $this->getName(),
 			'templateId' => $this->getTemplateId(),
 			'customerId' => $this->getCustomerId(),

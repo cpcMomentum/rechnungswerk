@@ -50,9 +50,10 @@ class MandateMapper extends QBMapper {
 	}
 
 	/** @return Mandate[] */
-	public function findFiltered(?string $reference, ?int $customerId, int $limit, int $offset, bool $withoutCustomer = false, ?string $status = null, ?string $search = null): array {
+	public function findFiltered(int $companyId, ?string $reference, ?int $customerId, int $limit, int $offset, bool $withoutCustomer = false, ?string $status = null, ?string $search = null): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')->from($this->tableName);
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		if ($reference !== null) {
 			$qb->andWhere($qb->expr()->eq('reference', $qb->createNamedParameter($reference, IQueryBuilder::PARAM_STR)));
 		}

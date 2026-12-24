@@ -10,6 +10,9 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
+use OCA\Rechnungswerk\Exception\ErrorCode;
+use OCA\Rechnungswerk\Exception\ValidationException;
+use OCA\Rechnungswerk\Service\CompanyChoice;
 use OCA\Rechnungswerk\Service\MailAccount;
 use OCA\Rechnungswerk\Service\MailService;
 use OCA\Rechnungswerk\Service\PermissionService;
@@ -19,6 +22,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\IGroupManager;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
 
@@ -37,6 +41,7 @@ class AdminController extends Controller {
 		private readonly MailService $mailService,
 		private readonly IUserManager $userManager,
 		private readonly IGroupManager $groupManager,
+		private readonly IL10N $l10n,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -46,15 +51,20 @@ class AdminController extends Controller {
 	 * stored one when the field is left blank (it is masked in the API).
 	 */
 	#[NoAdminRequired]
-	public function testSmtp(string $host = '', int $port = 587, string $security = 'starttls', string $user = '', string $password = ''): DataResponse {
+	public function testSmtp(string $host = '', int $port = 587, string $security = 'starttls', string $user = '', string $password = '', mixed $companyId = null): DataResponse {
 		if (($resp = $this->requireAdmin()) !== null) {
 			return $resp;
 		}
 		if (trim($host) === '') {
 			return new DataResponse(['error' => 'Kein SMTP-Server angegeben.'], Http::STATUS_BAD_REQUEST);
 		}
+		try {
+			$company = CompanyChoice::of($companyId, $this->settingsService, $this->l10n);
+		} catch (ValidationException $e) {
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+		}
 		if ($password === '') {
-			$stored = $this->settingsService->getSmtpConfig(null);
+			$stored = $this->settingsService->getSmtpConfig($company->getId());
 			$password = $stored?->password() ?? '';
 		}
 		try {

@@ -33,9 +33,10 @@ class SepaBatchMapper extends QBMapper {
 	}
 
 	/** @return SepaBatch[] newest first */
-	public function findRecent(int $limit): array {
+	public function findRecent(int $limit, int $companyId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)))
 			->orderBy('id', 'DESC')
 			->setMaxResults($limit);
 		return $this->findEntities($qb);

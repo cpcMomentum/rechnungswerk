@@ -46,7 +46,7 @@ class RecurringLapseTest extends TestCase {
 		$this->mapper->method('findForUpdate')->willReturnCallback(fn (int $id): ?Recurring => $this->series[$id] ?? null);
 		$this->lapse = new RecurringLapse(
 			$config, $this->mapper, new RecurringSchedule(new RecurrenceCalculator()),
-			$this->companyClock('2026-06-10T10:00:00Z'), $this->createMock(IDBConnection::class),
+			$this->companyClock('2026-06-10T10:00:00Z', null, '', [8 => 'Pacific/Kiritimati']), $this->createMock(IDBConnection::class),
 		);
 	}
 
@@ -109,5 +109,22 @@ class RecurringLapseTest extends TestCase {
 		} catch (\RuntimeException) {
 			$this->assertTrue($this->marked);
 		}
+	}
+
+	public function testWhatIsOverdueFollowsTheDayOfTheOwnCompany(): void {
+		foreach ([1 => null, 2 => 8] as $id => $company) {
+			$series = $this->addSeries($id);
+			$series->setCompanyId($company);
+			$series->setStartDate(new DateTime('2026-01-10'));
+			$series->setAnchorDay(10);
+			$series->setNextIndex(5);
+			$series->setNextRunDate(new DateTime('2026-06-10'));
+		}
+		$this->lapse->remember();
+
+		$this->lapse->settle();
+
+		$this->assertSame('2026-06-10', $this->series[1]->getNextRunDate()?->format('Y-m-d'));
+		$this->assertSame('2026-07-10', $this->series[2]->getNextRunDate()?->format('Y-m-d'));
 	}
 }

@@ -81,6 +81,12 @@
 		</NcNoteCard>
 		<NcNoteCard v-if="automationFailure" type="warning" data-test="automation-failure" :text="automationFailureText" />
 
+		<section v-if="sender" class="rw-section" data-test="sender">
+			<h3>{{ t('rechnungswerk', 'Absender') }}</h3>
+			<CompanyBadge :company="sender" :detail="senderDetail" />
+			<p v-if="isNewDocument && recurringFromInvoiceId === null" class="rw-hint">{{ t('rechnungswerk', 'Die Firma wechselst du oben in der Navigation.') }}</p>
+		</section>
+
 		<!-- Kopfdaten -->
 		<section v-if="!isRecurring" class="rw-section">
 			<h3>{{ isOrder ? t('rechnungswerk', 'Auftragsdaten') : isQuote ? t('rechnungswerk', 'Angebotsdaten') : t('rechnungswerk', 'Rechnungsdaten') }}</h3>
@@ -594,6 +600,7 @@
 			:message="finalizeMessage"
 			:confirmLabel="t('rechnungswerk', 'Festschreiben')"
 			@close="dialog = null" @confirm="doFinalize">
+			<CompanyBadge v-if="sender" class="rw-finalize-sender" :company="sender" :detail="t('rechnungswerk', 'Absender')" data-test="finalize-sender" />
 			<NcNoteCard v-if="missingSellerIdentifier" type="warning"
 				:heading="t('rechnungswerk', 'Hinweis zur E-Rechnung')"
 				:text="t('rechnungswerk', 'Es ist weder eine USt-IdNr. noch eine Registernummer hinterlegt. Die Rechnung ist steuerlich in Ordnung, Prüfprogramme beim Empfänger melden aber einen Fehler und können sie zurückweisen.')" />
@@ -734,6 +741,9 @@ import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, sendInvoiceToDatev,
 import { downloadQuotePdf, quotePreviewUrl, sendQuote } from '@/api/quotes'
 import { createOrder, getOrder, updateOrder } from '@/api/orders'
 import { getMyContact } from '@/api/me'
+import CompanyBadge from '@/components/CompanyBadge.vue'
+import { adoptCompany, clearDraftCheck, companies, companyId, currentCompany, multipleCompanies, setDraftCheck } from '@/company'
+import { previewInvoiceNumber } from '@/utils/invoiceNumber'
 import type { RecurringPreviewPeriod, RecurringRun, RecurringSchedule, RecurringSeries } from '@/types/recurring'
 import { makeRecurringInput, scheduleFromSeries } from '@/utils/recurring'
 import { formatIsoDate } from '@/utils/dateFormat'
@@ -1246,6 +1256,12 @@ async function initNew(token: number = navToken) {
 			if (token !== navToken) {
 				return
 			}
+			if (adoptCompany(source.companyId)) {
+				await settingsStore.fetch()
+				if (token !== navToken) {
+					return
+				}
+			}
 			recurringFromInvoiceId.value = sourceId
 			fillForm(source)
 		}
@@ -1267,6 +1283,58 @@ async function initNew(token: number = navToken) {
 	}
 	markSaved()
 }
+
+const isNewDocument = computed(() => invoice.value === null && recurring.value === null)
+const sender = computed(() => {
+	const own = recurring.value?.companyId ?? invoice.value?.companyId
+	return multipleCompanies.value ? (companies.value.find(c => c.id === own) ?? currentCompany.value) : null
+})
+const senderDetail = computed(() => {
+	const s = settingsStore.settings
+	if (!s || s.id !== sender.value?.id) { return '' }
+	const parts = [(s.companyAddress ?? '').split('\n').map(line => line.trim()).filter(line => line !== '').join(', ')]
+	const today = (s.today ?? '').split('-').map(Number)
+	if (isNewDocument.value && !isOrder.value && !isRecurring.value && today.length === 3) {
+		const [format, mode, counter, year] = isQuote.value
+			? [s.quoteNumberFormat || 'AN-{YYYY}-{####}', s.quoteNumberResetMode, s.quoteNumberCounter, s.quoteNumberCounterYear]
+			: [s.numberFormat || 'RE-{YYYY}-{####}', s.numberResetMode, s.numberCounter, s.numberCounterYear]
+		const last = mode === 'continuous' || year === today[0] ? counter : 0
+		parts.push(t('rechnungswerk', 'nächste Nummer {number}', { number: previewInvoiceNumber(format, last + 1, today[0], today[1], today[2]) }, undefined, { escape: false }))
+	}
+	return parts.filter(part => part !== '').join(' · ')
+})
+
+const hasStartedDraft = () => isNewDocument.value && hasUnsavedChanges()
+setDraftCheck(hasStartedDraft)
+// An answer that arrives later must not switch the company of the next view.
+let left = false
+onUnmounted(() => {
+	clearDraftCheck(hasStartedDraft)
+	left = true
+	navToken++
+})
+
+// A started new document keeps its content; only what came from the other company is exchanged.
+watch(companyId, async () => {
+	if (!isNewDocument.value || props.id || !formReady.value) { return }
+	const before = settingsStore.settings
+	form.mandateId = null
+	try {
+		await settingsStore.fetch()
+	} catch (e) {
+		fail(e, t('rechnungswerk', 'Laden fehlgeschlagen'))
+		return
+	}
+	const after = settingsStore.settings
+	if (!isQuote.value && form.paymentTermDays === (before?.defaultPaymentTermDays ?? '')) {
+		form.paymentTermDays = after?.defaultPaymentTermDays ?? ''
+	}
+	for (const [field, key] of [['sellerContactPerson', 'contactPerson'], ['sellerContactPhone', 'contactPhone'], ['sellerContactEmail', 'contactEmail'], ['taxExemptionReason', 'exemptDomesticReasonDefault']] as const) {
+		if (form[field] !== '' && form[field] === before?.[key]) {
+			form[field] = after?.[key] ?? ''
+		}
+	}
+})
 
 async function load(id: number, token: number = navToken) {
 	let series: RecurringSeries | null = null
@@ -1290,6 +1358,15 @@ async function load(id: number, token: number = navToken) {
 	}
 	if (token !== navToken) {
 		return
+	}
+	if (left) {
+		return
+	}
+	if (adoptCompany(series?.companyId ?? detail.companyId)) {
+		await settingsStore.fetch()
+		if (token !== navToken) {
+			return
+		}
 	}
 	openAdvances.value = []
 	loadOpenAdvances(detail, token)
@@ -2051,5 +2128,8 @@ function fail(e: unknown, fallback: string) {
 .rw-doc-link:focus-visible {
 	color: var(--color-primary-element);
 	text-decoration-style: solid;
+}
+.rw-finalize-sender {
+	margin-top: 12px;
 }
 </style>

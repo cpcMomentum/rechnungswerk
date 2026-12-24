@@ -45,7 +45,11 @@ class InvoiceServiceMobileListTest extends TestCase {
 		parent::setUp();
 		$this->invoiceMapper = $this->createMock(InvoiceMapper::class);
 		$settingsService = $this->createMock(SettingsService::class);
-		$settingsService->method('getCompany')->willReturn(new Settings());
+		$settingsService->method('getCompany')->willReturnCallback(static function (?int $id): Settings {
+			$company = new Settings();
+			$company->setId($id ?? 5);
+			return $company;
+		});
 
 		$this->service = new InvoiceService(
 			$this->invoiceMapper,
@@ -71,15 +75,14 @@ class InvoiceServiceMobileListTest extends TestCase {
 
 	public function testSearchIsTrimmedAndPassedOn(): void {
 		$this->invoiceMapper->expects($this->once())->method('findFiltered')
-			->with(['search' => 'Muster GmbH'])
+			->with(['companyId' => 5, 'search' => 'Muster GmbH'])
 			->willReturn([]);
 
 		$this->service->list(['search' => '  Muster GmbH ']);
 	}
 
 	public function testBlankSearchIsNoFilter(): void {
-		$this->invoiceMapper->expects($this->once())->method('findAll')->willReturn([]);
-		$this->invoiceMapper->expects($this->never())->method('findFiltered');
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')->with(['companyId' => 5])->willReturn([]);
 
 		$this->service->list(['search' => '   ']);
 	}
@@ -98,7 +101,7 @@ class InvoiceServiceMobileListTest extends TestCase {
 
 	public function testCustomerIdIsPassedOnAsInteger(): void {
 		$this->invoiceMapper->expects($this->once())->method('findFiltered')
-			->with(['customerId' => 42])
+			->with(['companyId' => 5, 'customerId' => 42])
 			->willReturn([]);
 
 		$this->service->list(['customerId' => '42']);
@@ -132,7 +135,6 @@ class InvoiceServiceMobileListTest extends TestCase {
 	#[DataProvider('unreadable')]
 	public function testUnreadableValueIsRefused(array $query): void {
 		$this->invoiceMapper->expects($this->never())->method('findFiltered');
-		$this->invoiceMapper->expects($this->never())->method('findAll');
 
 		$this->expectException(ValidationException::class);
 		$this->service->list($query);
@@ -140,14 +142,14 @@ class InvoiceServiceMobileListTest extends TestCase {
 
 	public function testCountIgnoresPagingButKeepsTheFilters(): void {
 		$this->invoiceMapper->expects($this->once())->method('countFiltered')
-			->with(['paymentStatus' => 'unpaid', 'today' => new DateTime('2026-12-15', new \DateTimeZone('UTC')), 'search' => 'x'])
+			->with(['companyId' => 5, 'paymentStatus' => 'unpaid', 'today' => new DateTime('2026-12-15', new \DateTimeZone('UTC')), 'search' => 'x'])
 			->willReturn(7);
 
 		$this->assertSame(7, $this->service->count(['paymentStatus' => 'unpaid', 'search' => 'x', 'limit' => '5', 'offset' => '10']));
 	}
 
 	public function testCountWithoutFilterCountsTheWholeStock(): void {
-		$this->invoiceMapper->expects($this->once())->method('countFiltered')->with([])->willReturn(3);
+		$this->invoiceMapper->expects($this->once())->method('countFiltered')->with(['companyId' => 5])->willReturn(3);
 
 		$this->assertSame(3, $this->service->count([]));
 	}
@@ -159,7 +161,7 @@ class InvoiceServiceMobileListTest extends TestCase {
 
 	public function testOpenSummaryReportsIntegerCentsAsOfToday(): void {
 		$this->invoiceMapper->expects($this->once())->method('openTotals')
-			->with($this->callback(static fn (DateTime $d): bool => $d->format('Y-m-d') === '2026-12-15'), null)
+			->with($this->callback(static fn (DateTime $d): bool => $d->format('Y-m-d') === '2026-12-15'), 5, null)
 			->willReturn(['openCount' => 4, 'openTotalCents' => 123456, 'overdueCount' => 1, 'overdueTotalCents' => 5000]);
 
 		$summary = $this->service->openSummary();
@@ -176,7 +178,7 @@ class InvoiceServiceMobileListTest extends TestCase {
 
 	public function testOpenSummaryCanBeLimitedToACustomer(): void {
 		$this->invoiceMapper->expects($this->once())->method('openTotals')
-			->with($this->anything(), 9)
+			->with($this->anything(), 5, 9)
 			->willReturn(['openCount' => 0, 'openTotalCents' => 0, 'overdueCount' => 0, 'overdueTotalCents' => 0]);
 
 		$this->assertSame(0, $this->service->openSummary(['customerId' => '9'])['openCount']);
@@ -193,7 +195,6 @@ class InvoiceServiceMobileListTest extends TestCase {
 	#[DataProvider('arrayFilters')]
 	public function testAnArrayAsFilterIsRefusedInsteadOfIgnored(string $method, array $query): void {
 		$this->invoiceMapper->expects($this->never())->method('openTotals');
-		$this->invoiceMapper->expects($this->never())->method('findAll');
 
 		$this->expectException(ValidationException::class);
 		$this->service->$method($query);
@@ -219,7 +220,7 @@ class InvoiceServiceMobileListTest extends TestCase {
 		$invoice->setRoundingAdjustmentCents(0);
 		$invoice->setCreatedAt(new DateTime('2026-12-01'));
 		$invoice->setUpdatedAt(new DateTime('2026-12-01'));
-		$this->invoiceMapper->method('findAll')->willReturn([$invoice]);
+		$this->invoiceMapper->method('findFiltered')->willReturn([$invoice]);
 
 		$row = $this->service->list()[0];
 

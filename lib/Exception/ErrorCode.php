@@ -45,6 +45,8 @@ final class ErrorCode {
 	/** The order or one of its advances is in a state that does not allow the action. */
 	public const ORDER_STATE_INVALID = 'ORDER_STATE_INVALID';
 	public const ORDER_FEATURE_LOCKED = 'ORDER_FEATURE_LOCKED';
+	public const COMPANY_FEATURE_LOCKED = 'COMPANY_FEATURE_LOCKED';
+	public const COMPANY_STATE_INVALID = 'COMPANY_STATE_INVALID';
 	public const CUSTOMER_NOT_FOUND = 'CUSTOMER_NOT_FOUND';
 
 	public const VALIDATION_FAILED = 'VALIDATION_FAILED';
