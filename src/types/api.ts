@@ -429,6 +429,7 @@ export interface ReportRow {
 	id: number
 	number: string | null
 	invoiceType: InvoiceType
+	billingKind: 'partial' | 'final' | null
 	status: InvoiceStatus
 	recipientName: string | null
 	/** Das Datum, nach dem der Beleg in den Zeitraum fällt (Y-m-d). */

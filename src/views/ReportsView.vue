@@ -173,8 +173,11 @@
 									<td>{{ dayLabel(row.date) }}</td>
 									<td>
 										{{ row.number }}
+										<span v-if="row.billingKind === 'partial'" class="rw-pill">{{ t('rechnungswerk', 'Abschlag') }}</span>
+										<span v-else-if="row.billingKind === 'final'" class="rw-pill">{{ t('rechnungswerk', 'Schlussrechnung') }}</span>
 										<span v-if="row.invoiceType === 'cancellation'" class="rw-pill">{{ t('rechnungswerk', 'Storno') }}</span>
 										<span v-else-if="row.status === 'cancelled'" class="rw-pill">{{ t('rechnungswerk', 'Storniert') }}</span>
+										<div v-if="row.billingKind === 'partial' && basis !== 'payment'" class="rw-subline">{{ t('rechnungswerk', 'zählt am Zahlungstag') }}</div>
 									</td>
 									<td>
 										{{ row.recipientName ?? '—' }}

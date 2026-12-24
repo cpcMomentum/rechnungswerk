@@ -1425,6 +1425,7 @@
 		"Auftrag {id}": "Order {id}",
 		"Schlussrechnung": "Final invoice",
 		"Abschlag": "Advance",
+		"zählt am Zahlungstag": "counts on the day of payment",
 		"Abschlagsrechnungen sind Teil von WerkPlus. Ohne WerkPlus lässt sich dieser Entwurf nicht festschreiben.": "Advance invoices are part of WerkPlus. Without WerkPlus this draft cannot be finalised.",
 		"Neue Aufträge und Abschlagsrechnungen sind Teil von WerkPlus. Angefangene Aufträge kannst du weiter bearbeiten.": "New orders and advance invoices are part of WerkPlus. You can continue working on orders already started.",
 		"Du hast keine Berechtigung, diesen Auftrag zu ändern.": "You do not have permission to change this order.",

@@ -1425,6 +1425,7 @@
 		"Auftrag {id}": "Commande {id}",
 		"Schlussrechnung": "Facture finale",
 		"Abschlag": "Acompte",
+		"zählt am Zahlungstag": "compte au jour du paiement",
 		"Abschlagsrechnungen sind Teil von WerkPlus. Ohne WerkPlus lässt sich dieser Entwurf nicht festschreiben.": "Les factures d'acompte font partie de WerkPlus. Sans WerkPlus, ce brouillon ne peut pas être finalisé.",
 		"Neue Aufträge und Abschlagsrechnungen sind Teil von WerkPlus. Angefangene Aufträge kannst du weiter bearbeiten.": "Les nouvelles commandes et factures d'acompte font partie de WerkPlus. Vous pouvez continuer les commandes déjà commencées.",
 		"Du hast keine Berechtigung, diesen Auftrag zu ändern.": "Vous n'êtes pas autorisé à modifier cette commande.",
