@@ -5,6 +5,7 @@
 
 import type { Invoice, InvoiceDetail, PaymentMethod } from '@/types/api'
 import { apiDelete, apiGet, apiPatch, apiPost, apiUrl } from './client'
+import { companyGet, forCompany } from '@/company'
 
 export interface InvoiceItemInput {
 	productId?: number | null
@@ -69,13 +70,13 @@ export interface InvoiceInput {
 }
 
 export const listInvoices = (): Promise<Invoice[]> =>
-	apiGet<Invoice[]>('/invoices')
+	companyGet<Invoice[]>('/invoices')
 
 export const getInvoice = (id: number): Promise<InvoiceDetail> =>
 	apiGet<InvoiceDetail>(`/invoices/${id}`)
 
 export const createInvoice = (data: InvoiceInput): Promise<InvoiceDetail> =>
-	apiPost<InvoiceDetail, { data: InvoiceInput }>('/invoices', { data })
+	apiPost<InvoiceDetail, { data: InvoiceInput }>('/invoices', { data: forCompany(data) })
 
 export const updateInvoice = (id: number, data: InvoiceInput): Promise<InvoiceDetail> =>
 	apiPatch<InvoiceDetail, { data: InvoiceInput }>(`/invoices/${id}`, { data })

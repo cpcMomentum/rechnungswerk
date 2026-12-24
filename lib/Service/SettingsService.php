@@ -100,6 +100,37 @@ class SettingsService {
 		);
 	}
 
+	public function addCompany(string $name): Settings {
+		$settings = $this->freshCompany(self::COMPANY_KEY . bin2hex(random_bytes(8)));
+		$settings->setCompanyName($name);
+		return $this->mapper->insert($settings);
+	}
+
+	private function freshCompany(string $owner): Settings {
+		$settings = new Settings();
+		$settings->setOwnerUserId($owner);
+		$settings->setNumberFormat(Settings::DEFAULT_NUMBER_FORMAT);
+		$settings->setNumberCounter(0);
+		$settings->setNumberCounterYear(null);
+		$settings->setNumberResetMode(Settings::DEFAULT_RESET_MODE);
+		$settings->setFileNameFormat(Settings::DEFAULT_FILE_NAME_FORMAT);
+		$settings->setArchiveEnabled(0);
+		$settings->setGirocodeEnabled(0);
+		$settings->setSmallBusiness(0);
+		$settings->setDatevAutoSend(0);
+		$settings->setDefaultTaxRateBp(1900);
+		$now = new DateTime(); // tz-ok: Zeitstempel
+		$settings->setCreatedAt($now);
+		$settings->setUpdatedAt($now);
+		return $settings;
+	}
+
+	/** @return Settings[] the first company first */
+	public function companies(): array {
+		$companies = $this->mapper->findCompanies();
+		return $companies !== [] ? $companies : [$this->getCompany(null)];
+	}
+
 	/**
 	 * @param ?int $companyId null for the first company, which gets a default row on first access
 	 * @throws DoesNotExistException for an id that is no company; it must never fall back to another letterhead
@@ -111,21 +142,7 @@ class SettingsService {
 		try {
 			return $this->mapper->findByOwner(self::COMPANY_KEY);
 		} catch (DoesNotExistException) {
-			$settings = new Settings();
-			$settings->setOwnerUserId(self::COMPANY_KEY);
-			$settings->setNumberFormat(Settings::DEFAULT_NUMBER_FORMAT);
-			$settings->setNumberCounter(0);
-			$settings->setNumberCounterYear(null);
-			$settings->setNumberResetMode(Settings::DEFAULT_RESET_MODE);
-			$settings->setFileNameFormat(Settings::DEFAULT_FILE_NAME_FORMAT);
-			$settings->setArchiveEnabled(0);
-			$settings->setGirocodeEnabled(0);
-			$settings->setSmallBusiness(0);
-			$settings->setDatevAutoSend(0);
-			$settings->setDefaultTaxRateBp(1900);
-			$now = new DateTime(); // tz-ok: Zeitstempel
-			$settings->setCreatedAt($now);
-			$settings->setUpdatedAt($now);
+			$settings = $this->freshCompany(self::COMPANY_KEY);
 			try {
 				return $this->mapper->insert($settings);
 			} catch (DBException) {
@@ -138,8 +155,8 @@ class SettingsService {
 	/**
 	 * @param array<string, mixed> $data
 	 */
-	public function save(array $data): Settings {
-		$settings = $this->getCompany(null);
+	public function save(array $data, ?int $companyId = null): Settings {
+		$settings = $this->getCompany($companyId);
 		$this->validate($data, $settings);
 		$this->applySepa($settings, $data);
 
@@ -245,7 +262,7 @@ class SettingsService {
 			// Anchor the counter to the current year so it keeps running for the
 			// rest of the year; only the next Jan 1 resets to 1.
 			if ($oldMode === Settings::RESET_MODE_CONTINUOUS && $newMode === Settings::RESET_MODE_YEARLY) {
-				$settings->setNumberCounterYear($this->clock->currentYear(null));
+				$settings->setNumberCounterYear($this->clock->currentYear($settings->getId()));
 			}
 		}
 		// Manuell gesetzte nächste Rechnungsnummer (#270): die Anfrage trägt den
@@ -256,7 +273,7 @@ class SettingsService {
 		// bereits erzwungen.
 		if (array_key_exists('numberCounter', $data) && $data['numberCounter'] !== null && $data['numberCounter'] !== '') {
 			$settings->setNumberCounter(max(0, (int)$data['numberCounter']));
-			$settings->setNumberCounterYear($this->clock->currentYear(null));
+			$settings->setNumberCounterYear($this->clock->currentYear($settings->getId()));
 		}
 		if (($settings->getQuoteNumberFormat() ?? '') === '') {
 			$settings->setQuoteNumberFormat(Settings::DEFAULT_QUOTE_NUMBER_FORMAT);
@@ -267,7 +284,7 @@ class SettingsService {
 			$newMode = (string)$data['quoteNumberResetMode'];
 			$settings->setQuoteNumberResetMode($newMode);
 			if ($oldMode === Settings::RESET_MODE_CONTINUOUS && $newMode === Settings::RESET_MODE_YEARLY) {
-				$settings->setQuoteNumberCounterYear($this->clock->currentYear(null));
+				$settings->setQuoteNumberCounterYear($this->clock->currentYear($settings->getId()));
 			}
 		}
 
@@ -447,7 +464,7 @@ class SettingsService {
 			$effectiveMode = array_key_exists('numberResetMode', $data)
 				? (string)$data['numberResetMode']
 				: ($current->getNumberResetMode() ?: Settings::DEFAULT_RESET_MODE);
-			$currentYear = $this->clock->currentYear(null);
+			$currentYear = $this->clock->currentYear($current->getId());
 			$activeCounter = ($effectiveMode === Settings::RESET_MODE_CONTINUOUS
 				|| $current->getNumberCounterYear() === $currentYear)
 				? (int)$current->getNumberCounter() : 0;
@@ -598,16 +615,16 @@ class SettingsService {
 	 * the dedicated logo endpoints, which have already validated that the file
 	 * exists and is an allowed image type.
 	 */
-	public function saveLogoFileId(?int $fileId): Settings {
-		$settings = $this->getCompany(null);
+	public function saveLogoFileId(?int $fileId, ?int $companyId = null): Settings {
+		$settings = $this->getCompany($companyId);
 		$settings->setLogoFileId($fileId);
 		$settings->setUpdatedAt(new DateTime());
 		return $this->mapper->update($settings);
 	}
 
 	/** Target folder for the Nextcloud filing (#38); managed like the logo via a dedicated, validated endpoint. */
-	public function saveArchiveFolderId(?int $folderId): Settings {
-		$settings = $this->getCompany(null);
+	public function saveArchiveFolderId(?int $folderId, ?int $companyId = null): Settings {
+		$settings = $this->getCompany($companyId);
 		$settings->setArchiveFolderId($folderId);
 		if ($folderId === null) {
 			// Without a target the toggle is meaningless — switch it off so the

@@ -41,8 +41,11 @@ class RecurringLapse {
 		if (!$this->isMarked()) {
 			return;
 		}
-		$today = $this->clock->today(null);
-		foreach ($this->mapper->findOverdue($today) as $overdue) {
+		foreach ($this->mapper->findOverdue($this->clock->latestToday()) as $overdue) {
+			$today = $this->clock->today($overdue->getCompanyId());
+			if ($overdue->getNextRunDate() >= $today) {
+				continue;
+			}
 			$this->db->beginTransaction();
 			try {
 				$series = $this->mapper->findForUpdate((int)$overdue->getId());

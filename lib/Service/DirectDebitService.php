@@ -80,8 +80,8 @@ class DirectDebitService {
 			return;
 		}
 		$mandate = $this->mandateMapper->find($mandateId);
-		if ($mandate === null || !$this->usable($mandate) || !$this->fitsCustomer($mandate, $invoice)) {
-			throw $this->invalid($this->l10n->t('Das Mandat ist nicht verwendbar: Es fehlt, ist widerrufen oder verfallen oder gehört zu einem anderen Kunden.'));
+		if ($mandate === null || !$this->usable($mandate, $invoice) || !$this->fitsCustomer($mandate, $invoice)) {
+			throw $this->invalid($this->l10n->t('Das Mandat ist nicht verwendbar: Es fehlt, ist widerrufen oder verfallen oder gehört zu einem anderen Kunden oder einer anderen Firma.'));
 		}
 		if (!$this->fitsDocument($mandate, $invoice)) {
 			throw $this->invalid($this->l10n->t('Eine Serie braucht ein Mandat für wiederkehrende Zahlungen.'));
@@ -119,7 +119,7 @@ class DirectDebitService {
 		$mandateId = $original->getMandateId();
 		$mandate = $mandateId !== null ? $this->mandateMapper->find($mandateId) : null;
 		if (!$this->entitlementService->hasFeature(self::FLAG)
-			|| $mandate === null || !$this->usable($mandate) || !$this->fitsCustomer($mandate, $copy) || !$this->fitsDocument($mandate, $copy)) {
+			|| $mandate === null || !$this->usable($mandate, $copy) || !$this->fitsCustomer($mandate, $copy) || !$this->fitsDocument($mandate, $copy)) {
 			$copy->setPaymentMethod(Invoice::PAYMENT_METHOD_TRANSFER);
 			$this->clear($copy);
 			return self::WARNING_DIRECT_DEBIT_RESET;
@@ -156,8 +156,8 @@ class DirectDebitService {
 			throw $this->notReady($this->l10n->t('Für eine Lastschrift-Rechnung muss ein Mandat gewählt sein.'));
 		}
 		$mandate = $this->mandateMapper->find($mandateId);
-		if ($mandate === null || !$this->usable($mandate) || !$this->fitsCustomer($mandate, $invoice)) {
-			throw $this->notReady($this->l10n->t('Das Mandat ist nicht mehr verwendbar: Es fehlt, ist widerrufen oder verfallen oder gehört zu einem anderen Kunden.'));
+		if ($mandate === null || !$this->usable($mandate, $invoice) || !$this->fitsCustomer($mandate, $invoice)) {
+			throw $this->notReady($this->l10n->t('Das Mandat ist nicht mehr verwendbar: Es fehlt, ist widerrufen oder verfallen oder gehört zu einem anderen Kunden oder einer anderen Firma.'));
 		}
 
 		$issue = $invoice->getIssueDate();
@@ -190,8 +190,8 @@ class DirectDebitService {
 		$invoice->setSepaCreditorId(null);
 	}
 
-	private function usable(Mandate $mandate): bool {
-		return $mandate->effectiveStatus($this->clock->today($mandate->getCompanyId())) === Mandate::STATUS_ACTIVE;
+	private function usable(Mandate $mandate, Invoice $document): bool {
+		return $mandate->belongsTo($document->getCompanyId()) && $mandate->effectiveStatus($this->clock->today($mandate->getCompanyId())) === Mandate::STATUS_ACTIVE;
 	}
 
 	/** A customer's mandate only for that customer; an invoice without customer only takes mandates without one. */

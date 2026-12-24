@@ -199,7 +199,7 @@ class AuditServiceTest extends TestCase {
 		$key->setName('WerkPlus');
 		$this->apiKeyMapper->method('find')->with(3)->willReturn($key);
 
-		$rows = $this->service->list(null, 50, 0);
+		$rows = $this->service->list(5, null, 50, 0);
 
 		$this->assertSame('Alice Admin', $rows[0]['userDisplayName']);
 		$this->assertNull($rows[0]['apiKeyName']);
@@ -223,7 +223,7 @@ class AuditServiceTest extends TestCase {
 			},
 		);
 
-		$rows = $this->service->list(null, 50, 0);
+		$rows = $this->service->list(5, null, 50, 0);
 
 		$this->assertSame([[[15], null], [[7], Recurring::TYPE_SERIES]], $calls);
 		$this->assertTrue($rows[0]['documentExists']);
@@ -232,10 +232,10 @@ class AuditServiceTest extends TestCase {
 
 	public function testListClampsPageSize(): void {
 		$this->mapper->expects($this->once())->method('findPage')
-			->with('RE', AuditService::PAGE_SIZE_MAX, 0)
+			->with(5, 'RE', AuditService::PAGE_SIZE_MAX, 0)
 			->willReturn([]);
 
-		$this->service->list('RE', 100000, -5);
+		$this->service->list(5, 'RE', 100000, -5);
 	}
 
 	private function entry(int $id, int $documentId, string $userId, ?int $keyId): AuditEntry {

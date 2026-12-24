@@ -114,4 +114,11 @@ class CompanyClockTest extends TestCase {
 		$this->expectException(DoesNotExistException::class);
 		$clock->timeZone(99);
 	}
+
+	public function testTheLatestDayIsThatOfTheCompanyFurthestAhead(): void {
+		$clock = $this->companyClock('2026-12-24 15:00:00', 'Europe/Berlin', '', [8 => 'Pacific/Auckland', 9 => 'America/New_York']);
+
+		$this->assertSame('2026-12-25', $clock->latestToday()->format('Y-m-d'));
+		$this->assertSame('2026-12-24', $this->companyClock('2026-12-24 15:00:00', 'Europe/Berlin')->latestToday()->format('Y-m-d'));
+	}
 }

@@ -6,19 +6,20 @@
 import type { Invoice, InvoiceDetail } from '@/types/api'
 import type { InvoiceInput, InvoiceSendInput } from '@/api/invoices'
 import { apiDelete, apiGet, apiPatch, apiPost, apiUrl } from './client'
+import { companyGet, forCompany } from '@/company'
 
 // Quotes (#111) reuse the invoice header/positions shape, so the create/update
 // payload is the same InvoiceInput (validUntil/offerFreeform are quote-only
 // fields on it). Only the endpoints and the lifecycle actions differ.
 
 export const listQuotes = (): Promise<Invoice[]> =>
-	apiGet<Invoice[]>('/quotes')
+	companyGet<Invoice[]>('/quotes')
 
 export const getQuote = (id: number): Promise<InvoiceDetail> =>
 	apiGet<InvoiceDetail>(`/quotes/${id}`)
 
 export const createQuote = (data: InvoiceInput): Promise<InvoiceDetail> =>
-	apiPost<InvoiceDetail, { data: InvoiceInput }>('/quotes', { data })
+	apiPost<InvoiceDetail, { data: InvoiceInput }>('/quotes', { data: forCompany(data) })
 
 export const updateQuote = (id: number, data: InvoiceInput): Promise<InvoiceDetail> =>
 	apiPatch<InvoiceDetail, { data: InvoiceInput }>(`/quotes/${id}`, { data })

@@ -135,6 +135,10 @@ return [
 		['name' => 'mcpKey#create', 'url' => '/api/v1/mcp/keys', 'verb' => 'POST'],
 		['name' => 'mcpKey#destroy', 'url' => '/api/v1/mcp/keys/{id}', 'verb' => 'DELETE'],
 
+		['name' => 'company#index', 'url' => '/api/v1/companies', 'verb' => 'GET'],
+		['name' => 'company#create', 'url' => '/api/v1/companies', 'verb' => 'POST'],
+		['name' => 'company#archive', 'url' => '/api/v1/companies/{id}/archive', 'verb' => 'PUT'],
+
 		// Settings (central company config)
 		['name' => 'settings#show', 'url' => '/api/v1/settings', 'verb' => 'GET'],
 		['name' => 'settings#save', 'url' => '/api/v1/settings', 'verb' => 'PUT'],

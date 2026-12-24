@@ -40,7 +40,7 @@ class InvoiceService {
 	public const IDEMPOTENCY_KEY_MAX = 255;
 	public const DATEV_SEND_LEASE_SECONDS = 1200;
 	public const MAX_ROUNDING_ADJUSTMENT_CENTS = 99;
-	public const LIST_FILTERS = ['orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset', 'search', 'customerId', 'paymentStatus', 'recurringId'];
+	public const LIST_FILTERS = ['companyId', 'orderNumber', 'referenceNumber', 'status', 'from', 'to', 'limit', 'offset', 'search', 'customerId', 'paymentStatus', 'recurringId'];
 	private const RECIPIENT_FIELDS = [
 		'recipientName', 'recipientContactId', 'recipientAddressAddition', 'recipientAddress', 'recipientPostalCode',
 		'recipientCity', 'recipientCountry', 'recipientEmail', 'recipientVatId', 'recipientCustomerNumber',
@@ -99,7 +99,7 @@ class InvoiceService {
 	 */
 	public function list(array $query = []): array {
 		$filter = $this->listFilter($query);
-		$invoices = $filter === [] ? $this->invoiceMapper->findAll() : $this->invoiceMapper->findFiltered($filter);
+		$invoices = $this->invoiceMapper->findFiltered($filter);
 		// Build an id -> number lookup from the same result set so resolving the
 		// storno's original number needs no extra query (no N+1).
 		$numbersById = [];
@@ -131,12 +131,12 @@ class InvoiceService {
 
 	/**
 	 * @param array<string, mixed> $query
-	 * @return array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: DateTime, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
+	 * @return array{companyId: int, orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: DateTime, status?: string, from?: DateTime, to?: DateTime, limit?: int, offset?: int}
 	 * @throws ValidationException
 	 */
 	private function listFilter(array $query): array {
 		$given = static fn (string $key): bool => isset($query[$key]) && is_scalar($query[$key]) && trim((string)$query[$key]) !== '';
-		$filter = [];
+		$filter = ['companyId' => $this->companyOf($query)];
 		foreach (['orderNumber', 'referenceNumber'] as $key) {
 			if ($given($key)) {
 				$filter[$key] = trim((string)$query[$key]);
@@ -162,7 +162,7 @@ class InvoiceService {
 				throw new ValidationException($this->l10n->t('Unbekannter Zahlungsstatus "%1$s". Erlaubt sind paid, unpaid und overdue.', [$paymentStatus]));
 			}
 			$filter['paymentStatus'] = $paymentStatus;
-			$filter['today'] = $this->clock->today(null);
+			$filter['today'] = $this->clock->today($filter['companyId']);
 		}
 		if ($given('status')) {
 			$status = trim((string)$query['status']);
@@ -183,6 +183,14 @@ class InvoiceService {
 			$filter[$key] = $date;
 		}
 		return $filter + ListPaging::parse($query, $this->l10n);
+	}
+
+	/**
+	 * @param array<string, mixed> $request
+	 * @throws ValidationException
+	 */
+	private function company(array $request): Settings {
+		return CompanyChoice::of($request['companyId'] ?? null, $this->settingsService, $this->l10n);
 	}
 
 	/**
@@ -239,6 +247,33 @@ class InvoiceService {
 		}
 	}
 
+	/**
+	 * @param array<string, mixed> $request
+	 * @throws ValidationException
+	 * @throws FeatureLockedException
+	 */
+	private function companyForNew(array $request): Settings {
+		$company = $this->company($request);
+		CompanyChoice::assertNewDocuments($company, $this->entitlementService, $this->l10n);
+		return $company;
+	}
+
+	/**
+	 * @throws ValidationException
+	 * @throws FeatureLockedException
+	 */
+	public function assertFollowUpAllowed(Invoice $source): void {
+		CompanyChoice::assertNewDocuments($this->settingsService->getCompany($source->getCompanyId()), $this->entitlementService, $this->l10n);
+	}
+
+	/**
+	 * @param array<string, mixed> $request
+	 * @throws ValidationException
+	 */
+	public function companyOf(array $request): int {
+		return (int)$this->company($request)->getId();
+	}
+
 	/** @throws NotFoundException */
 	public function companyIdOf(int $id): ?int {
 		return $this->findById($id)->getCompanyId();
@@ -261,8 +296,9 @@ class InvoiceService {
 	 */
 	public function openSummary(array $query = []): array {
 		$customerId = $this->customerFilter($query);
-		$today = $this->clock->today(null);
-		return $this->invoiceMapper->openTotals($today, $customerId) + [
+		$companyId = $this->companyOf($query);
+		$today = $this->clock->today($companyId);
+		return $this->invoiceMapper->openTotals($today, $companyId, $customerId) + [
 			'asOf' => $today->format('Y-m-d'),
 			'currency' => 'EUR',
 		];
@@ -295,7 +331,7 @@ class InvoiceService {
 		$invoice->setCreatedAt($now);
 		$invoice->setUpdatedAt($now);
 		$this->applyHeader($invoice, $data);
-		$settings = $this->settingsService->getCompany(null);
+		$settings = $this->companyForNew($data);
 		$invoice->setCompanyId($settings->getId());
 		$this->directDebitService->applyToDraft($invoice, $data, $settings);
 		// Positionen VOR der Transaktion auswerten: eine unlesbare Menge oder ein
@@ -988,6 +1024,7 @@ class InvoiceService {
 		if ($original->getInvoiceType() === Invoice::TYPE_CANCELLATION) {
 			throw new IllegalStateException($this->l10n->t('Stornobelege können nicht dupliziert werden.'));
 		}
+		$this->companyForNew(['companyId' => $original->getCompanyId()]);
 		$originalItems = $this->itemMapper->findByInvoice((int)$original->getId());
 
 		$now = new DateTime(); // tz-ok: Zeitstempel, Kalendertage kommen aus CompanyClock
@@ -1035,7 +1072,7 @@ class InvoiceService {
 		$template->setCreatedAt($now);
 		$template->setUpdatedAt($now);
 		$this->applyHeader($template, $data);
-		$settings = $this->settingsService->getCompany(null);
+		$settings = $this->companyForNew($data);
 		$template->setCompanyId($settings->getId());
 		$this->directDebitService->applyToDraft($template, $data, $settings);
 		$warnings = [];
@@ -1071,6 +1108,7 @@ class InvoiceService {
 
 	public function createRecurringTemplateFromInvoice(int $id, string $userId, array $data, ?int $apiKeyId = null, bool $manageTransaction = true): array {
 		$source = $this->assertRecurringSource($this->findById($id));
+		$this->companyForNew(['companyId' => $source->getCompanyId()]);
 		$sourceItems = $this->itemMapper->findByInvoice((int)$source->getId());
 		$warnings = [];
 		$requestedItems = array_key_exists('items', $data) ? $this->extractItems($data, $source->getCompanyId(), $warnings) : null;
@@ -2174,7 +2212,7 @@ class InvoiceService {
 	public function createOrder(string $userId, array $data): array {
 		$order = $this->newOrder($userId);
 		$this->applyHeader($order, $data + ['orderTitle' => null]);
-		$settings = $this->settingsService->getCompany(null);
+		$settings = $this->companyForNew($data);
 		$order->setCompanyId($settings->getId());
 		$this->directDebitService->applyToDraft($order, $data, $settings);
 		$warnings = [];
@@ -2199,10 +2237,12 @@ class InvoiceService {
 
 	/**
 	 * @return array<string, mixed>
-	 * @throws NotFoundException|IllegalStateException|ValidationException
+	 * @throws FeatureLockedException|ValidationException|NotFoundException|IllegalStateException
 	 */
 	public function createOrderFromQuote(int $quoteId, string $userId, mixed $title): array {
-		$this->assertQuoteConvertible($this->assertCommittedQuote($this->findById($quoteId)));
+		$source = $this->assertCommittedQuote($this->findById($quoteId));
+		$this->assertQuoteConvertible($source);
+		$this->assertFollowUpAllowed($source);
 		$title = $this->parseOrderTitle($title);
 		$opening = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_OPENING);
 		$closing = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_CLOSING);
@@ -2283,8 +2323,10 @@ class InvoiceService {
 	 *
 	 * @param list<array{rateBp: int, netCents: int}> $parts one line per tax rate
 	 * @return array{invoice: Invoice, warnings: list<string>}
+	 * @throws FeatureLockedException|ValidationException
 	 */
 	public function insertAdvance(Invoice $order, string $userId, string $label, array $parts): array {
+		$this->assertFollowUpAllowed($order);
 		$now = new DateTime(); // tz-ok: Zeitstempel
 		$advance = new Invoice();
 		$advance->setOwnerUserId($userId);
@@ -2618,7 +2660,7 @@ class InvoiceService {
 	 */
 	public function listQuotes(array $query = []): array {
 		$paging = ListPaging::parse($query, $this->l10n);
-		$quotes = $this->invoiceMapper->findByTypes([Invoice::TYPE_QUOTE], $paging['limit'] ?? null, $paging['offset'] ?? 0);
+		$quotes = $this->invoiceMapper->findByTypes([Invoice::TYPE_QUOTE], $this->companyOf($query), $paging['limit'] ?? null, $paging['offset'] ?? 0);
 		return array_map(function (Invoice $quote): array {
 			$data = $quote->jsonSerialize();
 			$data['quoteStatus'] = $this->deriveQuoteStatus($quote);
@@ -2626,8 +2668,9 @@ class InvoiceService {
 		}, $quotes);
 	}
 
-	public function countQuotes(): int {
-		return $this->invoiceMapper->countByTypes([Invoice::TYPE_QUOTE]);
+	/** @param array<string, mixed> $query */
+	public function countQuotes(array $query = []): int {
+		return $this->invoiceMapper->countByTypes([Invoice::TYPE_QUOTE], $this->companyOf($query));
 	}
 
 	/**
@@ -2657,7 +2700,7 @@ class InvoiceService {
 		$quote->setCreatedAt($now);
 		$quote->setUpdatedAt($now);
 		$this->applyHeader($quote, $data);
-		$quote->setCompanyId($this->settingsService->getCompany(null)->getId());
+		$quote->setCompanyId($this->companyForNew($data)->getId());
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
 		$items = $this->extractItems($data, $quote->getCompanyId());
 
@@ -2787,7 +2830,7 @@ class InvoiceService {
 		if ($base === '') {
 			throw new ValidationException($this->l10n->t('Das Ursprungsangebot hat keine Nummer und kann nicht revidiert werden.'));
 		}
-		$existing = $this->invoiceMapper->findQuoteNumbersInFamily($base);
+		$existing = $this->invoiceMapper->findQuoteNumbersInFamily($base, $root->getCompanyId());
 		return InvoiceCalculator::nextRevisionNumber($base, $existing);
 	}
 
@@ -2843,10 +2886,12 @@ class InvoiceService {
 	 * "{Ursprung}-{n}" number (AN-2026-0007-1, -2, …).
 	 *
 	 * @return array<string, mixed> the new revision draft
-	 * @throws NotFoundException|IllegalStateException
+	 * @throws FeatureLockedException|ValidationException|NotFoundException|IllegalStateException
 	 */
 	public function reviseQuote(int $id, string $userId): array {
-		$this->assertQuoteRevisable($this->assertCommittedQuote($this->findById($id)));
+		$original = $this->assertCommittedQuote($this->findById($id));
+		$this->assertQuoteRevisable($original);
+		$this->assertFollowUpAllowed($original);
 		$now = new DateTime(); // tz-ok: Zeitstempel, Kalendertage kommen aus CompanyClock
 
 		$this->db->beginTransaction();
@@ -2972,10 +3017,12 @@ class InvoiceService {
 	 * carries the quote number as its reference; the quote flips to 'converted'.
 	 *
 	 * @return array<string, mixed> the new invoice draft
-	 * @throws NotFoundException|IllegalStateException
+	 * @throws FeatureLockedException|ValidationException|NotFoundException|IllegalStateException
 	 */
 	public function convertToInvoice(int $id, string $userId): array {
-		$this->assertQuoteConvertible($this->assertCommittedQuote($this->findById($id)));
+		$source = $this->assertCommittedQuote($this->findById($id));
+		$this->assertQuoteConvertible($source);
+		$this->assertFollowUpAllowed($source);
 		$now = new DateTime(); // tz-ok: Zeitstempel, Kalendertage kommen aus CompanyClock
 		$openingDefault = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_OPENING);
 		$closingDefault = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_CLOSING);

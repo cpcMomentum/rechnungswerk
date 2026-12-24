@@ -1,6 +1,6 @@
 <template>
 	<NcContent appName="rechnungswerk">
-		<template v-if="!store.loaded">
+		<template v-if="!store.loaded || (hasAccess && !companiesReady && !companiesFailed)">
 			<NcAppContent>
 				<NcLoadingIcon class="rw-app-loading" :size="44" />
 			</NcAppContent>
@@ -20,8 +20,20 @@
 			</NcAppContent>
 		</template>
 
+		<template v-else-if="companiesFailed">
+			<NcAppContent>
+				<NcEmptyContent :name="t('rechnungswerk', 'Laden fehlgeschlagen')">
+					<template #icon><AlertCircleOutlineIcon :size="20" /></template>
+					<template #action>
+						<NcButton @click="fetchCompanies">{{ t('rechnungswerk', 'Erneut versuchen') }}</NcButton>
+					</template>
+				</NcEmptyContent>
+			</NcAppContent>
+		</template>
+
 		<template v-else>
 			<NcAppNavigation>
+				<CompanySwitcher :isAdmin="isAdmin" />
 				<NcAppNavigationItem :name="t('rechnungswerk', 'Rechnungen')" :to="{ name: 'invoices' }">
 					<template #icon><FileDocumentIcon :size="20" /></template>
 				</NcAppNavigationItem>
@@ -69,7 +81,7 @@
 				</template>
 			</NcAppNavigation>
 			<NcAppContent>
-				<router-view />
+				<router-view :key="companyReload" />
 			</NcAppContent>
 
 			<!-- „Was ist neu?"-Fenster (#308): erst wenn der Zugriff feststeht. -->
@@ -85,6 +97,7 @@ import NcContent from '@nextcloud/vue/components/NcContent'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
+import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import FileDocumentIcon from 'vue-material-design-icons/FileDocument.vue'
@@ -98,14 +111,17 @@ import FileCheckOutlineIcon from 'vue-material-design-icons/FileCheckOutline.vue
 import CogIcon from 'vue-material-design-icons/Cog.vue'
 import ShieldAccountIcon from 'vue-material-design-icons/ShieldAccount.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
+import AlertCircleOutlineIcon from 'vue-material-design-icons/AlertCircleOutline.vue'
 import LockIcon from 'vue-material-design-icons/Lock.vue'
 import BankTransferInIcon from 'vue-material-design-icons/BankTransferIn.vue'
 import ClipboardTextOutlineIcon from 'vue-material-design-icons/ClipboardTextOutline.vue'
 import CalendarClockOutlineIcon from 'vue-material-design-icons/CalendarClockOutline.vue'
+import CompanySwitcher from '@/components/CompanySwitcher.vue'
 import WhatsNewDialog from '@/components/WhatsNewDialog.vue'
 import SourceCodeLink from '@/components/SourceCodeLink.vue'
 import McpKeysSettings from '@/components/McpKeysSettings.vue'
 import { usePermissionStore } from '@/stores/permissionStore'
+import { companyReload, loadCompanies } from '@/company'
 import { sepaEnabled, sepaOpenBatches } from '@/werkplusFeatures'
 
 const store = usePermissionStore()
@@ -120,8 +136,25 @@ function openWhatsNew(event?: Event) {
 	whatsNew.value?.openArchive()
 }
 
-onMounted(() => {
-	store.fetch()
+const companiesReady = ref(false)
+const companiesFailed = ref(false)
+
+// The first list must already know the company it belongs to.
+async function fetchCompanies() {
+	companiesFailed.value = false
+	try {
+		await loadCompanies()
+		companiesReady.value = true
+	} catch {
+		companiesFailed.value = true
+	}
+}
+
+onMounted(async () => {
+	await store.fetch()
+	if (hasAccess.value) {
+		await fetchCompanies()
+	}
 })
 </script>
 

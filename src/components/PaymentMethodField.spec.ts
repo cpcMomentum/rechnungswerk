@@ -21,6 +21,7 @@ vi.mock('@nextcloud/vue/components/NcButton', () => ({
 	default: { name: 'NcButton', props: ['variant'], emits: ['click'], template: '<button class="stub-button" @click="$emit(\'click\')"><slot /></button>' },
 }))
 
+import { companyId } from '@/company'
 import PaymentMethodField from './PaymentMethodField.vue'
 
 const MANDATE: Mandate = {
@@ -202,6 +203,23 @@ describe('PaymentMethodField', () => {
 		expect(wrapper.emitted('update:discountTerms')).toBeUndefined()
 
 		expect(wrapper.emitted('update:mandateId')?.at(-1)).toEqual([null])
+	})
+
+	it('zeigt nach dem Wechsel der Firma nur noch deren Mandate', async () => {
+		companyId.value = 3
+		const wrapper = mount(PaymentMethodField, { props: { ...base, method: 'sepa_dd' } })
+		await flushPromises()
+		expect(wrapper.text()).toContain('M-2026-0001')
+
+		let answer: (list: Mandate[]) => void = () => {}
+		listUsableMandates.mockReturnValue(new Promise(resolve => { answer = resolve }))
+		companyId.value = 8
+		await flushPromises()
+		expect(wrapper.text()).not.toContain('M-2026-0001')
+
+		answer([{ ...MANDATE, id: 6, reference: 'IMMO-1' }])
+		await flushPromises()
+		expect(wrapper.text()).toContain('IMMO-1')
 	})
 
 	it('meldet, wenn der Kunde kein verwendbares Mandat hat', async () => {

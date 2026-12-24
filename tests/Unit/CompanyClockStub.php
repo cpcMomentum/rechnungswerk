@@ -22,8 +22,11 @@ trait CompanyClockStub {
 
 	/** @param array<int, string> $zones time zones of further companies by id */
 	private function companyClock(string $utcInstant = 'now', ?string $companyZone = null, string $systemZone = '', array $zones = []): CompanyClock {
-		$company = static function (?string $zone): Settings {
+		$company = static function (?string $zone, ?int $id = null): Settings {
 			$settings = new Settings();
+			if ($id !== null) {
+				$settings->setId($id);
+			}
 			$settings->setTimezone($zone);
 			return $settings;
 		};
@@ -36,6 +39,7 @@ trait CompanyClockStub {
 			static fn (string $key, string $default = '') => $key === 'default_timezone' ? $systemZone : $default,
 		);
 
+		$mapper->method('findCompanies')->willReturn([$company($companyZone, null), ...array_map($company, array_values($zones), array_keys($zones))]);
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable($utcInstant, new DateTimeZone('UTC')));
 

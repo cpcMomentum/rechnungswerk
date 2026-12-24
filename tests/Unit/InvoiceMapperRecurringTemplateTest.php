@@ -26,15 +26,14 @@ class InvoiceMapperRecurringTemplateTest extends TestCase {
 
 	public static function invoiceListQueries(): array {
 		return [
-			'all invoices' => ['findAll', []],
 			'filtered invoices' => ['findFiltered', [['status' => 'committed']]],
-			'customer invoices' => ['findByCustomerId', [7]],
-			'issued report' => ['findIssuedBetween', [new DateTime('2026-01-01'), new DateTime('2026-02-01')]],
-			'paid report' => ['findPaidBetween', [new DateTime('2026-01-01'), new DateTime('2026-02-01')]],
-			'pending DATEV' => ['findPendingDatev', []],
+			'customer invoices' => ['findByCustomerId', [7, 1]],
+			'issued report' => ['findIssuedBetween', [new DateTime('2026-01-01'), new DateTime('2026-02-01'), 8]],
+			'paid report' => ['findPaidBetween', [new DateTime('2026-01-01'), new DateTime('2026-02-01'), 8]],
+			'pending DATEV' => ['findPendingDatev', [8]],
 			'missing frozen documents' => ['findWithoutFrozenDocument', [10]],
 			'missing frozen document count' => ['countWithoutFrozenDocument', []],
-			'direct debit due' => ['findDirectDebitDue', [new DateTime('2026-12-31')]],
+			'direct debit due' => ['findDirectDebitDue', [new DateTime('2026-12-31'), 8]],
 		];
 	}
 

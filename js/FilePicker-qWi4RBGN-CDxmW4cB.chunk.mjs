@@ -1,10 +1,10 @@
-import { $t as e, A as t, At as n, Cn as r, D as i, In as a, It as o, Jn as s, Jt as c, Ln as l, Lt as u, M as d, Mn as f, Nt as p, Pn as m, Pt as h, Qn as g, Qt as _, Rn as v, Rt as y, S as b, Xn as x, Xt as S, Yt as ee, _ as C, a as te, an as w, ar as T, b as ne, bn as re, c as ie, cr as ae, d as oe, en as E, er as se, f as ce, fn as le, i as ue, in as de, j as fe, jn as pe, kn as me, l as he, lt as ge, m as _e, mn as et, n as tt, nn as D, nr as O, o as nt, on as rt, or as k, pn as it, r as at, rn as ot, rr as st, s as ct, sr as lt, t as ut, tn as A, u as dt, ut as ft, v as pt, x as mt, xn as j, yn as ht, zt as gt } from "./NcSelect-CuSDYClI.chunk.mjs";
+import { $n as e, $t as t, A as n, An as r, Bt as i, D as a, Fn as o, Ft as s, Ln as c, Lt as l, M as u, Mn as d, Nn as f, Pt as p, Rn as m, Rt as h, S as g, Sn as _, Xt as v, Yn as y, Yt as b, Zn as x, Zt as S, _ as ee, a as te, an as ne, b as re, bn as C, c as ie, cr as ae, d as oe, en as w, g as T, hn as se, i as ce, in as le, ir as ue, j as de, jt as fe, l as pe, lr as me, lt as he, mn as ge, n as _e, nn as E, o as et, on as D, or as tt, p as nt, pn as rt, r as it, rn as O, rr as k, s as at, sn as ot, sr as A, t as st, tn as j, tr as ct, u as lt, ut, wn as dt, x as ft, xn as pt, y as mt, zn as M, zt as ht } from "./NcSelect-CWx1AOQX.chunk.mjs";
 // node_modules/@nextcloud/dialogs/dist/chunks/_plugin-vue_export-helper-BOaGB7Aw.js
-var M = (e, t) => {
+var N = (e, t) => {
 	let n = e.__vccOpts || e;
 	for (let [e, r] of t) n[e] = r;
 	return n;
-}, N = Object.freeze({
+}, P = Object.freeze({
 	NONE: 0,
 	READ: 1,
 	UPDATE: 2,
@@ -15,19 +15,19 @@ var M = (e, t) => {
 	ALL: 31
 });
 window._nc_files_scope ??= {}, window._nc_files_scope.v4_0 ??= {};
-var _t = window._nc_files_scope.v4_0, en = Object.freeze({
+var gt = window._nc_files_scope.v4_0, _t = Object.freeze({
 	Folder: "folder",
 	File: "file"
-}), tn = Object.freeze({
+}), en = Object.freeze({
 	NEW: "new",
 	FAILED: "failed",
 	LOADING: "loading",
 	LOCKED: "locked"
 });
-function nn(e, t) {
+function tn(e, t) {
 	return e.match(t) !== null;
 }
-function rn(e, t) {
+function nn(e, t) {
 	if (e.id && typeof e.id != "number" && typeof e.id != "string") throw Error("Invalid id type of value");
 	if (!e.source) throw Error("Missing mandatory source");
 	try {
@@ -40,24 +40,24 @@ function rn(e, t) {
 	if (typeof e.root != "string") throw Error("Invalid root type");
 	if (!e.root.startsWith("/")) throw Error("Root must start with a leading slash");
 	if (!e.source.includes(e.root)) throw Error("Root must be part of the source");
-	if (nn(e.source, t)) {
+	if (tn(e.source, t)) {
 		let n = e.source.match(t)[0];
-		if (!e.source.includes(oe(n, e.root))) throw Error("The root must be relative to the service. e.g /files/emma");
+		if (!e.source.includes(lt(n, e.root))) throw Error("The root must be relative to the service. e.g /files/emma");
 	}
 	if (e.displayname && typeof e.displayname != "string") throw Error("Invalid displayname type");
 	if (e.mtime && !(e.mtime instanceof Date)) throw Error("Invalid mtime type");
 	if (e.crtime && !(e.crtime instanceof Date)) throw Error("Invalid crtime type");
 	if (!e.mime || typeof e.mime != "string" || !e.mime.match(/^[-\w.]+\/[-+\w.]+$/gi)) throw Error("Missing or invalid mandatory mime");
 	if ("size" in e && typeof e.size != "number" && e.size !== void 0) throw Error("Invalid size type");
-	if ("permissions" in e && e.permissions !== void 0 && !(typeof e.permissions == "number" && e.permissions >= N.NONE && e.permissions <= N.ALL)) throw Error("Invalid permissions");
+	if ("permissions" in e && e.permissions !== void 0 && !(typeof e.permissions == "number" && e.permissions >= P.NONE && e.permissions <= P.ALL)) throw Error("Invalid permissions");
 	if (e.owner && e.owner !== null && typeof e.owner != "string") throw Error("Invalid owner type");
 	if (e.attributes && typeof e.attributes != "object") throw Error("Invalid attributes type");
-	if (e.status && !Object.values(tn).includes(e.status)) throw Error("Status must be a valid NodeStatus");
+	if (e.status && !Object.values(en).includes(e.status)) throw Error("Status must be a valid NodeStatus");
 }
-function an(e) {
+function rn(e) {
 	e.mtime && typeof e.mtime == "string" && !isNaN(Date.parse(e.mtime)) && JSON.stringify(new Date(e.mtime)) === JSON.stringify(e.mtime) && (e.mtime = new Date(e.mtime)), e.crtime && typeof e.crtime == "string" && !isNaN(Date.parse(e.crtime)) && JSON.stringify(new Date(e.crtime)) === JSON.stringify(e.crtime) && (e.crtime = new Date(e.crtime));
 }
-function on(e) {
+function an(e) {
 	if (e instanceof RegExp) return e;
 	let t = e.match(/(\/?)(.+)\1([a-z]*)/i);
 	if (!t) throw Error("Invalid regular expression format.");
@@ -65,7 +65,7 @@ function on(e) {
 	return new RegExp(t[2], n);
 }
 // node_modules/@nextcloud/files/dist/node/node.mjs
-var sn = class e {
+var on = class e {
 	_attributes;
 	_data;
 	_knownDavService = /(remote|public)\.php\/(web)?dav/i;
@@ -75,7 +75,7 @@ var sn = class e {
 		deleteProperty: (e, t) => !this.readonlyAttributes.includes(t) && Reflect.deleteProperty(e, t)
 	};
 	constructor(...[e, t]) {
-		e.mime ||= "application/octet-stream", an(e), t = on(t || this._knownDavService), rn(e, t), this._data = {
+		e.mime ||= "application/octet-stream", rn(e), t = an(t || this._knownDavService), nn(e, t), this._data = {
 			...e,
 			attributes: {}
 		}, this._attributes = new Proxy(this._data.attributes, this.handler), this.update(e.attributes ?? {}), t && (this._knownDavService = t);
@@ -85,31 +85,31 @@ var sn = class e {
 	}
 	get encodedSource() {
 		let { origin: e } = new URL(this.source);
-		return e + he(this.source.slice(e.length));
+		return e + ie(this.source.slice(e.length));
 	}
 	get basename() {
-		return ct(this.source);
+		return et(this.source);
 	}
 	get displayname() {
 		return this._data.displayname || this.basename;
 	}
 	set displayname(e) {
-		rn({
+		nn({
 			...this._data,
 			displayname: e
 		}, this._knownDavService), this._data.displayname = e;
 	}
 	get extension() {
-		return dt(this.source);
+		return pe(this.source);
 	}
 	get dirname() {
-		return ie(this.path);
+		return at(this.path);
 	}
 	get mime() {
 		return this._data.mime || "application/octet-stream";
 	}
 	set mime(e) {
-		e ??= "application/octet-stream", rn({
+		e ??= "application/octet-stream", nn({
 			...this._data,
 			mime: e
 		}, this._knownDavService), this._data.mime = e;
@@ -118,7 +118,7 @@ var sn = class e {
 		return this._data.mtime;
 	}
 	set mtime(e) {
-		rn({
+		nn({
 			...this._data,
 			mtime: e
 		}, this._knownDavService), this._data.mtime = e;
@@ -130,7 +130,7 @@ var sn = class e {
 		return this._data.size;
 	}
 	set size(e) {
-		rn({
+		nn({
 			...this._data,
 			size: e
 		}, this._knownDavService), this.updateMtime(), this._data.size = e;
@@ -139,10 +139,10 @@ var sn = class e {
 		return this._attributes;
 	}
 	get permissions() {
-		return this.owner === null && !this.isDavResource ? N.READ : this._data.permissions === void 0 ? N.NONE : this._data.permissions;
+		return this.owner === null && !this.isDavResource ? P.READ : this._data.permissions === void 0 ? P.NONE : this._data.permissions;
 	}
 	set permissions(e) {
-		rn({
+		nn({
 			...this._data,
 			permissions: e
 		}, this._knownDavService), this.updateMtime(), this._data.permissions = e;
@@ -151,13 +151,13 @@ var sn = class e {
 		return this.isDavResource ? this._data.owner : null;
 	}
 	get isDavResource() {
-		return nn(this.source, this._knownDavService);
+		return tn(this.source, this._knownDavService);
 	}
 	get root() {
 		return this._data.root.replace(/^(.+)\/$/, "$1");
 	}
 	get path() {
-		let e = this.source.indexOf("://"), t = this.source.slice(0, e), n = this.source.slice(e + 3), r = n.indexOf("/"), i = n.slice(0, r), a = n.slice(r), o = `${t}://${i}${he(a)}`, s = new URL(o), c = decodeURIComponent(s.pathname);
+		let e = this.source.indexOf("://"), t = this.source.slice(0, e), n = this.source.slice(e + 3), r = n.indexOf("/"), i = n.slice(0, r), a = n.slice(r), o = `${t}://${i}${ie(a)}`, s = new URL(o), c = decodeURIComponent(s.pathname);
 		this.isDavResource && (c = c.split(this._knownDavService).pop());
 		let l = c.indexOf(this.root), u = this.root.replace(/\/$/, "");
 		return c.slice(l + u.length) || "/";
@@ -172,13 +172,13 @@ var sn = class e {
 		return this._data?.status;
 	}
 	set status(e) {
-		rn({
+		nn({
 			...this._data,
 			status: e
 		}, this._knownDavService), this._data.status = e;
 	}
 	move(e) {
-		rn({
+		nn({
 			...this._data,
 			source: e
 		}, this._knownDavService);
@@ -187,7 +187,7 @@ var sn = class e {
 	}
 	rename(e) {
 		if (e.includes("/")) throw Error("Invalid basename");
-		this.move(ie(this.source) + "/" + e);
+		this.move(at(this.source) + "/" + e);
 	}
 	updateMtime() {
 		this._data.mtime && (this._data.mtime = /* @__PURE__ */ new Date());
@@ -206,64 +206,64 @@ var sn = class e {
 	toJSON() {
 		return JSON.stringify([structuredClone(this._data), this._knownDavService.toString()]);
 	}
-}, cn = class extends sn {
+}, sn = class extends on {
 	constructor(...[e, t]) {
 		super(e, t);
 	}
 	get type() {
-		return en.File;
+		return _t.File;
 	}
 };
 // node_modules/@nextcloud/files/dist/utils/sorting.mjs
-function ln(e) {
+function cn(e) {
 	return e instanceof Date ? e.toISOString() : String(e);
 }
-function un(e, t, n) {
+function ln(e, t, n) {
 	t ??= [(e) => e], n ??= [];
-	let r = t.map((e, t) => (n[t] ?? "asc") === "asc" ? 1 : -1), i = Intl.Collator([h(), p()], {
+	let r = t.map((e, t) => (n[t] ?? "asc") === "asc" ? 1 : -1), i = Intl.Collator([s(), p()], {
 		numeric: !0,
 		usage: "sort"
 	});
 	return [...e].sort((e, n) => {
 		for (let [a, o] of t.entries()) {
-			let t = i.compare(ln(o(e)), ln(o(n)));
+			let t = i.compare(cn(o(e)), cn(o(n)));
 			if (t !== 0) return t * r[a];
 		}
 		return 0;
 	});
 }
 // node_modules/@nextcloud/files/dist/utils/fileSorting.mjs
-var dn = Object.freeze({
+var un = Object.freeze({
 	Name: "basename",
 	Modified: "mtime",
 	Size: "size"
 });
-function fn(e, t = {}) {
+function dn(e, t = {}) {
 	let n = {
-		sortingMode: dn.Name,
+		sortingMode: un.Name,
 		sortingOrder: "asc",
 		...t
 	};
-	return un(e, [
+	return ln(e, [
 		...n.sortFavoritesFirst ? [(e) => e.attributes?.favorite !== 1] : [],
 		...n.sortFoldersFirst ? [(e) => e.type !== "folder"] : [],
-		...n.sortingMode === dn.Name ? [] : [(e) => e[n.sortingMode] ?? e.attributes[n.sortingMode]],
+		...n.sortingMode === un.Name ? [] : [(e) => e[n.sortingMode] ?? e.attributes[n.sortingMode]],
 		(e) => function(e) {
 			let t = e.displayname || e.attributes?.displayname || e.basename || "";
-			return e.type === en.Folder ? t : t.lastIndexOf(".") > 0 ? t.slice(0, t.lastIndexOf(".")) : t;
+			return e.type === _t.Folder ? t : t.lastIndexOf(".") > 0 ? t.slice(0, t.lastIndexOf(".")) : t;
 		}(e),
 		(e) => e.basename
 	], [
 		...n.sortFavoritesFirst ? ["asc"] : [],
 		...n.sortFoldersFirst ? ["asc"] : [],
-		...n.sortingMode === dn.Modified ? [n.sortingOrder === "asc" ? "desc" : "asc"] : [],
-		...n.sortingMode !== dn.Modified && n.sortingMode !== dn.Name ? [n.sortingOrder] : [],
+		...n.sortingMode === un.Modified ? [n.sortingOrder === "asc" ? "desc" : "asc"] : [],
+		...n.sortingMode !== un.Modified && n.sortingMode !== un.Name ? [n.sortingOrder] : [],
 		n.sortingOrder,
 		n.sortingOrder
 	]);
 }
 // node_modules/@nextcloud/files/dist/node/folder.mjs
-var pn = class extends sn {
+var fn = class extends on {
 	constructor(...[e, t]) {
 		super({
 			...e,
@@ -271,7 +271,7 @@ var pn = class extends sn {
 		}, t);
 	}
 	get type() {
-		return en.Folder;
+		return _t.Folder;
 	}
 	get extension() {
 		return null;
@@ -279,11 +279,11 @@ var pn = class extends sn {
 	get mime() {
 		return "httpd/unix-directory";
 	}
-}, mn = Object.freeze({
+}, pn = Object.freeze({
 	ReservedName: "reserved name",
 	Character: "character",
 	Extension: "extension"
-}), hn = class extends Error {
+}), mn = class extends Error {
 	constructor(e) {
 		super(`Invalid ${e.reason} '${e.segment}' in filename '${e.filename}'`, { cause: e });
 	}
@@ -297,40 +297,40 @@ var pn = class extends sn {
 		return this.cause.segment;
 	}
 };
-function gn(e) {
-	let t = y().files, n = t.forbidden_filename_characters ?? ["/", "\\"];
-	for (let t of n) if (e.includes(t)) throw new hn({
+function hn(e) {
+	let t = ht().files, n = t.forbidden_filename_characters ?? ["/", "\\"];
+	for (let t of n) if (e.includes(t)) throw new mn({
 		segment: t,
-		reason: mn.Character,
+		reason: pn.Character,
 		filename: e
 	});
-	if (e = e.toLocaleLowerCase(), (t.forbidden_filenames ?? [".htaccess"]).includes(e)) throw new hn({
+	if (e = e.toLocaleLowerCase(), (t.forbidden_filenames ?? [".htaccess"]).includes(e)) throw new mn({
 		filename: e,
 		segment: e,
-		reason: mn.ReservedName
+		reason: pn.ReservedName
 	});
 	let r = e.indexOf(".", 1), i = e.substring(0, r === -1 ? void 0 : r);
-	if ((t.forbidden_filename_basenames ?? []).includes(i)) throw new hn({
+	if ((t.forbidden_filename_basenames ?? []).includes(i)) throw new mn({
 		filename: e,
 		segment: i,
-		reason: mn.ReservedName
+		reason: pn.ReservedName
 	});
 	let a = t.forbidden_filename_extensions ?? [];
-	for (let t of a) if (e.length > t.length && e.endsWith(t)) throw new hn({
+	for (let t of a) if (e.length > t.length && e.endsWith(t)) throw new mn({
 		segment: t,
-		reason: mn.Extension,
+		reason: pn.Extension,
 		filename: e
 	});
 }
 // node_modules/@nextcloud/files/dist/utils/fileSize.mjs
-var _n = [
+var gn = [
 	"B",
 	"KB",
 	"MB",
 	"GB",
 	"TB",
 	"PB"
-], er = [
+], _n = [
 	"B",
 	"KiB",
 	"MiB",
@@ -338,15 +338,15 @@ var _n = [
 	"TiB",
 	"PiB"
 ];
-function tr(e, t = !1, n = !1, r = !1) {
+function er(e, t = !1, n = !1, r = !1) {
 	n &&= !r, typeof e == "string" && (e = Number(e));
 	let i = e > 0 ? Math.floor(Math.log(e) / Math.log(r ? 1e3 : 1024)) : 0;
-	i = Math.min((n ? er.length : _n.length) - 1, i);
-	let a = n ? er[i] : _n[i], o = (e / (r ? 1e3 : 1024) ** i).toFixed(1);
-	return t === !0 && i === 0 ? (o === "0.0" ? "0 " : "< 1 ") + (n ? er[1] : _n[1]) : (o = i < 2 ? parseFloat(o).toFixed(0) : parseFloat(o).toLocaleString(p())) + " " + a;
+	i = Math.min((n ? _n.length : gn.length) - 1, i);
+	let a = n ? _n[i] : gn[i], o = (e / (r ? 1e3 : 1024) ** i).toFixed(1);
+	return t === !0 && i === 0 ? (o === "0.0" ? "0 " : "< 1 ") + (n ? _n[1] : gn[1]) : (o = i < 2 ? parseFloat(o).toFixed(0) : parseFloat(o).toLocaleString(p())) + " " + a;
 }
 // node_modules/eventemitter3/index.mjs
-var nr = /* @__PURE__ */ ae((/* @__PURE__ */ lt(((e, t) => {
+var tr = /* @__PURE__ */ me((/* @__PURE__ */ ae(((e, t) => {
 	var n = Object.prototype.hasOwnProperty, r = "~";
 	function i() {}
 	Object.create && (i.prototype = Object.create(null), new i().__proto__ || (r = !1));
@@ -433,26 +433,26 @@ var nr = /* @__PURE__ */ ae((/* @__PURE__ */ lt(((e, t) => {
 		var t;
 		return e ? (t = r ? r + e : e, this._events[t] && s(this, t)) : (this._events = new i(), this._eventsCount = 0), this;
 	}, c.prototype.off = c.prototype.removeListener, c.prototype.addListener = c.prototype.on, c.prefixed = r, c.EventEmitter = c, t !== void 0 && (t.exports = c);
-})))(), 1), rr = class e extends Error {
+})))(), 1), nr = class e extends Error {
 	name = "TimeoutError";
 	constructor(t, n) {
 		super(t, n), Error.captureStackTrace?.(this, e);
 	}
-}, ir = (e) => e.reason ?? new DOMException("This operation was aborted.", "AbortError");
-function ar(e, t) {
+}, rr = (e) => e.reason ?? new DOMException("This operation was aborted.", "AbortError");
+function ir(e, t) {
 	let { milliseconds: n, fallback: r, message: i, customTimers: a = {
 		setTimeout,
 		clearTimeout
 	}, signal: o } = t, s, c, l = new Promise((t, l) => {
 		if (typeof n != "number" || Math.sign(n) !== 1) throw TypeError(`Expected \`milliseconds\` to be a positive number, got \`${n}\``);
 		if (o?.aborted) {
-			l(ir(o));
+			l(rr(o));
 			return;
 		}
 		if (o && (c = () => {
-			l(ir(o));
+			l(rr(o));
 		}, o.addEventListener("abort", c, { once: !0 })), e.then(t, l), n === 1e400) return;
-		let u = new rr();
+		let u = new nr();
 		s = a.setTimeout.call(void 0, () => {
 			if (r) try {
 				t(r());
@@ -469,7 +469,7 @@ function ar(e, t) {
 	}, l;
 }
 // node_modules/p-queue/dist/lower-bound.js
-function or(e, t, n) {
+function ar(e, t, n) {
 	let r = 0, i = e.length;
 	for (; i > 0;) {
 		let a = Math.trunc(i / 2), o = r + a;
@@ -478,7 +478,7 @@ function or(e, t, n) {
 	return r;
 }
 // node_modules/p-queue/dist/priority-queue.js
-var sr = 100, cr = class {
+var or = 100, sr = class {
 	#e = [];
 	#t = 0;
 	enqueue(e, t) {
@@ -496,7 +496,7 @@ var sr = 100, cr = class {
 			return;
 		}
 		this.#n();
-		let o = or(this.#e, a, (e, t) => t.priority - e.priority);
+		let o = ar(this.#e, a, (e, t) => t.priority - e.priority);
 		this.#e.splice(o, 0, a);
 	}
 	setPriority(e, t) {
@@ -515,7 +515,7 @@ var sr = 100, cr = class {
 	dequeue() {
 		if (this.#t === this.#e.length) return;
 		let e = this.#e[this.#t];
-		return this.#t++, this.#t === this.#e.length ? (this.#e.length = 0, this.#t = 0) : this.#t > sr && this.#t > this.#e.length / 2 && this.#n(), e?.run;
+		return this.#t++, this.#t === this.#e.length ? (this.#e.length = 0, this.#t = 0) : this.#t > or && this.#t > this.#e.length / 2 && this.#n(), e?.run;
 	}
 	filter(e) {
 		let t = [];
@@ -531,7 +531,7 @@ var sr = 100, cr = class {
 	#n() {
 		this.#t !== 0 && (this.#e.splice(0, this.#t), this.#t = 0);
 	}
-}, lr = new class extends nr.default {
+}, cr = new class extends tr.default {
 	#e;
 	#t;
 	#n = 0;
@@ -561,7 +561,7 @@ var sr = 100, cr = class {
 			interval: 0,
 			concurrency: 1e400,
 			autoStart: !0,
-			queueClass: cr,
+			queueClass: sr,
 			strict: !1,
 			...e
 		}).intervalCap == "number" && e.intervalCap >= 1)) throw TypeError(`Expected \`intervalCap\` to be a number from 1 and up, got \`${e.intervalCap?.toString() ?? ""}\` (${typeof e.intervalCap})`);
@@ -691,7 +691,7 @@ var sr = 100, cr = class {
 						throw this.#B(), this.#y.delete(i), e;
 					}
 					let r = e({ signal: t.signal });
-					if (t.timeout !== void 0 && (r = ar(Promise.resolve(r), {
+					if (t.timeout !== void 0 && (r = ir(Promise.resolve(r), {
 						milliseconds: t.timeout,
 						message: `Task timed out after ${t.timeout}ms (queue has ${this.#h} running, ${this.#p.size} waiting)`
 					})), t.signal) {
@@ -714,7 +714,7 @@ var sr = 100, cr = class {
 			};
 			this.#p.enqueue(o, t);
 			let s = () => {
-				this.#p instanceof cr ? this.#p.remove(o) : this.#p.remove?.(t.id);
+				this.#p instanceof sr ? this.#p.remove(o) : this.#p.remove?.(t.id);
 			};
 			if (t.signal) {
 				let { signal: e } = t, n = () => {
@@ -835,22 +835,22 @@ var sr = 100, cr = class {
 		}));
 	}
 }({ concurrency: 5 });
-function ur(e) {
+function lr(e) {
 	let { resolve: t, promise: n } = Promise.withResolvers();
-	return lr.add(() => {
+	return cr.add(() => {
 		let r = new Image();
 		return r.onerror = () => t(!1), r.onload = () => t(!0), r.src = e, n;
 	}), n;
 }
-function dr(e, t = {}) {
+function ur(e, t = {}) {
 	t = {
 		cropPreview: !1,
 		mimeFallback: !0,
 		...t,
-		size: _r(t.size ?? ei())
+		size: gr(t.size ?? _r())
 	};
 	try {
-		let n = e.attributes?.previewUrl || u("/core/preview?fileId={fileid}", { fileid: e.fileid }), r;
+		let n = e.attributes?.previewUrl || h("/core/preview?fileId={fileid}", { fileid: e.fileid }), r;
 		try {
 			r = new URL(n);
 		} catch {
@@ -861,10 +861,10 @@ function dr(e, t = {}) {
 		return null;
 	}
 }
-function fr(e, t) {
-	let n = s(null), r = s(!1);
-	return l(() => {
-		r.value = !1, n.value = dr(se(e), se(t || {})), n.value && se(e).type === en.File && ur(n.value.href).then((e) => {
+function dr(e, t) {
+	let n = y(null), r = y(!1);
+	return m(() => {
+		r.value = !1, n.value = ur(ct(e), ct(t || {})), n.value && ct(e).type === _t.File && lr(n.value.href).then((e) => {
 			r.value = e;
 		});
 	}), {
@@ -872,21 +872,21 @@ function fr(e, t) {
 		previewLoaded: r
 	};
 }
-var pr = "--file-picker-preview-size", mr = 64, hr = 256, gr;
-function _r(e) {
-	return e <= mr ? mr : hr;
+var fr = "--file-picker-preview-size", pr = 64, mr = 256, hr;
+function gr(e) {
+	return e <= pr ? pr : mr;
 }
-function ei() {
-	if (gr !== void 0) return gr;
-	let e = getComputedStyle(document.documentElement).getPropertyValue(pr).trim(), t = Number.parseFloat(e);
-	return gr = _r(Number.isFinite(t) && t > 0 ? Math.round(t) : mr);
+function _r() {
+	if (hr !== void 0) return hr;
+	let e = getComputedStyle(document.documentElement).getPropertyValue(fr).trim(), t = Number.parseFloat(e);
+	return hr = gr(Number.isFinite(t) && t > 0 ? Math.round(t) : pr);
 }
 // node_modules/@mdi/js/mdi.js
-var ti = "M12,5A3.5,3.5 0 0,0 8.5,8.5A3.5,3.5 0 0,0 12,12A3.5,3.5 0 0,0 15.5,8.5A3.5,3.5 0 0,0 12,5M12,7A1.5,1.5 0 0,1 13.5,8.5A1.5,1.5 0 0,1 12,10A1.5,1.5 0 0,1 10.5,8.5A1.5,1.5 0 0,1 12,7M5.5,8A2.5,2.5 0 0,0 3,10.5C3,11.44 3.53,12.25 4.29,12.68C4.65,12.88 5.06,13 5.5,13C5.94,13 6.35,12.88 6.71,12.68C7.08,12.47 7.39,12.17 7.62,11.81C6.89,10.86 6.5,9.7 6.5,8.5C6.5,8.41 6.5,8.31 6.5,8.22C6.2,8.08 5.86,8 5.5,8M18.5,8C18.14,8 17.8,8.08 17.5,8.22C17.5,8.31 17.5,8.41 17.5,8.5C17.5,9.7 17.11,10.86 16.38,11.81C16.5,12 16.63,12.15 16.78,12.3C16.94,12.45 17.1,12.58 17.29,12.68C17.65,12.88 18.06,13 18.5,13C18.94,13 19.35,12.88 19.71,12.68C20.47,12.25 21,11.44 21,10.5A2.5,2.5 0 0,0 18.5,8M12,14C9.66,14 5,15.17 5,17.5V19H19V17.5C19,15.17 14.34,14 12,14M4.71,14.55C2.78,14.78 0,15.76 0,17.5V19H3V17.07C3,16.06 3.69,15.22 4.71,14.55M19.29,14.55C20.31,15.22 21,16.06 21,17.07V19H24V17.5C24,15.76 21.22,14.78 19.29,14.55M12,16C13.53,16 15.24,16.5 16.23,17H7.77C8.76,16.5 10.47,16 12,16Z", ni = "M15,14C12.33,14 7,15.33 7,18V20H23V18C23,15.33 17.67,14 15,14M6,10V7H4V10H1V12H4V15H6V12H9V10M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12Z", ri = "M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M16.2,16.2L11,13V7H12.5V12.2L17,14.9L16.2,16.2Z", ii = "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z", ai = "M7 14C5.9 14 5 13.1 5 12S5.9 10 7 10 9 10.9 9 12 8.1 14 7 14M12.6 10C11.8 7.7 9.6 6 7 6C3.7 6 1 8.7 1 12S3.7 18 7 18C9.6 18 11.8 16.3 12.6 14H16V18H20V14H23V10H12.6Z", oi = "M3.9,12C3.9,10.29 5.29,8.9 7,8.9H11V7H7A5,5 0 0,0 2,12A5,5 0 0,0 7,17H11V15.1H7C5.29,15.1 3.9,13.71 3.9,12M8,13H16V11H8V13M17,7H13V8.9H17C18.71,8.9 20.1,10.29 20.1,12C20.1,13.71 18.71,15.1 17,15.1H13V17H17A5,5 0 0,0 22,12A5,5 0 0,0 17,7Z", si = "M15,20A1,1 0 0,0 14,19H13V17H17A2,2 0 0,0 19,15V5A2,2 0 0,0 17,3H7A2,2 0 0,0 5,5V15A2,2 0 0,0 7,17H11V19H10A1,1 0 0,0 9,20H2V22H9A1,1 0 0,0 10,23H14A1,1 0 0,0 15,22H22V20H15M7,15V5H17V15H7Z", ci = "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z", li = "M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z", ui = [
+var ei = "M12,5A3.5,3.5 0 0,0 8.5,8.5A3.5,3.5 0 0,0 12,12A3.5,3.5 0 0,0 15.5,8.5A3.5,3.5 0 0,0 12,5M12,7A1.5,1.5 0 0,1 13.5,8.5A1.5,1.5 0 0,1 12,10A1.5,1.5 0 0,1 10.5,8.5A1.5,1.5 0 0,1 12,7M5.5,8A2.5,2.5 0 0,0 3,10.5C3,11.44 3.53,12.25 4.29,12.68C4.65,12.88 5.06,13 5.5,13C5.94,13 6.35,12.88 6.71,12.68C7.08,12.47 7.39,12.17 7.62,11.81C6.89,10.86 6.5,9.7 6.5,8.5C6.5,8.41 6.5,8.31 6.5,8.22C6.2,8.08 5.86,8 5.5,8M18.5,8C18.14,8 17.8,8.08 17.5,8.22C17.5,8.31 17.5,8.41 17.5,8.5C17.5,9.7 17.11,10.86 16.38,11.81C16.5,12 16.63,12.15 16.78,12.3C16.94,12.45 17.1,12.58 17.29,12.68C17.65,12.88 18.06,13 18.5,13C18.94,13 19.35,12.88 19.71,12.68C20.47,12.25 21,11.44 21,10.5A2.5,2.5 0 0,0 18.5,8M12,14C9.66,14 5,15.17 5,17.5V19H19V17.5C19,15.17 14.34,14 12,14M4.71,14.55C2.78,14.78 0,15.76 0,17.5V19H3V17.07C3,16.06 3.69,15.22 4.71,14.55M19.29,14.55C20.31,15.22 21,16.06 21,17.07V19H24V17.5C24,15.76 21.22,14.78 19.29,14.55M12,16C13.53,16 15.24,16.5 16.23,17H7.77C8.76,16.5 10.47,16 12,16Z", ti = "M15,14C12.33,14 7,15.33 7,18V20H23V18C23,15.33 17.67,14 15,14M6,10V7H4V10H1V12H4V15H6V12H9V10M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12Z", ni = "M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M16.2,16.2L11,13V7H12.5V12.2L17,14.9L16.2,16.2Z", ri = "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z", ii = "M7 14C5.9 14 5 13.1 5 12S5.9 10 7 10 9 10.9 9 12 8.1 14 7 14M12.6 10C11.8 7.7 9.6 6 7 6C3.7 6 1 8.7 1 12S3.7 18 7 18C9.6 18 11.8 16.3 12.6 14H16V18H20V14H23V10H12.6Z", ai = "M3.9,12C3.9,10.29 5.29,8.9 7,8.9H11V7H7A5,5 0 0,0 2,12A5,5 0 0,0 7,17H11V15.1H7C5.29,15.1 3.9,13.71 3.9,12M8,13H16V11H8V13M17,7H13V8.9H17C18.71,8.9 20.1,10.29 20.1,12C20.1,13.71 18.71,15.1 17,15.1H13V17H17A5,5 0 0,0 22,12A5,5 0 0,0 17,7Z", oi = "M15,20A1,1 0 0,0 14,19H13V17H17A2,2 0 0,0 19,15V5A2,2 0 0,0 17,3H7A2,2 0 0,0 5,5V15A2,2 0 0,0 7,17H11V19H10A1,1 0 0,0 9,20H2V22H9A1,1 0 0,0 10,23H14A1,1 0 0,0 15,22H22V20H15M7,15V5H17V15H7Z", si = "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z", ci = "M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z", li = [
 	"data-timestamp",
 	"title",
 	"textContent"
-], di = /* @__PURE__ */ rt({
+], ui = /* @__PURE__ */ ot({
 	__name: "NcDateTime",
 	props: {
 		timestamp: {},
@@ -900,31 +900,31 @@ var ti = "M12,5A3.5,3.5 0 0,0 8.5,8.5A3.5,3.5 0 0,0 12,12A3.5,3.5 0 0,0 15.5,8.5
 		},
 		ignoreSeconds: { type: Boolean }
 	},
-	setup(e) {
-		let t = e, n = _(() => ({ format: t.format })), r = _(() => ({
-			ignoreSeconds: t.ignoreSeconds,
-			relativeTime: t.relativeTime || "long",
-			update: t.relativeTime !== !1
-		})), i = mt(g(() => t.timestamp), n), a = ne(g(() => t.timestamp), r), o = _(() => t.relativeTime ? a.value : i.value);
-		return (t, n) => (j(), D("span", {
+	setup(n) {
+		let r = n, i = t(() => ({ format: r.format })), a = t(() => ({
+			ignoreSeconds: r.ignoreSeconds,
+			relativeTime: r.relativeTime || "long",
+			update: r.relativeTime !== !1
+		})), o = re(e(() => r.timestamp), i), s = mt(e(() => r.timestamp), a), c = t(() => r.relativeTime ? s.value : o.value);
+		return (e, t) => (_(), O("span", {
 			class: "nc-datetime",
 			dir: "auto",
-			"data-timestamp": e.timestamp,
-			title: O(i),
-			textContent: k(o.value)
-		}, null, 8, ui));
+			"data-timestamp": n.timestamp,
+			title: k(o),
+			textContent: A(c.value)
+		}, null, 8, li));
 	}
-}), fi;
+}), di;
 {
-	let e = fi ||= {};
+	let e = di ||= {};
 	e[e.User = 0] = "User", e[e.Group = 1] = "Group", e[e.Link = 3] = "Link", e[e.Email = 4] = "Email", e[e.Remote = 6] = "Remote", e[e.Team = 7] = "Team", e[e.Guest = 8] = "Guest", e[e.RemoteGroup = 9] = "RemoteGroup", e[e.Room = 10] = "Room", e[e.Deck = 12] = "Deck", e[e.FederatedGroup = 14] = "FederatedGroup", e[e.ScienceMesh = 15] = "ScienceMesh";
 }
 // node_modules/@nextcloud/sharing/dist/public.js
-function pi() {
-	return gt("files_sharing", "isPublic", null) ?? document.querySelector("input#isPublic[type=\"hidden\"][name=\"isPublic\"][value=\"1\"]") !== null;
+function fi() {
+	return i("files_sharing", "isPublic", null) ?? document.querySelector("input#isPublic[type=\"hidden\"][name=\"isPublic\"][value=\"1\"]") !== null;
 }
 // node_modules/webdav/dist/web/index.js
-var mi = {
+var pi = {
 	2(e) {
 		function t(e, t, i) {
 			e instanceof RegExp && (e = n(e, i)), t instanceof RegExp && (t = n(t, i));
@@ -1172,42 +1172,42 @@ var mi = {
 		}
 		function v(e, t, n, i) {
 			for (var a = [""], s = !1, c = !0;;) {
-				let T = r("{", "}", e);
-				if (!T) return g(a, e, [""], t, n, s);
-				let ne = T.pre;
-				if (/\$$/.test(ne)) {
-					if (a = g(a, ne + "{" + T.body + "}", [""], t, n, s && !T.post.length), c = !1, !T.post.length) break;
-					e = T.post;
+				let C = r("{", "}", e);
+				if (!C) return g(a, e, [""], t, n, s);
+				let ie = C.pre;
+				if (/\$$/.test(ie)) {
+					if (a = g(a, ie + "{" + C.body + "}", [""], t, n, s && !C.post.length), c = !1, !C.post.length) break;
+					e = C.post;
 				} else {
-					var l, u = /^-?\d+\.\.-?\d+(?:\.\.-?\d+)?$/.test(T.body), p = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(T.body), m = u || p, h = T.body.indexOf(",") >= 0;
+					var l, u = /^-?\d+\.\.-?\d+(?:\.\.-?\d+)?$/.test(C.body), p = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(C.body), m = u || p, h = C.body.indexOf(",") >= 0;
 					if (!m && !h) {
-						if (T.post.match(/,(?!,).*\}/)) {
-							e = T.pre + "{" + T.body + o + T.post, i = !0;
+						if (C.post.match(/,(?!,).*\}/)) {
+							e = C.pre + "{" + C.body + o + C.post, i = !0;
 							continue;
 						}
-						return g(a, ne + "{" + T.body + "}" + T.post, [""], t, n, s);
+						return g(a, ie + "{" + C.body + "}" + C.post, [""], t, n, s);
 					}
-					if (c &&= (s = i && !m, !1), m) l = _(T.body, p, t, n);
+					if (c &&= (s = i && !m, !1), m) l = _(C.body, p, t, n);
 					else {
-						var y = d(T.body);
+						var y = d(C.body);
 						if (y.length === 1 && y[0] !== void 0 && (y = v(y[0], t, n, !1).map(f)).length === 1) {
-							if (a = g(a, ne + y[0], [""], t, n, s && !T.post.length), !T.post.length) break;
-							e = T.post;
+							if (a = g(a, ie + y[0], [""], t, n, s && !C.post.length), !C.post.length) break;
+							e = C.post;
 							continue;
 						}
-						for (var b = s && !T.post.length && !ne, x = 0; b && x < a.length; x++) a[x] && (b = !1);
+						for (var b = s && !C.post.length && !ie, x = 0; b && x < a.length; x++) a[x] && (b = !1);
 						l = [];
 						var S = 0;
-						e: for (var ee = 0; ee < y.length; ee++) for (var C = v(y[ee], t, n, !1), te = 0; te < C.length; te++) {
-							var w = C[te];
-							if (!b || w) {
-								if (l.length >= t || S + w.length > n) break e;
-								l.push(w), S += w.length;
+						e: for (var ee = 0; ee < y.length; ee++) for (var te = v(y[ee], t, n, !1), ne = 0; ne < te.length; ne++) {
+							var re = te[ne];
+							if (!b || re) {
+								if (l.length >= t || S + re.length > n) break e;
+								l.push(re), S += re.length;
 							}
 						}
 					}
-					if (a = g(a, ne, l, t, n, s && !T.post.length), !T.post.length) break;
-					e = T.post;
+					if (a = g(a, ie, l, t, n, s && !C.post.length), !C.post.length) break;
+					e = C.post;
 				}
 			}
 			return a;
@@ -1622,40 +1622,40 @@ var mi = {
 	805() {},
 	345() {},
 	800() {}
-}, hi = {};
-function P(e) {
-	var t = hi[e];
+}, mi = {};
+function F(e) {
+	var t = mi[e];
 	if (t !== void 0) return t.exports;
-	var n = hi[e] = {
+	var n = mi[e] = {
 		id: e,
 		loaded: !1,
 		exports: {}
 	};
-	return mi[e].call(n.exports, n, n.exports, P), n.loaded = !0, n.exports;
+	return pi[e].call(n.exports, n, n.exports, F), n.loaded = !0, n.exports;
 }
-P.n = (e) => {
+F.n = (e) => {
 	var t = e && e.__esModule ? () => e.default : () => e;
-	return P.d(t, { a: t }), t;
-}, P.d = (e, t) => {
-	for (var n in t) P.o(t, n) && !P.o(e, n) && Object.defineProperty(e, n, {
+	return F.d(t, { a: t }), t;
+}, F.d = (e, t) => {
+	for (var n in t) F.o(t, n) && !F.o(e, n) && Object.defineProperty(e, n, {
 		enumerable: !0,
 		get: t[n]
 	});
-}, P.o = (e, t) => Object.prototype.hasOwnProperty.call(e, t), P.nmd = (e) => (e.paths = [], e.children ||= [], e);
-var gi = P(737), _i = P.n(gi);
-function ea(e) {
-	if (!ta(e)) throw Error("Parameter was not an error");
+}, F.o = (e, t) => Object.prototype.hasOwnProperty.call(e, t), F.nmd = (e) => (e.paths = [], e.children ||= [], e);
+var hi = F(737), gi = F.n(hi);
+function _i(e) {
+	if (!ea(e)) throw Error("Parameter was not an error");
 }
-function ta(e) {
+function ea(e) {
 	return !!e && typeof e == "object" && (t = e, Object.prototype.toString.call(t) === "[object Error]") || e instanceof Error;
 	var t;
 }
-var F = class e extends Error {
+var ta = class e extends Error {
 	constructor(e, t) {
 		let { options: n, shortMessage: r } = function(e) {
 			let t, n = "";
 			if (e.length === 0) t = {};
-			else if (ta(e[0])) t = { cause: e[0] }, n = e.slice(1).join(" ") || "";
+			else if (ea(e[0])) t = { cause: e[0] }, n = e.slice(1).join(" ") || "";
 			else if (e[0] && typeof e[0] == "object") t = Object.assign({}, e[0]), n = e.slice(1).join(" ") || "";
 			else {
 				if (typeof e[0] != "string") throw Error("Invalid arguments passed to Layerr");
@@ -1672,16 +1672,16 @@ var F = class e extends Error {
 		}
 	}
 	static cause(e) {
-		return ea(e), e._cause && ta(e._cause) ? e._cause : null;
+		return _i(e), e._cause && ea(e._cause) ? e._cause : null;
 	}
 	static fullStack(t) {
-		ea(t);
+		_i(t);
 		let n = e.cause(t);
 		return n ? `${t.stack}
 caused by: ${e.fullStack(n)}` : t.stack ?? "";
 	}
 	static info(t) {
-		ea(t);
+		_i(t);
 		let n = {}, r = e.cause(t);
 		return r && Object.assign(n, e.info(r)), t._info && Object.assign(n, t._info), n;
 	}
@@ -1689,13 +1689,13 @@ caused by: ${e.fullStack(n)}` : t.stack ?? "";
 		let e = this.name || this.constructor.name || this.constructor.prototype.name;
 		return this.message && (e = `${e}: ${this.message}`), e;
 	}
-}, na = P(47), ra = P.n(na), ia = "__PATH_SEPARATOR_POSIX__", aa = "__PATH_SEPARATOR_WINDOWS__";
+}, na = F(47), ra = F.n(na), ia = "__PATH_SEPARATOR_POSIX__", aa = "__PATH_SEPARATOR_WINDOWS__";
 function I(e) {
 	try {
 		let t = e.replace(/\//g, ia).replace(/\\\\/g, aa);
 		return encodeURIComponent(t).split(aa).join("\\\\").split(ia).join("/");
 	} catch (e) {
-		throw new F(e, "Failed encoding path");
+		throw new ta(e, "Failed encoding path");
 	}
 }
 function oa(e) {
@@ -1706,7 +1706,7 @@ function sa(e) {
 	return t[0] !== "/" && (t = "/" + t), /^.+\/$/.test(t) && (t = t.substr(0, t.length - 1)), t;
 }
 function ca(e) {
-	let t = new (_i())(e).pathname;
+	let t = new (gi())(e).pathname;
 	return t.length <= 0 && (t = "/"), sa(t);
 }
 function L(...e) {
@@ -1726,7 +1726,7 @@ function L(...e) {
 		}(typeof arguments[0] == "object" ? arguments[0] : [].slice.call(arguments));
 	}(e.reduce(((e, t, n) => ((n === 0 || t !== "/" || t === "/" && e[e.length - 1] !== "/") && e.push(t), e)), []));
 }
-var la = P(542), ua = P.n(la);
+var la = F(542), ua = F.n(la);
 function da(e, t) {
 	let n = e.url.replace("//", ""), r = n.indexOf("/") == -1 ? "/" : n.slice(n.indexOf("/")), i = e.method ? e.method.toUpperCase() : "GET", a = !!/(^|,)\s*auth\s*($|,)/.test(t.qop) && "auth", o = `00000000${t.nc}`.slice(-8), s = function(e, t, n, r, i, a, o) {
 		let s = o || ua()(`${t}:${n}:${r}`);
@@ -1749,7 +1749,7 @@ function da(e, t) {
 function fa(e) {
 	return (e.headers && e.headers.get("www-authenticate") || "").split(/\s/)[0].toLowerCase() === "digest";
 }
-var pa = P(101), ma = P.n(pa);
+var pa = F(101), ma = F.n(pa);
 function ha(e) {
 	return ma().decode(e);
 }
@@ -1786,11 +1786,11 @@ function eo(e, t, n, r, i) {
 		case R.Token:
 			e.headers.Authorization = `${(a = r).token_type} ${a.access_token}`;
 			break;
-		default: throw new F({ info: { code: _a.InvalidAuthType } }, `Invalid auth type: ${e.authType}`);
+		default: throw new ta({ info: { code: _a.InvalidAuthType } }, `Invalid auth type: ${e.authType}`);
 	}
 	var a;
 }
-P(345), P(800);
+F(345), F(800);
 var to = typeof WorkerGlobalScope < "u" && self instanceof WorkerGlobalScope ? self : typeof window < "u" ? window : globalThis, no = to.fetch.bind(to);
 to.Headers, to.Request, to.Response;
 var ro = "@@HOTPATCHER", io = () => {};
@@ -1908,7 +1908,7 @@ function po(...e) {
 		t.hasOwnProperty(i) ? e[t[i]] = n[r] : (t[i] = r, e[r] = n[r]);
 	})), e)), {});
 }
-P(805);
+F(805);
 var mo = typeof ArrayBuffer == "function", { toString: ho } = Object.prototype;
 function go(e) {
 	return mo && (e instanceof ArrayBuffer || ho.call(e) === "[object ArrayBuffer]");
@@ -1984,7 +1984,7 @@ function is(e) {
 		return e.signal && (n.signal = e.signal), e.withCredentials && (n.credentials = "include"), n.headers = t, n;
 	}(e))), e);
 }
-var as = P(285), os = (e) => {
+var as = F(285), os = (e) => {
 	if (typeof e != "string") throw TypeError("invalid pattern");
 	if (e.length > 65536) throw TypeError("pattern is too long");
 }, ss = {
@@ -5060,7 +5060,7 @@ var mh = class {
 	static getMetaDataSymbol() {
 		return fu.getMetaDataSymbol();
 	}
-}, hh = P(829), gh = P.n(hh), _h = function(e) {
+}, hh = F(829), gh = F.n(hh), _h = function(e) {
 	return e.Array = "array", e.Object = "object", e.Original = "original", e;
 }(_h || {});
 function eg(e) {
@@ -5416,7 +5416,7 @@ var n_ = mg((function(e, t, n = {}) {
 	return fg(z(r, e), (function(t) {
 		G(e, t);
 	}));
-})), r_ = P(388), i_ = P.n(r_), a_ = function(e) {
+})), r_ = F(388), i_ = F.n(r_), a_ = function(e) {
 	return function() {
 		var t = [...arguments];
 		try {
@@ -5535,7 +5535,7 @@ var d_ = function(e) {
 							try {
 								return e.replace(/^https?:\/\/[^\/]+/, "");
 							} catch (e) {
-								throw new F(e, "Failed normalising HREF");
+								throw new ta(e, "Failed normalising HREF");
 							}
 						}(e.href), { propstat: { prop: n } } = e;
 						return sg(n, a === "/" ? decodeURIComponent(sa(t)) : sa(ra().relative(decodeURIComponent(a), decodeURIComponent(t))), r);
@@ -5593,7 +5593,7 @@ var h_ = f_((function(e, t, n = {}) {
 	}));
 })), g_ = f_((function(e, t, n = {}) {
 	let { format: r = "binary" } = n;
-	if (r !== "binary" && r !== "text") throw new F({ info: { code: _a.InvalidOutputFormat } }, `Invalid output format: ${r}`);
+	if (r !== "binary" && r !== "text") throw new ta({ info: { code: _a.InvalidOutputFormat } }, `Invalid output format: ${r}`);
 	return r === "text" ? p_(e, t, n) : h_(e, t, n);
 })), __ = (e) => e;
 function Q(e) {
@@ -6158,12 +6158,12 @@ var u0 = function(e) {
 		G(e, t);
 	}, (a = z(i, e)) && a.then || (a = Promise.resolve(a)), o ? a.then(o) : a;
 	var a, o;
-})), f0 = P(172);
+})), f0 = F(172);
 function p0(e) {
 	if (go(e)) return e.byteLength;
 	if (_o(e)) return e.length;
 	if (typeof e == "string") return (0, f0.d)(e);
-	throw new F({ info: { code: _a.DataTypeNoLength } }, "Cannot calculate data length: Invalid type");
+	throw new ta({ info: { code: _a.DataTypeNoLength } }, "Cannot calculate data length: Invalid type");
 }
 var m0 = function(e) {
 	return function() {
@@ -6225,7 +6225,7 @@ function g0(e, t, n) {
 	return n ? t ? t(e) : e : (e && e.then || (e = Promise.resolve(e)), t ? e.then(t) : e);
 }
 var _0 = nv((function(e, t, n, r, i, a = {}) {
-	if (n > r || n < 0) throw new F({ info: { code: _a.InvalidUpdateRange } }, `Invalid update range ${n} for partial update`);
+	if (n > r || n < 0) throw new ta({ info: { code: _a.InvalidUpdateRange } }, `Invalid update range ${n} for partial update`);
 	let o = {
 		"Content-Type": "application/octet-stream",
 		"Content-Length": "" + (r - n + 1),
@@ -6245,7 +6245,7 @@ function ev(e, t) {
 	return n && n.then ? n.then(t) : t(n);
 }
 var tv = nv((function(e, t, n, r, i, a = {}) {
-	if (n > r || n < 0) throw new F({ info: { code: _a.InvalidUpdateRange } }, `Invalid update range ${n} for partial update`);
+	if (n > r || n < 0) throw new ta({ info: { code: _a.InvalidUpdateRange } }, `Invalid update range ${n} for partial update`);
 	let o = {
 		"Content-Type": "application/x-sabredav-partialupdate",
 		"Content-Length": "" + (r - n + 1),
@@ -6285,7 +6285,7 @@ var rv = nv((function(e, t, n, r, i, a = {}) {
 				}));
 			}), (function(e) {
 				if (l) return e;
-				throw new F({ info: { code: _a.NotSupported } }, "Not supported");
+				throw new ta({ info: { code: _a.NotSupported } }, "Not supported");
 			}));
 		}));
 	}));
@@ -6355,7 +6355,7 @@ function av(e, t = {}) {
 					n = n.replace(/^https?:\/\//, `${r}://${t}@`);
 					break;
 				}
-				default: throw new F({ info: { code: _a.LinkUnsupportedAuthType } }, `Unsupported auth type for file link: ${e.authType}`);
+				default: throw new ta({ info: { code: _a.LinkUnsupportedAuthType } }, `Unsupported auth type for file link: ${e.authType}`);
 			}
 			return n;
 		}(h, e),
@@ -6368,7 +6368,7 @@ function av(e, t = {}) {
 					n = n.replace(/^https?:\/\//, `${r}://${t}@`);
 					break;
 				}
-				default: throw new F({ info: { code: _a.LinkUnsupportedAuthType } }, `Unsupported auth type for file link: ${e.authType}`);
+				default: throw new ta({ info: { code: _a.LinkUnsupportedAuthType } }, `Unsupported auth type for file link: ${e.authType}`);
 			}
 			return n;
 		}(h, e),
@@ -6395,8 +6395,8 @@ function av(e, t = {}) {
 }
 // node_modules/@nextcloud/files/dist/dav/davPermissions.mjs
 function ov(e = "") {
-	let t = N.NONE;
-	return e && (e.includes("G") && (t |= N.READ), e.includes("W") && (t |= N.WRITE), e.includes("CK") && (t |= N.CREATE), e.includes("NV") && (t |= N.UPDATE), e.includes("D") && (t |= N.DELETE), e.includes("R") && (t |= N.SHARE)), t;
+	let t = P.NONE;
+	return e && (e.includes("G") && (t |= P.READ), e.includes("W") && (t |= P.WRITE), e.includes("CK") && (t |= P.CREATE), e.includes("NV") && (t |= P.UPDATE), e.includes("D") && (t |= P.DELETE), e.includes("R") && (t |= P.SHARE)), t;
 }
 // node_modules/@nextcloud/files/dist/dav/davProperties.mjs
 var sv = [
@@ -6426,10 +6426,10 @@ var sv = [
 	ocs: "http://open-collaboration-services.org/ns"
 };
 function lv() {
-	return _t.davProperties ??= [...sv], _t.davProperties.map((e) => `<${e} />`).join(" ");
+	return gt.davProperties ??= [...sv], gt.davProperties.map((e) => `<${e} />`).join(" ");
 }
 function uv() {
-	return _t.davNamespaces ??= { ...cv }, Object.keys(_t.davNamespaces).map((e) => `xmlns:${e}="${_t.davNamespaces?.[e]}"`).join(" ");
+	return gt.davNamespaces ??= { ...cv }, Object.keys(gt.davNamespaces).map((e) => `xmlns:${e}="${gt.davNamespaces?.[e]}"`).join(" ");
 }
 function dv() {
 	return `<?xml version="1.0"?>
@@ -6439,8 +6439,8 @@ function dv() {
 			</d:prop>
 		</d:propfind>`;
 }
-function fv(e, n = 100) {
-	let r = y(), i = r.dav?.search_supports_upload_time, a = r.dav?.search_supports_last_activity ? "<nc:last_activity/>" : "<d:getlastmodified/>";
+function fv(e, t = 100) {
+	let r = ht(), i = r.dav?.search_supports_upload_time, a = r.dav?.search_supports_last_activity ? "<nc:last_activity/>" : "<d:getlastmodified/>";
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <d:searchrequest ${uv()}
 	xmlns:ns="https://github.com/icewind1991/SearchDAV/ns">
@@ -6452,7 +6452,7 @@ function fv(e, n = 100) {
 		</d:select>
 		<d:from>
 			<d:scope>
-				<d:href>/files/${t()?.uid}/</d:href>
+				<d:href>/files/${n()?.uid}/</d:href>
 				<d:depth>infinity</d:depth>
 			</d:scope>
 		</d:from>
@@ -6508,15 +6508,15 @@ function fv(e, n = 100) {
 			</d:order>
 		</d:orderby>
 		<d:limit>
-			<d:nresults>${n}</d:nresults>
+			<d:nresults>${t}</d:nresults>
 			<ns:firstresult>0</ns:firstresult>
 		</d:limit>
 	</d:basicsearch>
 </d:searchrequest>`;
 }
-var pv = pi() ? `/files/${gt("files_sharing", "sharingToken", null) ?? document.querySelector("input#sharingToken[type=\"hidden\"]")?.value ?? null}` : `/files/${t()?.uid}`, mv = function() {
-	let e = o("dav");
-	return pi() ? e.replace("remote.php", "public.php") : e;
+var pv = fi() ? `/files/${i("files_sharing", "sharingToken", null) ?? document.querySelector("input#sharingToken[type=\"hidden\"]")?.value ?? null}` : `/files/${n()?.uid}`, mv = function() {
+	let e = l("dav");
+	return fi() ? e.replace("remote.php", "public.php") : e;
 }();
 function hv(e = mv, t = {}) {
 	let n = av(e, { headers: t });
@@ -6527,7 +6527,7 @@ function hv(e = mv, t = {}) {
 			requesttoken: e ?? ""
 		});
 	}
-	return d(r), r(fe()), co().patch("fetch", (e, t) => {
+	return u(r), r(de()), co().patch("fetch", (e, t) => {
 		let n = t.headers;
 		return n?.method && (t.method = n.method, delete n.method), fetch(e, t);
 	}), n;
@@ -6550,9 +6550,9 @@ async function gv(e = {}) {
 		includeSelf: !0
 	})).data.filter((e) => e.filename !== n).map((e) => _v(e, r));
 }
-function _v(e, n = pv, r = mv) {
-	let i = t()?.uid;
-	if (pi()) i ??= "anonymous";
+function _v(e, t = pv, r = mv) {
+	let i = n()?.uid;
+	if (fi()) i ??= "anonymous";
 	else if (!i) throw Error("No user id found");
 	let a = e.props, o = ov(a?.permissions), s = String(a?.["owner-id"] || i), c = a.fileid || 0, l = new Date(Date.parse(e.lastmod)), u = new Date(Date.parse(a.creationdate)), d = new URL(r).pathname.replace(/\/$/, ""), f = {
 		id: c,
@@ -6562,17 +6562,17 @@ function _v(e, n = pv, r = mv) {
 		mime: e.mime || "application/octet-stream",
 		displayname: a.displayname === void 0 ? void 0 : String(a.displayname),
 		size: a?.size || Number.parseInt(a.getcontentlength || "0"),
-		status: c < 0 ? tn.FAILED : void 0,
+		status: c < 0 ? en.FAILED : void 0,
 		permissions: o,
 		owner: s,
-		root: n,
+		root: t,
 		attributes: {
 			...e,
 			...a,
 			hasPreview: a?.["has-preview"]
 		}
 	};
-	return delete f.attributes?.props, e.type === "file" ? new cn(f) : new pn(f);
+	return delete f.attributes?.props, e.type === "file" ? new sn(f) : new fn(f);
 }
 // node_modules/@nextcloud/dialogs/dist/chunks/FilePicker-qWi4RBGN.js
 var ey = {
@@ -6593,20 +6593,20 @@ var ey = {
 	"fill",
 	"width",
 	"height"
-], ry = { key: 0 }, iy = /*#__PURE__*/ M(ey, [["render", function(t, n, r, i, a, o) {
-	return j(), D("span", it(t.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], ry = { key: 0 }, iy = /*#__PURE__*/ N(ey, [["render", function(e, t, n, r, i, a) {
+	return _(), O("span", ge(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon file-icon",
 		role: "img",
-		onClick: n[0] ||= (e) => t.$emit("click", e)
-	}), [(j(), D("svg", {
-		fill: r.fillColor,
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(_(), O("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (j(), D("title", ry, k(r.title), 1)) : A("", !0), n[1] ||= e("path", { d: "M13,9V3.5L18.5,9M6,2C4.89,2 4,2.89 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6Z" }, null, -1)], 8, ny))], 16, ty);
+	}, [n.title ? (_(), O("title", ry, A(n.title), 1)) : E("", !0), t[1] ||= w("path", { d: "M13,9V3.5L18.5,9M6,2C4.89,2 4,2.89 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6Z" }, null, -1)], 8, ny))], 16, ty);
 }]]), ay = {
 	name: "MenuDownIcon",
 	emits: ["click"],
@@ -6625,20 +6625,20 @@ var ey = {
 	"fill",
 	"width",
 	"height"
-], cy = { key: 0 }, ly = /*#__PURE__*/ M(ay, [["render", function(t, n, r, i, a, o) {
-	return j(), D("span", it(t.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], cy = { key: 0 }, ly = /*#__PURE__*/ N(ay, [["render", function(e, t, n, r, i, a) {
+	return _(), O("span", ge(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon menu-down-icon",
 		role: "img",
-		onClick: n[0] ||= (e) => t.$emit("click", e)
-	}), [(j(), D("svg", {
-		fill: r.fillColor,
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(_(), O("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (j(), D("title", cy, k(r.title), 1)) : A("", !0), n[1] ||= e("path", { d: "M7,10L12,15L17,10H7Z" }, null, -1)], 8, sy))], 16, oy);
+	}, [n.title ? (_(), O("title", cy, A(n.title), 1)) : E("", !0), t[1] ||= w("path", { d: "M7,10L12,15L17,10H7Z" }, null, -1)], 8, sy))], 16, oy);
 }]]), uy = {
 	name: "MenuUpIcon",
 	emits: ["click"],
@@ -6657,20 +6657,20 @@ var ey = {
 	"fill",
 	"width",
 	"height"
-], py = { key: 0 }, my = /*#__PURE__*/ M(uy, [["render", function(t, n, r, i, a, o) {
-	return j(), D("span", it(t.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], py = { key: 0 }, my = /*#__PURE__*/ N(uy, [["render", function(e, t, n, r, i, a) {
+	return _(), O("span", ge(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon menu-up-icon",
 		role: "img",
-		onClick: n[0] ||= (e) => t.$emit("click", e)
-	}), [(j(), D("svg", {
-		fill: r.fillColor,
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(_(), O("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (j(), D("title", py, k(r.title), 1)) : A("", !0), n[1] ||= e("path", { d: "M7,15L12,10L17,15H7Z" }, null, -1)], 8, fy))], 16, dy);
+	}, [n.title ? (_(), O("title", py, A(n.title), 1)) : E("", !0), t[1] ||= w("path", { d: "M7,15L12,10L17,15H7Z" }, null, -1)], 8, fy))], 16, dy);
 }]]), hy = {
 	name: "FolderIcon",
 	emits: ["click"],
@@ -6689,56 +6689,56 @@ var ey = {
 	"fill",
 	"width",
 	"height"
-], e2 = { key: 0 }, t2 = /*#__PURE__*/ M(hy, [["render", function(t, n, r, i, a, o) {
-	return j(), D("span", it(t.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], e2 = { key: 0 }, t2 = /*#__PURE__*/ N(hy, [["render", function(e, t, n, r, i, a) {
+	return _(), O("span", ge(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon folder-icon",
 		role: "img",
-		onClick: n[0] ||= (e) => t.$emit("click", e)
-	}), [(j(), D("svg", {
-		fill: r.fillColor,
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(_(), O("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (j(), D("title", e2, k(r.title), 1)) : A("", !0), n[1] ||= e("path", { d: "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" }, null, -1)], 8, _y))], 16, gy);
+	}, [n.title ? (_(), O("title", e2, A(n.title), 1)) : E("", !0), t[1] ||= w("path", { d: "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" }, null, -1)], 8, _y))], 16, gy);
 }]]), n2 = {
 	"file-picker__file-icon": "_file-picker__file-icon_1hpi8_12",
 	"file-picker__file-icon-overlay": "_file-picker__file-icon-overlay_1hpi8_29",
 	"file-picker__file-icon--primary": "_file-picker__file-icon--primary_1hpi8_41"
-}, r2 = /* @__PURE__ */ rt({
+}, r2 = /* @__PURE__ */ ot({
 	__name: "FilePreview",
 	props: {
 		node: {},
 		cropImagePreviews: { type: Boolean }
 	},
-	setup(e) {
-		let t = e, n = s(n2), { previewURL: r, previewLoaded: i } = fr(g(t, "node"), _(() => ({ cropPreview: t.cropImagePreviews }))), a = _(() => t.node.type === en.File), o = _(() => {
-			if (t.node.type !== en.Folder) return null;
-			if (t.node.attributes?.["is-encrypted"] === 1) return ai;
-			if (t.node.attributes?.["is-tag"]) return li;
-			let e = Object.values(t.node.attributes?.["share-types"] || {}).flat();
-			if (e.some((e) => e === fi.Link || e === fi.Email)) return oi;
-			if (e.length > 0) return ni;
-			switch (t.node.attributes?.["mount-type"]) {
+	setup(n) {
+		let r = n, i = y(n2), { previewURL: a, previewLoaded: o } = dr(e(r, "node"), t(() => ({ cropPreview: r.cropImagePreviews }))), s = t(() => r.node.type === _t.File), c = t(() => {
+			if (r.node.type !== _t.Folder) return null;
+			if (r.node.attributes?.["is-encrypted"] === 1) return ii;
+			if (r.node.attributes?.["is-tag"]) return ci;
+			let e = Object.values(r.node.attributes?.["share-types"] || {}).flat();
+			if (e.some((e) => e === di.Link || e === di.Email)) return ai;
+			if (e.length > 0) return ti;
+			switch (r.node.attributes?.["mount-type"]) {
 				case "external":
-				case "external-session": return si;
-				case "group": return ti;
-				case "shared": return ni;
+				case "external-session": return oi;
+				case "group": return ei;
+				case "shared": return ti;
 			}
 			return null;
 		});
-		return (e, t) => (j(), D("div", {
-			style: T(O(i) ? { backgroundImage: `url(${O(r)})` } : void 0),
-			class: st(n.value["file-picker__file-icon"])
-		}, [O(i) ? A("", !0) : (j(), D(S, { key: 0 }, [a.value ? (j(), E(iy, { key: 0 })) : (j(), D(S, { key: 1 }, [o.value ? (j(), E(O(ge), {
+		return (e, t) => (_(), O("div", {
+			style: tt(k(o) ? { backgroundImage: `url(${k(a)})` } : void 0),
+			class: ue(i.value["file-picker__file-icon"])
+		}, [k(o) ? E("", !0) : (_(), O(S, { key: 0 }, [s.value ? (_(), j(iy, { key: 0 })) : (_(), O(S, { key: 1 }, [c.value ? (_(), j(k(he), {
 			key: 0,
-			class: st(n.value["file-picker__file-icon-overlay"]),
+			class: ue(i.value["file-picker__file-icon-overlay"]),
 			inline: "",
-			path: o.value,
+			path: c.value,
 			size: "auto"
-		}, null, 8, ["class", "path"])) : A("", !0), w(t2, { class: st(n.value["file-picker__file-icon--primary"]) }, null, 8, ["class"])], 64))], 64))], 6));
+		}, null, 8, ["class", "path"])) : E("", !0), D(t2, { class: ue(i.value["file-picker__file-icon--primary"]) }, null, 8, ["class"])], 64))], 64))], 6));
 	}
 }), i2 = [
 	"tabindex",
@@ -6747,7 +6747,7 @@ var ey = {
 ], a2 = { class: "row-name" }, o2 = {
 	class: "file-picker__name-container",
 	"data-testid": "row-name"
-}, s2 = ["title", "textContent"], c2 = ["textContent"], l2 = { class: "row-size" }, u2 = { class: "row-modified" }, d2 = /*#__PURE__*/ M(/* @__PURE__ */ rt({
+}, s2 = ["title", "textContent"], c2 = ["textContent"], l2 = { class: "row-size" }, u2 = { class: "row-modified" }, d2 = /*#__PURE__*/ N(/* @__PURE__ */ ot({
 	__name: "FileListRow",
 	props: {
 		allowPickDirectory: { type: Boolean },
@@ -6758,64 +6758,64 @@ var ey = {
 		cropImagePreviews: { type: Boolean }
 	},
 	emits: ["update:selected", "enterDirectory"],
-	setup(t, { emit: n }) {
-		let r = t, i = n, a = _(() => r.node.mtime ?? 0), o = _(() => dt(r.node.displayname)), s = _(() => r.node.displayname.slice(0, o.value ? -o.value.length : void 0)), c = _(() => r.node.type === en.Folder), l = _(() => r.canPick && (r.allowPickDirectory || !c.value)), u = _(() => (r.node.permissions & N.READ) === N.READ);
-		function d() {
-			l.value && i("update:selected", !r.selected);
-		}
+	setup(e, { emit: n }) {
+		let i = e, a = n, o = t(() => i.node.mtime ?? 0), s = t(() => pe(i.node.displayname)), c = t(() => i.node.displayname.slice(0, s.value ? -s.value.length : void 0)), l = t(() => i.node.type === _t.Folder), u = t(() => i.canPick && (i.allowPickDirectory || !l.value)), d = t(() => (i.node.permissions & P.READ) === P.READ);
 		function f() {
-			c.value ? u.value && i("enterDirectory", r.node) : d();
+			u.value && a("update:selected", !i.selected);
 		}
-		function p(e) {
-			e.key === "Enter" && f();
+		function p() {
+			l.value ? d.value && a("enterDirectory", i.node) : f();
 		}
-		return (n, r) => (j(), D("tr", it({
-			tabindex: t.showCheckbox && !c.value ? void 0 : 0,
-			"aria-selected": l.value ? t.selected : void 0,
+		function m(e) {
+			e.key === "Enter" && p();
+		}
+		return (t, n) => (_(), O("tr", ge({
+			tabindex: e.showCheckbox && !l.value ? void 0 : 0,
+			"aria-selected": u.value ? e.selected : void 0,
 			class: ["file-picker__row", [{
-				"file-picker__row--selected": t.selected && !t.showCheckbox,
-				"file-picker__row--not-navigatable": c.value && !u.value,
-				"file-picker__row--not-pickable": !l.value
+				"file-picker__row--selected": e.selected && !e.showCheckbox,
+				"file-picker__row--not-navigatable": l.value && !d.value,
+				"file-picker__row--not-pickable": !u.value
 			}]],
-			"data-filename": t.node.basename,
+			"data-filename": e.node.basename,
 			"data-testid": "file-list-row"
-		}, me({
-			click: f,
-			...!t.showCheckbox || c.value ? { keydown: p } : {}
+		}, r({
+			click: p,
+			...!e.showCheckbox || l.value ? { keydown: m } : {}
 		}, !0)), [
-			t.showCheckbox ? (j(), D("td", {
+			e.showCheckbox ? (_(), O("td", {
 				key: 0,
 				class: "row-checkbox",
-				onClick: ee(() => {}, ["stop"])
-			}, [w(O(te), {
-				"aria-label": O(C)("Select the row for {nodename}", { nodename: s.value }),
-				disabled: !l.value,
+				onClick: v(() => {}, ["stop"])
+			}, [D(k(te), {
+				"aria-label": k(T)("Select the row for {nodename}", { nodename: c.value }),
+				disabled: !u.value,
 				"data-testid": "row-checkbox",
-				modelValue: t.selected,
-				"onUpdate:modelValue": d
+				modelValue: e.selected,
+				"onUpdate:modelValue": f
 			}, null, 8, [
 				"aria-label",
 				"disabled",
 				"modelValue"
-			])])) : A("", !0),
-			e("td", a2, [e("div", o2, [
-				w(r2, {
-					node: t.node,
-					cropImagePreviews: t.cropImagePreviews
+			])])) : E("", !0),
+			w("td", a2, [w("div", o2, [
+				D(r2, {
+					node: e.node,
+					cropImagePreviews: e.cropImagePreviews
 				}, null, 8, ["node", "cropImagePreviews"]),
-				e("div", {
+				w("div", {
 					class: "file-picker__file-name",
-					title: s.value,
-					textContent: k(s.value)
+					title: c.value,
+					textContent: A(c.value)
 				}, null, 8, s2),
-				e("div", {
+				w("div", {
 					class: "file-picker__file-extension",
-					textContent: k(o.value)
+					textContent: A(s.value)
 				}, null, 8, c2)
 			])]),
-			e("td", l2, k(O(tr)(t.node.size || 0)), 1),
-			e("td", u2, [w(O(di), {
-				timestamp: a.value,
+			w("td", l2, A(k(er)(e.node.size || 0)), 1),
+			w("td", u2, [D(k(ui), {
+				timestamp: o.value,
 				ignoreSeconds: ""
 			}, null, 8, ["timestamp"])])
 		], 16, i2));
@@ -6826,27 +6826,27 @@ var ey = {
 }, p2 = {
 	key: 0,
 	class: "row-checkbox"
-}, m2 = { class: "row-name" }, h2 = { class: "row-wrapper" }, g2 = /*#__PURE__*/ M(/* @__PURE__ */ rt({
+}, m2 = { class: "row-name" }, h2 = { class: "row-wrapper" }, g2 = /*#__PURE__*/ N(/* @__PURE__ */ ot({
 	__name: "LoadingTableRow",
 	props: { showCheckbox: { type: Boolean } },
-	setup(t) {
-		return (n, r) => (j(), D("tr", f2, [
-			t.showCheckbox ? (j(), D("td", p2, [...r[0] ||= [e("span", null, null, -1)]])) : A("", !0),
-			e("td", m2, [e("div", h2, [e("span", { class: st(O(n2)["file-picker__file-icon"]) }, null, 2), r[1] ||= e("span", null, null, -1)])]),
-			r[2] ||= e("td", { class: "row-size" }, [e("span")], -1),
-			r[3] ||= e("td", { class: "row-modified" }, [e("span")], -1)
+	setup(e) {
+		return (t, n) => (_(), O("tr", f2, [
+			e.showCheckbox ? (_(), O("td", p2, [...n[0] ||= [w("span", null, null, -1)]])) : E("", !0),
+			w("td", m2, [w("div", h2, [w("span", { class: ue(k(n2)["file-picker__file-icon"]) }, null, 2), n[1] ||= w("span", null, null, -1)])]),
+			n[2] ||= w("td", { class: "row-size" }, [w("span")], -1),
+			n[3] ||= w("td", { class: "row-modified" }, [w("span")], -1)
 		]));
 	}
 }), [["__scopeId", "data-v-1f96131b"]]);
 function _2() {
-	let e = gt("files", "config", null), t = s(e?.show_hidden ?? !0), n = s(e?.sort_favorites_first ?? !0), r = s(e?.crop_image_previews ?? !0);
-	return ht(async () => {
-		if (pi()) ce.debug("Skip loading files settings - currently on public share");
+	let e = i("files", "config", null), t = y(e?.show_hidden ?? !0), n = y(e?.sort_favorites_first ?? !0), r = y(e?.crop_image_previews ?? !0);
+	return C(async () => {
+		if (fi()) oe.debug("Skip loading files settings - currently on public share");
 		else try {
-			let { data: e } = await pt.get(u("/apps/files/api/v1/configs"));
+			let { data: e } = await ft.get(h("/apps/files/api/v1/configs"));
 			t.value = e?.data?.show_hidden ?? !1, n.value = e?.data?.sort_favorites_first ?? !0, r.value = e?.data?.crop_image_previews ?? !0;
 		} catch (e) {
-			ce.error("Could not load files settings", { error: e }), _e(C("Could not load files settings"));
+			oe.error("Could not load files settings", { error: e }), nt(T("Could not load files settings"));
 		}
 	}), {
 		showHiddenFiles: t,
@@ -6855,42 +6855,42 @@ function _2() {
 	};
 }
 function e4(e) {
-	let t = (e) => e === "asc" ? "ascending" : e === "desc" ? "descending" : "none", n = gt("files", "viewConfigs", null), r = s({
-		sortBy: n?.files?.sorting_mode ?? "basename",
-		order: t(n?.files?.sorting_direction ?? "asc")
-	}), i = s({
-		sortBy: n?.recent?.sorting_mode ?? "basename",
-		order: t(n?.recent?.sorting_direction ?? "asc")
-	}), a = s({
-		sortBy: n?.favorites?.sorting_mode ?? "basename",
-		order: t(n?.favorites?.sorting_direction ?? "asc")
+	let n = (e) => e === "asc" ? "ascending" : e === "desc" ? "descending" : "none", r = i("files", "viewConfigs", null), a = y({
+		sortBy: r?.files?.sorting_mode ?? "basename",
+		order: n(r?.files?.sorting_direction ?? "asc")
+	}), o = y({
+		sortBy: r?.recent?.sorting_mode ?? "basename",
+		order: n(r?.recent?.sorting_direction ?? "asc")
+	}), s = y({
+		sortBy: r?.favorites?.sorting_mode ?? "basename",
+		order: n(r?.favorites?.sorting_direction ?? "asc")
 	});
-	ht(async () => {
-		if (pi()) ce.debug("Skip loading files views - currently on public share");
+	C(async () => {
+		if (fi()) oe.debug("Skip loading files views - currently on public share");
 		else try {
-			let { data: e } = await pt.get(u("/apps/files/api/v1/views"));
-			r.value = {
+			let { data: e } = await ft.get(h("/apps/files/api/v1/views"));
+			a.value = {
 				sortBy: e?.data?.files?.sorting_mode ?? "basename",
-				order: t(e?.data?.files?.sorting_direction)
-			}, a.value = {
+				order: n(e?.data?.files?.sorting_direction)
+			}, s.value = {
 				sortBy: e?.data?.favorites?.sorting_mode ?? "basename",
-				order: t(e?.data?.favorites?.sorting_direction)
-			}, i.value = {
+				order: n(e?.data?.favorites?.sorting_direction)
+			}, o.value = {
 				sortBy: e?.data?.recent?.sorting_mode ?? "basename",
-				order: t(e?.data?.recent?.sorting_direction)
+				order: n(e?.data?.recent?.sorting_direction)
 			};
 		} catch (e) {
-			ce.error("Could not load files views", { error: e }), _e(C("Could not load files views"));
+			oe.error("Could not load files views", { error: e }), nt(T("Could not load files views"));
 		}
 	});
-	let o = _(() => se(e || "files") === "files" ? r.value : se(e) === "recent" ? i.value : a.value);
+	let c = t(() => ct(e || "files") === "files" ? a.value : ct(e) === "recent" ? o.value : s.value);
 	return {
-		filesViewConfig: r,
-		favoritesViewConfig: a,
-		recentViewConfig: i,
-		currentConfig: o,
-		sortBy: _(() => o.value.sortBy),
-		order: _(() => o.value.order)
+		filesViewConfig: a,
+		favoritesViewConfig: s,
+		recentViewConfig: o,
+		currentConfig: c,
+		sortBy: t(() => c.value.sortBy),
+		order: t(() => c.value.order)
 	};
 }
 var t4 = {
@@ -6905,9 +6905,9 @@ var t4 = {
 }, c4 = ["aria-sort"], l4 = {
 	key: 2,
 	style: { width: "44px" }
-}, u4 = /*#__PURE__*/ M(/* @__PURE__ */ rt({
+}, u4 = /*#__PURE__*/ N(/* @__PURE__ */ ot({
 	__name: "FileList",
-	props: /*@__PURE__*/ le({
+	props: /*@__PURE__*/ rt({
 		currentView: {},
 		multiselect: { type: Boolean },
 		allowPickDirectory: { type: Boolean },
@@ -6921,127 +6921,127 @@ var t4 = {
 		selectedFilesModifiers: {}
 	}),
 	emits: ["update:path", "update:selectedFiles"],
-	setup(t) {
-		let n = f(t, "path"), i = f(t, "selectedFiles"), a = t, o = s(), { currentConfig: c } = e4(a.currentView), l = _(() => o.value ?? c.value), u = _(() => l.value.sortBy === "basename" ? l.value.order === "none" ? void 0 : l.value.order : void 0), d = _(() => l.value.sortBy === "size" ? l.value.order === "none" ? void 0 : l.value.order : void 0), p = _(() => l.value.sortBy === "mtime" ? l.value.order === "none" ? void 0 : l.value.order : void 0);
-		function m(e) {
-			l.value.sortBy === e ? l.value.order === "ascending" ? o.value = {
-				sortBy: l.value.sortBy,
+	setup(e) {
+		let n = f(e, "path"), r = f(e, "selectedFiles"), i = e, a = y(), { currentConfig: o } = e4(i.currentView), s = t(() => a.value ?? o.value), c = t(() => s.value.sortBy === "basename" ? s.value.order === "none" ? void 0 : s.value.order : void 0), l = t(() => s.value.sortBy === "size" ? s.value.order === "none" ? void 0 : s.value.order : void 0), u = t(() => s.value.sortBy === "mtime" ? s.value.order === "none" ? void 0 : s.value.order : void 0);
+		function d(e) {
+			s.value.sortBy === e ? s.value.order === "ascending" ? a.value = {
+				sortBy: s.value.sortBy,
 				order: "descending"
-			} : o.value = {
-				sortBy: l.value.sortBy,
+			} : a.value = {
+				sortBy: s.value.sortBy,
 				order: "ascending"
-			} : o.value = {
+			} : a.value = {
 				sortBy: e,
 				order: "ascending"
 			};
 		}
-		let { sortFavoritesFirst: h, cropImagePreviews: g } = _2(), y = _(() => fn(a.files, {
+		let { sortFavoritesFirst: p, cropImagePreviews: m } = _2(), h = t(() => dn(i.files, {
 			sortFoldersFirst: !0,
-			sortFavoritesFirst: h.value,
-			sortingOrder: l.value.order === "descending" ? "desc" : "asc",
-			sortingMode: l.value.sortBy
-		})), b = _(() => a.files.filter((e) => a.allowPickDirectory || e.type !== en.Folder)), x = _(() => !a.loading && i.value.length > 0 && i.value.length >= b.value.length);
-		function ee() {
-			i.value.length < b.value.length ? i.value = [...b.value] : i.value = [];
+			sortFavoritesFirst: p.value,
+			sortingOrder: s.value.order === "descending" ? "desc" : "asc",
+			sortingMode: s.value.sortBy
+		})), g = t(() => i.files.filter((e) => i.allowPickDirectory || e.type !== _t.Folder)), v = t(() => !i.loading && r.value.length > 0 && r.value.length >= g.value.length);
+		function b() {
+			r.value.length < g.value.length ? r.value = [...g.value] : r.value = [];
 		}
-		function T(e) {
+		function x(e) {
 			n.value = e.path;
 		}
-		let ne = s(4), ie = s();
+		let ee = y(4), re = y();
 		{
-			let e = () => et(() => {
-				let e = ie.value?.parentElement?.children || [], t = ie.value?.parentElement?.clientHeight || 450;
-				for (let n = 0; n < e.length; n++) ie.value?.isSameNode(e[n]) || (t -= e[n].clientHeight);
-				ne.value = Math.max(1, Math.floor((t - 50) / 50));
+			let e = () => se(() => {
+				let e = re.value?.parentElement?.children || [], t = re.value?.parentElement?.clientHeight || 450;
+				for (let n = 0; n < e.length; n++) re.value?.isSameNode(e[n]) || (t -= e[n].clientHeight);
+				ee.value = Math.max(1, Math.floor((t - 50) / 50));
 			});
-			ht(() => {
+			C(() => {
 				window.addEventListener("resize", e), e();
-			}), re(() => {
+			}), pt(() => {
 				window.removeEventListener("resize", e);
 			});
 		}
-		return (n, o) => (j(), D("div", {
+		return (t, n) => (_(), O("div", {
 			ref_key: "fileContainer",
-			ref: ie,
+			ref: re,
 			class: "file-picker__files"
-		}, [e("table", null, [e("thead", null, [e("tr", null, [
-			t.multiselect ? (j(), D("th", t4, [e("span", n4, k(O(C)("Select entry")), 1), t.multiselect ? (j(), E(O(te), {
+		}, [w("table", null, [w("thead", null, [w("tr", null, [
+			e.multiselect ? (_(), O("th", t4, [w("span", n4, A(k(T)("Select entry")), 1), e.multiselect ? (_(), j(k(te), {
 				key: 0,
-				"aria-label": O(C)("Select all entries"),
+				"aria-label": k(T)("Select all entries"),
 				"data-testid": "select-all-checkbox",
-				modelValue: x.value,
-				"onUpdate:modelValue": ee
-			}, null, 8, ["aria-label", "modelValue"])) : A("", !0)])) : A("", !0),
-			e("th", {
-				"aria-sort": u.value,
+				modelValue: v.value,
+				"onUpdate:modelValue": b
+			}, null, 8, ["aria-label", "modelValue"])) : E("", !0)])) : E("", !0),
+			w("th", {
+				"aria-sort": c.value,
 				class: "row-name"
-			}, [e("div", i4, [o[3] ||= e("span", { class: "file-picker__header-preview" }, null, -1), w(O(ft), {
+			}, [w("div", i4, [n[3] ||= w("span", { class: "file-picker__header-preview" }, null, -1), D(k(ut), {
 				"data-test": "file-picker_sort-name",
 				variant: "tertiary",
 				wide: "",
-				onClick: o[0] ||= (e) => m("basename")
+				onClick: n[0] ||= (e) => d("basename")
 			}, {
-				icon: v(() => [u.value === "ascending" ? (j(), E(my, {
+				icon: M(() => [c.value === "ascending" ? (_(), j(my, {
 					key: 0,
 					size: 20
-				})) : u.value === "descending" ? (j(), E(ly, {
+				})) : c.value === "descending" ? (_(), j(ly, {
 					key: 1,
 					size: 20
-				})) : (j(), D("span", a4))]),
-				default: v(() => [de(" " + k(O(C)("Name")), 1)]),
+				})) : (_(), O("span", a4))]),
+				default: M(() => [ne(" " + A(k(T)("Name")), 1)]),
 				_: 1
 			})])], 8, r4),
-			e("th", {
-				"aria-sort": d.value,
+			w("th", {
+				"aria-sort": l.value,
 				class: "row-size"
-			}, [w(O(ft), {
+			}, [D(k(ut), {
 				variant: "tertiary",
 				wide: "",
-				onClick: o[1] ||= (e) => m("size")
+				onClick: n[1] ||= (e) => d("size")
 			}, {
-				icon: v(() => [d.value === "ascending" ? (j(), E(my, {
+				icon: M(() => [l.value === "ascending" ? (_(), j(my, {
 					key: 0,
 					size: 20
-				})) : d.value === "descending" ? (j(), E(ly, {
+				})) : l.value === "descending" ? (_(), j(ly, {
 					key: 1,
 					size: 20
-				})) : (j(), D("span", s4))]),
-				default: v(() => [de(" " + k(O(C)("Size")), 1)]),
+				})) : (_(), O("span", s4))]),
+				default: M(() => [ne(" " + A(k(T)("Size")), 1)]),
 				_: 1
 			})], 8, o4),
-			e("th", {
-				"aria-sort": p.value,
+			w("th", {
+				"aria-sort": u.value,
 				class: "row-modified"
-			}, [w(O(ft), {
+			}, [D(k(ut), {
 				variant: "tertiary",
 				wide: "",
-				onClick: o[2] ||= (e) => m("mtime")
+				onClick: n[2] ||= (e) => d("mtime")
 			}, {
-				icon: v(() => [p.value === "ascending" ? (j(), E(my, {
+				icon: M(() => [u.value === "ascending" ? (_(), j(my, {
 					key: 0,
 					size: 20
-				})) : p.value === "descending" ? (j(), E(ly, {
+				})) : u.value === "descending" ? (_(), j(ly, {
 					key: 1,
 					size: 20
-				})) : (j(), D("span", l4))]),
-				default: v(() => [de(" " + k(O(C)("Modified")), 1)]),
+				})) : (_(), O("span", l4))]),
+				default: M(() => [ne(" " + A(k(T)("Modified")), 1)]),
 				_: 1
 			})], 8, c4)
-		])]), e("tbody", null, [t.loading ? (j(!0), D(S, { key: 0 }, r(ne.value, (e) => (j(), E(g2, {
-			key: e,
-			showCheckbox: t.multiselect
-		}, null, 8, ["showCheckbox"]))), 128)) : (j(!0), D(S, { key: 1 }, r(y.value, (e) => (j(), E(d2, {
-			key: e.fileid || e.path,
-			allowPickDirectory: t.allowPickDirectory,
-			showCheckbox: t.multiselect,
-			canPick: t.canPick === void 0 || t.canPick(e),
-			selected: i.value.includes(e),
-			node: e,
-			cropImagePreviews: O(g),
-			"onUpdate:selected": (t) => function(e) {
-				i.value.includes(e) ? i.value = i.value.filter((t) => t.path !== e.path) : a.multiselect ? i.value = [...i.value, e] : i.value = [e];
-			}(e),
-			onEnterDirectory: T
+		])]), w("tbody", null, [e.loading ? (_(!0), O(S, { key: 0 }, dt(ee.value, (t) => (_(), j(g2, {
+			key: t,
+			showCheckbox: e.multiselect
+		}, null, 8, ["showCheckbox"]))), 128)) : (_(!0), O(S, { key: 1 }, dt(h.value, (t) => (_(), j(d2, {
+			key: t.fileid || t.path,
+			allowPickDirectory: e.allowPickDirectory,
+			showCheckbox: e.multiselect,
+			canPick: e.canPick === void 0 || e.canPick(t),
+			selected: r.value.includes(t),
+			node: t,
+			cropImagePreviews: k(m),
+			"onUpdate:selected": (e) => function(e) {
+				r.value.includes(e) ? r.value = r.value.filter((t) => t.path !== e.path) : i.multiselect ? r.value = [...r.value, e] : r.value = [e];
+			}(t),
+			onEnterDirectory: x
 		}, null, 8, [
 			"allowPickDirectory",
 			"showCheckbox",
@@ -7070,20 +7070,20 @@ var t4 = {
 	"fill",
 	"width",
 	"height"
-], m4 = { key: 0 }, h4 = /*#__PURE__*/ M(d4, [["render", function(t, n, r, i, a, o) {
-	return j(), D("span", it(t.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], m4 = { key: 0 }, h4 = /*#__PURE__*/ N(d4, [["render", function(e, t, n, r, i, a) {
+	return _(), O("span", ge(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon home-icon",
 		role: "img",
-		onClick: n[0] ||= (e) => t.$emit("click", e)
-	}), [(j(), D("svg", {
-		fill: r.fillColor,
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(_(), O("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (j(), D("title", m4, k(r.title), 1)) : A("", !0), n[1] ||= e("path", { d: "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z" }, null, -1)], 8, p4))], 16, f4);
+	}, [n.title ? (_(), O("title", m4, A(n.title), 1)) : E("", !0), t[1] ||= w("path", { d: "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z" }, null, -1)], 8, p4))], 16, f4);
 }]]), g4 = {
 	name: "PlusIcon",
 	emits: ["click"],
@@ -7102,118 +7102,118 @@ var t4 = {
 	"fill",
 	"width",
 	"height"
-], t3 = { key: 0 }, n3 = /*#__PURE__*/ M(g4, [["render", function(t, n, r, i, a, o) {
-	return j(), D("span", it(t.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], t3 = { key: 0 }, n3 = /*#__PURE__*/ N(g4, [["render", function(e, t, n, r, i, a) {
+	return _(), O("span", ge(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon plus-icon",
 		role: "img",
-		onClick: n[0] ||= (e) => t.$emit("click", e)
-	}), [(j(), D("svg", {
-		fill: r.fillColor,
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(_(), O("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (j(), D("title", t3, k(r.title), 1)) : A("", !0), n[1] ||= e("path", { d: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" }, null, -1)], 8, e3))], 16, _4);
-}]]), r3 = ["aria-label"], i3 = ["for"], a3 = /*#__PURE__*/ M(/* @__PURE__ */ rt({
+	}, [n.title ? (_(), O("title", t3, A(n.title), 1)) : E("", !0), t[1] ||= w("path", { d: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" }, null, -1)], 8, e3))], 16, _4);
+}]]), r3 = ["aria-label"], i3 = ["for"], a3 = /*#__PURE__*/ N(/* @__PURE__ */ ot({
 	__name: "FilePickerBreadcrumbs",
-	props: /*@__PURE__*/ le({ showMenu: { type: Boolean } }, {
+	props: /*@__PURE__*/ rt({ showMenu: { type: Boolean } }, {
 		path: { required: !0 },
 		pathModifiers: {}
 	}),
-	emits: /*@__PURE__*/ le(["createNode"], ["update:path"]),
-	setup(t, { emit: n }) {
-		let a = f(t, "path"), o = n, l = s(!1), u = s(""), d = pe(), p = m("nameInput");
-		function h() {
-			let e = u.value.trim(), t = p.value?.$el?.querySelector("input"), n = "";
+	emits: /*@__PURE__*/ rt(["createNode"], ["update:path"]),
+	setup(e, { emit: n }) {
+		let r = f(e, "path"), i = n, s = y(!1), c = y(""), l = d(), u = o("nameInput");
+		function p() {
+			let e = c.value.trim(), t = u.value?.$el?.querySelector("input"), n = "";
 			try {
-				gn(e);
+				hn(e);
 			} catch (e) {
-				if (!(e instanceof hn)) throw e;
+				if (!(e instanceof mn)) throw e;
 				switch (e.reason) {
-					case mn.Character:
-						n = C("\"{char}\" is not allowed inside a folder name.", { char: e.segment });
+					case pn.Character:
+						n = T("\"{char}\" is not allowed inside a folder name.", { char: e.segment });
 						break;
-					case mn.ReservedName:
-						n = C("\"{segment}\" is a reserved name and not allowed for folder names.", { segment: e.segment });
+					case pn.ReservedName:
+						n = T("\"{segment}\" is a reserved name and not allowed for folder names.", { segment: e.segment });
 						break;
-					case mn.Extension:
-						n = C("Folder names must not end with \"{extension}\".", { extension: e.segment });
+					case pn.Extension:
+						n = T("Folder names must not end with \"{extension}\".", { extension: e.segment });
 						break;
-					default: n = C("Invalid folder name.");
+					default: n = T("Invalid folder name.");
 				}
 			}
 			return t && t.setCustomValidity(n), n === "";
 		}
-		function g() {
-			let e = u.value.trim();
-			h() ? (l.value = !1, o("createNode", e), u.value = "") : p.value?.$el?.querySelector("input")?.reportValidity();
+		function m() {
+			let e = c.value.trim();
+			p() ? (s.value = !1, i("createNode", e), c.value = "") : u.value?.$el?.querySelector("input")?.reportValidity();
 		}
-		let y = _(() => a.value.split("/").filter((e) => e !== "").map((e, t, n) => ({
+		let h = t(() => r.value.split("/").filter((e) => e !== "").map((e, t, n) => ({
 			name: e,
 			path: "/" + n.slice(0, t + 1).join("/")
 		})));
-		return (n, o) => (j(), E(O(tt), { class: "file-picker__breadcrumbs" }, ot({
-			default: v(() => [w(O(at), {
-				name: O(C)("All files"),
-				title: O(C)("Home"),
-				onClick: o[0] ||= (e) => a.value = "/"
+		return (t, n) => (_(), j(k(_e), { class: "file-picker__breadcrumbs" }, le({
+			default: M(() => [D(k(it), {
+				name: k(T)("All files"),
+				title: k(T)("Home"),
+				onClick: n[0] ||= (e) => r.value = "/"
 			}, {
-				icon: v(() => [w(h4, { size: 20 })]),
+				icon: M(() => [D(h4, { size: 20 })]),
 				_: 1
-			}, 8, ["name", "title"]), (j(!0), D(S, null, r(y.value, (e) => (j(), E(O(at), {
+			}, 8, ["name", "title"]), (_(!0), O(S, null, dt(h.value, (e) => (_(), j(k(it), {
 				key: e.path,
 				name: e.name,
 				title: e.path,
-				onClick: (t) => a.value = e.path
+				onClick: (t) => r.value = e.path
 			}, null, 8, [
 				"name",
 				"title",
 				"onClick"
 			]))), 128))]),
 			_: 2
-		}, [t.showMenu ? {
+		}, [e.showMenu ? {
 			name: "actions",
-			fn: v(() => [w(O(i), {
-				shown: l.value,
-				"onUpdate:shown": o[3] ||= (e) => l.value = e,
+			fn: M(() => [D(k(a), {
+				shown: s.value,
+				"onUpdate:shown": n[3] ||= (e) => s.value = e,
 				popupRole: "dialog",
-				onAfterHide: o[4] ||= (e) => u.value = ""
+				onAfterHide: n[4] ||= (e) => c.value = ""
 			}, {
-				trigger: v(() => [w(O(ft), {
-					"aria-label": O(C)("Create directory"),
+				trigger: M(() => [D(k(ut), {
+					"aria-label": k(T)("Create directory"),
 					variant: "secondary"
 				}, {
-					icon: v(() => [w(n3, { size: 20 })]),
-					default: v(() => [de(" " + k(O(C)("New")), 1)]),
+					icon: M(() => [D(n3, { size: 20 })]),
+					default: M(() => [ne(" " + A(k(T)("New")), 1)]),
 					_: 1
 				}, 8, ["aria-label"])]),
-				default: v(() => [e("form", {
+				default: M(() => [w("form", {
 					class: "file-picker__new-folder",
 					role: "dialog",
-					"aria-label": O(C)("Create directory"),
-					onSubmit: ee(g, ["prevent"]),
-					onKeydown: o[2] ||= c((e) => l.value = !1, ["esc"])
+					"aria-label": k(T)("Create directory"),
+					onSubmit: v(m, ["prevent"]),
+					onKeydown: n[2] ||= b((e) => s.value = !1, ["esc"])
 				}, [
-					w(t2, { size: 20 }),
-					e("label", {
+					D(t2, { size: 20 }),
+					w("label", {
 						class: "file-picker__new-folder-label",
-						for: O(d)
-					}, k(O(C)("New folder")), 9, i3),
-					w(O(ue), {
-						id: O(d),
+						for: k(l)
+					}, A(k(T)("New folder")), 9, i3),
+					D(k(ce), {
+						id: k(l),
 						ref_key: "nameInput",
-						ref: p,
-						modelValue: u.value,
-						"onUpdate:modelValue": [o[1] ||= (e) => u.value = e, h],
+						ref: u,
+						modelValue: c.value,
+						"onUpdate:modelValue": [n[1] ||= (e) => c.value = e, p],
 						class: "file-picker__new-folder-input",
 						labelOutside: "",
-						placeholder: O(C)("New folder name"),
+						placeholder: k(T)("New folder name"),
 						showTrailingButton: "",
 						trailingButtonIcon: "arrowEnd",
-						trailingButtonLabel: O(C)("Create directory"),
-						onTrailingButtonClick: g
+						trailingButtonLabel: k(T)("Create directory"),
+						onTrailingButtonClick: m
 					}, null, 8, [
 						"id",
 						"modelValue",
@@ -7244,20 +7244,20 @@ var t4 = {
 	"fill",
 	"width",
 	"height"
-], l3 = { key: 0 }, u3 = /*#__PURE__*/ M(o3, [["render", function(t, n, r, i, a, o) {
-	return j(), D("span", it(t.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], l3 = { key: 0 }, u3 = /*#__PURE__*/ N(o3, [["render", function(e, t, n, r, i, a) {
+	return _(), O("span", ge(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon close-icon",
 		role: "img",
-		onClick: n[0] ||= (e) => t.$emit("click", e)
-	}), [(j(), D("svg", {
-		fill: r.fillColor,
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(_(), O("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (j(), D("title", l3, k(r.title), 1)) : A("", !0), n[1] ||= e("path", { d: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" }, null, -1)], 8, c3))], 16, s3);
+	}, [n.title ? (_(), O("title", l3, A(n.title), 1)) : E("", !0), t[1] ||= w("path", { d: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" }, null, -1)], 8, c3))], 16, s3);
 }]]), d3 = {
 	name: "MagnifyIcon",
 	emits: ["click"],
@@ -7276,24 +7276,24 @@ var t4 = {
 	"fill",
 	"width",
 	"height"
-], m3 = { key: 0 }, h3 = /*#__PURE__*/ M(d3, [["render", function(t, n, r, i, a, o) {
-	return j(), D("span", it(t.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], m3 = { key: 0 }, h3 = /*#__PURE__*/ N(d3, [["render", function(e, t, n, r, i, a) {
+	return _(), O("span", ge(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon magnify-icon",
 		role: "img",
-		onClick: n[0] ||= (e) => t.$emit("click", e)
-	}), [(j(), D("svg", {
-		fill: r.fillColor,
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(_(), O("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (j(), D("title", m3, k(r.title), 1)) : A("", !0), n[1] ||= e("path", { d: "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z" }, null, -1)], 8, p3))], 16, f3);
+	}, [n.title ? (_(), O("title", m3, A(n.title), 1)) : E("", !0), t[1] ||= w("path", { d: "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z" }, null, -1)], 8, p3))], 16, f3);
 }]]), g3 = {
 	key: 0,
 	class: "file-picker__side"
-}, _3 = /*#__PURE__*/ M(/* @__PURE__ */ rt({
+}, _3 = /*#__PURE__*/ N(/* @__PURE__ */ ot({
 	__name: "FilePickerNavigation",
 	props: {
 		currentView: {},
@@ -7302,69 +7302,69 @@ var t4 = {
 		disabledNavigation: { type: Boolean }
 	},
 	emits: ["update:currentView", "update:filterString"],
-	setup(e, { emit: n }) {
-		let i = e, a = n, { availableViews: o } = function(e) {
+	setup(e, { emit: r }) {
+		let i = e, a = r, { availableViews: o } = function(e) {
 			let t = [
 				{
 					id: "files",
-					label: C("All files"),
-					icon: ii
-				},
-				{
-					id: "recent",
-					label: C("Recent"),
+					label: T("All files"),
 					icon: ri
 				},
 				{
+					id: "recent",
+					label: T("Recent"),
+					icon: ni
+				},
+				{
 					id: "favorites",
-					label: C("Favorites"),
-					icon: ci
+					label: T("Favorites"),
+					icon: si
 				}
 			];
 			return {
 				allViews: t,
 				availableViews: e.value ? t.filter(({ id: e }) => e === "files") : t
 			};
-		}(s(t() === null)), c = _(() => o.filter((e) => e.id === i.currentView)[0] ?? o[0]), l = (e) => a("update:filterString", e.toString());
-		return (t, n) => (j(), D(S, null, [w(O(ue), {
+		}(y(n() === null)), s = t(() => o.filter((e) => e.id === i.currentView)[0] ?? o[0]), c = (e) => a("update:filterString", e.toString());
+		return (t, n) => (_(), O(S, null, [D(k(ce), {
 			class: "file-picker__filter-input",
-			label: O(C)("Filter file list"),
+			label: k(T)("Filter file list"),
 			showTrailingButton: !!e.filterString,
 			modelValue: e.filterString,
-			"onUpdate:modelValue": l,
-			onTrailingButtonClick: n[0] ||= (e) => l("")
+			"onUpdate:modelValue": c,
+			onTrailingButtonClick: n[0] ||= (e) => c("")
 		}, {
-			"trailing-button-icon": v(() => [w(u3, { size: 16 })]),
-			default: v(() => [w(h3, { size: 16 })]),
+			"trailing-button-icon": M(() => [D(u3, { size: 16 })]),
+			default: M(() => [D(h3, { size: 16 })]),
 			_: 1
 		}, 8, [
 			"label",
 			"showTrailingButton",
 			"modelValue"
-		]), O(o).length > 1 && !e.disabledNavigation ? (j(), D(S, { key: 0 }, [e.isCollapsed ? (j(), E(O(ut), {
+		]), k(o).length > 1 && !e.disabledNavigation ? (_(), O(S, { key: 0 }, [e.isCollapsed ? (_(), j(k(st), {
 			key: 1,
-			"aria-label": O(C)("Current view selector"),
+			"aria-label": k(T)("Current view selector"),
 			clearable: !1,
 			searchable: !1,
-			options: O(o),
-			modelValue: c.value,
+			options: k(o),
+			modelValue: s.value,
 			"onUpdate:modelValue": n[1] ||= (e) => a("update:currentView", e.id)
 		}, null, 8, [
 			"aria-label",
 			"options",
 			"modelValue"
-		])) : (j(), D("ul", g3, [(j(!0), D(S, null, r(O(o), (n) => (j(), D("li", { key: n.id }, [w(O(ft), {
+		])) : (_(), O("ul", g3, [(_(!0), O(S, null, dt(k(o), (n) => (_(), O("li", { key: n.id }, [D(k(ut), {
 			variant: e.currentView === n.id ? "primary" : "tertiary",
 			wide: !0,
 			onClick: (e) => t.$emit("update:currentView", n.id)
 		}, {
-			icon: v(() => [w(O(ge), {
+			icon: M(() => [D(k(he), {
 				path: n.icon,
 				size: 20
 			}, null, 8, ["path"])]),
-			default: v(() => [de(" " + k(n.label), 1)]),
+			default: M(() => [ne(" " + A(n.label), 1)]),
 			_: 2
-		}, 1032, ["variant", "onClick"])]))), 128))]))], 64)) : A("", !0)], 64));
+		}, 1032, ["variant", "onClick"])]))), 128))]))], 64)) : E("", !0)], 64));
 	}
 }), [["__scopeId", "data-v-e1c54e23"]]);
 async function e6({ client: e, signal: t }) {
@@ -7376,7 +7376,7 @@ async function e6({ client: e, signal: t }) {
 	return r.results.map((e) => _v(e));
 }
 async function t6({ client: e, path: t, signal: n }) {
-	let r = (await e.getDirectoryContents(oe(pv, t), {
+	let r = (await e.getDirectoryContents(lt(pv, t), {
 		signal: n,
 		details: !0,
 		includeSelf: !0,
@@ -7388,33 +7388,33 @@ async function t6({ client: e, path: t, signal: n }) {
 	};
 }
 async function n6(e, t) {
-	let { data: n } = await e.stat(oe(pv, t), {
+	let { data: n } = await e.stat(lt(pv, t), {
 		details: !0,
 		data: dv()
 	});
 	return _v(n);
 }
 function r6(e, t) {
-	let n = hv(), r = x([]), i = x(null), o = s(!0), c;
-	async function l() {
-		c && c.abort();
-		let a = new AbortController();
-		c = a, o.value = !0;
+	let n = hv(), r = x([]), i = x(null), a = y(!0), o;
+	async function s() {
+		o && o.abort();
+		let s = new AbortController();
+		o = s, a.value = !0;
 		try {
 			if (e.value === "favorites") r.value = await gv({
 				client: n,
 				path: t.value,
-				signal: a.signal
+				signal: s.signal
 			}), i.value = null;
 			else if (e.value === "recent") r.value = await e6({
 				client: n,
-				signal: a.signal
+				signal: s.signal
 			}), i.value = null;
 			else {
 				let e = await t6({
 					client: n,
 					path: t.value,
-					signal: a.signal
+					signal: s.signal
 				});
 				i.value = e.folder, r.value = e.contents;
 			}
@@ -7422,33 +7422,33 @@ function r6(e, t) {
 			if (e instanceof Error && e.name === "AbortError") return;
 			throw e;
 		} finally {
-			c === a && (c = void 0, o.value = !1);
+			o === s && (o = void 0, a.value = !1);
 		}
 	}
-	return a([e, t], () => l()), ht(() => l()), {
-		isLoading: o,
+	return c([e, t], () => s()), C(() => s()), {
+		isLoading: a,
 		files: r,
 		folder: i,
-		loadFiles: l,
+		loadFiles: s,
 		createDirectory: async function(e) {
-			let i = oe(t.value, e);
-			await n.createDirectory(oe(pv, i));
+			let i = lt(t.value, e);
+			await n.createDirectory(lt(pv, i));
 			let a = await n6(n, i);
 			return r.value = [...r.value, a], a;
 		}
 	};
 }
 function i6(e) {
-	let t = _(() => e.value.map((e) => e.split("/")));
+	let n = t(() => e.value.map((e) => e.split("/")));
 	return { isSupportedMimeType: (e) => {
-		let n = e.split("/");
-		return t.value.some(([e, t]) => (n[0] === e || e === "*") && (n[1] === t || t === "*"));
+		let t = e.split("/");
+		return n.value.some(([e, n]) => (t[0] === e || e === "*") && (t[1] === n || n === "*"));
 	} };
 }
 var a6 = { class: "file-picker__main" }, o6 = {
 	key: 1,
 	class: "file-picker__view"
-}, s6 = /*#__PURE__*/ M(/* @__PURE__ */ rt({
+}, s6 = /*#__PURE__*/ N(/* @__PURE__ */ ot({
 	__name: "FilePicker",
 	props: {
 		buttons: {},
@@ -7481,91 +7481,91 @@ var a6 = { class: "file-picker__main" }, o6 = {
 		path: { default: void 0 }
 	},
 	emits: ["close"],
-	setup(t, { emit: r }) {
-		let i = t, o = r, c = s(!0), l = s("files"), u = s(window?.sessionStorage.getItem("NC.FilePicker.LastPath") || "/"), d = s(""), f = _({
-			get: () => l.value === "files" ? d.value || i.path || u.value : "/",
+	setup(n, { emit: r }) {
+		let i = n, a = r, o = y(!0), s = y("files"), l = y(window?.sessionStorage.getItem("NC.FilePicker.LastPath") || "/"), u = y(""), d = t({
+			get: () => s.value === "files" ? u.value || i.path || l.value : "/",
 			set: (e) => {
-				d.value = e;
+				u.value = e;
 			}
-		}), p = x([]), m = s(""), { files: h, folder: y, isLoading: S, loadFiles: ee, createDirectory: te } = r6(l, f);
-		a([d], () => {
-			i.path === void 0 && d.value && window.sessionStorage.setItem("NC.FilePicker.LastPath", d.value), p.value = [], m.value = "";
+		}), f = x([]), p = y(""), { files: m, folder: h, isLoading: v, loadFiles: b, createDirectory: S } = r6(s, d);
+		c([u], () => {
+			i.path === void 0 && u.value && window.sessionStorage.setItem("NC.FilePicker.LastPath", u.value), f.value = [], p.value = "";
 		});
-		let T = !1, ne = _(() => {
-			let e = p.value.length === 0 && i.allowPickDirectory && y.value && (!i.canPickFn || i.canPickFn(y.value)) ? [y.value] : p.value;
-			return (typeof i.buttons == "function" ? i.buttons(e, f.value, l.value) : i.buttons).map((t) => ({
+		let te = !1, ne = t(() => {
+			let e = f.value.length === 0 && i.allowPickDirectory && h.value && (!i.canPickFn || i.canPickFn(h.value)) ? [h.value] : f.value;
+			return (typeof i.buttons == "function" ? i.buttons(e, d.value, s.value) : i.buttons).map((t) => ({
 				...t,
-				disabled: t.disabled || S.value,
+				disabled: t.disabled || v.value,
 				callback: () => {
-					T = !0, re(t.callback, e);
+					te = !0, re(t.callback, e);
 				}
 			}));
 		});
 		async function re(e, t) {
-			await e(t), o("close", t), T = !1;
+			await e(t), a("close", t), te = !1;
 		}
-		let ie = _(() => l.value === "favorites" ? C("Favorites") : l.value === "recent" ? C("Recent") : ""), { isSupportedMimeType: ae } = i6(g(i, "mimetypeFilter"));
-		ht(() => ee());
-		let { showHiddenFiles: oe } = _2(), se = _(() => {
-			let e = h.value;
-			return oe.value || (e = e.filter((e) => !e.basename.startsWith("."))), i.mimetypeFilter.length > 0 && (e = e.filter((e) => e.type === "folder" || e.mime && ae(e.mime))), m.value && (e = e.filter((e) => e.basename.toLowerCase().includes(m.value.toLowerCase()))), i.filterFn && (e = e.filter((e) => i.filterFn(e))), e;
-		}), le = _(() => l.value === "files" ? C("Upload some content or sync with your devices!") : l.value === "recent" ? C("Files and folders you recently modified will show up here.") : C("Files and folders you mark as favorite will show up here."));
+		let ie = t(() => s.value === "favorites" ? T("Favorites") : s.value === "recent" ? T("Recent") : ""), { isSupportedMimeType: ae } = i6(e(i, "mimetypeFilter"));
+		C(() => b());
+		let { showHiddenFiles: se } = _2(), ce = t(() => {
+			let e = m.value;
+			return se.value || (e = e.filter((e) => !e.basename.startsWith("."))), i.mimetypeFilter.length > 0 && (e = e.filter((e) => e.type === "folder" || e.mime && ae(e.mime))), p.value && (e = e.filter((e) => e.basename.toLowerCase().includes(p.value.toLowerCase()))), i.filterFn && (e = e.filter((e) => i.filterFn(e))), e;
+		}), le = t(() => s.value === "files" ? T("Upload some content or sync with your devices!") : s.value === "recent" ? T("Files and folders you recently modified will show up here.") : T("Files and folders you mark as favorite will show up here."));
 		async function ue(e) {
 			try {
-				let t = await te(e);
-				d.value = t.path, n("files:node:created", h.value.filter((t) => t.basename === e)[0]);
+				let t = await S(e);
+				u.value = t.path, fe("files:node:created", m.value.filter((t) => t.basename === e)[0]);
 			} catch (t) {
-				ce.warn("Could not create new folder", {
+				oe.warn("Could not create new folder", {
 					name: e,
 					error: t
-				}), _e(C("Could not create the new folder"));
+				}), nt(T("Could not create the new folder"));
 			}
 		}
 		function de(e) {
-			!e && !T && o("close");
+			!e && !te && a("close");
 		}
-		return (n, r) => (j(), E(O(nt), {
-			open: c.value,
-			"onUpdate:open": [r[6] ||= (e) => c.value = e, de],
+		return (e, t) => (_(), j(k(ee), {
+			open: o.value,
+			"onUpdate:open": [t[6] ||= (e) => o.value = e, de],
 			buttons: ne.value,
-			name: t.name,
+			name: n.name,
 			size: "large",
 			contentClasses: "file-picker__content",
 			dialogClasses: "file-picker",
 			navigationClasses: "file-picker__navigation"
 		}, {
-			navigation: v(({ isCollapsed: e }) => [w(_3, {
-				currentView: l.value,
-				"onUpdate:currentView": r[0] ||= (e) => l.value = e,
-				filterString: m.value,
-				"onUpdate:filterString": r[1] ||= (e) => m.value = e,
+			navigation: M(({ isCollapsed: e }) => [D(_3, {
+				currentView: s.value,
+				"onUpdate:currentView": t[0] ||= (e) => s.value = e,
+				filterString: p.value,
+				"onUpdate:filterString": t[1] ||= (e) => p.value = e,
 				isCollapsed: e,
-				disabledNavigation: t.disabledNavigation
+				disabledNavigation: n.disabledNavigation
 			}, null, 8, [
 				"currentView",
 				"filterString",
 				"isCollapsed",
 				"disabledNavigation"
 			])]),
-			default: v(() => [e("div", a6, [l.value === "files" ? (j(), E(a3, {
+			default: M(() => [w("div", a6, [s.value === "files" ? (_(), j(a3, {
 				key: 0,
-				path: f.value,
-				"onUpdate:path": r[2] ||= (e) => f.value = e,
-				showMenu: !t.noMenu,
+				path: d.value,
+				"onUpdate:path": t[2] ||= (e) => d.value = e,
+				showMenu: !n.noMenu,
 				onCreateNode: ue
-			}, null, 8, ["path", "showMenu"])) : (j(), D("div", o6, [e("h3", null, k(ie.value), 1)])), O(S) || se.value.length > 0 ? (j(), E(u4, {
+			}, null, 8, ["path", "showMenu"])) : (_(), O("div", o6, [w("h3", null, A(ie.value), 1)])), k(v) || ce.value.length > 0 ? (_(), j(u4, {
 				key: 2,
-				path: f.value,
-				"onUpdate:path": [r[3] ||= (e) => f.value = e, r[5] ||= (e) => l.value = "files"],
-				selectedFiles: p.value,
-				"onUpdate:selectedFiles": r[4] ||= (e) => p.value = e,
-				allowPickDirectory: t.allowPickDirectory,
-				currentView: l.value,
-				files: se.value,
-				multiselect: t.multiselect,
-				loading: O(S),
+				path: d.value,
+				"onUpdate:path": [t[3] ||= (e) => d.value = e, t[5] ||= (e) => s.value = "files"],
+				selectedFiles: f.value,
+				"onUpdate:selectedFiles": t[4] ||= (e) => f.value = e,
+				allowPickDirectory: n.allowPickDirectory,
+				currentView: s.value,
+				files: ce.value,
+				multiselect: n.multiselect,
+				loading: k(v),
 				name: ie.value,
-				canPick: t.canPickFn
+				canPick: n.canPickFn
 			}, null, 8, [
 				"path",
 				"selectedFiles",
@@ -7576,19 +7576,19 @@ var a6 = { class: "file-picker__main" }, o6 = {
 				"loading",
 				"name",
 				"canPick"
-			])) : m.value ? (j(), E(O(b), {
+			])) : p.value ? (_(), j(k(g), {
 				key: 3,
-				name: O(C)("No matching files"),
-				description: O(C)("No files matching your filter were found.")
+				name: k(T)("No matching files"),
+				description: k(T)("No files matching your filter were found.")
 			}, {
-				icon: v(() => [w(iy)]),
+				icon: M(() => [D(iy)]),
 				_: 1
-			}, 8, ["name", "description"])) : (j(), E(O(b), {
+			}, 8, ["name", "description"])) : (_(), j(k(g), {
 				key: 4,
-				name: O(C)("No files in here"),
+				name: k(T)("No files in here"),
 				description: le.value
 			}, {
-				icon: v(() => [w(iy)]),
+				icon: M(() => [D(iy)]),
 				_: 1
 			}, 8, ["name", "description"]))])]),
 			_: 1

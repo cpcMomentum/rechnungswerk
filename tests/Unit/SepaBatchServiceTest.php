@@ -62,6 +62,8 @@ class SepaBatchServiceTest extends TestCase {
 	private InvoiceService&MockObject $invoiceService;
 	private bool $sepa = true;
 	private Settings $settings;
+	/** @var list<?int> */
+	private array $companiesRead = [];
 	/** @var array<int, Invoice> */
 	private array $invoiceRows = [];
 	/** @var array<int, Invoice[]> */
@@ -178,7 +180,10 @@ class SepaBatchServiceTest extends TestCase {
 
 	private function service(string $now = '2026-12-16T10:00:00Z'): SepaBatchService {
 		$settingsService = $this->createMock(SettingsService::class);
-		$settingsService->method('getCompany')->willReturn($this->settings);
+		$settingsService->method('getCompany')->willReturnCallback(function (?int $id): Settings {
+			$this->companiesRead[] = $id;
+			return $id === 99 ? throw new DoesNotExistException('none') : $this->settings;
+		});
 		$crypto = $this->createMock(ICrypto::class);
 		$crypto->method('decrypt')->willReturnCallback(static fn (string $c) => substr($c, 4));
 		$entitlement = $this->createMock(EntitlementService::class);
@@ -1147,5 +1152,38 @@ class SepaBatchServiceTest extends TestCase {
 		$this->submitted();
 
 		$this->assertSame('RCUR', $this->service()->get(40)['items'][0]['sequenceType']);
+	}
+
+	public function testAFileTakesNoInvoiceOfAnotherCompany(): void {
+		$this->mandate(1)->setCompanyId(8);
+		$this->mandate(2)->setCompanyId(3);
+		$this->invoice(10, 1)->setCompanyId(8);
+		$this->invoice(11, 2)->setCompanyId(3);
+
+		$result = $this->service()->create([10, 11], 'CORE', 'alice', 8);
+
+		$this->assertSame([[11, 'OTHER_COMPANY']], array_map(static fn (array $s): array => [$s['invoiceId'], $s['code']], $result['skipped']));
+		$this->assertSame([10], array_map(static fn (SepaItem $i): int => $i->getInvoiceId(), $this->insertedItems));
+		$this->assertSame([8], array_values(array_unique($this->companiesRead)));
+	}
+
+	public function testAMandateOnlyCountsForTheCompanyItWasGivenTo(): void {
+		$this->mandate(1)->setCompanyId(3);
+		$this->invoice(10, 1)->setCompanyId(8);
+
+		$this->assertSame('MANDATE_OTHER_COMPANY', $this->service()->due(null, 8)['items'][0]['problem']['code']);
+	}
+
+	public function testDueInvoicesAndFilesAreReadPerCompany(): void {
+		$this->invoices->expects($this->once())->method('findDirectDebitDue')->with($this->anything(), 8);
+		$this->batches->expects($this->once())->method('findRecent')->with($this->anything(), 8);
+
+		$this->service()->due(null, 8);
+		$this->service()->list(8);
+	}
+
+	public function testAnUnknownCompanyIsRefused(): void {
+		$this->expectException(ValidationException::class);
+		$this->service()->due(null, 99);
 	}
 }

@@ -21,6 +21,7 @@ vi.mock('@/views/OrderView.vue', () => ({ default: {} }))
 vi.mock('@/views/RecurringView.vue', () => ({ default: {} }))
 vi.mock('@/views/EInvoiceCheckView.vue', () => ({ default: {} }))
 
+import { companies, companyId } from '@/company'
 import { router } from './router'
 
 describe('Serienrechnungen-Routen', () => {
@@ -35,5 +36,22 @@ describe('Serienrechnungen-Routen', () => {
 		expect(router.resolve('/orders/new').name).toBe('order-new')
 		expect(router.resolve('/orders/7').name).toBe('order-detail')
 		expect(router.resolve('/orders/7/edit').name).toBe('order-edit')
+	})
+})
+
+describe('Firmenwechsel über die Adresse', () => {
+	it('wechselt erst nach dem Verlassen und räumt die Adresse auf', async () => {
+		companies.value = [{ id: 3, name: 'A', archived: false, first: true }, { id: 8, name: 'B', archived: false, first: false }]
+		companyId.value = 3
+		await router.push({ name: 'invoice-new' })
+		const stay = router.beforeEach(() => companyId.value === 8 ? true : false)
+		await router.push({ name: 'invoices', query: { company: '8' } })
+		stay()
+		expect(router.currentRoute.value.name).toBe('invoice-new')
+		expect(companyId.value).toBe(3)
+
+		await router.push({ name: 'invoices', query: { company: '8' } })
+		expect(router.currentRoute.value.fullPath).toBe('/invoices')
+		expect(companyId.value).toBe(8)
 	})
 })

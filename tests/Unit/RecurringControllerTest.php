@@ -61,12 +61,14 @@ class RecurringControllerTest extends TestCase {
 
 	public function testMachineWithReadScopePassesListFilters(): void {
 		$this->service->expects($this->once())->method('list')->with([
+			'companyId' => '8',
 			'status' => 'active',
 			'customerId' => '7',
 			'limit' => '10',
 			'offset' => '20',
 		])->willReturn([['id' => 4]]);
 		$controller = $this->controller(machine: true, scopes: ['recurring:read'], filters: [
+			'companyId' => '8',
 			'status' => 'active',
 			'customerId' => '7',
 			'limit' => '10',

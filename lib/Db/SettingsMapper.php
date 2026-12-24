@@ -32,6 +32,13 @@ class SettingsMapper extends QBMapper {
 		return $this->findEntity($qb);
 	}
 
+	/** @return Settings[] every row is a company, the first one first */
+	public function findCompanies(): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)->orderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
 	/**
 	 * @throws DoesNotExistException
 	 */

@@ -41,19 +41,55 @@ class DatevConfirmationService {
 	}
 
 	/**
-	 * Poll the mailbox and reconcile pending DATEV hand-offs.
+	 * Poll the mailbox of every company and reconcile its pending DATEV hand-offs.
 	 *
 	 * @return array{skipped?: string, pending?: int, messages?: int, matched?: int}
+	 * @throws \Throwable the first failure, once every other company had its turn
 	 */
 	public function poll(): array {
-		$cfg = $this->settingsService->getImapConfig(null);
-		if ($cfg === null) {
+		$companies = [];
+		foreach ($this->settingsService->companies() as $company) {
+			$id = (int)$company->getId();
+			$cfg = $this->settingsService->getImapConfig($id);
+			if ($cfg !== null) {
+				$companies[$id] = [$company, $cfg];
+			}
+		}
+		if ($companies === []) {
 			return ['skipped' => 'no imap config'];
 		}
-		// Opt-in: move our own, confirmed confirmations to Trash after processing.
-		$cleanup = $this->settingsService->getCompany(null)->getImapCleanup() === 1;
+		$total = ['pending' => 0];
+		$failure = null;
+		foreach ($companies as $id => [$company, $cfg]) {
+			$sharing = array_keys(array_filter($companies, static fn (array $other): bool => self::sameMailbox($cfg, $other[1])));
+			try {
+				foreach ($this->pollCompany($id, $cfg, $company->getImapCleanup() === 1, $sharing) as $key => $count) {
+					$total[$key] = ($total[$key] ?? 0) + $count;
+				}
+			} catch (\Throwable $e) {
+				$this->logger->warning('Rechnungswerk: DATEV-Bestätigungsabruf für Firma ' . $id . ' fehlgeschlagen', ['exception' => $e]);
+				$failure ??= $e;
+			}
+		}
+		if ($failure !== null) {
+			throw $failure;
+		}
+		return $total;
+	}
 
-		$pending = $this->invoiceMapper->findPendingDatev();
+	/** The host may be an alias and a login may lack the domain, so doubt counts as the same mailbox. */
+	private static function sameMailbox(MailAccount $a, MailAccount $b): bool {
+		[$nameA, $domainA] = explode('@', mb_strtolower(trim($a->user())), 2) + [1 => ''];
+		[$nameB, $domainB] = explode('@', mb_strtolower(trim($b->user())), 2) + [1 => ''];
+		return $nameA === $nameB && ($domainA === '' || $domainB === '' || $domainA === $domainB);
+	}
+
+	/**
+	 * @param int[] $sharing companies reading the same mailbox
+	 * @return array{pending: int, messages?: int, matched?: int}
+	 */
+	private function pollCompany(int $companyId, MailAccount $cfg, bool $cleanup, array $sharing): array {
+		$pending = $this->invoiceMapper->findPendingDatev($companyId);
 		if ($pending === []) {
 			return ['pending' => 0];
 		}
@@ -71,7 +107,19 @@ class DatevConfirmationService {
 				$byNumber[$number] = $invoice;
 			}
 		}
+		// In a shared mailbox a number used by both companies does not tell whose receipt it is.
+		$ambiguous = $this->invoiceMapper->findNumbersOfOthers(array_map('strval', array_keys($byNumber)), $companyId, $sharing);
+		$byNumber = array_diff_key($byNumber, array_flip($ambiguous));
 
+		return ['pending' => count($pending)] + $this->readMailbox($cfg, $cleanup, $byMsgId, $byNumber, count($sharing) > 1);
+	}
+
+	/**
+	 * @param array<string, Invoice> $byMsgId
+	 * @param array<string, Invoice> $byNumber
+	 * @return array{messages: int, matched: int}
+	 */
+	protected function readMailbox(MailAccount $cfg, bool $cleanup, array $byMsgId, array $byNumber, bool $shared = false): array {
 		$client = new ImapClient($cfg->host(), $cfg->port(), $cfg->security(), true);
 		$client->connect();
 
@@ -112,7 +160,7 @@ class DatevConfirmationService {
 					}
 					$seen++;
 					$parsed = MimeMessage::parse($raw);
-					$invoice = self::resolve($parsed['inReplyTo'], $parsed['subject'], $parsed['text'], $byMsgId, $byNumber, $parsed['date']);
+					$invoice = self::resolve($parsed['inReplyTo'], $parsed['subject'], $parsed['text'], $byMsgId, $byNumber, $parsed['date'], $shared);
 					if ($invoice === null) {
 						continue;
 					}
@@ -138,7 +186,7 @@ class DatevConfirmationService {
 			$client->logout();
 		}
 
-		return ['pending' => count($pending), 'messages' => $seen, 'matched' => $matched];
+		return ['messages' => $seen, 'matched' => $matched];
 	}
 
 	/** Store DATEV's reply on the matched invoice; returns whether it reports success. */
@@ -166,15 +214,16 @@ class DatevConfirmationService {
 	 *
 	 * @param array<string, Invoice> $byMsgId  normalized message-id → invoice
 	 * @param array<string, Invoice> $byNumber invoice number → invoice
+	 * @param bool $shared several companies read this mailbox, so the number of one may be part of another's
 	 */
-	public static function resolve(string $inReplyTo, string $subject, string $body, array $byMsgId, array $byNumber, ?\DateTimeInterface $repliedAt = null): ?Invoice {
+	public static function resolve(string $inReplyTo, string $subject, string $body, array $byMsgId, array $byNumber, ?\DateTimeInterface $repliedAt = null, bool $shared = false): ?Invoice {
 		$norm = self::normalizeId($inReplyTo);
 		if ($norm !== '' && isset($byMsgId[$norm])) {
 			return $byMsgId[$norm];
 		}
 		$haystack = $subject . "\n" . $body;
 		foreach ($byNumber as $number => $invoice) {
-			if ((string)$number === '' || !str_contains($haystack, (string)$number)) {
+			if ((string)$number === '' || !self::mentions($haystack, (string)$number, $shared)) {
 				continue;
 			}
 			if (self::predatesHandOff($invoice, $repliedAt)) {
@@ -183,6 +232,13 @@ class DatevConfirmationService {
 			return $invoice;
 		}
 		return null;
+	}
+
+	private static function mentions(string $haystack, string $number, bool $wholeOnly): bool {
+		if (!$wholeOnly) {
+			return str_contains($haystack, $number);
+		}
+		return preg_match('/(?<![\p{L}\p{N}\/._-])' . preg_quote($number, '/') . '(?![\p{L}\p{N}]|[\/_-][\p{L}\p{N}])/u', mb_scrub($haystack, 'UTF-8')) === 1;
 	}
 
 	private static function predatesHandOff(Invoice $invoice, ?\DateTimeInterface $repliedAt): bool {

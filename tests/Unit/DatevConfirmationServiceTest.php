@@ -14,8 +14,10 @@ use DateTimeImmutable;
 use OCA\Rechnungswerk\Db\AuditEntry;
 use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceMapper;
+use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\DatevConfirmationService;
+use OCA\Rechnungswerk\Service\MailAccount;
 use OCA\Rechnungswerk\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -235,5 +237,118 @@ class DatevConfirmationServiceTest extends TestCase {
 			$audit,
 			$this->createMock(LoggerInterface::class),
 		);
+	}
+
+	/** @var list<array{string, string}> mailbox user and pending number, in the order of the visits */
+	private array $visits = [];
+
+	/** @param array<int, ?MailAccount> $mailboxes by company id @param array<int, string> $failing */
+	private function polling(array $mailboxes, array $pending, array $failing = [], array $shared = []): DatevConfirmationService {
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('companies')->willReturn(array_map(static function (int $id): Settings {
+			$company = new Settings();
+			$company->setId($id);
+			return $company;
+		}, array_keys($mailboxes)));
+		$settings->method('getImapConfig')->willReturnCallback(static fn (?int $id): ?MailAccount => $mailboxes[$id]);
+		$mapper = $this->createMock(InvoiceMapper::class);
+		$mapper->method('findPendingDatev')->willReturnCallback(static fn (int $id): array => $pending[$id] ?? []);
+		$mapper->method('findNumbersOfOthers')->willReturnCallback(static fn (array $numbers, int $id, array $others): array => array_values(array_intersect($numbers, array_diff($others, [$id]) === [] ? [] : $shared)));
+		return new class($settings, $mapper, $this->createMock(AuditService::class), $this->createMock(LoggerInterface::class), $this->visits, $failing) extends DatevConfirmationService {
+			public function __construct(SettingsService $s, InvoiceMapper $m, AuditService $a, LoggerInterface $l, private array &$visits, private array $failing) {
+				parent::__construct($s, $m, $a, $l);
+			}
+
+			protected function readMailbox(MailAccount $cfg, bool $cleanup, array $byMsgId, array $byNumber, bool $shared = false): array {
+				$this->visits[] = [$cfg->user(), implode(',', array_keys($byNumber)) . ($shared ? ' whole' : '')];
+				if (in_array($cfg->user(), $this->failing, true)) {
+					throw new \RuntimeException('mailbox gone');
+				}
+				return ['messages' => 1, 'matched' => 1];
+			}
+		};
+	}
+
+	private function mailbox(string $user): MailAccount {
+		return new MailAccount('imap.example', 993, 'ssl', $user, 'x');
+	}
+
+	private function pending(string $number): Invoice {
+		$invoice = new Invoice();
+		$invoice->setNumber($number);
+		return $invoice;
+	}
+
+	public function testEveryCompanyReadsItsOwnMailbox(): void {
+		$result = $this->polling(
+			[1 => $this->mailbox('bau'), 2 => null, 3 => $this->mailbox('immo')],
+			[1 => [$this->pending('RE-1')], 2 => [$this->pending('RE-2')], 3 => [$this->pending('RE-3')]],
+		)->poll();
+
+		$this->assertSame([['bau', 'RE-1'], ['immo', 'RE-3']], $this->visits);
+		$this->assertSame(['pending' => 2, 'messages' => 2, 'matched' => 2], $result);
+	}
+
+	public function testABrokenMailboxDoesNotStopTheOtherCompany(): void {
+		try {
+			$this->polling(
+				[1 => $this->mailbox('bau'), 2 => $this->mailbox('immo')],
+				[1 => [$this->pending('RE-1')], 2 => [$this->pending('RE-2')]],
+				['bau'],
+			)->poll();
+			$this->fail('The failure must stay visible.');
+		} catch (\RuntimeException) {
+			$this->assertSame(['bau', 'immo'], array_column($this->visits, 0));
+		}
+	}
+
+	public function testTheSameMailboxIsRecognisedUnderAnotherSpelling(): void {
+		$pending = [1 => [$this->pending('RE-1')], 2 => [$this->pending('RE-1')]];
+		$alias = new MailAccount('mail.example', 993, 'ssl', 'Belege@muster.example', 'x');
+
+		$this->polling([1 => $this->mailbox('belege'), 2 => $alias], $pending, [], ['RE-1'])->poll();
+
+		$this->assertSame([' whole', ' whole'], array_column($this->visits, 1));
+	}
+
+	public function testMailboxesOfTwoDomainsAreNotShared(): void {
+		$pending = [1 => [$this->pending('RE-1')], 2 => [$this->pending('RE-1')]];
+
+		$this->polling([1 => $this->mailbox('belege@bau.example'), 2 => $this->mailbox('belege@immo.example')], $pending, [], ['RE-1'])->poll();
+
+		$this->assertSame(['RE-1', 'RE-1'], array_column($this->visits, 1));
+	}
+
+	/** @return array<string, array{string, bool}> */
+	public static function mentions(): array {
+		return [
+			'own number' => ['AW: ZUGFeRD-Rechnung RE-2026-0001', true],
+			'as file name' => ["Erfolgreich hochgeladen (1):\n- RE-2026-0001.pdf", true],
+			'end of a sentence' => ['Beleg RE-2026-0001.', true],
+			'broken characters' => ["AW: Rechnung RE-2026-0001 f\xFCr Muster", true],
+			'prefix of the other company' => ['AW: ZUGFeRD-Rechnung B-RE-2026-0001', false],
+			'longer number' => ['AW: ZUGFeRD-Rechnung RE-2026-00012', false],
+			'suffix' => ['AW: ZUGFeRD-Rechnung RE-2026-0001-B', false],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('mentions')]
+	public function testInASharedMailboxOnlyTheWholeNumberCounts(string $subject, bool $matches): void {
+		$invoice = $this->pending('RE-2026-0001');
+
+		$match = DatevConfirmationService::resolve('', $subject, '', [], ['RE-2026-0001' => $invoice], null, true);
+
+		$this->assertSame($matches ? $invoice : null, $match);
+	}
+
+	public function testInASharedMailboxANumberUsedTwiceIsNoProof(): void {
+		$pending = [1 => [$this->pending('RE-1'), $this->pending('RE-9')], 2 => [$this->pending('RE-1')]];
+
+		$this->polling([1 => $this->mailbox('all'), 2 => $this->mailbox('all')], $pending, [], ['RE-1'])->poll();
+		$this->assertSame([['all', 'RE-9 whole'], ['all', ' whole']], $this->visits);
+
+		$this->visits = [];
+		$this->polling([1 => $this->mailbox('bau'), 2 => $this->mailbox('immo')], $pending, [], ['RE-1'])->poll();
+		$this->assertSame([['bau', 'RE-1,RE-9'], ['immo', 'RE-1']], $this->visits);
 	}
 }

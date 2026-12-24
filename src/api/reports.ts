@@ -4,7 +4,8 @@
  */
 
 import type { Report, ReportBasis } from '@/types/api'
-import { apiGet, apiUrl } from './client'
+import { apiUrl } from './client'
+import { companyGet, withCompany } from '@/company'
 
 export interface ReportQuery {
 	/** Erster Tag, Y-m-d. */
@@ -18,7 +19,7 @@ const queryString = (q: ReportQuery): string =>
 	'?' + new URLSearchParams({ from: q.from, to: q.to, basis: q.basis }).toString()
 
 export const getReport = (q: ReportQuery): Promise<Report> =>
-	apiGet<Report>('/reports' + queryString(q))
+	companyGet<Report>('/reports' + queryString(q))
 
 /**
  * Trigger a browser download of the report as CSV or PDF. Same transient-anchor
@@ -27,7 +28,7 @@ export const getReport = (q: ReportQuery): Promise<Report> =>
  */
 export const downloadReport = (format: 'csv' | 'pdf', q: ReportQuery): void => {
 	const a = document.createElement('a')
-	a.href = apiUrl(`/reports/${format}`) + queryString(q)
+	a.href = apiUrl(withCompany(`/reports/${format}` + queryString(q)))
 	a.download = ''
 	a.rel = 'noopener'
 	a.style.display = 'none'

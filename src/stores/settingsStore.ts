@@ -6,6 +6,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { TAX_RATES_BP, type Settings, type TaxRateOption } from '@/types/api'
+import { companyId } from '@/company'
 import { getSettings as apiGet, saveSettings as apiSave, type SettingsSave } from '@/api/settings'
 
 export const useSettingsStore = defineStore('settings', () => {
@@ -34,8 +35,12 @@ export const useSettingsStore = defineStore('settings', () => {
 	async function save(data: SettingsSave): Promise<Settings> {
 		saving.value = true
 		try {
-			settings.value = await apiSave(data)
-			return settings.value
+			const company = companyId.value
+			const saved = await apiSave(data)
+			if (company === companyId.value) {
+				settings.value = saved
+			}
+			return saved
 		} finally {
 			saving.value = false
 		}

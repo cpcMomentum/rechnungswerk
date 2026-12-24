@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Rechnungswerk\Db;
 
 use JsonSerializable;
+use OCA\Rechnungswerk\Service\SettingsService;
 use OCP\AppFramework\Db\Entity;
 use OCP\DB\Types;
 
@@ -88,6 +89,8 @@ use OCP\DB\Types;
  * @method void setArchiveSubfolder(?string $archiveSubfolder)
  * @method int getGirocodeEnabled()
  * @method void setGirocodeEnabled(int $girocodeEnabled)
+ * @method int getArchived()
+ * @method void setArchived(int $archived)
  * @method int getSmallBusiness()
  * @method void setSmallBusiness(int $smallBusiness)
  * @method ?string getSmallBusinessNote()
@@ -209,6 +212,7 @@ class Settings extends Entity implements JsonSerializable {
 	protected ?int $archiveFolderId = null;
 	protected ?string $archiveSubfolder = null;
 	protected ?int $girocodeEnabled = null;
+	protected int $archived = 0;
 	protected ?int $smallBusiness = null;
 	protected ?string $smallBusinessNote = null;
 	protected ?string $exemptDomesticReasonDefault = null;
@@ -276,6 +280,7 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('archiveFolderId', Types::INTEGER);
 		$this->addType('archiveSubfolder', Types::STRING);
 		$this->addType('girocodeEnabled', Types::SMALLINT);
+		$this->addType('archived', Types::SMALLINT);
 		$this->addType('smallBusiness', Types::SMALLINT);
 		$this->addType('smallBusinessNote', Types::TEXT);
 		$this->addType('exemptDomesticReasonDefault', Types::TEXT);
@@ -305,6 +310,12 @@ class Settings extends Entity implements JsonSerializable {
 		$this->addType('sepaLeadDays', Types::INTEGER);
 		$this->addType('createdAt', Types::DATETIME);
 		$this->addType('updatedAt', Types::DATETIME);
+	}
+
+	/** Every company beyond the first; the keys start alike. */
+	public function isFurtherCompany(): bool {
+		$owner = (string)$this->getOwnerUserId();
+		return $owner !== SettingsService::COMPANY_KEY && str_starts_with($owner, SettingsService::COMPANY_KEY);
 	}
 
 	public function jsonSerialize(): array {

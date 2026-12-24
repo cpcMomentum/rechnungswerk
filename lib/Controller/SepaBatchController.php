@@ -40,19 +40,19 @@ class SepaBatchController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function due(string $until = ''): DataResponse {
+	public function due(string $until = '', mixed $companyId = null): DataResponse {
 		if (($r = $this->guard(false)) !== null) {
 			return $r;
 		}
-		return $this->run(fn () => new DataResponse($this->service->due($until === '' ? null : $until)));
+		return $this->run(fn () => new DataResponse($this->service->due($until === '' ? null : $until, $companyId)));
 	}
 
 	#[NoAdminRequired]
-	public function index(): DataResponse {
+	public function index(mixed $companyId = null): DataResponse {
 		if (($r = $this->guard(false)) !== null) {
 			return $r;
 		}
-		return $this->run(fn () => new DataResponse($this->service->list()));
+		return $this->run(fn () => new DataResponse($this->service->list($companyId)));
 	}
 
 	#[NoAdminRequired]
@@ -71,7 +71,7 @@ class SepaBatchController extends Controller {
 		}
 		$ids = is_array($data['invoiceIds'] ?? null) ? $data['invoiceIds'] : [];
 		$scheme = is_string($data['scheme'] ?? null) ? $data['scheme'] : '';
-		return $this->run(fn () => new DataResponse($this->service->create($ids, $scheme, (string)$this->userId), Http::STATUS_CREATED));
+		return $this->run(fn () => new DataResponse($this->service->create($ids, $scheme, (string)$this->userId, $data['companyId'] ?? null), Http::STATUS_CREATED));
 	}
 
 	// Anchor download: browsers send no CSRF header on it. Read-only and access-checked below.

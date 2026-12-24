@@ -152,7 +152,7 @@ class RecurringService {
 		$customerId = $this->optionalId($query['customerId'] ?? null, 'customerId');
 		$limit = $this->integer($query['limit'] ?? 100, 'limit', 1, InvoiceService::LIST_LIMIT_MAX);
 		$offset = $this->integer($query['offset'] ?? 0, 'offset', 0);
-		$series = $this->mapper->findFiltered($status, $customerId, $limit, $offset);
+		$series = $this->mapper->findFiltered($this->invoices->companyOf($query), $status, $customerId, $limit, $offset);
 		$templateIds = array_values(array_unique(array_map(
 			static fn (Recurring $item): int => (int)$item->getTemplateId(),
 			$series,

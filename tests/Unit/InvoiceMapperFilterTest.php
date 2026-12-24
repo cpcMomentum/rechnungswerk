@@ -153,23 +153,23 @@ class InvoiceMapperFilterTest extends TestCase {
 	}
 
 	public function testCountByTypesCountsOnlyTheGivenTypes(): void {
-		$count = (new InvoiceMapper($this->recordingDb(fetchOne: 3)))->countByTypes(['quote']);
+		$count = (new InvoiceMapper($this->recordingDb(fetchOne: 3)))->countByTypes(['quote'], 8);
 
 		$this->assertSame(3, $count);
-		$this->assertSame(['invoice_type IN [quote]'], $this->queries[0]['where']);
+		$this->assertSame(['invoice_type IN [quote]', 'company_id = 8'], $this->queries[0]['where']);
 	}
 
 	public function testListByTypesPagesWithTheSameOrder(): void {
-		(new InvoiceMapper($this->recordingDb()))->findByTypes(['quote'], 20, 40);
+		(new InvoiceMapper($this->recordingDb()))->findByTypes(['quote'], 8, 20, 40);
 
 		$this->assertSame(['created_at DESC', 'id DESC'], $this->queries[0]['order']);
 		$this->assertSame([20, 40], [$this->queries[0]['maxResults'], $this->queries[0]['firstResult']]);
 	}
 
 	public function testOpenTotalsSumsAllOpenAndThenTheOverdueSubset(): void {
-		$totals = (new InvoiceMapper($this->recordingDb(['cnt' => '4', 'sum_cents' => '714000'])))->openTotals($this->today());
+		$totals = (new InvoiceMapper($this->recordingDb(['cnt' => '4', 'sum_cents' => '714000'])))->openTotals($this->today(), 8);
 
-		$base = ['status = committed', 'invoice_type = invoice', 'paid_at IS NULL'];
+		$base = ['status = committed', 'invoice_type = invoice', 'paid_at IS NULL', 'company_id = 8'];
 		$this->assertSame($base, $this->queries[0]['where']);
 		$this->assertSame([...$base, 'due_date < 2026-12-15'], $this->queries[1]['where']);
 		$this->assertSame(['COUNT(id)', 'SUM(total_cents) AS sum_cents'], $this->queries[0]['select']);
@@ -177,21 +177,49 @@ class InvoiceMapperFilterTest extends TestCase {
 	}
 
 	public function testOpenTotalsCanBeLimitedToACustomer(): void {
-		(new InvoiceMapper($this->recordingDb()))->openTotals($this->today(), 9);
+		(new InvoiceMapper($this->recordingDb()))->openTotals($this->today(), 8, 9);
 
 		$this->assertContains('customer_id = 9', $this->queries[0]['where']);
 		$this->assertContains('customer_id = 9', $this->queries[1]['where']);
 	}
 
 	public function testOpenTotalsOfNothingAreZero(): void {
-		$totals = (new InvoiceMapper($this->recordingDb(['cnt' => '0', 'sum_cents' => null])))->openTotals($this->today());
+		$totals = (new InvoiceMapper($this->recordingDb(['cnt' => '0', 'sum_cents' => null])))->openTotals($this->today(), 8);
 
 		$this->assertSame(['openCount' => 0, 'openTotalCents' => 0, 'overdueCount' => 0, 'overdueTotalCents' => 0], $totals);
 	}
 
 	public function testOpenTotalsSurviveAnEmptyResultRow(): void {
-		$totals = (new InvoiceMapper($this->recordingDb(false)))->openTotals($this->today());
+		$totals = (new InvoiceMapper($this->recordingDb(false)))->openTotals($this->today(), 8);
 
 		$this->assertSame(0, $totals['openCount']);
+	}
+
+	public function testReadsPerCompany(): void {
+		$mapper = new InvoiceMapper($this->recordingDb());
+		$day = $this->today();
+		$mapper->findDirectDebitDue($day, 8);
+		$mapper->findPendingDatev(8);
+		$mapper->findQuoteNumbersInFamily('AN-1', 8);
+		$mapper->findIssuedBetween($day, $day, 8);
+		$mapper->findPaidBetween($day, $day, 8);
+		$mapper->findByTypes(['order'], 8);
+		$mapper->findFiltered(['companyId' => 8]);
+
+		$this->assertCount(7, $this->queries);
+		foreach ($this->queries as $query) {
+			$this->assertContains('company_id = 8', $query['where']);
+		}
+	}
+
+	public function testNumbersOfOtherCompaniesAreOnlySearchedAmongThose(): void {
+		$mapper = new InvoiceMapper($this->recordingDb());
+
+		$this->assertSame([], $mapper->findNumbersOfOthers([], 1, [2]));
+		$this->assertSame([], $mapper->findNumbersOfOthers(['RE-1'], 1, []));
+		$this->assertSame([], $this->queries);
+
+		$mapper->findNumbersOfOthers(['RE-1', 'RE-9'], 1, [1, 2]);
+		$this->assertSame(['number IN [RE-1,RE-9]', 'company_id IN [2]'], $this->queries[0]['where']);
 	}
 }
