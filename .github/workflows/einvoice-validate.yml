@@ -88,7 +88,7 @@ jobs:
           mkdir -p build/kosit-xml build/reports
           for pdf in build/einvoice/*.pdf; do
             name=$(basename "$pdf" .pdf)
-            "$JAVA_HOME_21_X64/bin/java" -jar validator.jar --action extract --source "$pdf" --out "build/kosit-xml/$name.xml" > /dev/null 2>&1 || true
+            "$JAVA_HOME_21_X64/bin/java" -jar mustang.jar --action extract --source "$pdf" --out "build/kosit-xml/$name.xml" > /dev/null 2>&1 || true
           done
           missing=""
           for pdf in build/einvoice/*.pdf; do
