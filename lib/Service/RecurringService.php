@@ -99,6 +99,7 @@ class RecurringService {
 			$series->setOwnerUserId($userId);
 			$series->setName($values['name']);
 			$series->setTemplateId($templateId);
+			$series->setCompanyId($this->invoices->companyIdOf($templateId));
 			$series->setCustomerId(array_key_exists('customerId', $data) ? $values['customerId'] : ($template['customerId'] ?? null));
 			$series->setIntervalMonths($values['intervalMonths']);
 			$series->setAnchorDay($values['anchorDay']);
@@ -112,7 +113,7 @@ class RecurringService {
 			$series->setMailSubject($values['mailSubject']);
 			$series->setMailBody($values['mailBody']);
 			$series->setStatus(Recurring::STATUS_ACTIVE);
-			$this->schedule->moveTo($series, $this->firstIndex($values));
+			$this->schedule->moveTo($series, $this->firstIndex($values, $series->getCompanyId()));
 			$series->setPauseReason(null);
 			$series->setLastErrorCode(null);
 			$series->setLastErrorAt(null);
@@ -239,7 +240,7 @@ class RecurringService {
 				$this->assertMailable($values['mode'], $this->invoices->getRecurringTemplate((int)$series->getTemplateId()));
 			}
 			$this->applyValues($series, $values);
-			$this->schedule->moveTo($series, $datesChanged ? $this->firstIndex($values) : (int)$series->getNextIndex());
+			$this->schedule->moveTo($series, $datesChanged ? $this->firstIndex($values, $series->getCompanyId()) : (int)$series->getNextIndex());
 			if ($apiKeyId === null) {
 				$series->setApiKeyId(null);
 			}
@@ -320,7 +321,7 @@ class RecurringService {
 			if ($catchUp) {
 				$this->schedule->moveTo($series, (int)$series->getNextIndex());
 			} else {
-				$this->schedule->skipPast($series, $this->clock->today());
+				$this->schedule->skipPast($series, $this->clock->today($series->getCompanyId()));
 			}
 			$series->setPauseReason(null);
 			$series->setUpdatedAt(new DateTime());
@@ -745,9 +746,9 @@ class RecurringService {
 	}
 
 	/** @param array<string, mixed> $values */
-	private function firstIndex(array $values): int {
+	private function firstIndex(array $values, ?int $companyId): int {
 		return $values['catchUp'] ? 0 : $this->calculator->firstIndexOnOrAfter(
-			$values['startDate'], $values['anchorDay'], $values['intervalMonths'], $this->clock->today(),
+			$values['startDate'], $values['anchorDay'], $values['intervalMonths'], $this->clock->today($companyId),
 		);
 	}
 

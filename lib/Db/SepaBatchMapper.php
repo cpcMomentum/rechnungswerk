@@ -17,6 +17,7 @@ use OCP\IDBConnection;
 
 /** @template-extends QBMapper<SepaBatch> */
 class SepaBatchMapper extends QBMapper {
+	use RequiresCompany;
 
 	public function __construct(IDBConnection $db) {
 		parent::__construct($db, 'rechnungswerk_sepa_batch', SepaBatch::class);

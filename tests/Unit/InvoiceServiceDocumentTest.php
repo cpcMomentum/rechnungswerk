@@ -600,7 +600,7 @@ class InvoiceServiceDocumentTest extends TestCase {
 		$draft->setRecipientVatId('ATU12345678');
 		$draft->setPerformanceDate(new DateTime('2026-06-10'));
 		$service = $this->serviceWithoutSellerName($draft, $settingsService);
-		$settingsService->getCompany()->setCompanyName('Muster GmbH');
+		$settingsService->getCompany(null)->setCompanyName('Muster GmbH');
 		$settingsService->expects($this->never())->method('reserveNextNumber');
 
 		$this->expectException(ValidationException::class);

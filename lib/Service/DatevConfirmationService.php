@@ -46,12 +46,12 @@ class DatevConfirmationService {
 	 * @return array{skipped?: string, pending?: int, messages?: int, matched?: int}
 	 */
 	public function poll(): array {
-		$cfg = $this->settingsService->getImapConfig();
+		$cfg = $this->settingsService->getImapConfig(null);
 		if ($cfg === null) {
 			return ['skipped' => 'no imap config'];
 		}
 		// Opt-in: move our own, confirmed confirmations to Trash after processing.
-		$cleanup = $this->settingsService->getCompany()->getImapCleanup() === 1;
+		$cleanup = $this->settingsService->getCompany(null)->getImapCleanup() === 1;
 
 		$pending = $this->invoiceMapper->findPendingDatev();
 		if ($pending === []) {

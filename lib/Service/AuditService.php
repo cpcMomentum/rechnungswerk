@@ -47,6 +47,7 @@ class AuditService {
 			(int)$document->getId(),
 			(string)$document->getInvoiceType(),
 			$document->getNumber(),
+			$document->getCompanyId(),
 			$amountCents,
 		);
 	}
@@ -57,10 +58,11 @@ class AuditService {
 			(int)$series->getId(),
 			Recurring::TYPE_SERIES,
 			null,
+			$series->getCompanyId(),
 		);
 	}
 
-	private function recordEntry(string $action, int $documentId, string $documentType, ?string $documentNumber, ?int $amountCents = null): void {
+	private function recordEntry(string $action, int $documentId, string $documentType, ?string $documentNumber, ?int $companyId, ?int $amountCents = null): void {
 		$entry = new AuditEntry();
 		$entry->setCreatedAt($this->timeFactory->getTime());
 		$entry->setUserId($this->authContext->getUserId());
@@ -69,6 +71,7 @@ class AuditService {
 		$entry->setDocumentId($documentId);
 		$entry->setDocumentType($documentType);
 		$entry->setDocumentNumber($documentNumber);
+		$entry->setCompanyId($companyId);
 		$this->mapper->insert($entry);
 
 		// admin_audit drops the whole line when a parameter is null, hence the string casts.

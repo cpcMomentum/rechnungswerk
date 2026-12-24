@@ -17,6 +17,8 @@ use OCP\DB\Types;
 /**
  * @method string getOwnerUserId()
  * @method void setOwnerUserId(string $ownerUserId)
+ * @method ?int getCompanyId()
+ * @method void setCompanyId(?int $companyId)
  * @method ?string getNumber()
  * @method void setNumber(?string $number)
  * @method string getStatus()
@@ -270,6 +272,7 @@ class Invoice extends Entity implements JsonSerializable {
 	public const DATEV_SENDING = 'sending';
 
 	protected ?string $ownerUserId = null;
+	protected ?int $companyId = null;
 	protected ?string $number = null;
 	protected ?string $status = null;
 	protected ?string $invoiceType = null;
@@ -375,6 +378,7 @@ class Invoice extends Entity implements JsonSerializable {
 
 	public function __construct() {
 		$this->addType('ownerUserId', Types::STRING);
+		$this->addType('companyId', Types::INTEGER);
 		$this->addType('apiKeyId', Types::INTEGER);
 		$this->addType('idempotencyKey', Types::STRING);
 		$this->addType('number', Types::STRING);

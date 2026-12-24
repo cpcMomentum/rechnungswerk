@@ -98,6 +98,7 @@ class SepaBatchServiceTest extends TestCase {
 		$this->audit = $this->createMock(AuditService::class);
 		$this->invoiceService = $this->createMock(InvoiceService::class);
 		$this->settings = new Settings();
+		$this->settings->setId(8);
 		$this->settings->setCompanyName('Muster GmbH');
 		$this->settings->setIban('DE89370400440532013000');
 		$this->settings->setBic('COBADEFFXXX');
@@ -365,6 +366,7 @@ class SepaBatchServiceTest extends TestCase {
 		$this->assertSame('CORE', $batch['scheme']);
 		$this->assertSame(3, $batch['txCount']);
 		$this->assertSame(12500, $batch['totalCents']);
+		$this->assertSame(8, $this->insertedBatch?->getCompanyId());
 		$this->assertSame('2026-12-18', $batch['collectionDateMin']);
 		$this->assertSame('2026-12-28', $batch['collectionDateMax']);
 		$this->assertSame('alice', $batch['createdBy']);

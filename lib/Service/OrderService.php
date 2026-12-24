@@ -107,12 +107,11 @@ class OrderService {
 		if ($netCents > self::MAX_ADVANCE_NET_CENTS) {
 			throw new ValidationException($this->l10n->t('Ein Abschlag darf höchstens %1$s € netto betragen.', [InvoiceService::euro(self::MAX_ADVANCE_NET_CENTS)]));
 		}
-		$settings = $this->settings->getCompany();
 
 		$this->db->beginTransaction();
 		try {
 			$order = $this->invoices->lockOrder($id);
-			$this->invoices->assertOrderTaxation($order, $settings);
+			$this->invoices->assertOrderTaxation($order, $this->settings->getCompany($order->getCompanyId()));
 			$this->assertRecipient($order);
 			$live = $this->live($this->mapper->findByOrderIds([$id])[$id] ?? []);
 			$this->assertNoFinalInvoice($live);
@@ -139,8 +138,6 @@ class OrderService {
 	 * @throws FeatureLockedException|NotFoundException|IllegalStateException|ValidationException
 	 */
 	public function createFinal(int $id, string $userId): array {
-		$settings = $this->settings->getCompany();
-
 		$this->db->beginTransaction();
 		try {
 			$order = $this->invoices->lockOrder($id);
@@ -150,7 +147,7 @@ class OrderService {
 			}
 			$live = $this->live($invoices);
 			$this->assertNoFinalInvoice($live);
-			$this->invoices->assertOrderTaxation($order, $settings);
+			$this->invoices->assertOrderTaxation($order, $this->settings->getCompany($order->getCompanyId()));
 			$this->assertRecipient($order);
 			$created = $this->invoices->insertFinal($order, $userId, $live);
 			$this->db->commit();

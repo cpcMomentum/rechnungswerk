@@ -280,7 +280,7 @@ class ReportService {
 	public function toHtml(array $report): string {
 		$e = static fn (?string $s): string => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 		$money = static fn (int $cents): string => number_format($cents / 100, 2, ',', '.') . ' €';
-		$company = (string)$this->settingsService->getCompany()->getCompanyName();
+		$company = (string)$this->settingsService->getCompany(null)->getCompanyName();
 		$payment = $report['basis'] === self::BASIS_PAYMENT;
 
 		$groupRows = '';
@@ -345,7 +345,7 @@ class ReportService {
 			. '<h1>' . $e($this->l10n->t('Umsatzbericht')) . '</h1>'
 			. ($company !== '' ? '<p class="meta">' . $e($company) . '</p>' : '')
 			. '<p class="meta">' . $e($period . ' · ' . $basisLabel) . '</p>'
-			. '<p class="meta">' . $e($this->l10n->t('Erstellt am %s', [$this->clock->today()->format('d.m.Y')])) . '</p>'
+			. '<p class="meta">' . $e($this->l10n->t('Erstellt am %s', [$this->clock->today(null)->format('d.m.Y')])) . '</p>'
 			. '<h2>' . $e($this->l10n->t('Nach Steuersatz')) . '</h2>'
 			. '<table><thead><tr><th>' . $e($this->l10n->t('Steuerfall')) . '</th>' . $amountHead . '</tr></thead><tbody>'
 			. $groupRows . $sumRow . '</tbody></table>'

@@ -54,7 +54,7 @@ class AdminController extends Controller {
 			return new DataResponse(['error' => 'Kein SMTP-Server angegeben.'], Http::STATUS_BAD_REQUEST);
 		}
 		if ($password === '') {
-			$stored = $this->settingsService->getSmtpConfig();
+			$stored = $this->settingsService->getSmtpConfig(null);
 			$password = $stored?->password() ?? '';
 		}
 		try {

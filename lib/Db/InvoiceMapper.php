@@ -18,6 +18,8 @@ use OCP\IDBConnection;
  * @template-extends QBMapper<Invoice>
  */
 class InvoiceMapper extends QBMapper {
+	use RequiresCompany;
+
 	public function __construct(IDBConnection $db) {
 		parent::__construct($db, 'rechnungswerk_invoice', Invoice::class);
 	}

@@ -162,7 +162,7 @@ class InvoiceService {
 				throw new ValidationException($this->l10n->t('Unbekannter Zahlungsstatus "%1$s". Erlaubt sind paid, unpaid und overdue.', [$paymentStatus]));
 			}
 			$filter['paymentStatus'] = $paymentStatus;
-			$filter['today'] = $this->clock->today();
+			$filter['today'] = $this->clock->today(null);
 		}
 		if ($given('status')) {
 			$status = trim((string)$query['status']);
@@ -239,6 +239,11 @@ class InvoiceService {
 		}
 	}
 
+	/** @throws NotFoundException */
+	public function companyIdOf(int $id): ?int {
+		return $this->findById($id)->getCompanyId();
+	}
+
 	/**
 	 * @param int[] $invoiceIds
 	 * @return array<int, Invoice> keyed by invoice id
@@ -256,7 +261,7 @@ class InvoiceService {
 	 */
 	public function openSummary(array $query = []): array {
 		$customerId = $this->customerFilter($query);
-		$today = $this->clock->today();
+		$today = $this->clock->today(null);
 		return $this->invoiceMapper->openTotals($today, $customerId) + [
 			'asOf' => $today->format('Y-m-d'),
 			'currency' => 'EUR',
@@ -290,7 +295,8 @@ class InvoiceService {
 		$invoice->setCreatedAt($now);
 		$invoice->setUpdatedAt($now);
 		$this->applyHeader($invoice, $data);
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany(null);
+		$invoice->setCompanyId($settings->getId());
 		$this->directDebitService->applyToDraft($invoice, $data, $settings);
 		// Positionen VOR der Transaktion auswerten: eine unlesbare Menge oder ein
 		// unlesbarer Preis soll die Datenbank gar nicht erst anfassen, so wie es
@@ -299,7 +305,7 @@ class InvoiceService {
 		// fehlschlagender INSERT wuerde die Transaktion auf PostgreSQL abbrechen —
 		// dieselbe Ueberlegung wie in commit().
 		$warnings = [];
-		$items = $this->extractItems($data, $warnings);
+		$items = $this->extractItems($data, $invoice->getCompanyId(), $warnings);
 		array_push($warnings, ...$this->directDebitService->warnings($invoice, $settings));
 
 		$existing = $idempotencyHash !== null ? $this->invoiceMapper->findByIdempotencyKey($idempotencyHash) : null;
@@ -363,9 +369,8 @@ class InvoiceService {
 		}
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
 		$warnings = [];
-		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings, $this->fixedTaxation($invoice, $this->billedInvoices($invoice))) : null;
-		// Outside the transaction: a failed INSERT of a missing settings row would abort it on PostgreSQL.
-		$settings = $this->settingsService->getCompany();
+		$items = array_key_exists('items', $data) ? $this->extractItems($data, $invoice->getCompanyId(), $warnings, $this->fixedTaxation($invoice, $this->billedInvoices($invoice))) : null;
+		$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 
 		$this->db->beginTransaction();
 		try {
@@ -490,9 +495,7 @@ class InvoiceService {
 			throw new ValidationException($this->l10n->t('Ein Empfänger ist zum Festschreiben erforderlich.'));
 		}
 
-		// Create the settings row outside the transaction: a failed INSERT would
-		// otherwise abort the commit transaction on PostgreSQL.
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 		$this->assertSellerNameSet($settings);
 		$this->assertIntraCommunityComplete($invoice, $settings);
 
@@ -515,8 +518,10 @@ class InvoiceService {
 				$this->settleAdvances($invoice);
 			}
 
-			$today = $this->clock->today();
-			$number = $this->settingsService->reserveNextNumber($today);
+			$today = $this->clock->today($invoice->getCompanyId());
+			$number = $this->settingsService->reserveNextNumber($today, $settings->getId());
+			// The unique index ignores numbers without a company.
+			$invoice->setCompanyId($settings->getId());
 			$invoice->setNumber($number);
 			$invoice->setStatus(Invoice::STATUS_COMMITTED);
 			$invoice->setIssueDate($today);
@@ -584,7 +589,7 @@ class InvoiceService {
 	 */
 	public function freezeDocument(Invoice $invoice, bool $backfilled = false): bool {
 		try {
-			$settings = $this->settingsService->getCompany();
+			$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 
 			// Liegt die eigene Datei schon, wird nie neu gerendert: die Ablage ist nur
 			// einmal beschreibbar. Fehlen dann noch die Angaben am Datensatz — die
@@ -655,13 +660,13 @@ class InvoiceService {
 		if ($frozen !== null && ($invoice->getDocumentFrozenAt() !== null || $this->zugferdService->isDocumentOf($invoice, $frozen))) {
 			$name = (string)$invoice->getDocumentFileName();
 			if ($name === '') {
-				$name = InvoiceCalculator::buildPdfFileName($invoice, $this->settingsService->getCompany());
+				$name = InvoiceCalculator::buildPdfFileName($invoice, $this->settingsService->getCompany($invoice->getCompanyId()));
 			}
 			return ['filename' => $name, 'content' => $frozen];
 		}
 
 		$items = $this->itemMapper->findByInvoice((int)$invoice->getId());
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 		[$relatedNumber, $relatedIssueDate] = $this->relatedReference($invoice);
 		return [
 			'filename' => InvoiceCalculator::buildPdfFileName($invoice, $settings),
@@ -672,7 +677,7 @@ class InvoiceService {
 	/** Auto hand-off after commit: true sent, false skipped, null mail failed. */
 	private function maybeSendToDatev(Invoice $invoice): ?bool {
 		try {
-			$settings = $this->settingsService->getCompany();
+			$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 			$target = $settings->getDatevUploadMail();
 			if ($settings->getDatevAutoSend() !== 1 || $target === null || $target === '') {
 				return false;
@@ -690,7 +695,7 @@ class InvoiceService {
 
 	/** Hands the frozen document over by upload mail: pending on success, send_failed when the mail never went out. */
 	private function sendToDatev(Invoice $invoice): bool {
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 		$target = (string)$settings->getDatevUploadMail();
 		$locked = $this->claimDatevSend($invoice);
 		if ($locked === null) {
@@ -710,7 +715,7 @@ class InvoiceService {
 				$pdf,
 				$document['filename'],
 				$settings,
-				$this->settingsService->getSmtpConfig(),
+				$this->settingsService->getSmtpConfig($invoice->getCompanyId()),
 			);
 			$mailSent = true;
 			$locked->setDatevStatus(Invoice::DATEV_PENDING);
@@ -807,7 +812,7 @@ class InvoiceService {
 		if ($invoice->getStatus() !== Invoice::STATUS_COMMITTED) {
 			throw $this->notCommitted($invoice, $this->l10n->t('Nur festgeschriebene Rechnungen können an DATEV gesendet werden.'));
 		}
-		if (($this->settingsService->getCompany()->getDatevUploadMail() ?? '') === '') {
+		if (($this->settingsService->getCompany($invoice->getCompanyId())->getDatevUploadMail() ?? '') === '') {
 			throw new ValidationException($this->l10n->t('Bitte zuerst die DATEV-Upload-Adresse hinterlegen. Zu finden unter Verwaltung (nur für Administratoren).'));
 		}
 		return $this->sendToDatev($invoice);
@@ -829,14 +834,14 @@ class InvoiceService {
 		if (trim($subject) === '') {
 			throw new ValidationException($this->l10n->t('Ein Betreff ist erforderlich.'));
 		}
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 		// Der Kunde bekommt exakt den eingefrorenen Beleg (#181). Vorher wurde er
 		// zum Sendezeitpunkt neu erzeugt und konnte sich damit von dem
 		// unterscheiden, was beim Festschreiben ins Archiv ging.
 		$document = $this->documentFor($invoice);
 		// Die hinterlegten Anhänge ziehen bei jedem Kundenversand mit.
 		$attachments = $this->attachmentService->forMail($invoice, $document['filename']);
-		$this->mailService->sendInvoicePdf($to, $subject, $body, $document['content'], $document['filename'], $settings, $this->settingsService->getSmtpConfig(), $attachments);
+		$this->mailService->sendInvoicePdf($to, $subject, $body, $document['content'], $document['filename'], $settings, $this->settingsService->getSmtpConfig($invoice->getCompanyId()), $attachments);
 		// The mail is out; an audit error here must not invite a second send.
 		$this->auditService->recordNow(AuditEntry::SEND, $invoice);
 		return array_map(static fn (MailAttachment $attachment): string => $attachment->name, $attachments);
@@ -855,9 +860,9 @@ class InvoiceService {
 	 * @throws ValidationException
 	 */
 	public function cancel(int $id, string $userId): array {
-		$this->assertCancellable($this->assertInvoiceType($this->findById($id)));
+		$original = $this->assertCancellable($this->assertInvoiceType($this->findById($id)));
 
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($original->getCompanyId());
 		$this->assertSellerNameSet($settings);
 
 		$now = new DateTime(); // tz-ok: Zeitstempel, Kalendertage kommen aus CompanyClock
@@ -875,6 +880,7 @@ class InvoiceService {
 			$storno->setStatus(Invoice::STATUS_COMMITTED);
 			$storno->setInvoiceType(Invoice::TYPE_CANCELLATION);
 			$storno->setRelatedInvoiceId((int)$original->getId());
+			$storno->setCompanyId($settings->getId());
 			$this->copyRecipient($original, $storno);
 			$storno->setSellerContactPerson($original->getSellerContactPerson());
 			$storno->setSellerContactPhone($original->getSellerContactPhone());
@@ -898,12 +904,12 @@ class InvoiceService {
 			$storno->setBuyerReference($original->getBuyerReference());
 			$storno->setContractNumber($original->getContractNumber());
 			$storno->setProjectReference($original->getProjectReference());
-			$today = $this->clock->today();
+			$today = $this->clock->today($storno->getCompanyId());
 			$storno->setIssueDate($today);
 			$storno->setCommittedAt($now);
 			$storno->setCreatedAt($now);
 			$storno->setUpdatedAt($now);
-			$storno->setNumber($this->settingsService->reserveNextNumber($today));
+			$storno->setNumber($this->settingsService->reserveNextNumber($today, $storno->getCompanyId()));
 			$storno = $this->invoiceMapper->insert($storno);
 
 			foreach ($originalItems as $item) {
@@ -1029,10 +1035,11 @@ class InvoiceService {
 		$template->setCreatedAt($now);
 		$template->setUpdatedAt($now);
 		$this->applyHeader($template, $data);
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany(null);
+		$template->setCompanyId($settings->getId());
 		$this->directDebitService->applyToDraft($template, $data, $settings);
 		$warnings = [];
-		$items = $this->extractItems($data, $warnings);
+		$items = $this->extractItems($data, $template->getCompanyId(), $warnings);
 		if ($items === []) {
 			throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
 		}
@@ -1066,11 +1073,11 @@ class InvoiceService {
 		$source = $this->assertRecurringSource($this->findById($id));
 		$sourceItems = $this->itemMapper->findByInvoice((int)$source->getId());
 		$warnings = [];
-		$requestedItems = array_key_exists('items', $data) ? $this->extractItems($data, $warnings) : null;
+		$requestedItems = array_key_exists('items', $data) ? $this->extractItems($data, $source->getCompanyId(), $warnings) : null;
 		if (($requestedItems ?? $sourceItems) === []) {
 			throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
 		}
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($source->getCompanyId());
 		$now = new DateTime(); // tz-ok: Zeitstempel
 		$template = new Invoice();
 		$template->setOwnerUserId($userId);
@@ -1277,11 +1284,11 @@ class InvoiceService {
 		$template = $this->assertRecurringTemplate($this->findById($id));
 		$this->assertDraft($template);
 		$warnings = [];
-		$items = array_key_exists('items', $data) ? $this->extractItems($data, $warnings) : null;
+		$items = array_key_exists('items', $data) ? $this->extractItems($data, $template->getCompanyId(), $warnings) : null;
 		if ($items !== null && $items === []) {
 			throw new ValidationException($this->l10n->t('Die Serie benötigt mindestens eine Position.'));
 		}
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($template->getCompanyId());
 
 		if ($manageTransaction) {
 			$this->db->beginTransaction();
@@ -1358,7 +1365,7 @@ class InvoiceService {
 	 */
 	private function maybeArchive(Invoice $invoice): ?bool {
 		try {
-			$settings = $this->settingsService->getCompany();
+			$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 			// Vorpruefen statt den Beleg (documentFor) unbedingt an ArchiveService
 			// zu uebergeben: PHP wertet Funktionsargumente vor dem Aufruf aus, das
 			// wuerde bei jedem Festschreiben lesen/erzeugen, auch wenn die Ablage
@@ -1410,7 +1417,7 @@ class InvoiceService {
 			throw $this->notDraft($invoice, $this->l10n->t('Die Vorschau ist nur für Entwürfe verfügbar. Festgeschriebene Rechnungen können als PDF heruntergeladen werden.'));
 		}
 		$items = $this->itemMapper->findByInvoice((int)$invoice->getId());
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($invoice->getCompanyId());
 		$content = $this->zugferdService->generateDraftPreviewPdf($invoice, $items, $settings);
 		return ['filename' => 'entwurf-' . $invoice->getId() . '.pdf', 'content' => $content];
 	}
@@ -1743,6 +1750,7 @@ class InvoiceService {
 	}
 
 	private function copyDocumentHeader(Invoice $from, Invoice $to): ?string {
+		$to->setCompanyId($from->getCompanyId());
 		$this->copyRecipient($from, $to);
 		$to->setSellerContactPerson($from->getSellerContactPerson());
 		$to->setSellerContactPhone($from->getSellerContactPhone());
@@ -1800,12 +1808,12 @@ class InvoiceService {
 	 * @param list<string> $warnings Hinweise an den Klienten, siehe WARNING_*
 	 * @return InvoiceItem[]
 	 */
-	private function extractItems(array $data, array &$warnings = [], ?bool $smallBusiness = null): array {
+	private function extractItems(array $data, ?int $companyId, array &$warnings = [], ?bool $smallBusiness = null): array {
 		$raw = $data['items'] ?? [];
 		if (!is_array($raw)) {
 			return [];
 		}
-		$smallBusiness ??= $this->settingsService->getCompany()->getSmallBusiness() === 1;
+		$smallBusiness ??= $this->settingsService->getCompany($companyId)->getSmallBusiness() === 1;
 
 		$items = [];
 		$sort = 0;
@@ -1894,7 +1902,7 @@ class InvoiceService {
 		// VAT is dropped to 0 for §19 small businesses and for special tax cases
 		// (reverse charge / intra-community / export) — see ZugferdService for the
 		// matching EN16931 category codes and exemption reasons.
-		$smallBusiness = $smallBusinessOverride ?? ($this->settingsService->getCompany()->getSmallBusiness() === 1);
+		$smallBusiness = $smallBusinessOverride ?? ($this->settingsService->getCompany($invoice->getCompanyId())->getSmallBusiness() === 1);
 		// Den Fall an der Rechnung festhalten (#181). Hier und nicht anderswo,
 		// weil an dieser Stelle ohnehin die Summen daraus entstehen — so koennen
 		// gespeicherter Schalter und gespeicherte Betraege nicht auseinanderlaufen.
@@ -1905,7 +1913,7 @@ class InvoiceService {
 		$totals = InvoiceCalculator::computeTotals($lines, $taxExempt, (int)$invoice->getRoundingAdjustmentCents());
 		// Beschriftungen aus den Einstellungen frieren mit ein; Kopien
 		// behalten die Beschriftung ihres Originals (labelsByRate).
-		$labels = $labelsByRate ?? $this->settingsLabelsByRate();
+		$labels = $labelsByRate ?? $this->settingsLabelsByRate($invoice->getCompanyId());
 		if ($labels !== []) {
 			foreach ($totals['taxBreakdown'] as &$group) {
 				if (isset($labels[$group['rateBp']])) {
@@ -1920,9 +1928,9 @@ class InvoiceService {
 	}
 
 	/** @return array<int, string> */
-	private function settingsLabelsByRate(): array {
+	private function settingsLabelsByRate(?int $companyId): array {
 		$map = [];
-		foreach ($this->settingsService->getCompany()->taxRatesList() as $entry) {
+		foreach ($this->settingsService->getCompany($companyId)->taxRatesList() as $entry) {
 			if (($entry['label'] ?? null) !== null && $entry['label'] !== '') {
 				$map[$entry['rateBp']] = $entry['label'];
 			}
@@ -1977,7 +1985,7 @@ class InvoiceService {
 		}
 		$validUntil = $quote->getValidUntil();
 		if ($validUntil !== null) {
-			$today = $this->clock->today();
+			$today = $this->clock->today($quote->getCompanyId());
 			if ($validUntil < $today) {
 				return Invoice::QUOTE_EXPIRED;
 			}
@@ -2000,7 +2008,7 @@ class InvoiceService {
 		}
 		$due = $invoice->getDueDate();
 		if ($due !== null) {
-			$today = $this->clock->today();
+			$today = $this->clock->today($invoice->getCompanyId());
 			if ($due < $today) {
 				return Invoice::PAYMENT_OVERDUE;
 			}
@@ -2021,7 +2029,7 @@ class InvoiceService {
 	 */
 	public function markPaid(int $id, ?string $date = null, ?string $received = null): array {
 		$invoice = $this->assertNotScheduled($this->assertPayable($this->assertInvoiceType($this->findById($id))));
-		$paidAt = $this->parseDate($date) ?? $this->clock->today();
+		$paidAt = $this->parseDate($date) ?? $this->clock->today($invoice->getCompanyId());
 
 		$this->db->beginTransaction();
 		try {
@@ -2166,10 +2174,11 @@ class InvoiceService {
 	public function createOrder(string $userId, array $data): array {
 		$order = $this->newOrder($userId);
 		$this->applyHeader($order, $data + ['orderTitle' => null]);
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany(null);
+		$order->setCompanyId($settings->getId());
 		$this->directDebitService->applyToDraft($order, $data, $settings);
 		$warnings = [];
-		$items = $this->extractItems($data, $warnings);
+		$items = $this->extractItems($data, $order->getCompanyId(), $warnings);
 
 		$this->db->beginTransaction();
 		try {
@@ -2195,7 +2204,6 @@ class InvoiceService {
 	public function createOrderFromQuote(int $quoteId, string $userId, mixed $title): array {
 		$this->assertQuoteConvertible($this->assertCommittedQuote($this->findById($quoteId)));
 		$title = $this->parseOrderTitle($title);
-		$this->settingsService->getCompany();
 		$opening = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_OPENING);
 		$closing = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_INVOICE, TextSnippet::SLOT_CLOSING);
 		$quoteOpening = $this->textSnippetService->defaultContent(TextSnippet::DOC_TYPE_QUOTE, TextSnippet::SLOT_OPENING);
@@ -2649,8 +2657,9 @@ class InvoiceService {
 		$quote->setCreatedAt($now);
 		$quote->setUpdatedAt($now);
 		$this->applyHeader($quote, $data);
+		$quote->setCompanyId($this->settingsService->getCompany(null)->getId());
 		// Wie in create(): Eingaben auswerten, bevor die Transaktion aufgeht (#180).
-		$items = $this->extractItems($data);
+		$items = $this->extractItems($data, $quote->getCompanyId());
 
 		$this->db->beginTransaction();
 		try {
@@ -2713,11 +2722,10 @@ class InvoiceService {
 			throw new ValidationException($this->l10n->t('Ein Empfänger ist zum Festschreiben erforderlich.'));
 		}
 
-		// Create the settings row outside the transaction (see commit()).
-		$this->settingsService->getCompany();
+		$companyId = $this->settingsService->getCompany($quote->getCompanyId())->getId();
 
 		$now = new DateTime(); // tz-ok: Zeitstempel, Kalendertage kommen aus CompanyClock
-		$today = $this->clock->today();
+		$today = $this->clock->today($quote->getCompanyId());
 
 		$this->db->beginTransaction();
 		try {
@@ -2731,8 +2739,9 @@ class InvoiceService {
 				$quote->setNumber($this->reserveNextRevisionNumber($quote));
 				$this->markSourceSuperseded((int)$quote->getRelatedQuoteId(), $now);
 			} else {
-				$quote->setNumber($this->settingsService->reserveNextQuoteNumber($today));
+				$quote->setNumber($this->settingsService->reserveNextQuoteNumber($today, $companyId));
 			}
+			$quote->setCompanyId($companyId);
 			$quote->setStatus(Invoice::STATUS_COMMITTED);
 			$quote->setIssueDate($today);
 			$quote->setCommittedAt($now);
@@ -2855,6 +2864,7 @@ class InvoiceService {
 			$revision->setOfferFreeform($source->getOfferFreeform() ?? 0);
 			$revision->setCreatedAt($now);
 			$revision->setUpdatedAt($now);
+			$revision->setCompanyId($source->getCompanyId());
 			$this->copyRecipient($source, $revision);
 			$revision->setSellerContactPerson($source->getSellerContactPerson());
 			$revision->setSellerContactPhone($source->getSellerContactPhone());
@@ -2986,6 +2996,7 @@ class InvoiceService {
 			$invoice->setInvoiceType(Invoice::TYPE_INVOICE);
 			$invoice->setCreatedAt($now);
 			$invoice->setUpdatedAt($now);
+			$invoice->setCompanyId($quote->getCompanyId());
 			$this->copyRecipient($quote, $invoice);
 			$invoice->setSellerContactPerson($quote->getSellerContactPerson());
 			$invoice->setSellerContactPhone($quote->getSellerContactPhone());
@@ -3073,7 +3084,7 @@ class InvoiceService {
 	public function generateQuotePdf(int $id): array {
 		$quote = $this->assertCommittedQuote($this->findById($id));
 		$items = $this->itemMapper->findByInvoice((int)$quote->getId());
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($quote->getCompanyId());
 		$content = $this->zugferdService->generateQuotePdf($quote, $items, $settings);
 		return ['filename' => $this->quoteFileName($quote), 'content' => $content];
 	}
@@ -3090,7 +3101,7 @@ class InvoiceService {
 			throw new IllegalStateException($this->l10n->t('Die Vorschau ist nur für Angebots-Entwürfe verfügbar. Festgeschriebene Angebote können als PDF heruntergeladen werden.'));
 		}
 		$items = $this->itemMapper->findByInvoice((int)$quote->getId());
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($quote->getCompanyId());
 		$content = $this->zugferdService->generateQuotePreviewPdf($quote, $items, $settings);
 		return ['filename' => 'angebot-entwurf-' . $quote->getId() . '.pdf', 'content' => $content];
 	}
@@ -3106,13 +3117,13 @@ class InvoiceService {
 		if (trim($subject) === '') {
 			throw new ValidationException($this->l10n->t('Ein Betreff ist erforderlich.'));
 		}
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany($quote->getCompanyId());
 		$items = $this->itemMapper->findByInvoice((int)$quote->getId());
 		$pdf = $this->zugferdService->generateQuotePdf($quote, $items, $settings);
 		$fileName = $this->quoteFileName($quote);
 		// Die hinterlegten Anhänge ziehen bei jedem Kundenversand mit.
 		$attachments = $this->attachmentService->forMail($quote, $fileName);
-		$this->mailService->sendInvoicePdf($to, $subject, $body, $pdf, $fileName, $settings, $this->settingsService->getSmtpConfig(), $attachments);
+		$this->mailService->sendInvoicePdf($to, $subject, $body, $pdf, $fileName, $settings, $this->settingsService->getSmtpConfig($quote->getCompanyId()), $attachments);
 		$this->auditService->recordNow(AuditEntry::SEND, $quote);
 		return array_map(static fn (MailAttachment $attachment): string => $attachment->name, $attachments);
 	}

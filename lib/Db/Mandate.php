@@ -21,6 +21,8 @@ use OCP\DB\Types;
  *
  * @method string getReference()
  * @method void setReference(string $reference)
+ * @method ?int getCompanyId()
+ * @method void setCompanyId(?int $companyId)
  * @method string getScheme()
  * @method void setScheme(string $scheme)
  * @method int getRecurring()
@@ -85,6 +87,7 @@ class Mandate extends Entity implements JsonSerializable {
 	public const EXPIRY_MONTHS = 36;
 
 	protected ?string $reference = null;
+	protected ?int $companyId = null;
 	protected ?string $scheme = null;
 	protected ?int $recurring = null;
 	protected ?\DateTime $signedAt = null;
@@ -109,6 +112,7 @@ class Mandate extends Entity implements JsonSerializable {
 
 	public function __construct() {
 		$this->addType('reference', Types::STRING);
+		$this->addType('companyId', Types::INTEGER);
 		$this->addType('scheme', Types::STRING);
 		$this->addType('recurring', Types::SMALLINT);
 		$this->addType('signedAt', Types::DATE);

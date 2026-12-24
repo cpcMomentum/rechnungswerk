@@ -49,6 +49,8 @@ class OrderServiceTest extends TestCase {
 	private InvoiceService $invoices;
 	private OrderService $orders;
 	private Settings $settings;
+	/** @var array<int, Settings> further companies by id */
+	private array $companies = [];
 	private bool $enabled = true;
 	private int $nextNumber = 41;
 	/** @var array<int, Invoice> */
@@ -108,7 +110,7 @@ class OrderServiceTest extends TestCase {
 		$this->settings = new Settings();
 		$this->settings->setCompanyName('Muster GmbH');
 		$settingsService = $this->createMock(SettingsService::class);
-		$settingsService->method('getCompany')->willReturnCallback(fn (): Settings => $this->settings);
+		$settingsService->method('getCompany')->willReturnCallback(fn (?int $id): Settings => $this->companies[$id ?? 0] ?? $this->settings);
 		$settingsService->method('reserveNextNumber')->willReturnCallback(fn (): string => 'RE-2026-00' . $this->nextNumber++);
 		$audit = $this->createMock(AuditService::class);
 		$audit->method('record')->willReturnCallback(function (string $action, Invoice $document, ?int $cents = null): void {
@@ -342,6 +344,18 @@ class OrderServiceTest extends TestCase {
 			$this->assertRefused(IllegalStateException::class, 'Kleinunternehmer', $action);
 		}
 		$this->assertSame(41, $this->nextNumber);
+	}
+
+	public function testTheTaxationOfTheOwnCompanyCounts(): void {
+		$id = $this->order();
+		$this->companies[8] = new Settings();
+		$this->companies[8]->setSmallBusiness(1);
+		$this->advance($id);
+		$this->rows[$id]->setCompanyId(8);
+
+		foreach ([fn () => $this->advance($id), fn () => $this->orders->createFinal($id, 'alice')] as $action) {
+			$this->assertRefused(IllegalStateException::class, 'Kleinunternehmer', $action);
+		}
 	}
 
 	/** @return iterable<string, array{string, mixed}> */
