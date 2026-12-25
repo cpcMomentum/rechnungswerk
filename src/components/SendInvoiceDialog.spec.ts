@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SendInvoiceDialog from '@/components/SendInvoiceDialog.vue'
 import { customerMailFallbackBody, customerMailSubject } from '@/utils/customerMail'
-import type { InvoiceDetail, InvoiceType } from '@/types/api'
+import type { InvoiceDetail, InvoiceType, TextSnippet } from '@/types/api'
 
 // Simulates a user with an English UI: every t() call comes back translated.
 vi.mock('@nextcloud/l10n', () => ({
@@ -151,5 +151,72 @@ describe('SendInvoiceDialog: Anhänge für den Kundenversand (#489)', () => {
 		await fillForm(w)
 
 		expect(sendButton(w).disabled).toBe(false)
+	})
+})
+
+describe('SendInvoiceDialog: Mailtext aus Textbaustein (#566)', () => {
+	const snippets = [
+		{ id: 1, docType: 'invoice', slot: 'opening', label: 'Stammkunde', content: 'Hallo,\nanbei die Rechnung.' },
+		{ id: 2, docType: 'invoice', slot: 'closing', label: 'Gruß', content: 'Viele Grüße' },
+		{ id: 3, docType: 'invoice', slot: 'closing', label: 'Leer', content: null },
+	] as unknown as TextSnippet[]
+
+	function dialog(list?: TextSnippet[]) {
+		return mount(SendInvoiceDialog, {
+			props: { open: true, invoice: beleg('invoice', 'RE-1'), defaultBody: 'Standard', snippets: list },
+		})
+	}
+
+	const body = (w: ReturnType<typeof dialog>) => (w.find('textarea').element as HTMLTextAreaElement).value
+
+	it('bietet die Bausteine an und startet mit dem Standardtext', () => {
+		const w = dialog(snippets)
+
+		expect(w.findAll('option').map(o => o.text())).toEqual(['EN:— Standardtext —', 'Stammkunde', 'Gruß', 'Leer'])
+		expect(w.findAll('optgroup')).toHaveLength(2)
+		expect(body(w)).toBe('Standard')
+	})
+
+	it('überschreibt die Nachricht und sendet den Baustein', async () => {
+		const w = dialog(snippets)
+		await w.find('textarea').setValue('Von Hand')
+		await w.find('select').setValue('1')
+
+		expect(body(w)).toBe('Hallo,\nanbei die Rechnung.')
+		await w.findAll('button')[1].trigger('click')
+		expect(w.emitted('send')?.[0]).toEqual([
+			{ to: 'kunde@example.org', subject: 'Rechnung RE-1', body: 'Hallo,\nanbei die Rechnung.' },
+		])
+	})
+
+	it('leert die Nachricht bei einem Baustein ohne Text', async () => {
+		const w = dialog(snippets)
+		await w.find('select').setValue('3')
+
+		expect(body(w)).toBe('')
+	})
+
+	it('fällt beim Abwählen auf den Standardtext zurück', async () => {
+		const w = dialog(snippets)
+		await w.find('select').setValue('2')
+		expect(body(w)).toBe('Viele Grüße')
+		await w.findAll('option')[0].setValue()
+
+		expect(body(w)).toBe('Standard')
+	})
+
+	it('setzt Auswahl und Text beim erneuten Öffnen zurück', async () => {
+		const w = dialog(snippets)
+		await w.find('select').setValue('1')
+		await w.setProps({ open: false })
+		await w.setProps({ open: true })
+
+		expect((w.find('select').element as HTMLSelectElement).selectedIndex).toBe(0)
+		expect(body(w)).toBe('Standard')
+	})
+
+	it('zeigt das Feld ohne Bausteine nicht', () => {
+		expect(dialog([]).find('select').exists()).toBe(false)
+		expect(dialog().find('select').exists()).toBe(false)
 	})
 })

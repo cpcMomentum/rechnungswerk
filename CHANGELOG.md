@@ -17,6 +17,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Aufträge lassen sich auch ohne WerkPlus abschließen
 - **Auswertung:** Abschläge zählen in beiden Sichten am Zahlungstag mit dem erhaltenen Betrag. Die Belegliste kennzeichnet
   Abschläge und Schlussrechnungen
+- **Versand an Kunden (#566):** Beim Senden einer Rechnung oder eines Angebots lässt sich der Mailtext aus einem
+  Textbaustein übernehmen. Ohne Auswahl bleibt es beim bisherigen Text aus dem Beleg
 
 ### Changed
 

@@ -14,6 +14,16 @@
 				<input v-model="form.subject" class="input" type="text" />
 			</label>
 
+			<label v-if="snippetGroups.length > 0" class="field">
+				<span>{{ t('rechnungswerk', 'Aus Textbaustein einfügen') }}</span>
+				<select v-model="snippetId" class="input" @change="applySnippet">
+					<option :value="null">{{ t('rechnungswerk', '— Standardtext —') }}</option>
+					<optgroup v-for="g in snippetGroups" :key="g.slot" :label="t('rechnungswerk', SNIPPET_SLOT_LABELS[g.slot])">
+						<option v-for="s in g.items" :key="s.id" :value="s.id">{{ s.label }}</option>
+					</optgroup>
+				</select>
+			</label>
+
 			<label class="field">
 				<span>{{ t('rechnungswerk', 'Nachricht') }}</span>
 				<textarea v-model="form.body" class="input" rows="6" />
@@ -42,7 +52,7 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import SendIcon from 'vue-material-design-icons/Send.vue'
 import DocumentAttachments from '@/components/DocumentAttachments.vue'
-import type { InvoiceDetail } from '@/types/api'
+import { SNIPPET_SLOT_LABELS, type InvoiceDetail, type SnippetSlot, type TextSnippet } from '@/types/api'
 import type { AttachmentKind } from '@/api/attachments'
 import { useAttachmentStore } from '@/stores/attachmentStore'
 import { escCloses } from '@/utils/modalEsc'
@@ -52,6 +62,8 @@ const props = defineProps<{
 	open: boolean
 	invoice: InvoiceDetail | null
 	defaultBody: string
+	/** Text snippets offered as mail text (#566). */
+	snippets?: TextSnippet[]
 	saving?: boolean
 	/** Wording of the dialog: an invoice (default) or a quote (#111). */
 	kind?: 'invoice' | 'quote'
@@ -99,6 +111,19 @@ const form = reactive<{ to: string, subject: string, body: string }>({
 	body: '',
 })
 
+const snippetId = ref<number | null>(null)
+
+const SNIPPET_SLOTS: SnippetSlot[] = ['opening', 'closing']
+const snippetGroups = computed(() => SNIPPET_SLOTS
+	.map(slot => ({ slot, items: (props.snippets ?? []).filter(s => s.slot === slot) }))
+	.filter(g => g.items.length > 0))
+
+/** Replaces the message with the chosen snippet; without one, back to the default text. */
+function applySnippet() {
+	const snippet = props.snippets?.find(s => s.id === snippetId.value)
+	form.body = snippet ? (snippet.content ?? '') : props.defaultBody
+}
+
 const isValid = computed(() => /\S+@\S+\.\S+/.test(form.to.trim()) && form.subject.trim() !== '')
 
 watch(() => props.open, (open) => {
@@ -108,6 +133,7 @@ watch(() => props.open, (open) => {
 	const inv = props.invoice
 	form.to = inv?.recipientEmail ?? ''
 	form.subject = customerMailSubject(inv?.invoiceType ?? (isQuote.value ? 'quote' : 'invoice'), inv?.number)
+	snippetId.value = null
 	form.body = props.defaultBody
 	nextTick(() => toInput.value?.focus())
 }, { immediate: true })

@@ -1515,7 +1515,9 @@
 		"Der Rundungsausgleich ist höher als der Rest. Setze ihn auf 0, dann lässt sich die Schlussrechnung festschreiben.": "L'ajustement d'arrondi est supérieur au solde. Mettez-le à 0 pour pouvoir valider la facture finale.",
 		"Rest netto": "Solde net",
 		"Auf dieser Schlussrechnung ist nichts mehr offen, deshalb gibt es keine Zahlung zum Zurücknehmen.": "Cette facture finale n'a plus de solde, il n'y a donc pas de paiement à annuler.",
-		"Diese Schlussrechnung gehört zum Auftrag „{title}“. Du kannst die Positionen anpassen, etwa für Nachträge. Kunde und Steuerfall kommen aus dem Auftrag. Prüfe den Leistungszeitraum: Er stammt aus der Planung.": "Cette facture finale appartient à la commande « {title} ». Vous pouvez adapter les positions, par exemple pour des travaux supplémentaires. Le client et le cas fiscal proviennent de la commande. Vérifiez la période de prestation : elle provient de la planification."
+		"Diese Schlussrechnung gehört zum Auftrag „{title}“. Du kannst die Positionen anpassen, etwa für Nachträge. Kunde und Steuerfall kommen aus dem Auftrag. Prüfe den Leistungszeitraum: Er stammt aus der Planung.": "Cette facture finale appartient à la commande « {title} ». Vous pouvez adapter les positions, par exemple pour des travaux supplémentaires. Le client et le cas fiscal proviennent de la commande. Vérifiez la période de prestation : elle provient de la planification.",
+		"Aus Textbaustein einfügen": "Insérer depuis un modèle de texte",
+		"— Standardtext —": "— texte par défaut —"
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }
