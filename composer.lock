@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2ad0c13b67b4a893c570d778b3555f70",
+    "content-hash": "0f126c40a93bf5d015369bd29ef74213",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -113,16 +113,16 @@
         },
         {
             "name": "digitick/sepa-xml",
-            "version": "3.2.0",
+            "version": "3.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-sepa-xml/php-sepa-xml.git",
-                "reference": "1b876013bee9c49d9d9e61e6d17e195898a12037"
+                "reference": "a35febe86aab780dca7f4794136c6c2fdb90e9e8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-sepa-xml/php-sepa-xml/zipball/1b876013bee9c49d9d9e61e6d17e195898a12037",
-                "reference": "1b876013bee9c49d9d9e61e6d17e195898a12037",
+                "url": "https://api.github.com/repos/php-sepa-xml/php-sepa-xml/zipball/a35febe86aab780dca7f4794136c6c2fdb90e9e8",
+                "reference": "a35febe86aab780dca7f4794136c6c2fdb90e9e8",
                 "shasum": ""
             },
             "require": {
@@ -175,9 +175,9 @@
             ],
             "support": {
                 "issues": "https://github.com/php-sepa-xml/php-sepa-xml/issues",
-                "source": "https://github.com/php-sepa-xml/php-sepa-xml/tree/3.2.0"
+                "source": "https://github.com/php-sepa-xml/php-sepa-xml/tree/3.3.0"
             },
-            "time": "2026-09-14T12:57:50+00:00"
+            "time": "2026-12-25T12:41:37+00:00"
         },
         {
             "name": "doctrine/instantiator",
