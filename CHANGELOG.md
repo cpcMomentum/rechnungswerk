@@ -36,6 +36,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Rechnungen:** Festgeschriebene Belege zeigen im Editor weiter ihre eigene Umsatzsteuer, auch wenn die Firma später auf
   Kleinunternehmer oder zurück wechselt. An gespeicherten Beträgen und PDFs ändert sich nichts
 
+### Security
+
+- **Bibliotheken:** Die Pakete für die PDF-Erzeugung (masterminds/html5 2.15.1) und den Mailversand (PHPMailer 7.5.3) sind
+  aktualisiert. Für die bisherigen Versionen sind Sicherheitslücken gemeldet, die RechnungsWerk nach unserer Prüfung nicht betreffen
+
 ## [0.11.0] - 2026-12-23
 
 ### Added
