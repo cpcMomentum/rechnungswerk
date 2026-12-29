@@ -52,6 +52,7 @@ class AuditEntry extends Entity {
 	protected ?int $documentId = null;
 	protected ?string $documentType = null;
 	protected ?string $documentNumber = null;
+	protected ?int $companyId = null;
 
 	public function __construct() {
 		$this->addType('createdAt', Types::INTEGER);
@@ -61,5 +62,6 @@ class AuditEntry extends Entity {
 		$this->addType('documentId', Types::INTEGER);
 		$this->addType('documentType', Types::STRING);
 		$this->addType('documentNumber', Types::STRING);
+		$this->addType('companyId', Types::INTEGER);
 	}
 }

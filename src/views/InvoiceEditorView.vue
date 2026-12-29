@@ -2,15 +2,16 @@
 	<div class="rw-view rw-view--narrow">
 		<div class="rw-editor-head">
 			<NcBreadcrumbs>
-				<NcBreadcrumb :name="isRecurring ? t('rechnungswerk', 'Serienrechnungen') : isQuote ? t('rechnungswerk', 'Angebote') : t('rechnungswerk', 'Rechnungen')" :to="{ name: listRoute }" />
+				<NcBreadcrumb :name="isOrder ? t('rechnungswerk', 'Aufträge') : isRecurring ? t('rechnungswerk', 'Serienrechnungen') : isQuote ? t('rechnungswerk', 'Angebote') : t('rechnungswerk', 'Rechnungen')" :to="{ name: listRoute }" />
 				<NcBreadcrumb :name="headerTitle" />
 			</NcBreadcrumbs>
-			<span v-if="invoice" class="rw-status-group">
+			<span v-if="invoice && !isOrder" class="rw-status-group">
 				<span class="rw-status-tag">
 					<component :is="statusIcon(invoice.status)" :size="18" :class="['rw-sicon', `rw-sicon--${invoice.status}`]" />
 					{{ statusLabel }}
 				</span>
 				<span v-if="!isQuote && invoice.invoiceType !== 'invoice'" v-tooltip="typeTooltip" class="rw-pill">{{ typeLabel }}</span>
+				<span v-if="invoice.billingKind" class="rw-pill">{{ invoice.billingKind === 'final' ? t('rechnungswerk', 'Schlussrechnung') : t('rechnungswerk', 'Abschlag') }}</span>
 				<span v-if="isQuote && invoice.relatedQuoteNumber" class="rw-pill">{{ t('rechnungswerk', 'Revision von {number}', { number: invoice.relatedQuoteNumber }) }}</span>
 				<span v-if="invoice.datevStatus && datevStatusLabel" class="rw-status-tag" :title="t('rechnungswerk', 'DATEV-Übergabe')">
 					<component :is="datevIcon(invoice.datevStatus)" :size="18" :class="['rw-sicon', `rw-sicon--datev-${invoice.datevStatus}`]" />
@@ -21,8 +22,29 @@
 
 		<NcNoteCard v-if="error" type="error" :text="error" />
 		<NcNoteCard v-if="notice" type="success" :text="notice" />
-		<NcNoteCard v-if="readonly && !recurringLocked" type="info"
-			:text="isRecurring
+		<NcNoteCard v-if="orderLocked" type="info"
+			:text="t('rechnungswerk', 'Neue Aufträge und Abschlagsrechnungen sind Teil von WerkPlus. Angefangene Aufträge kannst du weiter bearbeiten.')">
+			<template #actions>
+				<WerkPlusUnlockLink />
+			</template>
+		</NcNoteCard>
+		<NcNoteCard v-if="advanceLocked" type="info"
+			:text="t('rechnungswerk', 'Abschlagsrechnungen sind Teil von WerkPlus. Ohne WerkPlus lässt sich dieser Entwurf nicht festschreiben.')">
+			<template #actions>
+				<WerkPlusUnlockLink />
+			</template>
+		</NcNoteCard>
+		<NcNoteCard v-if="openAdvances.length > 0" type="warning" data-test="open-advances">
+			{{ t('rechnungswerk', 'Noch nicht erledigte Abschläge: {list}. Erfasse im Auftrag zuerst die Zahlung, storniere sie oder lösche den Entwurf. Danach lässt sich die Schlussrechnung festschreiben.', { list: openAdvances.join(', ') }, undefined, { escape: false }) }}
+		</NcNoteCard>
+		<NcNoteCard v-else-if="overpaid" type="warning"
+			:text="roundingExceedsRest
+				? t('rechnungswerk', 'Der Rundungsausgleich ist höher als der Rest. Setze ihn auf 0, dann lässt sich die Schlussrechnung festschreiben.')
+				: t('rechnungswerk', 'Die erhaltenen Abschläge sind höher als die Endsumme. So lässt sich die Schlussrechnung nicht festschreiben.')" />
+		<NcNoteCard v-if="readonly && !recurringLocked && !orderLocked" type="info"
+			:text="isOrder
+				? t('rechnungswerk', 'Du hast keine Berechtigung, diesen Auftrag zu ändern.')
+				: isRecurring
 				? recurring?.status === 'ended'
 					? t('rechnungswerk', 'Diese Serie ist beendet und kann nicht mehr geändert werden.')
 					: t('rechnungswerk', 'Du hast keine Berechtigung, diese Serie zu ändern.')
@@ -47,20 +69,37 @@
 				{{ t('rechnungswerk', 'Serie öffnen') }}
 			</router-link>
 		</NcNoteCard>
+		<NcNoteCard v-if="!isOrder && invoice?.orderId != null" type="info">
+			{{ isAdvance && !readonly
+				? t('rechnungswerk', 'Betrag, Kunde und Steuerfall kommen aus dem Auftrag „{title}“. Für einen anderen Betrag den Entwurf löschen und neu anlegen.', { title: invoice.orderTitle ?? '' }, undefined, { escape: false })
+				: isFinal && !readonly
+				? t('rechnungswerk', 'Diese Schlussrechnung gehört zum Auftrag „{title}“. Du kannst die Positionen anpassen, etwa für Nachträge. Kunde und Steuerfall kommen aus dem Auftrag. Prüfe den Leistungszeitraum: Er stammt aus der Planung.', { title: invoice.orderTitle ?? '' }, undefined, { escape: false })
+				: t('rechnungswerk', 'Diese Rechnung gehört zum Auftrag „{title}“.', { title: invoice.orderTitle ?? '' }, undefined, { escape: false }) }}
+			<router-link class="rw-doc-link" :to="{ name: 'order-detail', params: { id: String(invoice.orderId) } }">
+				{{ t('rechnungswerk', 'Auftrag öffnen') }}
+			</router-link>
+		</NcNoteCard>
 		<NcNoteCard v-if="automationFailure" type="warning" data-test="automation-failure" :text="automationFailureText" />
 
 		<!-- Kopfdaten -->
 		<section v-if="!isRecurring" class="rw-section">
-			<h3>{{ isQuote ? t('rechnungswerk', 'Angebotsdaten') : t('rechnungswerk', 'Rechnungsdaten') }}</h3>
+			<h3>{{ isOrder ? t('rechnungswerk', 'Auftragsdaten') : isQuote ? t('rechnungswerk', 'Angebotsdaten') : t('rechnungswerk', 'Rechnungsdaten') }}</h3>
+			<div v-if="isOrder" class="rw-form-row">
+				<label class="rw-field"><span>{{ t('rechnungswerk', 'Bezeichnung des Auftrags') }}</span>
+					<input v-model="orderTitle" class="rw-input" type="text" maxlength="255" data-test="order-title" :readonly="readonly"
+						:placeholder="t('rechnungswerk', 'z. B. Dachausbau Einfamilienhaus')" /></label>
+			</div>
 			<div class="rw-form-row">
-				<label class="rw-field invoice-no"><span>{{ isQuote ? t('rechnungswerk', 'Angebotsnummer') : t('rechnungswerk', 'Rechnungsnummer') }}</span>
+				<label v-if="!isOrder" class="rw-field invoice-no"><span>{{ isQuote ? t('rechnungswerk', 'Angebotsnummer') : t('rechnungswerk', 'Rechnungsnummer') }}</span>
 					<input class="rw-input" type="text" readonly :value="invoice?.number ?? t('rechnungswerk', '(wird vergeben)')" /></label>
-				<label class="rw-field"><span>{{ isQuote ? t('rechnungswerk', 'Geplanter Leistungszeitraum (optional)') : t('rechnungswerk', 'Leistungsdatum /-zeitraum') }}</span>
+				<label class="rw-field"><span>{{ expectsPeriod ? t('rechnungswerk', 'Voraussichtlich ab (optional)') : isQuote ? t('rechnungswerk', 'Geplanter Leistungszeitraum (optional)') : t('rechnungswerk', 'Leistungsdatum /-zeitraum') }}</span>
 					<input v-model="form.performancePeriodStart" class="rw-input" type="date" :readonly="readonly" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'bis (optional)') }}</span>
 					<input v-model="form.performancePeriodEnd" class="rw-input" type="date" :readonly="readonly" /></label>
 			</div>
-			<p class="rw-hint">{{ isQuote
+			<p class="rw-hint">{{ expectsPeriod
+				? t('rechnungswerk', 'Wann die Leistung voraussichtlich erbracht wird. Steht als Hinweis auf jeder Abschlagsrechnung; ohne Angabe steht dort, dass der Zeitpunkt noch nicht feststeht.')
+				: isQuote
 				? t('rechnungswerk', 'Optional: geplanter Termin oder Zeitraum der Leistung. Nur das erste Feld → Datum, beide Felder → Zeitraum. Für ein Angebot nicht verpflichtend.')
 				: t('rechnungswerk', 'Pflichtangabe nach § 14 UStG: Nur das erste Feld ausfüllen → Leistungsdatum. Beide Felder → Leistungszeitraum.') }}</p>
 			<!-- Open on load when any field has a value (#365); toggling stays manual. -->
@@ -201,14 +240,15 @@
 		<!-- Empfänger -->
 		<section class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Empfänger') }}</h3>
-			<div v-if="!readonly" class="rw-form-row">
+			<div v-if="!readonly && !orderBound" class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Kunde übernehmen') }}</span>
 					<CustomerPicker @select="onCustomerSelect" />
 					<span class="rw-hint">{{ t('rechnungswerk', 'Kunde auswählen, um die Empfängerdaten automatisch zu übernehmen.') }}</span></label>
 			</div>
 			<div class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Name') }}</span>
-					<ContactPicker v-if="!readonly" v-model="form.recipientName" @select="onContactSelect" />
+					<ContactPicker v-if="!readonly && !orderBound" v-model="form.recipientName" @select="onContactSelect" />
+					<input v-else-if="!readonly" v-model="form.recipientName" class="rw-input" type="text" :readonly="orderBound && !!invoice?.recipientName" />
 					<input v-else class="rw-input" type="text" readonly :value="form.recipientName" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'E-Mail') }}</span>
 					<input v-model="form.recipientEmail" class="rw-input" type="email" :readonly="readonly" /></label>
@@ -226,11 +266,11 @@
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Ort') }}</span>
 					<input v-model="form.recipientCity" class="rw-input" type="text" :readonly="readonly" /></label>
 				<label class="rw-field rw-field--country"><span>{{ t('rechnungswerk', 'Land') }}</span>
-					<CountrySelect v-model="form.recipientCountry" :disabled="readonly" /></label>
+					<CountrySelect v-model="form.recipientCountry" :disabled="readonly || (orderBound && !!invoice?.recipientCountry)" /></label>
 			</div>
 			<div class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'USt-IdNr. (optional)') }}</span>
-					<input v-model="form.recipientVatId" class="rw-input" type="text" :readonly="readonly" /></label>
+					<input v-model="form.recipientVatId" class="rw-input" type="text" :readonly="readonly || (orderBound && !!invoice?.recipientVatId)" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Ansprechpartner (optional)') }}</span>
 					<input v-model="form.recipientContactPerson" class="rw-input" type="text" :readonly="readonly" /></label>
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Telefon (optional)') }}</span>
@@ -246,7 +286,7 @@
 
 		<!-- Rechnungssteller / Ansprechpartner (Verkäuferseite) -->
 		<section class="rw-section">
-			<h3>{{ isQuote ? t('rechnungswerk', 'Ansprechpartner (für dieses Angebot)') : t('rechnungswerk', 'Ansprechpartner (für diese Rechnung)') }}</h3>
+			<h3>{{ isOrder ? t('rechnungswerk', 'Ansprechpartner (für diesen Auftrag)') : isQuote ? t('rechnungswerk', 'Ansprechpartner (für dieses Angebot)') : t('rechnungswerk', 'Ansprechpartner (für diese Rechnung)') }}</h3>
 			<div class="rw-form-row">
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'Name') }}</span>
 					<input v-model="form.sellerContactPerson" class="rw-input" type="text" :readonly="readonly" /></label>
@@ -255,7 +295,9 @@
 				<label class="rw-field"><span>{{ t('rechnungswerk', 'E-Mail') }}</span>
 					<input v-model="form.sellerContactEmail" class="rw-input" type="email" :readonly="readonly" /></label>
 			</div>
-			<p class="rw-hint">{{ isQuote
+			<p class="rw-hint">{{ isOrder
+				? t('rechnungswerk', 'Gilt für alle Rechnungen dieses Auftrags und lässt sich dort noch ändern; leer lassen → Firmenkontakt.')
+				: isQuote
 				? t('rechnungswerk', 'Vorbelegt aus deinem Ansprechpartner unter „Einstellungen“, sonst aus dem zentralen Firmenkontakt. Für dieses Angebot änderbar; leer lassen → Firmenkontakt.')
 				: t('rechnungswerk', 'Vorbelegt aus deinem Ansprechpartner unter „Einstellungen“, sonst aus dem zentralen Firmenkontakt. Für diese Rechnung änderbar; leer lassen → Firmenkontakt.') }}</p>
 		</section>
@@ -284,10 +326,37 @@
 			<InvoiceItemsTable
 				v-model:items="items"
 				:products="productStore.products"
-				:readonly="readonly"
-				:smallBusiness="settingsStore.settings?.smallBusiness ?? false"
+				:readonly="readonly || isAdvance"
+				:smallBusiness="smallBusiness"
 				:specialTaxCase="form.specialTaxCase"
 				:defaultTaxRateBp="settingsStore.settings?.defaultTaxRateBp ?? 1900" />
+		</section>
+
+		<section v-if="isFinal" class="rw-section" data-test="deductions">
+			<h3>{{ t('rechnungswerk', 'Erhaltene Abschläge') }}</h3>
+			<p class="rw-hint">
+				{{ deductions.length > 0
+					? t('rechnungswerk', 'Erhaltene Abschläge werden automatisch abgezogen. Die Abzüge lassen sich nicht ändern.')
+					: t('rechnungswerk', 'Zu diesem Auftrag gibt es keinen erhaltenen Abschlag.') }}
+			</p>
+			<div v-if="deductions.length > 0" class="rw-table-wrap">
+				<table class="rw-table">
+					<thead>
+						<tr>
+							<th>{{ t('rechnungswerk', 'Bezeichnung') }}</th>
+							<th v-if="!smallBusiness" class="num">{{ t('rechnungswerk', 'USt') }}</th>
+							<th class="num">{{ t('rechnungswerk', 'Summe netto') }}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="item in deductions" :key="item.id">
+							<td>{{ item.name }}</td>
+							<td v-if="!smallBusiness" class="num">{{ formatTaxRate(taxExempt ? 0 : item.taxRateBp) }}</td>
+							<td class="num">{{ formatCents(item.lineTotalCents) }}</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
 		</section>
 
 		<!-- Steuer & Summen -->
@@ -297,7 +366,7 @@
 				<div class="rw-taxsums__fields">
 					<div class="rw-form-row">
 						<label class="rw-field"><span>{{ t('rechnungswerk', 'Steuerfall') }}</span>
-							<select v-model="form.specialTaxCase" class="rw-input" :disabled="readonly">
+							<select v-model="form.specialTaxCase" class="rw-input" :disabled="readonly || orderBound">
 								<option value="">{{ t('rechnungswerk', 'Regelbesteuerung') }}</option>
 								<option value="reverse_charge">{{ t('rechnungswerk', 'Reverse Charge (§ 13b – Steuerschuldnerschaft des Leistungsempfängers)') }}</option>
 								<option value="intra_community">{{ t('rechnungswerk', 'Innergemeinschaftliche Lieferung (steuerfrei)') }}</option>
@@ -307,11 +376,11 @@
 					</div>
 					<div v-if="form.specialTaxCase === 'exempt_domestic'" class="rw-form-row">
 						<label class="rw-field"><span>{{ t('rechnungswerk', 'Befreiungsgrund') }}</span>
-							<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly" /></label>
+							<input v-model="form.taxExemptionReason" class="rw-input" type="text" maxlength="255" :disabled="readonly || orderBound" /></label>
 					</div>
 					<NcNoteCard v-if="form.specialTaxCase !== ''" type="info"
 						:text="t('rechnungswerk', 'Für diesen Steuerfall wird keine Umsatzsteuer berechnet (0 %). Ein entsprechender Hinweis erscheint auf der Rechnung.')" />
-					<div class="rw-form-row">
+					<div v-if="!isOrder && !isAdvance" class="rw-form-row">
 						<label class="rw-field"><span>{{ t('rechnungswerk', 'Rundungsausgleich') }}</span>
 							<input v-model="form.roundingAdjustmentCents" class="rw-input" type="number" step="0.01" :readonly="readonly"
 								:placeholder="t('rechnungswerk', 'z. B. 0,01 für einen festen Endbetrag')" /></label>
@@ -364,9 +433,9 @@
 			<div class="rw-form-row">
 				<label class="rw-field payterm-days"><span>{{ t('rechnungswerk', 'Zahlungsziel (Tage)') }}</span>
 					<input v-model="form.paymentTermDays" class="rw-input" type="number" min="0" step="1" :readonly="readonly" /></label>
-				<label class="rw-field"><span>{{ t('rechnungswerk', 'Fällig am') }}</span>
+				<label v-if="!isOrder" class="rw-field"><span>{{ t('rechnungswerk', 'Fällig am') }}</span>
 					<input class="rw-input" type="text" readonly :value="dueDatePreview || '—'" /></label>
-				<label v-if="form.paymentMethod !== 'sepa_dd'" class="rw-field"><span>{{ t('rechnungswerk', 'Skonto') }}</span>
+				<label v-if="form.paymentMethod !== 'sepa_dd' && !isOrder && !isAdvance" class="rw-field"><span>{{ t('rechnungswerk', 'Skonto') }}</span>
 					<input v-model="form.discountTerms" class="rw-input" type="text" :readonly="readonly"
 						:placeholder="t('rechnungswerk', 'z. B. 2 % bei Zahlung bis …')" /></label>
 			</div>
@@ -429,7 +498,7 @@
 		</section>
 
 		<!-- Anhänge für den Kundenversand -->
-		<section class="rw-section">
+		<section v-if="!isOrder" class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Anhänge für den Kundenversand') }}</h3>
 			<template v-if="isRecurring && recurring">
 				<p class="rw-hint">{{ t('rechnungswerk', 'Diese Anhänge übernimmt jede Rechnung, die die Serie ab jetzt erzeugt.') }}</p>
@@ -439,7 +508,7 @@
 			<p v-else class="rw-hint">{{ t('rechnungswerk', 'Anhänge lassen sich nach dem ersten Speichern hinzufügen.') }}</p>
 		</section>
 
-		<section v-if="invoice && (!isRecurring || recurring)" class="rw-section">
+		<section v-if="invoice && !isOrder && (!isRecurring || recurring)" class="rw-section">
 			<h3>{{ t('rechnungswerk', 'Verlauf') }}</h3>
 			<AuditTrail
 				:documentId="isRecurring && recurring ? recurring.id : invoice.id"
@@ -449,7 +518,8 @@
 
 		<!-- Sticky actions -->
 		<div class="rw-action-bar">
-			<template v-if="isRecurring">
+			<NcButton v-if="isOrder && !readonly" variant="primary" :disabled="saving" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
+			<template v-else-if="isRecurring">
 				<NcButton v-if="!readonly" :disabled="saving" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
 				<NcButton v-if="recurring && canEdit" variant="error" :disabled="saving" @click="askDelete">
 					{{ t('rechnungswerk', 'Löschen') }}
@@ -461,7 +531,7 @@
 					<template #icon><EyeOutlineIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Vorschau') }}
 				</NcButton>
-				<NcButton variant="primary" :disabled="saving" @click="askFinalize">
+				<NcButton variant="primary" :disabled="saving || advanceLocked || openAdvances.length > 0 || overpaid" @click="askFinalize">
 					<template #icon><LockIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Festschreiben') }}
 				</NcButton>
@@ -469,7 +539,7 @@
 					{{ t('rechnungswerk', 'Löschen') }}
 				</NcButton>
 			</template>
-			<template v-else-if="invoice">
+			<template v-else-if="invoice && !isOrder">
 				<NcButton v-if="canEdit && recurringEnabled() && !isQuote && invoice.invoiceType === 'invoice' && invoice.status === 'committed'" @click="createSeries">
 					{{ t('rechnungswerk', 'Als Serie anlegen') }}
 				</NcButton>
@@ -507,6 +577,10 @@
 						<template #icon><FileEditOutlineIcon :size="20" /></template>
 						{{ t('rechnungswerk', 'Revidieren') }}
 					</NcButton>
+					<NcButton v-if="canConvertQuote && canEdit && progressInvoicesEnabled()" :disabled="saving" data-test="quote-order" @click="askOrder">
+						<template #icon><ClipboardTextOutlineIcon :size="20" /></template>
+						{{ t('rechnungswerk', 'Auftrag anlegen') }}
+					</NcButton>
 					<NcButton v-if="canConvertQuote" variant="primary" :disabled="saving" @click="askConvert">
 						<template #icon><FileMoveOutlineIcon :size="20" /></template>
 						{{ t('rechnungswerk', 'In Rechnung übernehmen') }}
@@ -543,6 +617,16 @@
 			:message="t('rechnungswerk', 'Aus diesem Angebot wird ein neuer Rechnungs-Entwurf mit denselben Positionen erstellt. Das Angebot wird als „übernommen“ markiert. Fortfahren?')"
 			:confirmLabel="t('rechnungswerk', 'Rechnung erstellen')"
 			@close="dialog = null" @confirm="doConvert" />
+		<ConfirmDialog :open="dialog === 'order'"
+			:name="t('rechnungswerk', 'Auftrag anlegen')"
+			:message="t('rechnungswerk', 'Aus diesem Angebot wird ein Auftrag, den du in Abschlägen abrechnen kannst. Das Angebot wird als „übernommen“ markiert.')"
+			:confirmLabel="t('rechnungswerk', 'Auftrag anlegen')"
+			@close="dialog = null" @confirm="doCreateOrder">
+			<label class="rw-field rw-order-title">
+				<span>{{ t('rechnungswerk', 'Bezeichnung des Auftrags') }}</span>
+				<input v-model="orderTitle" class="rw-input" type="text" maxlength="255" data-test="quote-order-title">
+			</label>
+		</ConfirmDialog>
 		<ConfirmDialog :open="dialog === 'revise'"
 			:name="t('rechnungswerk', 'Angebot revidieren')"
 			:message="t('rechnungswerk', 'Es wird eine überarbeitbare Kopie als neue Angebots-Revision erstellt. Beim Festschreiben erhält sie eine Revisionsnummer (z. B. AN-…-1) und dieses Angebot wird als „revidiert“ markiert. Fortfahren?')"
@@ -610,6 +694,7 @@ import CheckIcon from 'vue-material-design-icons/Check.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import FileMoveOutlineIcon from 'vue-material-design-icons/FileMoveOutline.vue'
 import FileEditOutlineIcon from 'vue-material-design-icons/FileEditOutline.vue'
+import ClipboardTextOutlineIcon from 'vue-material-design-icons/ClipboardTextOutline.vue'
 import CloseCircleIcon from 'vue-material-design-icons/CloseCircle.vue'
 import CheckCircleIcon from 'vue-material-design-icons/CheckCircle.vue'
 import ClockOutlineIcon from 'vue-material-design-icons/ClockOutline.vue'
@@ -625,7 +710,7 @@ import RecurringModeFields from '@/components/RecurringModeFields.vue'
 import PaymentMethodField from '@/components/PaymentMethodField.vue'
 import DebitReturnDialog from '@/components/DebitReturnDialog.vue'
 import WerkPlusUnlockLink from '@/components/WerkPlusUnlockLink.vue'
-import { recurringEnabled } from '@/werkplusFeatures'
+import { progressInvoicesEnabled, recurringEnabled } from '@/werkplusFeatures'
 import { submitDebitReturn } from '@/utils/debitReturn'
 import { usePermissionStore } from '@/stores/permissionStore'
 import { customerMailFallbackBody, RECURRING_MAIL_SUBJECT } from '@/utils/customerMail'
@@ -641,12 +726,13 @@ import { useRecurringStore } from '@/stores/recurringStore'
 import { useProductStore } from '@/stores/productStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useTextSnippetStore } from '@/stores/textSnippetStore'
-import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type ContactMatch, type Customer, type InvoiceDetail, type PaymentMethod, type SnippetDocType, type TextSnippet } from '@/types/api'
+import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type ContactMatch, type Customer, type InvoiceDetail, type OrderDetail, type PaymentMethod, type SnippetDocType, type TextSnippet } from '@/types/api'
 import { emptyItem, itemFromInvoiceItem, type EditorItem } from '@/types/editor'
 import { formatCents, formatTaxRate, euroInputToE4 } from '@/utils/money'
 import { computeTotals, lineTotalCents } from '@/utils/invoiceCalc'
 import { downloadInvoicePdf, invoicePreviewUrl, sendInvoice, sendInvoiceToDatev, type InvoiceInput } from '@/api/invoices'
 import { downloadQuotePdf, quotePreviewUrl, sendQuote } from '@/api/quotes'
+import { createOrder, getOrder, updateOrder } from '@/api/orders'
 import { getMyContact } from '@/api/me'
 import type { RecurringPreviewPeriod, RecurringRun, RecurringSchedule, RecurringSeries } from '@/types/recurring'
 import { makeRecurringInput, scheduleFromSeries } from '@/utils/recurring'
@@ -668,6 +754,7 @@ const textSnippetStore = useTextSnippetStore()
 // keeps the invoice path unchanged and only diverges when isQuote is true.
 const isQuote = computed(() => typeof route.name === 'string' && route.name.startsWith('quote'))
 const isRecurring = computed(() => typeof route.name === 'string' && route.name.startsWith('recurring'))
+const isOrder = computed(() => typeof route.name === 'string' && route.name.startsWith('order'))
 // Facade over whichever store owns this document type. Both expose the same
 // get/create/update/remove/commit surface; quote-only actions (accept/reject/
 // convert) and invoice-only ones (cancel) are called on their store directly.
@@ -689,7 +776,7 @@ function applyClosing(snippet: TextSnippet) {
 	form.extraText = snippet.content ?? ''
 }
 /* eslint-enable @typescript-eslint/no-use-before-define */
-const listRoute = computed(() => (isRecurring.value ? 'recurring' : isQuote.value ? 'quotes' : 'invoices'))
+const listRoute = computed(() => (isOrder.value ? 'orders' : isRecurring.value ? 'recurring' : isQuote.value ? 'quotes' : 'invoices'))
 const detailRoute = computed(() => (isRecurring.value ? 'recurring-detail' : isQuote.value ? 'quote-detail' : 'invoice-detail'))
 
 const invoice = ref<InvoiceDetail | null>(null)
@@ -718,6 +805,20 @@ const catchUp = ref(false)
 // Bumped whenever the server returns a new state, and after sending (which returns none).
 const auditRefresh = ref(0)
 watch(invoice, () => { auditRefresh.value++ })
+const isAdvance = computed(() => invoice.value?.billingKind === 'partial')
+const isFinal = computed(() => !isRecurring.value && invoice.value?.billingKind === 'final')
+const orderBound = computed(() => isAdvance.value || isFinal.value)
+const deductions = computed(() => isFinal.value ? invoice.value?.items.filter(item => item.advanceInvoiceId != null) ?? [] : [])
+const openAdvances = ref<string[]>([])
+const expectsPeriod = computed(() => isOrder.value || isAdvance.value)
+// Committed documents, advances and billed orders keep their taxation, whatever the settings say today.
+const smallBusiness = computed(() => {
+	const doc = isRecurring.value ? null : invoice.value as InvoiceDetail & Partial<Pick<OrderDetail, 'invoices'>> | null
+	const fixed = doc !== null && (doc.status !== 'draft' || orderBound.value
+		|| (isOrder.value && doc.invoices?.some(inv => inv.status !== 'cancelled') === true))
+	return fixed ? doc.smallBusiness === true : settingsStore.settings?.smallBusiness ?? false
+})
+const orderTitle = ref('')
 const items = ref<EditorItem[]>([emptyItem()])
 const notes = ref<string[]>([])
 const error = ref('')
@@ -728,7 +829,7 @@ const datevSending = ref(false)
 const sendDialogOpen = ref(false)
 const previewOpen = ref(false)
 const previewUrl = ref('')
-const dialog = ref<'finalize' | 'delete' | 'cancel' | 'convert' | 'revise' | 'leave' | 'debitReturn' | 'catchUp' | null>(null)
+const dialog = ref<'finalize' | 'delete' | 'cancel' | 'convert' | 'revise' | 'leave' | 'debitReturn' | 'catchUp' | 'order' | null>(null)
 const permissionStore = usePermissionStore()
 // "Weitere Felder" block: set once per load, not derived from the fields, so
 // typing into (or clearing) a field never collapses it under the cursor.
@@ -783,7 +884,7 @@ const form = reactive(emptyForm())
 
 const TAX_EXEMPT_CASES = ['reverse_charge', 'intra_community', 'export', 'exempt_domestic']
 const taxExempt = computed(() =>
-	(settingsStore.settings?.smallBusiness ?? false) || TAX_EXEMPT_CASES.includes(form.specialTaxCase))
+	smallBusiness.value || TAX_EXEMPT_CASES.includes(form.specialTaxCase))
 
 watch(() => form.specialTaxCase, (caseValue) => {
 	if (caseValue === 'exempt_domestic' && form.taxExemptionReason.trim() === '') {
@@ -814,7 +915,11 @@ const canEdit = computed(() => permissionStore.info?.canEdit === true)
 const recurringLocked = computed(() => isRecurring.value && !recurringEnabled())
 // The server refuses a changed rhythm after the first run.
 const hasRuns = computed(() => recurringRuns.value.length > 0)
-const readonly = computed(() => isRecurring.value
+const orderLocked = computed(() => isOrder.value && !props.id && !progressInvoicesEnabled())
+const advanceLocked = computed(() => isAdvance.value && invoice.value?.status === 'draft' && !progressInvoicesEnabled())
+const readonly = computed(() => isOrder.value
+	? !canEdit.value || orderLocked.value
+	: isRecurring.value
 	? !canEdit.value || recurringLocked.value || recurring.value?.status === 'ended'
 	: invoice.value !== null && invoice.value.status !== 'draft')
 const termBelowPrenotice = computed(() => !readonly.value && form.paymentMethod === 'sepa_dd'
@@ -881,7 +986,7 @@ const typeTooltip = computed(() => {
 // Without either, the e-invoice breaks EN 16931 BR-CO-26 (the tax number does not count).
 const missingSellerIdentifier = computed(() => {
 	const s = settingsStore.settings
-	return !isQuote.value && !isRecurring.value && !!s && !s.vatId?.trim() && !s.registerNumber?.trim()
+	return !isQuote.value && !isRecurring.value && !isOrder.value && !!s && !s.vatId?.trim() && !s.registerNumber?.trim()
 })
 
 const handsOverToDatev = computed(() => !!settingsStore.settings?.datevAutoSend && !!settingsStore.settings.datevUploadMail)
@@ -930,6 +1035,9 @@ const automationFailureText = computed(() => {
 		: t('rechnungswerk', 'Diese Rechnung wurde nicht automatisch an den Kunden gesendet. Bitte sende sie von Hand.')
 })
 const headerTitle = computed(() => {
+	if (isOrder.value) {
+		return orderTitle.value.trim() || t('rechnungswerk', 'Neuer Auftrag')
+	}
 	if (isRecurring.value) {
 		return recurring.value?.name?.trim() || seriesName.value.trim() || t('rechnungswerk', 'Neue Serie')
 	}
@@ -951,10 +1059,16 @@ const roundingAdjustmentCents = computed(() => {
 // Spiegelt InvoiceService::MAX_ROUNDING_ADJUSTMENT_CENTS.
 const roundingAdjustmentInvalid = computed(() => Math.abs(roundingAdjustmentCents.value) > 99)
 
-const totals = computed(() => computeTotals(items.value.map(i => ({
-	taxRateBp: i.taxRateBp,
-	lineTotalCents: lineTotalCents(i.quantity, euroInputToE4(i.priceInput)),
-})), taxExempt.value, roundingAdjustmentCents.value))
+const totals = computed(() => computeTotals([
+	...items.value.map(i => ({
+		taxRateBp: i.taxRateBp,
+		lineTotalCents: lineTotalCents(i.quantity, euroInputToE4(i.priceInput)),
+	})),
+	...deductions.value,
+], taxExempt.value, roundingAdjustmentCents.value))
+
+const overpaid = computed(() => isFinal.value && invoice.value?.status === 'draft' && (totals.value.subtotalCents < 0 || totals.value.totalCents < 0))
+const roundingExceedsRest = computed(() => totals.value.subtotalCents >= 0 && totals.value.totalCents >= totals.value.roundingAdjustmentCents)
 
 const totalsTaxCents = computed(() => totals.value.taxBreakdown.reduce((sum, row) => sum + row.taxCents, 0))
 
@@ -1002,6 +1116,7 @@ watch(() => [route.name, props.id] as const, async ([, newId]) => {
 			const currentId = isRecurring.value ? recurring.value?.id : invoice.value?.id
 			const modeMismatch = invoice.value !== null && (
 				(invoice.value.invoiceType === 'quote') !== isQuote.value
+				|| (invoice.value.invoiceType === 'order') !== isOrder.value
 				|| (isRecurring.value && invoice.value.invoiceType !== 'recurring_template')
 				|| (!isRecurring.value && invoice.value.invoiceType === 'recurring_template')
 			)
@@ -1019,6 +1134,7 @@ watch(() => [route.name, props.id] as const, async ([, newId]) => {
 
 /** Blank editor state for a fresh invoice (SPA navigation, no remount). */
 function resetEditor() {
+	openAdvances.value = []
 	invoice.value = null
 	recurring.value = null
 	recurringPreviewPeriods.value = []
@@ -1027,6 +1143,7 @@ function resetEditor() {
 	unknownPlaceholders.value = []
 	recurringFromInvoiceId.value = null
 	seriesName.value = ''
+	orderTitle.value = ''
 	Object.assign(schedule, emptySchedule())
 	catchUp.value = false
 	savedSchedule = null
@@ -1087,8 +1204,10 @@ function fillForm(detail: InvoiceDetail) {
 		: ''
 	form.discountTerms = detail.discountTerms ?? ''
 	form.validUntil = detail.validUntil ?? ''
+	orderTitle.value = detail.orderTitle ?? ''
 	form.offerFreeform = detail.offerFreeform ?? false
-	items.value = detail.items.length > 0 ? detail.items.map(itemFromInvoiceItem) : [emptyItem()]
+	const own = detail.invoiceType === 'cancellation' ? detail.items : detail.items.filter(item => item.advanceInvoiceId == null)
+	items.value = own.length > 0 ? own.map(itemFromInvoiceItem) : [emptyItem()]
 }
 
 function resetSchedule(today = '') {
@@ -1166,12 +1285,14 @@ async function load(id: number, token: number = navToken) {
 		unknownPlaceholders.value = series.unknownPlaceholders ?? []
 	} else {
 		// Quotes and invoices share ids but have different endpoints.
-		detail = await docStore.value.get(id)
+		detail = isOrder.value ? await getOrder(id) : await docStore.value.get(id)
 		loadAutomationFailure(detail, token)
 	}
 	if (token !== navToken) {
 		return
 	}
+	openAdvances.value = []
+	loadOpenAdvances(detail, token)
 	recurring.value = series
 	invoice.value = detail
 	recurringFromInvoiceId.value = null
@@ -1184,6 +1305,16 @@ async function load(id: number, token: number = navToken) {
 	}
 	fillForm(detail)
 	markSaved()
+}
+
+/** Only a hint: without it the server still refuses to commit. */
+async function loadOpenAdvances(detail: InvoiceDetail, token: number) {
+	if (detail.billingKind !== 'final' || detail.status !== 'draft' || detail.orderId == null) { return }
+	const order = await getOrder(detail.orderId).catch(() => null)
+	if (order === null || token !== navToken) { return }
+	openAdvances.value = order.invoices
+		.filter(inv => inv.billingKind === 'partial' && (inv.status === 'draft' || (inv.status === 'committed' && inv.paymentStatus !== 'paid')))
+		.map(inv => inv.number ?? t('rechnungswerk', '(Entwurf)'))
 }
 
 function addNote() {
@@ -1308,6 +1439,25 @@ function buildInput(): InvoiceInput {
 		delete input.validUntil
 		delete input.offerFreeform
 	}
+	if (isOrder.value) {
+		input.orderTitle = orderTitle.value.trim()
+		delete input.roundingAdjustmentCents
+		delete input.discountTerms
+	}
+	if (isAdvance.value) {
+		// Set by the order; the server refuses these fields on an advance.
+		delete input.items
+		delete input.customerId
+		delete input.specialTaxCase
+		delete input.taxExemptionReason
+		delete input.roundingAdjustmentCents
+		delete input.discountTerms
+	}
+	if (isFinal.value) {
+		delete input.customerId
+		delete input.specialTaxCase
+		delete input.taxExemptionReason
+	}
 	return input
 }
 
@@ -1387,7 +1537,7 @@ onUnmounted(() => {
 })
 
 async function save(confirmed = false): Promise<InvoiceDetail | RecurringSeries | null> {
-	if (recurringLocked.value) { return null }
+	if (recurringLocked.value || orderLocked.value) { return null }
 	if (isRecurring.value && !confirmed && shouldConfirmCatchUp()) {
 		catchUp.value = false
 		dialog.value = 'catchUp'
@@ -1426,6 +1576,13 @@ async function save(confirmed = false): Promise<InvoiceDetail | RecurringSeries 
 		}
 
 		const input = buildInput()
+		if (isOrder.value) {
+			const order = props.id ? await updateOrder(Number(props.id), input) : await createOrder(input)
+			// Before the navigation below, so leaving does not ask.
+			savedState = null
+			router.push({ name: 'order-detail', params: { id: String(order.id) } })
+			return order
+		}
 		const created = !invoice.value
 		const detail: InvoiceDetail = invoice.value
 			? await docStore.value.update(invoice.value.id, input)
@@ -1606,6 +1763,28 @@ async function doConvert() {
 		router.push({ name: 'invoice-detail', params: { id: String(created.id) } })
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Übernahme fehlgeschlagen'))
+	} finally {
+		saving.value = false
+	}
+}
+
+function askOrder() {
+	orderTitle.value = ''
+	dialog.value = 'order'
+}
+
+async function doCreateOrder() {
+	dialog.value = null
+	if (!invoice.value) {
+		return
+	}
+	saving.value = true
+	error.value = ''
+	try {
+		const order = await createOrder({ quoteId: invoice.value.id, orderTitle: orderTitle.value.trim() })
+		router.push({ name: 'order-detail', params: { id: String(order.id) } })
+	} catch (e) {
+		fail(e, t('rechnungswerk', 'Anlegen fehlgeschlagen'))
 	} finally {
 		saving.value = false
 	}
@@ -1845,6 +2024,9 @@ function fail(e: unknown, fallback: string) {
 	height: min(75vh, 1000px);
 	border: none;
 	display: block;
+}
+.rw-order-title {
+	margin-top: 12px;
 }
 .rw-resume-choice {
 	display: flex;

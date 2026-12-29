@@ -109,16 +109,19 @@
 							</td>
 							<td>
 								<NcButton v-if="access.blockedAt !== null" :disabled="busy" @click="changeAccess(access, false)">
-									{{ t('rechnungswerk', 'Entsperren') }}
+									{{ t('rechnungswerk', 'Person entsperren') }}
 								</NcButton>
 								<NcButton v-else :disabled="busy" @click="changeAccess(access, true)">
-									{{ t('rechnungswerk', 'Sperren') }}
+									{{ t('rechnungswerk', 'Person sperren') }}
 								</NcButton>
 							</td>
 						</tr>
 					</tbody>
 				</table>
 			</div>
+			<p class="mcp__hint mcp__hint--small">
+				{{ t('rechnungswerk', 'Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.') }}
+			</p>
 			<p class="mcp__hint mcp__hint--small">
 				{{ t('rechnungswerk', 'Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.') }}
 			</p>
@@ -269,6 +272,10 @@ onMounted(load)
 	padding: 6px 8px;
 	text-align: start;
 	vertical-align: middle;
+}
+
+.mcp__table th {
+	white-space: normal;
 }
 
 .mcp__sub {

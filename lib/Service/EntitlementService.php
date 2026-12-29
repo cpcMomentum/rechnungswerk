@@ -26,11 +26,11 @@ class EntitlementService {
 	/** RechnungsWerk-Flags aus der Registry `flags.md` des Backends. */
 	public const FLAGS = [
 		'tenants', 'inbound', 'datev_service', 'api_keys',
-		'sepa_export', 'ai_extract', 'kontingent', 'rw_mcp', 'rw_recurring',
+		'sepa_export', 'ai_extract', 'kontingent', 'rw_mcp', 'rw_recurring', OrderService::FLAG,
 	];
 
 	/** Flags, hinter denen RechnungsWerk heute tatsaechlich eine Funktion sperrt; die Meldung zum Ende nennt genau diese. */
-	public const GATED_FLAGS = ['api_keys', 'rw_mcp', 'sepa_export', 'rw_recurring'];
+	public const GATED_FLAGS = ['api_keys', 'rw_mcp', 'sepa_export', 'rw_recurring', OrderService::FLAG];
 
 	/** Nextcloud-App-IDs der Werk-Apps, gemeldet in `appVersions`. */
 	public const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];

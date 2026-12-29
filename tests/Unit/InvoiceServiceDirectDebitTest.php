@@ -91,6 +91,7 @@ class InvoiceServiceDirectDebitTest extends TestCase {
 			$this->createMock(AttachmentService::class),
 			$this->directDebit,
 			$this->createMock(\OCA\Rechnungswerk\Service\TextSnippetService::class),
+			$this->createMock(\OCA\Rechnungswerk\Service\EntitlementService::class),
 		);
 	}
 

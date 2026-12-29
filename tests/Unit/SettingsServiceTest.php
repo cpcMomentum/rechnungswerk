@@ -20,8 +20,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Pure validation / default-creation behaviour is unit-tested here. The
- * sequential numbering in reserveNextNumber() uses a row-locked SELECT ... FOR
- * UPDATE and is verified against a real database (NC Docker), not mocked.
+ * row lock in reserveNextNumber() is verified against a real database (NC Docker),
+ * not mocked.
  */
 class SettingsServiceTest extends TestCase {
 
@@ -45,7 +45,7 @@ class SettingsServiceTest extends TestCase {
 		$this->mapper->method('findByOwner')->willThrowException(new DoesNotExistException('none'));
 		$this->mapper->method('insert')->willReturnArgument(0);
 
-		$settings = $this->service->getCompany();
+		$settings = $this->service->getCompany(null);
 
 		$this->assertSame(SettingsService::COMPANY_KEY, $settings->getOwnerUserId());
 		$this->assertSame(Settings::DEFAULT_NUMBER_FORMAT, $settings->getNumberFormat());
@@ -165,7 +165,7 @@ class SettingsServiceTest extends TestCase {
 		$s->setSmtpPassword('enc:secret');
 		$this->mapper->method('findByOwner')->willReturn($s);
 
-		$cfg = $this->service->getSmtpConfig();
+		$cfg = $this->service->getSmtpConfig(null);
 		$this->assertNotNull($cfg);
 		$this->assertSame('smtp.example.com', $cfg->host());
 		$this->assertSame(465, $cfg->port());
@@ -175,7 +175,7 @@ class SettingsServiceTest extends TestCase {
 
 	public function testGetSmtpConfigIsNullWithoutHost(): void {
 		$this->mapper->method('findByOwner')->willReturn($this->existing());
-		$this->assertNull($this->service->getSmtpConfig());
+		$this->assertNull($this->service->getSmtpConfig(null));
 	}
 
 	public function testSaveRejectsOutOfRangeSmtpPort(): void {
@@ -608,5 +608,84 @@ class SettingsServiceTest extends TestCase {
 		$settings->setSmallBusiness(0);
 		$settings->setDefaultTaxRateBp(1900);
 		return $settings;
+	}
+
+	public function testGetCompanyReadsTheNamedCompany(): void {
+		$company = new Settings();
+		$company->setId(8);
+		$this->mapper->expects($this->once())->method('findById')->with(8)->willReturn($company);
+		$this->mapper->expects($this->never())->method('findByOwner');
+		$this->assertSame($company, $this->service->getCompany(8));
+	}
+
+	public function testAnUnknownCompanyIsNeverReplacedByTheFirstOne(): void {
+		$this->mapper->method('findById')->willThrowException(new DoesNotExistException('none'));
+		$this->mapper->expects($this->never())->method('insert');
+		$this->expectException(DoesNotExistException::class);
+		$this->service->getCompany(99);
+	}
+
+	public function testMailAccountsBelongToTheNamedCompany(): void {
+		$company = new Settings();
+		$company->setSmtpHost('smtp.second.example');
+		$company->setImapHost('imap.second.example');
+		$this->mapper->method('findById')->with(8)->willReturn($company);
+		$this->assertSame('smtp.second.example', $this->service->getSmtpConfig(8)?->host());
+		$this->assertSame('imap.second.example', $this->service->getImapConfig(8)?->host());
+	}
+
+	/** @return array<string, array{string, ?int, string}> */
+	public static function reservations(): array {
+		return [
+			'invoice of another company' => ['reserveNextNumber', 8, 'number_counter'],
+			'quote of another company' => ['reserveNextQuoteNumber', 8, 'quote_number_counter'],
+			'invoice of the first company' => ['reserveNextNumber', null, 'number_counter'],
+			'quote of the first company' => ['reserveNextQuoteNumber', null, 'quote_number_counter'],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('reservations')]
+	public function testNumbersAreCountedInTheRowOfTheirCompany(string $method, ?int $companyId, string $counter): void {
+		$queries = [];
+		$db = $this->createMock(IDBConnection::class);
+		$db->method('getQueryBuilder')->willReturnCallback(function () use (&$queries, $counter) {
+			$log = new \ArrayObject();
+			$queries[] = $log;
+			$expr = $this->createMock(\OCP\DB\QueryBuilder\IExpressionBuilder::class);
+			$expr->method('eq')->willReturnCallback(static fn (string $c, string $v): string => "$c=$v");
+			$result = $this->createMock(\OCP\DB\IResult::class);
+			$result->method('fetch')->willReturn([$counter => 4, $counter . '_year' => 2026]);
+			$qb = $this->createMock(\OCP\DB\QueryBuilder\IQueryBuilder::class);
+			$qb->method('expr')->willReturn($expr);
+			$qb->method('createNamedParameter')->willReturnCallback(static fn (mixed $v): string => $v instanceof \DateTimeInterface ? 'now' : (string)$v);
+			foreach (['select', 'from', 'forUpdate', 'update'] as $fluent) {
+				$qb->method($fluent)->willReturnSelf();
+			}
+			$qb->method('set')->willReturnCallback(static function (string $c, string $v) use ($log, $qb) {
+				$log[$c] = $v;
+				return $qb;
+			});
+			$qb->method('where')->willReturnCallback(static function (string $w) use ($log, $qb) {
+				$log['where'] = $w;
+				return $qb;
+			});
+			$qb->method('executeQuery')->willReturn($result);
+			return $qb;
+		});
+		$company = static function (int $id): Settings {
+			$settings = new Settings();
+			$settings->setId($id);
+			return $settings;
+		};
+		$this->mapper->method('findByOwner')->willReturn($company(3));
+		$this->mapper->method('findById')->willReturnCallback($company);
+		$service = new SettingsService($this->mapper, $db, $this->createMock(ICrypto::class), $this->l10nStub(), $this->companyClock());
+
+		$number = $service->$method(new \DateTimeImmutable('2026-12-24'), $companyId);
+
+		$row = 'id=' . ($companyId ?? 3);
+		$this->assertStringEndsWith('2026-0005', $number);
+		$this->assertSame([$row, $row], array_map(static fn (\ArrayObject $q): string => $q['where'], $queries));
+		$this->assertSame('5', $queries[1][$counter]);
 	}
 }

@@ -305,16 +305,18 @@ class InvoiceController extends Controller {
 
 	#[PublicPage]
 	#[NoAdminRequired]
-	public function markPaid(int $id, ?string $date = null): DataResponse {
+	public function markPaid(int $id, ?string $date = null, ?string $received = null): DataResponse {
 		if (($r = $this->guardEdit('invoices:pay')) !== null) {
 			return $r;
 		}
 		try {
-			return new DataResponse($this->invoiceService->markPaid($id, $date));
+			return new DataResponse($this->invoiceService->markPaid($id, $date, $received));
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_STATE_INVALID, Http::STATUS_CONFLICT);
+		} catch (ValidationException $e) {
+			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
 		}
 	}
 

@@ -66,15 +66,16 @@ class SepaBatchService {
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
 		private readonly IUserManager $userManager,
+		private readonly InvoiceService $invoiceService,
 	) {
 	}
 
 	/** @return array{until: string, earliestCollection: string, blocking: list<string>, items: list<array<string, mixed>>} */
 	public function due(?string $until): array {
 		$this->assertUnlocked();
-		$today = DateTimeImmutable::createFromMutable($this->clock->today());
+		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$limit = $until === null || $until === '' ? $today->modify('+' . self::MAX_DAYS_AHEAD . ' days') : $this->parseDate($until);
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany(null);
 		$earliest = $this->calendar->addBusinessDays($today, $settings->effectiveLeadDays());
 
 		$latest = $this->latestCollection($today);
@@ -117,12 +118,12 @@ class SepaBatchService {
 			throw $this->invalid($this->l10n->t('Die Lastschriftart muss CORE oder B2B sein.'));
 		}
 		$ids = $this->parseIds($invoiceIds);
-		$settings = $this->settingsService->getCompany();
+		$settings = $this->settingsService->getCompany(null);
 		$blocking = $this->blocking($settings);
 		if ($blocking !== []) {
 			throw $this->invalid(implode(' ', $blocking));
 		}
-		$today = DateTimeImmutable::createFromMutable($this->clock->today());
+		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$earliest = $this->calendar->addBusinessDays($today, $settings->effectiveLeadDays());
 		$latest = $this->latestCollection($today);
 		$frozen = null;
@@ -198,7 +199,7 @@ class SepaBatchService {
 	/** @return array<string, mixed> */
 	public function get(int $id): array {
 		$batch = $this->batchMapper->find($id) ?? throw $this->notFound();
-		$today = DateTimeImmutable::createFromMutable($this->clock->today());
+		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$items = [];
 		foreach ($this->itemMapper->findByBatch($id) as $item) {
 			$mandate = $this->mandateMapper->find($item->getMandateId());
@@ -225,7 +226,7 @@ class SepaBatchService {
 
 	/** @return array{batch: array<string, mixed>, warnings: array<string, list<string>>} a final or one-off collection ends its mandate */
 	public function submit(int $id, string $userId): array {
-		$today = DateTimeImmutable::createFromMutable($this->clock->today());
+		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$revoked = [];
 		$this->db->beginTransaction();
 		try {
@@ -277,7 +278,7 @@ class SepaBatchService {
 		$reason = $this->parseReason($reason);
 		$this->db->beginTransaction();
 		try {
-			$invoice = $this->lockInvoice($invoiceId);
+			$invoice = $this->lockInvoiceAfterItsOrder($invoiceId);
 			if ($invoice === null || $invoice->getInvoiceType() !== Invoice::TYPE_INVOICE) {
 				throw (new NotFoundException($this->l10n->t('Rechnung nicht gefunden.')))->withErrorCode(ErrorCode::INVOICE_NOT_FOUND);
 			}
@@ -286,6 +287,7 @@ class SepaBatchService {
 				throw (new IllegalStateException($this->l10n->t('Eine Rücklastschrift lässt sich nur für eine eingereichte Lastschrift erfassen, die noch nicht zurückgekommen ist.')))
 					->withErrorCode(ErrorCode::DIRECT_DEBIT_NOT_SUBMITTED);
 			}
+			$this->assertNotDeducted($invoice);
 			$item->setStatus(SepaItem::STATUS_RETURNED);
 			$item->setReturnReason($reason);
 			$item->setReturnedAt($this->timeFactory->getTime());
@@ -297,10 +299,12 @@ class SepaBatchService {
 			$invoice->setDebitStatus(Invoice::DEBIT_RETURNED);
 			if ($paymentCleared) {
 				$invoice->setPaidAt(null);
+				$invoice->setReceivedCents(null);
 				$invoice->setUpdatedAt(new DateTime()); // tz-ok: change timestamp, not a calendar day
 			}
 			$this->invoiceMapper->update($invoice);
 			if ($paymentCleared) {
+				$this->invoiceService->refreshFinalDraft($invoice);
 				$this->auditService->record(AuditEntry::UNPAY, $invoice);
 			}
 			$this->auditService->record(AuditEntry::DEBIT_RETURNED, $invoice);
@@ -385,6 +389,7 @@ class SepaBatchService {
 
 		sort($dates);
 		$batch = new SepaBatch();
+		$batch->setCompanyId($settings->getId());
 		$batch->setMsgId($msgId);
 		$batch->setScheme($scheme);
 		$batch->setStatus(SepaBatch::STATUS_CREATED);
@@ -494,6 +499,31 @@ class SepaBatchService {
 			$this->db->rollBack();
 		} catch (\Throwable $e) {
 			$this->logger->error('Rechnungswerk: rollback after a SEPA batch error failed', ['exception' => $e, 'cause' => $cause->getMessage()]);
+		}
+	}
+
+	private function lockInvoiceAfterItsOrder(int $id): ?Invoice {
+		try {
+			$orderId = $this->invoiceMapper->findOne($id)->getOrderId();
+		} catch (DoesNotExistException) {
+			return null;
+		}
+		if ($orderId !== null) {
+			$this->lockInvoice($orderId);
+		}
+		return $this->lockInvoice($id);
+	}
+
+	/** @throws IllegalStateException */
+	private function assertNotDeducted(Invoice $invoice): void {
+		if (!$invoice->isAdvance() || $invoice->getStatus() === Invoice::STATUS_CANCELLED) {
+			return;
+		}
+		$id = (int)$invoice->getOrderId();
+		$final = ProgressBilling::settledBy($this->invoiceMapper->findByOrderIds([$id])[$id] ?? []);
+		if ($final !== null) {
+			throw (new IllegalStateException($this->l10n->t('Dieser Abschlag ist in der Schlussrechnung %1$s abgezogen. Storniere zuerst die Schlussrechnung.', [(string)$final->getNumber()])))
+				->withErrorCode(ErrorCode::ORDER_STATE_INVALID);
 		}
 	}
 

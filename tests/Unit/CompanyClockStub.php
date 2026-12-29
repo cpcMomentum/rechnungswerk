@@ -20,11 +20,16 @@ use OCP\IConfig;
 /** Real CompanyClock over a frozen instant, so tests choose the company zone and the moment. */
 trait CompanyClockStub {
 
-	private function companyClock(string $utcInstant = 'now', ?string $companyZone = null, string $systemZone = ''): CompanyClock {
-		$settings = new Settings();
-		$settings->setTimezone($companyZone);
+	/** @param array<int, string> $zones time zones of further companies by id */
+	private function companyClock(string $utcInstant = 'now', ?string $companyZone = null, string $systemZone = '', array $zones = []): CompanyClock {
+		$company = static function (?string $zone): Settings {
+			$settings = new Settings();
+			$settings->setTimezone($zone);
+			return $settings;
+		};
 		$mapper = $this->createMock(SettingsMapper::class);
-		$mapper->method('findByOwner')->willReturn($settings);
+		$mapper->method('findByOwner')->willReturn($company($companyZone));
+		$mapper->method('findById')->willReturnCallback(static fn (int $id): Settings => $company($zones[$id] ?? $companyZone));
 
 		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValueString')->willReturnCallback(

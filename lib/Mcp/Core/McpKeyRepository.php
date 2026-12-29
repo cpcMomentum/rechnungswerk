@@ -171,19 +171,31 @@ class McpKeyRepository {
 			->executeStatement();
 	}
 
-	public function setBlocked(int $id, ?int $blockedAt): void {
+	/** Schon gesperrte Zeilen behalten ihren Zeitpunkt. */
+	public function blockUser(string $userId, int $now): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->update($this->access())
-			->set('blocked_at', $qb->createNamedParameter($blockedAt, $blockedAt === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_INT))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->set('blocked_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+			->andWhere($qb->expr()->isNull('blocked_at'))
 			->executeStatement();
 	}
 
-	public function deleteAccess(string $userId, string $credential): void {
+	public function unblockUser(string $userId): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->access())
+			->set('blocked_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+			->executeStatement();
+	}
+
+	/** Eine gesperrte Zeile bleibt stehen, sonst höbe die Person mit dem Widerruf ihre eigene Sperre auf. */
+	public function deleteUnblockedAccess(string $userId, string $credential): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->access())
 			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
 			->andWhere($qb->expr()->eq('credential', $qb->createNamedParameter($credential)))
+			->andWhere($qb->expr()->isNull('blocked_at'))
 			->executeStatement();
 	}
 

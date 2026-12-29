@@ -18,6 +18,8 @@ use OCP\IDBConnection;
  * @template-extends QBMapper<Invoice>
  */
 class InvoiceMapper extends QBMapper {
+	use RequiresCompany;
+
 	public function __construct(IDBConnection $db) {
 		parent::__construct($db, 'rechnungswerk_invoice', Invoice::class);
 	}
@@ -83,6 +85,26 @@ class InvoiceMapper extends QBMapper {
 			$result->closeCursor();
 		}
 		return $numbers;
+	}
+
+	/**
+	 * @param int[] $ids
+	 * @return int[] those that are advance invoices
+	 */
+	public function findAdvanceIds(array $ids): array {
+		$found = [];
+		foreach (array_chunk(array_values(array_unique($ids)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('id')->from($this->tableName)
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('billing_kind', $qb->createNamedParameter(Invoice::BILLING_PARTIAL)));
+			$result = $qb->executeQuery();
+			while ($row = $result->fetch()) {
+				$found[] = (int)$row['id'];
+			}
+			$result->closeCursor();
+		}
+		return $found;
 	}
 
 	public function findByIdempotencyKey(string $hash): ?Invoice {
@@ -423,6 +445,27 @@ class InvoiceMapper extends QBMapper {
 			->andWhere($qb->expr()->lte('due_date', $qb->createNamedParameter($until, IQueryBuilder::PARAM_DATE_MUTABLE)))
 			->orderBy('due_date', 'ASC')->addOrderBy('id', 'ASC');
 		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Advance and final invoices of the given orders, oldest first.
+	 *
+	 * @param int[] $orderIds
+	 * @return array<int, Invoice[]> keyed by order id
+	 */
+	public function findByOrderIds(array $orderIds): array {
+		$byOrder = [];
+		foreach (array_chunk(array_values(array_unique($orderIds)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')->from($this->tableName)
+				->where($qb->expr()->in('order_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
+				->orderBy('id', 'ASC');
+			foreach ($this->findEntities($qb) as $invoice) {
+				$byOrder[(int)$invoice->getOrderId()][] = $invoice;
+			}
+		}
+		return $byOrder;
 	}
 
 	/** @param int[] $ids @return Invoice[] */

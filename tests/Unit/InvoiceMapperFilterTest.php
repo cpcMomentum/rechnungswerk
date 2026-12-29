@@ -89,6 +89,19 @@ class InvoiceMapperFilterTest extends TestCase {
 		$this->assertSame(['recurring_id = 7', 'id IN [101,102]'], $this->queries[0]['where']);
 	}
 
+	public function testInvoicesOfAnOrderAreOnlyInvoicesReadInChunks(): void {
+		$this->assertSame([], (new InvoiceMapper($this->recordingDb()))->findByOrderIds([]));
+		$this->assertSame([], $this->queries);
+
+		(new InvoiceMapper($this->recordingDb()))->findByOrderIds([7, 8, 7]);
+		$this->assertSame(['order_id IN [7,8]', 'invoice_type = invoice'], $this->queries[0]['where']);
+		$this->assertSame(['id ASC'], $this->queries[0]['order']);
+
+		$this->queries = [];
+		(new InvoiceMapper($this->recordingDb()))->findByOrderIds(range(1, 501));
+		$this->assertCount(2, $this->queries);
+	}
+
 	public function testWithoutRunInvoicesThereIsNoQuery(): void {
 		$this->assertSame([], (new InvoiceMapper($this->recordingDb()))->findByRecurringRunIds(7, []));
 		$this->assertSame([], $this->queries);

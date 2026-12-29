@@ -36956,10 +36956,748 @@ var iX = /* @__PURE__ */ bc({
 			_: 3
 		}, 16)) : W("", !0);
 	}
-}), [["__scopeId", "data-v-8d0e57ee"]]), uX = 2 ** 31 - 1;
-function dX(e, t = 100, n = {}) {
+}), [["__scopeId", "data-v-8d0e57ee"]]), uX = "<svg\n	xmlns=\"http://www.w3.org/2000/svg\"\n	viewBox=\"0 0 24 12\">\n	<path d=\"M17,1H7A5,5 0 0,0 2,6 5,5 0 0,0 7,11H17A5,5 0 0,0 22,6 5,5 0 0,0 17,1Z\" />\n	<circle\n		cy=\"6\"\n		r=\"3\"\n		fill=\"var(--color-main-background)\" />\n</svg>", dX = /* @__PURE__ */ tM(/* @__PURE__ */ bc({
+	__name: "NcIconToggleSwitch",
+	props: {
+		checked: { type: Boolean },
+		size: { default: 34 },
+		inline: {
+			type: Boolean,
+			default: !1
+		}
+	},
+	setup(e) {
+		o1((e) => ({
+			v6bd152af: t.value,
+			v16fd8ca9: n.value
+		}));
+		let t = K(() => e.checked ? "var(--color-primary-element)" : "var(--color-text-maxcontrast)"), n = K(() => e.checked ? "calc(17 / 24 * 100%)" : "calc(7 / 24 * 100%)");
+		return (t, n) => (z(), V(uM, {
+			class: M(t.$style.iconToggleSwitch),
+			svg: uX,
+			size: e.size,
+			inline: e.inline
+		}, null, 8, [
+			"class",
+			"size",
+			"inline"
+		]));
+	}
+}), [["__cssModules", { $style: {
+	"material-design-icon": "_material-design-icon_0cICB",
+	iconToggleSwitch: "_iconToggleSwitch_gZ5qm"
+} }]]), fX = /* @__PURE__ */ Symbol.for("insideRadioGroup"), pX = {
+	name: "CheckboxBlankOutlineIcon",
+	emits: ["click"],
+	props: {
+		title: { type: String },
+		fillColor: {
+			type: String,
+			default: "currentColor"
+		},
+		size: {
+			type: Number,
+			default: 24
+		}
+	}
+}, mX = ["aria-hidden", "aria-label"], hX = [
+	"fill",
+	"width",
+	"height"
+], gX = { key: 0 }, _X = /* @__PURE__ */ tM(pX, [["render", function(e, t, n, r, i, a) {
+	return z(), B("span", G(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
+		class: "material-design-icon checkbox-blank-outline-icon",
+		role: "img",
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(z(), B("svg", {
+		fill: n.fillColor,
+		class: "material-design-icon__svg",
+		width: n.size,
+		height: n.size,
+		viewBox: "0 0 24 24"
+	}, [n.title ? (z(), B("title", gX, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M19,5V19H5V5H19Z" }, null, -1)], 8, hX))], 16, mX);
+}]]), vX = {
+	name: "CheckboxMarkedIcon",
+	emits: ["click"],
+	props: {
+		title: { type: String },
+		fillColor: {
+			type: String,
+			default: "currentColor"
+		},
+		size: {
+			type: Number,
+			default: 24
+		}
+	}
+}, yX = ["aria-hidden", "aria-label"], bX = [
+	"fill",
+	"width",
+	"height"
+], xX = { key: 0 }, SX = /* @__PURE__ */ tM(vX, [["render", function(e, t, n, r, i, a) {
+	return z(), B("span", G(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
+		class: "material-design-icon checkbox-marked-icon",
+		role: "img",
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(z(), B("svg", {
+		fill: n.fillColor,
+		class: "material-design-icon__svg",
+		width: n.size,
+		height: n.size,
+		viewBox: "0 0 24 24"
+	}, [n.title ? (z(), B("title", xX, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M10,17L5,12L6.41,10.58L10,14.17L17.59,6.58L19,8M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3Z" }, null, -1)], 8, bX))], 16, yX);
+}]]), CX = {
+	name: "MinusBoxIcon",
+	emits: ["click"],
+	props: {
+		title: { type: String },
+		fillColor: {
+			type: String,
+			default: "currentColor"
+		},
+		size: {
+			type: Number,
+			default: 24
+		}
+	}
+}, wX = ["aria-hidden", "aria-label"], TX = [
+	"fill",
+	"width",
+	"height"
+], EX = { key: 0 }, eZ = /* @__PURE__ */ tM(CX, [["render", function(e, t, n, r, i, a) {
+	return z(), B("span", G(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
+		class: "material-design-icon minus-box-icon",
+		role: "img",
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(z(), B("svg", {
+		fill: n.fillColor,
+		class: "material-design-icon__svg",
+		width: n.size,
+		height: n.size,
+		viewBox: "0 0 24 24"
+	}, [n.title ? (z(), B("title", EX, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M17,13H7V11H17M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3Z" }, null, -1)], 8, TX))], 16, wX);
+}]]), tZ = {
+	name: "RadioboxBlankIcon",
+	emits: ["click"],
+	props: {
+		title: { type: String },
+		fillColor: {
+			type: String,
+			default: "currentColor"
+		},
+		size: {
+			type: Number,
+			default: 24
+		}
+	}
+}, nZ = ["aria-hidden", "aria-label"], rZ = [
+	"fill",
+	"width",
+	"height"
+], iZ = { key: 0 }, aZ = /* @__PURE__ */ tM(tZ, [["render", function(e, t, n, r, i, a) {
+	return z(), B("span", G(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
+		class: "material-design-icon radiobox-blank-icon",
+		role: "img",
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(z(), B("svg", {
+		fill: n.fillColor,
+		class: "material-design-icon__svg",
+		width: n.size,
+		height: n.size,
+		viewBox: "0 0 24 24"
+	}, [n.title ? (z(), B("title", iZ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z" }, null, -1)], 8, rZ))], 16, nZ);
+}]]), oZ = {
+	name: "RadioboxMarkedIcon",
+	emits: ["click"],
+	props: {
+		title: { type: String },
+		fillColor: {
+			type: String,
+			default: "currentColor"
+		},
+		size: {
+			type: Number,
+			default: 24
+		}
+	}
+}, sZ = ["aria-hidden", "aria-label"], cZ = [
+	"fill",
+	"width",
+	"height"
+], lZ = { key: 0 }, uZ = /* @__PURE__ */ tM(oZ, [["render", function(e, t, n, r, i, a) {
+	return z(), B("span", G(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
+		class: "material-design-icon radiobox-marked-icon",
+		role: "img",
+		onClick: t[0] ||= (t) => e.$emit("click", t)
+	}), [(z(), B("svg", {
+		fill: n.fillColor,
+		class: "material-design-icon__svg",
+		width: n.size,
+		height: n.size,
+		viewBox: "0 0 24 24"
+	}, [n.title ? (z(), B("title", lZ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7Z" }, null, -1)], 8, cZ))], 16, sZ);
+}]]), dZ = "checkbox", fZ = "radio", pZ = "switch", mZ = "button", hZ = {
+	name: "NcCheckboxContent",
+	components: {
+		NcLoadingIcon: uR,
+		NcIconToggleSwitch: dX
+	},
+	props: {
+		iconClass: {
+			type: [String, Object],
+			default: null
+		},
+		textClass: {
+			type: [String, Object],
+			default: null
+		},
+		type: {
+			type: String,
+			default: "checkbox",
+			validator: (e) => [
+				dZ,
+				fZ,
+				pZ,
+				mZ
+			].includes(e)
+		},
+		buttonVariant: {
+			type: Boolean,
+			default: !1
+		},
+		isChecked: {
+			type: Boolean,
+			default: !1
+		},
+		indeterminate: {
+			type: Boolean,
+			default: !1
+		},
+		loading: {
+			type: Boolean,
+			default: !1
+		},
+		iconSize: {
+			type: Number,
+			default: 24
+		},
+		labelId: {
+			type: String,
+			required: !0
+		},
+		descriptionId: {
+			type: String,
+			required: !0
+		}
+	},
+	computed: {
+		isButtonType() {
+			return this.type === mZ;
+		},
+		isSwitchType() {
+			return this.type === pZ;
+		},
+		checkboxRadioIconElement() {
+			return this.type === fZ ? this.isChecked ? uZ : aZ : this.indeterminate ? eZ : this.isChecked ? SX : _X;
+		}
+	}
+}, gZ = {
+	key: 0,
+	class: "checkbox-content__wrapper"
+}, _Z = ["id"], vZ = ["id"], yZ = /* @__PURE__ */ tM(hZ, [["render", function(e, t, n, r, i, a) {
+	let o = Su("NcLoadingIcon"), s = Su("NcIconToggleSwitch");
+	return z(), B("span", { class: M(["checkbox-content", {
+		["checkbox-content-" + n.type]: !0,
+		"checkbox-content--button-variant": n.buttonVariant,
+		"checkbox-content--has-text": !!e.$slots.default
+	}]) }, [H("span", {
+		class: M(["checkbox-content__icon", {
+			"checkbox-content__icon--checked": n.isChecked,
+			"checkbox-content__icon--has-description": !a.isButtonType && e.$slots.description,
+			[n.iconClass]: !0
+		}]),
+		"aria-hidden": !0,
+		inert: ""
+	}, [R(e.$slots, "icon", {
+		checked: n.isChecked,
+		loading: n.loading
+	}, () => [n.loading ? (z(), V(o, { key: 0 })) : a.isSwitchType ? (z(), V(s, {
+		key: 1,
+		checked: n.isChecked,
+		size: n.iconSize,
+		inline: ""
+	}, null, 8, ["checked", "size"])) : n.buttonVariant ? W("", !0) : (z(), V(wu(a.checkboxRadioIconElement), {
+		key: 2,
+		size: n.iconSize
+	}, null, 8, ["size"]))], !0)], 2), e.$slots.default || e.$slots.description ? (z(), B("span", gZ, [e.$slots.default ? (z(), B("span", {
+		key: 0,
+		id: n.labelId,
+		class: M(["checkbox-content__text", n.textClass])
+	}, [R(e.$slots, "default", {}, void 0, !0)], 10, _Z)) : W("", !0), !a.isButtonType && e.$slots.description ? (z(), B("span", {
+		key: 1,
+		id: n.descriptionId,
+		class: "checkbox-content__description"
+	}, [R(e.$slots, "description", {}, void 0, !0)], 8, vZ)) : W("", !0)])) : W("", !0)], 2);
+}], ["__scopeId", "data-v-5ca1e30f"]]);
+SM();
+var bZ = {
+	name: "NcCheckboxRadioSwitch",
+	components: { NcCheckboxContent: yZ },
+	inheritAttrs: !1,
+	props: {
+		id: {
+			type: String,
+			default: () => "checkbox-radio-switch-" + hI(),
+			validator: (e) => e.trim() !== ""
+		},
+		wrapperId: {
+			type: String,
+			default: null
+		},
+		name: {
+			type: String,
+			default: null
+		},
+		ariaLabel: {
+			type: String,
+			default: ""
+		},
+		type: {
+			type: String,
+			default: "checkbox",
+			validator: (e) => [
+				dZ,
+				fZ,
+				pZ,
+				mZ
+			].includes(e)
+		},
+		buttonVariant: {
+			type: Boolean,
+			default: !1
+		},
+		buttonVariantGrouped: {
+			type: String,
+			default: "no",
+			validator: (e) => [
+				"no",
+				"vertical",
+				"horizontal"
+			].includes(e)
+		},
+		modelValue: {
+			type: [
+				Boolean,
+				Array,
+				String
+			],
+			default: !1
+		},
+		value: {
+			type: String,
+			default: null
+		},
+		disabled: {
+			type: Boolean,
+			default: !1
+		},
+		indeterminate: {
+			type: Boolean,
+			default: !1
+		},
+		required: {
+			type: Boolean,
+			default: !1
+		},
+		loading: {
+			type: Boolean,
+			default: !1
+		},
+		wrapperElement: {
+			type: String,
+			default: null
+		},
+		class: {
+			type: [
+				String,
+				Array,
+				Object
+			],
+			default: ""
+		},
+		style: {
+			type: [
+				String,
+				Array,
+				Object
+			],
+			default: ""
+		},
+		description: {
+			type: String,
+			default: null
+		}
+	},
+	emits: ["update:modelValue"],
+	setup(e, { emit: t }) {
+		let n = us(fX, void 0);
+		return du(() => n?.value.register(!1)), {
+			internalType: K(() => n?.value ? fZ : e.type),
+			internalModelValue: K({
+				get() {
+					return n?.value ? n.value.modelValue : e.modelValue;
+				},
+				set(e) {
+					n?.value ? n.value.onUpdate(e) : t("update:modelValue", e);
+				}
+			}),
+			labelId: hI(),
+			descriptionId: hI()
+		};
+	},
+	computed: {
+		isButtonType() {
+			return this.internalType === mZ;
+		},
+		computedWrapperElement() {
+			return this.isButtonType ? "button" : this.wrapperElement === null ? "span" : this.wrapperElement;
+		},
+		listeners() {
+			return this.isButtonType ? { click: this.onToggle } : { change: this.onToggle };
+		},
+		iconSize() {
+			return this.internalType === pZ ? 36 : 20;
+		},
+		cssIconSize() {
+			return this.iconSize + "px";
+		},
+		cssIconHeight() {
+			return this.internalType === pZ ? "16px" : this.cssIconSize;
+		},
+		inputType() {
+			return [
+				dZ,
+				fZ,
+				mZ
+			].includes(this.internalType) ? this.internalType : dZ;
+		},
+		inputRole() {
+			return this.internalType === pZ ? "switch" : void 0;
+		},
+		isChecked() {
+			return this.value === null ? this.internalModelValue === !0 : Array.isArray(this.internalModelValue) ? [...this.internalModelValue].indexOf(this.value) > -1 : this.internalModelValue === this.value;
+		},
+		hasIndeterminate() {
+			return [dZ, fZ].includes(this.inputType);
+		}
+	},
+	mounted() {
+		if (this.name && this.internalType === dZ && !Array.isArray(this.internalModelValue)) throw Error("When using groups of checkboxes, the updated value will be an array.");
+		if (this.name && this.internalType === pZ) throw Error("Switches are not made to be used for data sets. Please use checkboxes instead.");
+		if (typeof this.internalModelValue != "boolean" && this.internalType === pZ) throw Error("Switches can only be used with boolean as modelValue prop.");
+	},
+	methods: {
+		t: xM,
+		n: bM,
+		onToggle(e) {
+			this.disabled || e.target.tagName.toLowerCase() === "a" || (this.internalModelValue = this.internalType === fZ ? this.value : this.internalType === pZ ? !this.isChecked : typeof this.internalModelValue == "boolean" ? !this.internalModelValue : this.isChecked ? this.internalModelValue.filter((e) => e !== this.value) : [...this.internalModelValue, this.value]);
+		}
+	}
+}, xZ = () => {
+	o1((e) => ({
+		v74f01455: e.cssIconSize,
+		v3391ff0a: e.cssIconHeight
+	}));
+}, SZ = bZ.setup;
+bZ.setup = SZ ? (e, t) => (xZ(), SZ(e, t)) : xZ;
+var CZ = [
+	"id",
+	"aria-labelledby",
+	"aria-describedby",
+	"aria-label",
+	"disabled",
+	"type",
+	"role",
+	"value",
+	"checked",
+	".indeterminate",
+	"required",
+	"name"
+], wZ = /* @__PURE__ */ tM(bZ, [["render", function(e, t, n, r, i, a) {
+	let o = Su("NcCheckboxContent");
+	return z(), V(wu(a.computedWrapperElement), G({
+		id: n.wrapperId ?? (a.isButtonType ? n.id : null),
+		"aria-label": a.isButtonType && n.ariaLabel ? n.ariaLabel : void 0,
+		class: ["checkbox-radio-switch", [e.$props.class, {
+			["checkbox-radio-switch-" + r.internalType]: r.internalType,
+			"checkbox-radio-switch--checked": a.isChecked,
+			"checkbox-radio-switch--disabled": n.disabled,
+			"checkbox-radio-switch--indeterminate": a.hasIndeterminate ? n.indeterminate : !1,
+			"checkbox-radio-switch--button-variant": n.buttonVariant,
+			"checkbox-radio-switch--button-variant-v-grouped": n.buttonVariant && n.buttonVariantGrouped === "vertical",
+			"checkbox-radio-switch--button-variant-h-grouped": n.buttonVariant && n.buttonVariantGrouped === "horizontal",
+			"button-vue": a.isButtonType
+		}]],
+		style: n.style,
+		type: a.isButtonType ? "button" : null
+	}, a.isButtonType ? e.$attrs : {}, id(a.isButtonType ? a.listeners : {})), {
+		default: L(() => [a.isButtonType ? W("", !0) : (z(), B("input", G({
+			key: 0,
+			id: n.id,
+			"aria-labelledby": !a.isButtonType && !n.ariaLabel ? r.labelId : null,
+			"aria-describedby": !a.isButtonType && (n.description || e.$slots.description) ? r.descriptionId : null,
+			"aria-label": n.ariaLabel || void 0,
+			class: "checkbox-radio-switch__input",
+			disabled: n.disabled,
+			type: a.inputType,
+			role: a.inputRole,
+			value: n.value,
+			checked: a.isChecked,
+			".indeterminate": a.hasIndeterminate ? n.indeterminate : null,
+			required: n.required,
+			name: n.name
+		}, e.$attrs, id(a.listeners, !0)), null, 48, CZ)), U(o, {
+			id: a.isButtonType ? void 0 : `${n.id}-label`,
+			class: "checkbox-radio-switch__content",
+			iconClass: "checkbox-radio-switch__icon",
+			textClass: "checkbox-radio-switch__text",
+			type: r.internalType,
+			indeterminate: a.hasIndeterminate ? n.indeterminate : !1,
+			buttonVariant: n.buttonVariant,
+			isChecked: a.isChecked,
+			loading: n.loading,
+			labelId: r.labelId,
+			descriptionId: r.descriptionId,
+			iconSize: a.iconSize,
+			onClick: a.onToggle
+		}, nd({
+			icon: L(() => [R(e.$slots, "icon", {}, void 0, !0)]),
+			_: 2
+		}, [e.$slots.description || n.description ? {
+			name: "description",
+			fn: L(() => [R(e.$slots, "description", {}, () => [uh(N(n.description), 1)], !0)]),
+			key: "0"
+		} : void 0, e.$slots.default ? {
+			name: "default",
+			fn: L(() => [R(e.$slots, "default", {}, void 0, !0)]),
+			key: "1"
+		} : void 0]), 1032, [
+			"id",
+			"type",
+			"indeterminate",
+			"buttonVariant",
+			"isChecked",
+			"loading",
+			"labelId",
+			"descriptionId",
+			"iconSize",
+			"onClick"
+		])]),
+		_: 3
+	}, 16, [
+		"id",
+		"aria-label",
+		"class",
+		"style",
+		"type"
+	]);
+}], ["__scopeId", "data-v-96d8abcc"]]), TZ = { class: "input-field__main-wrapper" }, EZ = [
+	"id",
+	"aria-describedby",
+	"disabled",
+	"placeholder",
+	"type",
+	"value"
+], eQ = ["for"], tQ = { class: "input-field__icon input-field__icon--leading" }, nQ = {
+	key: 2,
+	class: "input-field__icon input-field__icon--trailing"
+}, rQ = ["id"], iQ = /* @__PURE__ */ tM(/* @__PURE__ */ bc({
+	inheritAttrs: !1,
+	__name: "NcInputField",
+	props: /* @__PURE__ */ Sd({
+		class: { default: "" },
+		inputClass: { default: "" },
+		id: { default: () => hI() },
+		label: { default: void 0 },
+		labelOutside: { type: Boolean },
+		type: { default: "text" },
+		placeholder: { default: void 0 },
+		showTrailingButton: { type: Boolean },
+		trailingButtonLabel: { default: void 0 },
+		success: { type: Boolean },
+		error: { type: Boolean },
+		helperText: { default: "" },
+		disabled: { type: Boolean },
+		pill: { type: Boolean }
+	}, {
+		modelValue: { required: !0 },
+		modelModifiers: {}
+	}),
+	emits: /* @__PURE__ */ Sd(["trailingButtonClick"], ["update:modelValue"]),
+	setup(e, { expose: t, emit: n }) {
+		let r = gf(e, "modelValue"), i = e, a = n;
+		t({
+			focus: function(e) {
+				s.value.focus(e);
+			},
+			select: function() {
+				s.value.select();
+			}
+		});
+		let o = vd(), s = Cc("input"), c = K(() => i.showTrailingButton || i.success), l = K(() => {
+			if (i.placeholder) return i.placeholder;
+			if (i.label) return Tj ? i.label : "";
+		}), u = K(() => {
+			let e = i.label || i.labelOutside;
+			return e || yg("You need to add a label to the NcInputField component. Either use the prop label or use an external one, as per the example in the documentation."), e;
+		}), d = K(() => {
+			let e = [];
+			return i.helperText && e.push(`${i.id}-helper-text`), o["aria-describedby"] && e.push(String(o["aria-describedby"])), e.join(" ") || void 0;
+		});
+		function f(e) {
+			let t = e.target;
+			r.value = i.type === "number" && typeof r.value == "number" ? parseFloat(t.value) : t.value;
+		}
+		return (t, n) => (z(), B("div", { class: M(["input-field", [{
+			"input-field--disabled": e.disabled,
+			"input-field--error": e.error,
+			"input-field--label-outside": e.labelOutside || !u.value,
+			"input-field--leading-icon": !!t.$slots.icon,
+			"input-field--trailing-icon": c.value,
+			"input-field--pill": e.pill,
+			"input-field--success": e.success,
+			"input-field--legacy": I(Tj)
+		}, t.$props.class]]) }, [H("div", TZ, [
+			H("input", G(t.$attrs, {
+				id: e.id,
+				ref: "input",
+				"aria-describedby": d.value,
+				"aria-live": "polite",
+				class: ["input-field__input", e.inputClass],
+				disabled: e.disabled,
+				placeholder: l.value,
+				type: e.type,
+				value: r.value.toString(),
+				onInput: f
+			}), null, 16, EZ),
+			!e.labelOutside && u.value ? (z(), B("label", {
+				key: 0,
+				class: "input-field__label",
+				for: e.id
+			}, N(e.label), 9, eQ)) : W("", !0),
+			ss(H("div", tQ, [R(t.$slots, "icon", {}, void 0, !0)], 512), [[t1, !!t.$slots.icon]]),
+			e.showTrailingButton ? (z(), V(aM, {
+				key: 1,
+				class: "input-field__trailing-button",
+				"aria-label": e.trailingButtonLabel,
+				disabled: e.disabled,
+				variant: "tertiary-no-background",
+				onClick: n[0] ||= (e) => a("trailingButtonClick", e)
+			}, {
+				icon: L(() => [R(t.$slots, "trailing-button-icon", {}, void 0, !0)]),
+				_: 3
+			}, 8, ["aria-label", "disabled"])) : e.success || e.error ? (z(), B("div", nQ, [e.success ? (z(), V(uM, {
+				key: 0,
+				path: I(_F)
+			}, null, 8, ["path"])) : (z(), V(uM, {
+				key: 1,
+				path: I(pF)
+			}, null, 8, ["path"]))])) : W("", !0)
+		]), e.helperText ? (z(), B("p", {
+			key: 0,
+			id: `${e.id}-helper-text`,
+			class: "input-field__helper-text-message"
+		}, [e.success ? (z(), V(uM, {
+			key: 0,
+			class: "input-field__helper-text-message__icon",
+			path: I(_F),
+			inline: ""
+		}, null, 8, ["path"])) : e.error ? (z(), V(uM, {
+			key: 1,
+			class: "input-field__helper-text-message__icon",
+			path: I(pF),
+			inline: ""
+		}, null, 8, ["path"])) : W("", !0), uh(" " + N(e.helperText), 1)], 8, rQ)) : W("", !0)], 2));
+	}
+}), [["__scopeId", "data-v-feb04bef"]]);
+// node_modules/@nextcloud/vue/dist/chunks/NcTextField.vue_vue_type_script_setup_true_lang.mjs
+SM(nN, dN);
+var aQ = /* @__PURE__ */ bc({
+	__name: "NcTextField",
+	props: /* @__PURE__ */ Sd({
+		class: {},
+		inputClass: {},
+		id: {},
+		label: {},
+		labelOutside: { type: Boolean },
+		placeholder: {},
+		showTrailingButton: { type: Boolean },
+		trailingButtonLabel: { default: void 0 },
+		success: { type: Boolean },
+		error: { type: Boolean },
+		helperText: {},
+		disabled: { type: Boolean },
+		pill: { type: Boolean },
+		type: {},
+		trailingButtonIcon: { default: "close" }
+	}, {
+		modelValue: { default: "" },
+		modelModifiers: {}
+	}),
+	emits: ["update:modelValue"],
+	setup(e, { expose: t }) {
+		let n = gf(e, "modelValue"), r = e;
+		t({
+			focus: function(e) {
+				i.value.focus(e);
+			},
+			select: function() {
+				i.value.select();
+			}
+		});
+		let i = Cc("inputField"), a = {
+			arrowEnd: xM("Save changes"),
+			close: xM("Clear text"),
+			undo: xM("Undo changes")
+		}, o = new Set(Object.keys(iQ.props)), s = K(() => {
+			let e = Object.fromEntries(Object.entries(r).filter(([e]) => o.has(e)));
+			return e.trailingButtonLabel ??= a[r.trailingButtonIcon], e;
+		});
+		return (t, r) => (z(), V(I(iQ), G(s.value, {
+			ref: "inputField",
+			modelValue: n.value,
+			"onUpdate:modelValue": r[0] ||= (e) => n.value = e
+		}), nd({ _: 2 }, [t.$slots.icon ? {
+			name: "icon",
+			fn: L(() => [R(t.$slots, "icon")]),
+			key: "0"
+		} : void 0, e.type === "search" ? void 0 : {
+			name: "trailing-button-icon",
+			fn: L(() => [e.trailingButtonIcon === "arrowEnd" ? (z(), V(I(uM), {
+				key: 0,
+				directional: "",
+				path: I(gF)
+			}, null, 8, ["path"])) : (z(), V(I(uM), {
+				key: 1,
+				path: e.trailingButtonIcon === "undo" ? I(nI) : I(xF)
+			}, null, 8, ["path"]))]),
+			key: "1"
+		}]), 1040, ["modelValue"]));
+	}
+}), oQ = 2 ** 31 - 1;
+function sQ(e, t = 100, n = {}) {
 	if (typeof e != "function") throw TypeError(`Expected the first parameter to be a function, got \`${typeof e}\`.`);
-	if (!(t >= 0) || t > uX) throw RangeError(`\`wait\` must be a number between 0 and ${uX}, got \`${t}\`.`);
+	if (!(t >= 0) || t > oQ) throw RangeError(`\`wait\` must be a number between 0 and ${oQ}, got \`${t}\`.`);
 	if (typeof n == "boolean") throw TypeError("The `options` parameter must be an object, not a boolean. Use `{immediate: true}` instead.");
 	let { immediate: r } = n ?? {}, i, a, o, s;
 	function c() {
@@ -36993,7 +37731,7 @@ function dX(e, t = 100, n = {}) {
 	}, d;
 }
 // node_modules/@nextcloud/vue/dist/chunks/NcActionLink.mjs
-var fX = {
+var cQ = {
 	name: "NcActionLink",
 	mixins: [vI],
 	inject: { isInSemanticMenu: {
@@ -37031,20 +37769,20 @@ var fX = {
 			default: null
 		}
 	}
-}, pX = ["role"], mX = [
+}, lQ = ["role"], uQ = [
 	"download",
 	"href",
 	"aria-label",
 	"target",
 	"title",
 	"role"
-], hX = {
+], dQ = {
 	key: 0,
 	class: "action-link__longtext-wrapper"
-}, gX = { class: "action-link__name" }, _X = ["textContent"], vX = ["textContent"], yX = {
+}, fQ = { class: "action-link__name" }, pQ = ["textContent"], mQ = ["textContent"], hQ = {
 	key: 2,
 	class: "action-link__text"
-}, bX = /* @__PURE__ */ tM(fX, [["render", function(e, t, n, r, i, a) {
+}, gQ = /* @__PURE__ */ tM(cQ, [["render", function(e, t, n, r, i, a) {
 	return z(), B("li", {
 		class: "action",
 		role: a.isInSemanticMenu && "presentation"
@@ -37064,21 +37802,21 @@ var fX = {
 			class: M(["action-link__icon", [e.isIconUrl ? "action-link__icon--url" : e.icon]]),
 			style: Se({ backgroundImage: e.isIconUrl ? `url(${e.icon})` : null })
 		}, null, 6)], !0),
-		e.name ? (z(), B("span", hX, [
-			H("strong", gX, N(e.name), 1),
+		e.name ? (z(), B("span", dQ, [
+			H("strong", fQ, N(e.name), 1),
 			t[1] ||= H("br", null, null, -1),
 			H("span", {
 				class: "action-link__longtext",
 				textContent: N(e.text)
-			}, null, 8, _X)
+			}, null, 8, pQ)
 		])) : e.isLongText ? (z(), B("span", {
 			key: 1,
 			class: "action-link__longtext",
 			textContent: N(e.text)
-		}, null, 8, vX)) : (z(), B("span", yX, N(e.text), 1)),
+		}, null, 8, mQ)) : (z(), B("span", hQ, N(e.text), 1)),
 		W("", !0)
-	], 8, mX)], 8, pX);
-}], ["__scopeId", "data-v-74738a05"]]), xX = {
+	], 8, uQ)], 8, lQ);
+}], ["__scopeId", "data-v-74738a05"]]), _Q = {
 	name: "NcActionRouter",
 	mixins: [vI],
 	inject: { isInSemanticMenu: {
@@ -37089,13 +37827,13 @@ var fX = {
 		type: [String, Object],
 		required: !0
 	} }
-}, SX = ["role"], CX = {
+}, vQ = ["role"], yQ = {
 	key: 0,
 	class: "action-router__longtext-wrapper"
-}, wX = { class: "action-router__name" }, TX = ["textContent"], EX = ["textContent"], eZ = {
+}, bQ = { class: "action-router__name" }, xQ = ["textContent"], SQ = ["textContent"], CQ = {
 	key: 2,
 	class: "action-router__text"
-}, tZ = /* @__PURE__ */ tM(xX, [["render", function(e, t, n, r, i, a) {
+}, wQ = /* @__PURE__ */ tM(_Q, [["render", function(e, t, n, r, i, a) {
 	let o = Su("RouterLink");
 	return z(), B("li", {
 		class: "action",
@@ -37115,18 +37853,18 @@ var fX = {
 				class: M(["action-router__icon", [e.isIconUrl ? "action-router__icon--url" : e.icon]]),
 				style: Se({ backgroundImage: e.isIconUrl ? `url(${e.icon})` : null })
 			}, null, 6)], !0),
-			e.name ? (z(), B("span", CX, [
-				H("strong", wX, N(e.name), 1),
+			e.name ? (z(), B("span", yQ, [
+				H("strong", bQ, N(e.name), 1),
 				t[0] ||= H("br", null, null, -1),
 				H("span", {
 					class: "action-router__longtext",
 					textContent: N(e.text)
-				}, null, 8, TX)
+				}, null, 8, xQ)
 			])) : e.isLongText ? (z(), B("span", {
 				key: 1,
 				class: "action-router__longtext",
 				textContent: N(e.text)
-			}, null, 8, EX)) : (z(), B("span", eZ, N(e.text), 1)),
+			}, null, 8, SQ)) : (z(), B("span", CQ, N(e.text), 1)),
 			W("", !0)
 		]),
 		_: 3
@@ -37136,8 +37874,8 @@ var fX = {
 		"title",
 		"to",
 		"onClick"
-	])], 8, SX);
-}], ["__scopeId", "data-v-87267750"]]), nZ = {
+	])], 8, vQ);
+}], ["__scopeId", "data-v-87267750"]]), TQ = {
 	name: "ChevronRightIcon",
 	emits: ["click"],
 	props: {
@@ -37151,15 +37889,15 @@ var fX = {
 			default: 24
 		}
 	}
-}, rZ = ["aria-hidden", "aria-label"], iZ = [
+}, EQ = ["aria-hidden", "aria-label"], e$ = [
 	"fill",
 	"width",
 	"height"
-], aZ = { key: 0 }, oZ = {
+], t$ = { key: 0 }, n$ = {
 	name: "NcBreadcrumb",
 	components: {
 		NcActions: iR,
-		ChevronRight: /* @__PURE__ */ tM(nZ, [["render", function(e, t, n, r, i, a) {
+		ChevronRight: /* @__PURE__ */ tM(TQ, [["render", function(e, t, n, r, i, a) {
 			return z(), B("span", G(e.$attrs, {
 				"aria-hidden": n.title ? null : "true",
 				"aria-label": n.title,
@@ -37172,7 +37910,7 @@ var fX = {
 				width: n.size,
 				height: n.size,
 				viewBox: "0 0 24 24"
-			}, [n.title ? (z(), B("title", aZ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" }, null, -1)], 8, iZ))], 16, rZ);
+			}, [n.title ? (z(), B("title", t$, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" }, null, -1)], 8, e$))], 16, EQ);
 		}]]),
 		NcButton: aM
 	},
@@ -37262,7 +38000,7 @@ var fX = {
 			this.$emit("dragleave", e), this.disableDrop || e.target.contains(e.relatedTarget) || this.$refs.crumb.contains(e.relatedTarget) || (this.hovering = !1);
 		}
 	}
-}, sZ = ["data-crumb-id"], cZ = /* @__PURE__ */ tM(oZ, [["render", function(e, t, n, r, i, a) {
+}, r$ = ["data-crumb-id"], i$ = /* @__PURE__ */ tM(n$, [["render", function(e, t, n, r, i, a) {
 	let o = Su("NcButton"), s = Su("NcActions"), c = Su("ChevronRight");
 	return z(), B("li", {
 		ref: "crumb",
@@ -37315,8 +38053,8 @@ var fX = {
 			class: "vue-crumb__separator",
 			size: 20
 		})
-	], 42, sZ);
-}], ["__scopeId", "data-v-9a9ed58d"]]), lZ = {
+	], 42, r$);
+}], ["__scopeId", "data-v-9a9ed58d"]]), a$ = {
 	name: "FolderIcon",
 	emits: ["click"],
 	props: {
@@ -37330,11 +38068,11 @@ var fX = {
 			default: 24
 		}
 	}
-}, uZ = ["aria-hidden", "aria-label"], dZ = [
+}, o$ = ["aria-hidden", "aria-label"], s$ = [
 	"fill",
 	"width",
 	"height"
-], fZ = { key: 0 }, pZ = /* @__PURE__ */ tM(lZ, [["render", function(e, t, n, r, i, a) {
+], c$ = { key: 0 }, l$ = /* @__PURE__ */ tM(a$, [["render", function(e, t, n, r, i, a) {
 	return z(), B("span", G(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
@@ -37347,16 +38085,16 @@ var fX = {
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (z(), B("title", fZ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" }, null, -1)], 8, dZ))], 16, uZ);
-}]]), mZ = "vue-crumb", hZ = /* @__PURE__ */ tM({
+	}, [n.title ? (z(), B("title", c$, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" }, null, -1)], 8, s$))], 16, o$);
+}]]), u$ = "vue-crumb", d$ = /* @__PURE__ */ tM({
 	name: "NcBreadcrumbs",
 	components: {
 		NcActions: iR,
 		NcActionButton: tL,
-		NcActionRouter: tZ,
-		NcActionLink: bX,
-		NcBreadcrumb: cZ,
-		IconFolder: pZ
+		NcActionRouter: wQ,
+		NcActionLink: gQ,
+		NcBreadcrumb: i$,
+		IconFolder: l$
 	},
 	props: {
 		rootIcon: {
@@ -37382,7 +38120,7 @@ var fX = {
 		};
 	},
 	created() {
-		window.addEventListener("resize", dX(() => {
+		window.addEventListener("resize", sQ(() => {
 			this.handleWindowResize();
 		}, 100)), rj("navigation-toggled", this.delayedResize);
 	},
@@ -37429,10 +38167,10 @@ var fX = {
 		},
 		getWidth(e, t) {
 			if (!e?.classList) return 0;
-			let n = e.classList.contains(`${mZ}--hidden`);
-			e.style.minWidth = "auto", t && (e.style.maxWidth = "210px"), e.classList.remove(`${mZ}--hidden`);
+			let n = e.classList.contains(`${u$}--hidden`);
+			e.style.minWidth = "auto", t && (e.style.maxWidth = "210px"), e.classList.remove(`${u$}--hidden`);
 			let r = e.offsetWidth;
-			return n && e.classList.add(`${mZ}--hidden`), e.style.minWidth = "", e.style.maxWidth = "", r;
+			return n && e.classList.add(`${u$}--hidden`), e.style.minWidth = "", e.style.maxWidth = "", r;
 		},
 		preventDefault(e) {
 			return e.preventDefault && e.preventDefault(), !1;
@@ -37442,8 +38180,8 @@ var fX = {
 		},
 		dropped(e, t, n) {
 			n || this.$emit("dropped", e, t), this.menuBreadcrumbProps.open = !1;
-			let r = document.querySelectorAll(`.${mZ}`);
-			for (let e of r) e.classList.remove(`${mZ}--hovered`);
+			let r = document.querySelectorAll(`.${u$}`);
+			for (let e of r) e.classList.remove(`${u$}--hovered`);
 			return this.preventDefault(e);
 		},
 		dragOver(e) {
@@ -37451,24 +38189,24 @@ var fX = {
 		},
 		dragEnter(e, t) {
 			if (!t && e.target.closest) {
-				let t = e.target.closest(`.${mZ}`);
-				if (t.classList && t.classList.contains(mZ)) {
-					let e = document.querySelectorAll(`.${mZ}`);
-					for (let t of e) t.classList.remove(`${mZ}--hovered`);
-					t.classList.add(`${mZ}--hovered`);
+				let t = e.target.closest(`.${u$}`);
+				if (t.classList && t.classList.contains(u$)) {
+					let e = document.querySelectorAll(`.${u$}`);
+					for (let t of e) t.classList.remove(`${u$}--hovered`);
+					t.classList.add(`${u$}--hovered`);
 				}
 			}
 		},
 		dragLeave(e, t) {
 			if (!t && !e.target.contains(e.relatedTarget) && e.target.closest) {
-				let t = e.target.closest(`.${mZ}`);
+				let t = e.target.closest(`.${u$}`);
 				if (t.contains(e.relatedTarget)) return;
-				t.classList && t.classList.contains(mZ) && t.classList.remove(`${mZ}--hovered`);
+				t.classList && t.classList.contains(u$) && t.classList.remove(`${u$}--hovered`);
 			}
 		},
 		hideCrumbs() {
 			this.breadcrumbsRefs.forEach((e, t) => {
-				e?.$el?.classList && (this.hiddenIndices.includes(t) ? e.$el.classList.add(`${mZ}--hidden`) : e.$el.classList.remove(`${mZ}--hidden`));
+				e?.$el?.classList && (this.hiddenIndices.includes(t) ? e.$el.classList.add(`${u$}--hidden`) : e.$el.classList.remove(`${u$}--hidden`));
 			});
 		},
 		isBreadcrumb(e) {
@@ -37491,7 +38229,7 @@ var fX = {
 			t[n] = e;
 		} }));
 		let n = [...e];
-		this.hiddenIndices.length && n.splice(Math.round(e.length / 2), 0, mg(cZ, {
+		this.hiddenIndices.length && n.splice(Math.round(e.length / 2), 0, mg(i$, {
 			class: "dropdown",
 			...this.menuBreadcrumbProps,
 			"aria-hidden": !0,
@@ -37508,11 +38246,11 @@ var fX = {
 			let { to: n, href: r, disableDrop: i, name: a, ...o } = e[t].props;
 			delete o.ref;
 			let s = tL, c = "";
-			r && (s = bX, c = r), n && (s = tZ, c = n);
-			let l = mg(pZ, { size: 20 });
+			r && (s = gQ, c = r), n && (s = wQ, c = n);
+			let l = mg(l$, { size: 20 });
 			return mg(s, {
 				...o,
-				class: mZ,
+				class: u$,
 				href: r || null,
 				to: n || null,
 				draggable: !1,
@@ -37535,745 +38273,7 @@ var fX = {
 			ref: "container"
 		}, r);
 	}
-}, [["__scopeId", "data-v-2b7d503c"]]), gZ = "<svg\n	xmlns=\"http://www.w3.org/2000/svg\"\n	viewBox=\"0 0 24 12\">\n	<path d=\"M17,1H7A5,5 0 0,0 2,6 5,5 0 0,0 7,11H17A5,5 0 0,0 22,6 5,5 0 0,0 17,1Z\" />\n	<circle\n		cy=\"6\"\n		r=\"3\"\n		fill=\"var(--color-main-background)\" />\n</svg>", _Z = /* @__PURE__ */ tM(/* @__PURE__ */ bc({
-	__name: "NcIconToggleSwitch",
-	props: {
-		checked: { type: Boolean },
-		size: { default: 34 },
-		inline: {
-			type: Boolean,
-			default: !1
-		}
-	},
-	setup(e) {
-		o1((e) => ({
-			v6bd152af: t.value,
-			v16fd8ca9: n.value
-		}));
-		let t = K(() => e.checked ? "var(--color-primary-element)" : "var(--color-text-maxcontrast)"), n = K(() => e.checked ? "calc(17 / 24 * 100%)" : "calc(7 / 24 * 100%)");
-		return (t, n) => (z(), V(uM, {
-			class: M(t.$style.iconToggleSwitch),
-			svg: gZ,
-			size: e.size,
-			inline: e.inline
-		}, null, 8, [
-			"class",
-			"size",
-			"inline"
-		]));
-	}
-}), [["__cssModules", { $style: {
-	"material-design-icon": "_material-design-icon_0cICB",
-	iconToggleSwitch: "_iconToggleSwitch_gZ5qm"
-} }]]), vZ = /* @__PURE__ */ Symbol.for("insideRadioGroup"), yZ = {
-	name: "CheckboxBlankOutlineIcon",
-	emits: ["click"],
-	props: {
-		title: { type: String },
-		fillColor: {
-			type: String,
-			default: "currentColor"
-		},
-		size: {
-			type: Number,
-			default: 24
-		}
-	}
-}, bZ = ["aria-hidden", "aria-label"], xZ = [
-	"fill",
-	"width",
-	"height"
-], SZ = { key: 0 }, CZ = /* @__PURE__ */ tM(yZ, [["render", function(e, t, n, r, i, a) {
-	return z(), B("span", G(e.$attrs, {
-		"aria-hidden": n.title ? null : "true",
-		"aria-label": n.title,
-		class: "material-design-icon checkbox-blank-outline-icon",
-		role: "img",
-		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(z(), B("svg", {
-		fill: n.fillColor,
-		class: "material-design-icon__svg",
-		width: n.size,
-		height: n.size,
-		viewBox: "0 0 24 24"
-	}, [n.title ? (z(), B("title", SZ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M19,5V19H5V5H19Z" }, null, -1)], 8, xZ))], 16, bZ);
-}]]), wZ = {
-	name: "CheckboxMarkedIcon",
-	emits: ["click"],
-	props: {
-		title: { type: String },
-		fillColor: {
-			type: String,
-			default: "currentColor"
-		},
-		size: {
-			type: Number,
-			default: 24
-		}
-	}
-}, TZ = ["aria-hidden", "aria-label"], EZ = [
-	"fill",
-	"width",
-	"height"
-], eQ = { key: 0 }, tQ = /* @__PURE__ */ tM(wZ, [["render", function(e, t, n, r, i, a) {
-	return z(), B("span", G(e.$attrs, {
-		"aria-hidden": n.title ? null : "true",
-		"aria-label": n.title,
-		class: "material-design-icon checkbox-marked-icon",
-		role: "img",
-		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(z(), B("svg", {
-		fill: n.fillColor,
-		class: "material-design-icon__svg",
-		width: n.size,
-		height: n.size,
-		viewBox: "0 0 24 24"
-	}, [n.title ? (z(), B("title", eQ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M10,17L5,12L6.41,10.58L10,14.17L17.59,6.58L19,8M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3Z" }, null, -1)], 8, EZ))], 16, TZ);
-}]]), nQ = {
-	name: "MinusBoxIcon",
-	emits: ["click"],
-	props: {
-		title: { type: String },
-		fillColor: {
-			type: String,
-			default: "currentColor"
-		},
-		size: {
-			type: Number,
-			default: 24
-		}
-	}
-}, rQ = ["aria-hidden", "aria-label"], iQ = [
-	"fill",
-	"width",
-	"height"
-], aQ = { key: 0 }, oQ = /* @__PURE__ */ tM(nQ, [["render", function(e, t, n, r, i, a) {
-	return z(), B("span", G(e.$attrs, {
-		"aria-hidden": n.title ? null : "true",
-		"aria-label": n.title,
-		class: "material-design-icon minus-box-icon",
-		role: "img",
-		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(z(), B("svg", {
-		fill: n.fillColor,
-		class: "material-design-icon__svg",
-		width: n.size,
-		height: n.size,
-		viewBox: "0 0 24 24"
-	}, [n.title ? (z(), B("title", aQ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M17,13H7V11H17M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3Z" }, null, -1)], 8, iQ))], 16, rQ);
-}]]), sQ = {
-	name: "RadioboxBlankIcon",
-	emits: ["click"],
-	props: {
-		title: { type: String },
-		fillColor: {
-			type: String,
-			default: "currentColor"
-		},
-		size: {
-			type: Number,
-			default: 24
-		}
-	}
-}, cQ = ["aria-hidden", "aria-label"], lQ = [
-	"fill",
-	"width",
-	"height"
-], uQ = { key: 0 }, dQ = /* @__PURE__ */ tM(sQ, [["render", function(e, t, n, r, i, a) {
-	return z(), B("span", G(e.$attrs, {
-		"aria-hidden": n.title ? null : "true",
-		"aria-label": n.title,
-		class: "material-design-icon radiobox-blank-icon",
-		role: "img",
-		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(z(), B("svg", {
-		fill: n.fillColor,
-		class: "material-design-icon__svg",
-		width: n.size,
-		height: n.size,
-		viewBox: "0 0 24 24"
-	}, [n.title ? (z(), B("title", uQ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z" }, null, -1)], 8, lQ))], 16, cQ);
-}]]), fQ = {
-	name: "RadioboxMarkedIcon",
-	emits: ["click"],
-	props: {
-		title: { type: String },
-		fillColor: {
-			type: String,
-			default: "currentColor"
-		},
-		size: {
-			type: Number,
-			default: 24
-		}
-	}
-}, pQ = ["aria-hidden", "aria-label"], mQ = [
-	"fill",
-	"width",
-	"height"
-], hQ = { key: 0 }, gQ = /* @__PURE__ */ tM(fQ, [["render", function(e, t, n, r, i, a) {
-	return z(), B("span", G(e.$attrs, {
-		"aria-hidden": n.title ? null : "true",
-		"aria-label": n.title,
-		class: "material-design-icon radiobox-marked-icon",
-		role: "img",
-		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(z(), B("svg", {
-		fill: n.fillColor,
-		class: "material-design-icon__svg",
-		width: n.size,
-		height: n.size,
-		viewBox: "0 0 24 24"
-	}, [n.title ? (z(), B("title", hQ, N(n.title), 1)) : W("", !0), t[1] ||= H("path", { d: "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7Z" }, null, -1)], 8, mQ))], 16, pQ);
-}]]), _Q = "checkbox", vQ = "radio", yQ = "switch", bQ = "button", xQ = {
-	name: "NcCheckboxContent",
-	components: {
-		NcLoadingIcon: uR,
-		NcIconToggleSwitch: _Z
-	},
-	props: {
-		iconClass: {
-			type: [String, Object],
-			default: null
-		},
-		textClass: {
-			type: [String, Object],
-			default: null
-		},
-		type: {
-			type: String,
-			default: "checkbox",
-			validator: (e) => [
-				_Q,
-				vQ,
-				yQ,
-				bQ
-			].includes(e)
-		},
-		buttonVariant: {
-			type: Boolean,
-			default: !1
-		},
-		isChecked: {
-			type: Boolean,
-			default: !1
-		},
-		indeterminate: {
-			type: Boolean,
-			default: !1
-		},
-		loading: {
-			type: Boolean,
-			default: !1
-		},
-		iconSize: {
-			type: Number,
-			default: 24
-		},
-		labelId: {
-			type: String,
-			required: !0
-		},
-		descriptionId: {
-			type: String,
-			required: !0
-		}
-	},
-	computed: {
-		isButtonType() {
-			return this.type === bQ;
-		},
-		isSwitchType() {
-			return this.type === yQ;
-		},
-		checkboxRadioIconElement() {
-			return this.type === vQ ? this.isChecked ? gQ : dQ : this.indeterminate ? oQ : this.isChecked ? tQ : CZ;
-		}
-	}
-}, SQ = {
-	key: 0,
-	class: "checkbox-content__wrapper"
-}, CQ = ["id"], wQ = ["id"], TQ = /* @__PURE__ */ tM(xQ, [["render", function(e, t, n, r, i, a) {
-	let o = Su("NcLoadingIcon"), s = Su("NcIconToggleSwitch");
-	return z(), B("span", { class: M(["checkbox-content", {
-		["checkbox-content-" + n.type]: !0,
-		"checkbox-content--button-variant": n.buttonVariant,
-		"checkbox-content--has-text": !!e.$slots.default
-	}]) }, [H("span", {
-		class: M(["checkbox-content__icon", {
-			"checkbox-content__icon--checked": n.isChecked,
-			"checkbox-content__icon--has-description": !a.isButtonType && e.$slots.description,
-			[n.iconClass]: !0
-		}]),
-		"aria-hidden": !0,
-		inert: ""
-	}, [R(e.$slots, "icon", {
-		checked: n.isChecked,
-		loading: n.loading
-	}, () => [n.loading ? (z(), V(o, { key: 0 })) : a.isSwitchType ? (z(), V(s, {
-		key: 1,
-		checked: n.isChecked,
-		size: n.iconSize,
-		inline: ""
-	}, null, 8, ["checked", "size"])) : n.buttonVariant ? W("", !0) : (z(), V(wu(a.checkboxRadioIconElement), {
-		key: 2,
-		size: n.iconSize
-	}, null, 8, ["size"]))], !0)], 2), e.$slots.default || e.$slots.description ? (z(), B("span", SQ, [e.$slots.default ? (z(), B("span", {
-		key: 0,
-		id: n.labelId,
-		class: M(["checkbox-content__text", n.textClass])
-	}, [R(e.$slots, "default", {}, void 0, !0)], 10, CQ)) : W("", !0), !a.isButtonType && e.$slots.description ? (z(), B("span", {
-		key: 1,
-		id: n.descriptionId,
-		class: "checkbox-content__description"
-	}, [R(e.$slots, "description", {}, void 0, !0)], 8, wQ)) : W("", !0)])) : W("", !0)], 2);
-}], ["__scopeId", "data-v-5ca1e30f"]]);
-SM();
-var EQ = {
-	name: "NcCheckboxRadioSwitch",
-	components: { NcCheckboxContent: TQ },
-	inheritAttrs: !1,
-	props: {
-		id: {
-			type: String,
-			default: () => "checkbox-radio-switch-" + hI(),
-			validator: (e) => e.trim() !== ""
-		},
-		wrapperId: {
-			type: String,
-			default: null
-		},
-		name: {
-			type: String,
-			default: null
-		},
-		ariaLabel: {
-			type: String,
-			default: ""
-		},
-		type: {
-			type: String,
-			default: "checkbox",
-			validator: (e) => [
-				_Q,
-				vQ,
-				yQ,
-				bQ
-			].includes(e)
-		},
-		buttonVariant: {
-			type: Boolean,
-			default: !1
-		},
-		buttonVariantGrouped: {
-			type: String,
-			default: "no",
-			validator: (e) => [
-				"no",
-				"vertical",
-				"horizontal"
-			].includes(e)
-		},
-		modelValue: {
-			type: [
-				Boolean,
-				Array,
-				String
-			],
-			default: !1
-		},
-		value: {
-			type: String,
-			default: null
-		},
-		disabled: {
-			type: Boolean,
-			default: !1
-		},
-		indeterminate: {
-			type: Boolean,
-			default: !1
-		},
-		required: {
-			type: Boolean,
-			default: !1
-		},
-		loading: {
-			type: Boolean,
-			default: !1
-		},
-		wrapperElement: {
-			type: String,
-			default: null
-		},
-		class: {
-			type: [
-				String,
-				Array,
-				Object
-			],
-			default: ""
-		},
-		style: {
-			type: [
-				String,
-				Array,
-				Object
-			],
-			default: ""
-		},
-		description: {
-			type: String,
-			default: null
-		}
-	},
-	emits: ["update:modelValue"],
-	setup(e, { emit: t }) {
-		let n = us(vZ, void 0);
-		return du(() => n?.value.register(!1)), {
-			internalType: K(() => n?.value ? vQ : e.type),
-			internalModelValue: K({
-				get() {
-					return n?.value ? n.value.modelValue : e.modelValue;
-				},
-				set(e) {
-					n?.value ? n.value.onUpdate(e) : t("update:modelValue", e);
-				}
-			}),
-			labelId: hI(),
-			descriptionId: hI()
-		};
-	},
-	computed: {
-		isButtonType() {
-			return this.internalType === bQ;
-		},
-		computedWrapperElement() {
-			return this.isButtonType ? "button" : this.wrapperElement === null ? "span" : this.wrapperElement;
-		},
-		listeners() {
-			return this.isButtonType ? { click: this.onToggle } : { change: this.onToggle };
-		},
-		iconSize() {
-			return this.internalType === yQ ? 36 : 20;
-		},
-		cssIconSize() {
-			return this.iconSize + "px";
-		},
-		cssIconHeight() {
-			return this.internalType === yQ ? "16px" : this.cssIconSize;
-		},
-		inputType() {
-			return [
-				_Q,
-				vQ,
-				bQ
-			].includes(this.internalType) ? this.internalType : _Q;
-		},
-		inputRole() {
-			return this.internalType === yQ ? "switch" : void 0;
-		},
-		isChecked() {
-			return this.value === null ? this.internalModelValue === !0 : Array.isArray(this.internalModelValue) ? [...this.internalModelValue].indexOf(this.value) > -1 : this.internalModelValue === this.value;
-		},
-		hasIndeterminate() {
-			return [_Q, vQ].includes(this.inputType);
-		}
-	},
-	mounted() {
-		if (this.name && this.internalType === _Q && !Array.isArray(this.internalModelValue)) throw Error("When using groups of checkboxes, the updated value will be an array.");
-		if (this.name && this.internalType === yQ) throw Error("Switches are not made to be used for data sets. Please use checkboxes instead.");
-		if (typeof this.internalModelValue != "boolean" && this.internalType === yQ) throw Error("Switches can only be used with boolean as modelValue prop.");
-	},
-	methods: {
-		t: xM,
-		n: bM,
-		onToggle(e) {
-			this.disabled || e.target.tagName.toLowerCase() === "a" || (this.internalModelValue = this.internalType === vQ ? this.value : this.internalType === yQ ? !this.isChecked : typeof this.internalModelValue == "boolean" ? !this.internalModelValue : this.isChecked ? this.internalModelValue.filter((e) => e !== this.value) : [...this.internalModelValue, this.value]);
-		}
-	}
-}, e$ = () => {
-	o1((e) => ({
-		v74f01455: e.cssIconSize,
-		v3391ff0a: e.cssIconHeight
-	}));
-}, t$ = EQ.setup;
-EQ.setup = t$ ? (e, t) => (e$(), t$(e, t)) : e$;
-var n$ = [
-	"id",
-	"aria-labelledby",
-	"aria-describedby",
-	"aria-label",
-	"disabled",
-	"type",
-	"role",
-	"value",
-	"checked",
-	".indeterminate",
-	"required",
-	"name"
-], r$ = /* @__PURE__ */ tM(EQ, [["render", function(e, t, n, r, i, a) {
-	let o = Su("NcCheckboxContent");
-	return z(), V(wu(a.computedWrapperElement), G({
-		id: n.wrapperId ?? (a.isButtonType ? n.id : null),
-		"aria-label": a.isButtonType && n.ariaLabel ? n.ariaLabel : void 0,
-		class: ["checkbox-radio-switch", [e.$props.class, {
-			["checkbox-radio-switch-" + r.internalType]: r.internalType,
-			"checkbox-radio-switch--checked": a.isChecked,
-			"checkbox-radio-switch--disabled": n.disabled,
-			"checkbox-radio-switch--indeterminate": a.hasIndeterminate ? n.indeterminate : !1,
-			"checkbox-radio-switch--button-variant": n.buttonVariant,
-			"checkbox-radio-switch--button-variant-v-grouped": n.buttonVariant && n.buttonVariantGrouped === "vertical",
-			"checkbox-radio-switch--button-variant-h-grouped": n.buttonVariant && n.buttonVariantGrouped === "horizontal",
-			"button-vue": a.isButtonType
-		}]],
-		style: n.style,
-		type: a.isButtonType ? "button" : null
-	}, a.isButtonType ? e.$attrs : {}, id(a.isButtonType ? a.listeners : {})), {
-		default: L(() => [a.isButtonType ? W("", !0) : (z(), B("input", G({
-			key: 0,
-			id: n.id,
-			"aria-labelledby": !a.isButtonType && !n.ariaLabel ? r.labelId : null,
-			"aria-describedby": !a.isButtonType && (n.description || e.$slots.description) ? r.descriptionId : null,
-			"aria-label": n.ariaLabel || void 0,
-			class: "checkbox-radio-switch__input",
-			disabled: n.disabled,
-			type: a.inputType,
-			role: a.inputRole,
-			value: n.value,
-			checked: a.isChecked,
-			".indeterminate": a.hasIndeterminate ? n.indeterminate : null,
-			required: n.required,
-			name: n.name
-		}, e.$attrs, id(a.listeners, !0)), null, 48, n$)), U(o, {
-			id: a.isButtonType ? void 0 : `${n.id}-label`,
-			class: "checkbox-radio-switch__content",
-			iconClass: "checkbox-radio-switch__icon",
-			textClass: "checkbox-radio-switch__text",
-			type: r.internalType,
-			indeterminate: a.hasIndeterminate ? n.indeterminate : !1,
-			buttonVariant: n.buttonVariant,
-			isChecked: a.isChecked,
-			loading: n.loading,
-			labelId: r.labelId,
-			descriptionId: r.descriptionId,
-			iconSize: a.iconSize,
-			onClick: a.onToggle
-		}, nd({
-			icon: L(() => [R(e.$slots, "icon", {}, void 0, !0)]),
-			_: 2
-		}, [e.$slots.description || n.description ? {
-			name: "description",
-			fn: L(() => [R(e.$slots, "description", {}, () => [uh(N(n.description), 1)], !0)]),
-			key: "0"
-		} : void 0, e.$slots.default ? {
-			name: "default",
-			fn: L(() => [R(e.$slots, "default", {}, void 0, !0)]),
-			key: "1"
-		} : void 0]), 1032, [
-			"id",
-			"type",
-			"indeterminate",
-			"buttonVariant",
-			"isChecked",
-			"loading",
-			"labelId",
-			"descriptionId",
-			"iconSize",
-			"onClick"
-		])]),
-		_: 3
-	}, 16, [
-		"id",
-		"aria-label",
-		"class",
-		"style",
-		"type"
-	]);
-}], ["__scopeId", "data-v-96d8abcc"]]), i$ = { class: "input-field__main-wrapper" }, a$ = [
-	"id",
-	"aria-describedby",
-	"disabled",
-	"placeholder",
-	"type",
-	"value"
-], o$ = ["for"], s$ = { class: "input-field__icon input-field__icon--leading" }, c$ = {
-	key: 2,
-	class: "input-field__icon input-field__icon--trailing"
-}, l$ = ["id"], u$ = /* @__PURE__ */ tM(/* @__PURE__ */ bc({
-	inheritAttrs: !1,
-	__name: "NcInputField",
-	props: /* @__PURE__ */ Sd({
-		class: { default: "" },
-		inputClass: { default: "" },
-		id: { default: () => hI() },
-		label: { default: void 0 },
-		labelOutside: { type: Boolean },
-		type: { default: "text" },
-		placeholder: { default: void 0 },
-		showTrailingButton: { type: Boolean },
-		trailingButtonLabel: { default: void 0 },
-		success: { type: Boolean },
-		error: { type: Boolean },
-		helperText: { default: "" },
-		disabled: { type: Boolean },
-		pill: { type: Boolean }
-	}, {
-		modelValue: { required: !0 },
-		modelModifiers: {}
-	}),
-	emits: /* @__PURE__ */ Sd(["trailingButtonClick"], ["update:modelValue"]),
-	setup(e, { expose: t, emit: n }) {
-		let r = gf(e, "modelValue"), i = e, a = n;
-		t({
-			focus: function(e) {
-				s.value.focus(e);
-			},
-			select: function() {
-				s.value.select();
-			}
-		});
-		let o = vd(), s = Cc("input"), c = K(() => i.showTrailingButton || i.success), l = K(() => {
-			if (i.placeholder) return i.placeholder;
-			if (i.label) return Tj ? i.label : "";
-		}), u = K(() => {
-			let e = i.label || i.labelOutside;
-			return e || yg("You need to add a label to the NcInputField component. Either use the prop label or use an external one, as per the example in the documentation."), e;
-		}), d = K(() => {
-			let e = [];
-			return i.helperText && e.push(`${i.id}-helper-text`), o["aria-describedby"] && e.push(String(o["aria-describedby"])), e.join(" ") || void 0;
-		});
-		function f(e) {
-			let t = e.target;
-			r.value = i.type === "number" && typeof r.value == "number" ? parseFloat(t.value) : t.value;
-		}
-		return (t, n) => (z(), B("div", { class: M(["input-field", [{
-			"input-field--disabled": e.disabled,
-			"input-field--error": e.error,
-			"input-field--label-outside": e.labelOutside || !u.value,
-			"input-field--leading-icon": !!t.$slots.icon,
-			"input-field--trailing-icon": c.value,
-			"input-field--pill": e.pill,
-			"input-field--success": e.success,
-			"input-field--legacy": I(Tj)
-		}, t.$props.class]]) }, [H("div", i$, [
-			H("input", G(t.$attrs, {
-				id: e.id,
-				ref: "input",
-				"aria-describedby": d.value,
-				"aria-live": "polite",
-				class: ["input-field__input", e.inputClass],
-				disabled: e.disabled,
-				placeholder: l.value,
-				type: e.type,
-				value: r.value.toString(),
-				onInput: f
-			}), null, 16, a$),
-			!e.labelOutside && u.value ? (z(), B("label", {
-				key: 0,
-				class: "input-field__label",
-				for: e.id
-			}, N(e.label), 9, o$)) : W("", !0),
-			ss(H("div", s$, [R(t.$slots, "icon", {}, void 0, !0)], 512), [[t1, !!t.$slots.icon]]),
-			e.showTrailingButton ? (z(), V(aM, {
-				key: 1,
-				class: "input-field__trailing-button",
-				"aria-label": e.trailingButtonLabel,
-				disabled: e.disabled,
-				variant: "tertiary-no-background",
-				onClick: n[0] ||= (e) => a("trailingButtonClick", e)
-			}, {
-				icon: L(() => [R(t.$slots, "trailing-button-icon", {}, void 0, !0)]),
-				_: 3
-			}, 8, ["aria-label", "disabled"])) : e.success || e.error ? (z(), B("div", c$, [e.success ? (z(), V(uM, {
-				key: 0,
-				path: I(_F)
-			}, null, 8, ["path"])) : (z(), V(uM, {
-				key: 1,
-				path: I(pF)
-			}, null, 8, ["path"]))])) : W("", !0)
-		]), e.helperText ? (z(), B("p", {
-			key: 0,
-			id: `${e.id}-helper-text`,
-			class: "input-field__helper-text-message"
-		}, [e.success ? (z(), V(uM, {
-			key: 0,
-			class: "input-field__helper-text-message__icon",
-			path: I(_F),
-			inline: ""
-		}, null, 8, ["path"])) : e.error ? (z(), V(uM, {
-			key: 1,
-			class: "input-field__helper-text-message__icon",
-			path: I(pF),
-			inline: ""
-		}, null, 8, ["path"])) : W("", !0), uh(" " + N(e.helperText), 1)], 8, l$)) : W("", !0)], 2));
-	}
-}), [["__scopeId", "data-v-feb04bef"]]);
-// node_modules/@nextcloud/vue/dist/chunks/NcTextField.vue_vue_type_script_setup_true_lang.mjs
-SM(nN, dN);
-var d$ = /* @__PURE__ */ bc({
-	__name: "NcTextField",
-	props: /* @__PURE__ */ Sd({
-		class: {},
-		inputClass: {},
-		id: {},
-		label: {},
-		labelOutside: { type: Boolean },
-		placeholder: {},
-		showTrailingButton: { type: Boolean },
-		trailingButtonLabel: { default: void 0 },
-		success: { type: Boolean },
-		error: { type: Boolean },
-		helperText: {},
-		disabled: { type: Boolean },
-		pill: { type: Boolean },
-		type: {},
-		trailingButtonIcon: { default: "close" }
-	}, {
-		modelValue: { default: "" },
-		modelModifiers: {}
-	}),
-	emits: ["update:modelValue"],
-	setup(e, { expose: t }) {
-		let n = gf(e, "modelValue"), r = e;
-		t({
-			focus: function(e) {
-				i.value.focus(e);
-			},
-			select: function() {
-				i.value.select();
-			}
-		});
-		let i = Cc("inputField"), a = {
-			arrowEnd: xM("Save changes"),
-			close: xM("Clear text"),
-			undo: xM("Undo changes")
-		}, o = new Set(Object.keys(u$.props)), s = K(() => {
-			let e = Object.fromEntries(Object.entries(r).filter(([e]) => o.has(e)));
-			return e.trailingButtonLabel ??= a[r.trailingButtonIcon], e;
-		});
-		return (t, r) => (z(), V(I(u$), G(s.value, {
-			ref: "inputField",
-			modelValue: n.value,
-			"onUpdate:modelValue": r[0] ||= (e) => n.value = e
-		}), nd({ _: 2 }, [t.$slots.icon ? {
-			name: "icon",
-			fn: L(() => [R(t.$slots, "icon")]),
-			key: "0"
-		} : void 0, e.type === "search" ? void 0 : {
-			name: "trailing-button-icon",
-			fn: L(() => [e.trailingButtonIcon === "arrowEnd" ? (z(), V(I(uM), {
-				key: 0,
-				directional: "",
-				path: I(gF)
-			}, null, 8, ["path"])) : (z(), V(I(uM), {
-				key: 1,
-				path: e.trailingButtonIcon === "undo" ? I(nI) : I(xF)
-			}, null, 8, ["path"]))]),
-			key: "1"
-		}]), 1040, ["modelValue"]));
-	}
-});
+}, [["__scopeId", "data-v-2b7d503c"]]);
 // node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
 function f$() {
 	return typeof window < "u";
@@ -39597,7 +39597,7 @@ var Rn = {
 		NcEllipsisedOption: Ln,
 		NcIconSvgWrapper: uM,
 		NcLoadingIcon: uR,
-		NcTextField: d$,
+		NcTextField: aQ,
 		VueSelect: Nn
 	},
 	props: {
@@ -39919,4 +39919,4 @@ var Rn = {
 		}))
 	]), 1040, ["class"]);
 }]]);
-export { CM as $, la as $n, H as $t, fL as A, vd as An, aj as At, mF as B, xt as Bn, sE as Bt, wR as C, td as Cn, pj as Ct, CL as D, wu as Dn, xj as Dt, iR as E, Tu as En, yj as Et, hI as F, yg as Fn, dA as Ft, SF as G, Si as Gn, hv as Gt, gF as H, vi as Hn, ly as Ht, mI as I, _s as In, dE as It, TF as J, Ei as Jn, ty as Jt, CF as K, Ct as Kn, dv as Kt, lI as L, ms as Ln, pE as Lt, lL as M, gf as Mn, ij as Mt, aL as N, _d as Nn, cA as Nt, yL as O, fs as On, Sj as Ot, tL as P, Cc as Pn, lA as Pt, xM as Q, fa as Qn, K as Qt, rI as R, L as Rn, lE as Rt, oz as S, ls as Sn, _j as St, uR as T, Su as Tn, bj as Tt, _F as U, Ti as Un, o1 as Ut, hF as V, St as Vn, d_ as Vt, vF as W, bi as Wn, fv as Wt, dF as X, ea as Xn, bm as Xt, EF as Y, mi as Yn, Ev as Yt, SM as Z, F as Zn, rc as Zt, gY as _, mu as _n, oj as _t, cZ as a, U as an, Se as ar, sN as at, cz as b, hu as bn, gj as bt, tX as c, ch as cn, l as cr, hM as ct, rX as d, us as dn, tM as dt, V as en, ia as er, eN as et, TY as f, Sd as fn, Tj as ft, CY as g, uu as gn, hj as gt, wY as h, nu as hn, lj as ht, hZ as i, uh as in, et as ir, TM as it, oL as j, xc as jn, rj as jt, vL as k, id as kn, vj as kt, EY as l, mg as ln, uM as lt, SY as m, mo as mn, uj as mt, d$ as n, B as nn, I as nr, aN as nt, lX as o, bc as on, N as or, cN as ot, hY as p, G as pn, Ej as pt, wF as q, pi as qn, t1 as qt, r$ as r, nd as rn, M as rr, oN as rt, eX as s, xh as sn, o as sr, dN as st, Vn as t, W as tn, ra as tr, iN as tt, nX as u, ds as un, aM as ut, dY as v, ru as vn, fj as vt, ez as w, R as wn, dj as wt, lz as x, z as xn, sj as xt, nB as y, du as yn, cj as yt, fF as z, ss as zn, cE as zt };
+export { CM as $, la as $n, H as $t, fL as A, vd as An, aj as At, mF as B, xt as Bn, sE as Bt, wR as C, td as Cn, pj as Ct, CL as D, wu as Dn, xj as Dt, iR as E, Tu as En, yj as Et, hI as F, yg as Fn, dA as Ft, SF as G, Si as Gn, hv as Gt, gF as H, vi as Hn, ly as Ht, mI as I, _s as In, dE as It, TF as J, Ei as Jn, ty as Jt, CF as K, Ct as Kn, dv as Kt, lI as L, ms as Ln, pE as Lt, lL as M, gf as Mn, ij as Mt, aL as N, _d as Nn, cA as Nt, yL as O, fs as On, Sj as Ot, tL as P, Cc as Pn, lA as Pt, xM as Q, fa as Qn, K as Qt, rI as R, L as Rn, lE as Rt, oz as S, ls as Sn, _j as St, uR as T, Su as Tn, bj as Tt, _F as U, Ti as Un, o1 as Ut, hF as V, St as Vn, d_ as Vt, vF as W, bi as Wn, fv as Wt, dF as X, ea as Xn, bm as Xt, EF as Y, mi as Yn, Ev as Yt, SM as Z, F as Zn, rc as Zt, gY as _, mu as _n, oj as _t, wZ as a, U as an, Se as ar, sN as at, cz as b, hu as bn, gj as bt, tX as c, ch as cn, l as cr, hM as ct, rX as d, us as dn, tM as dt, V as en, ia as er, eN as et, TY as f, Sd as fn, Tj as ft, CY as g, uu as gn, hj as gt, wY as h, nu as hn, lj as ht, aQ as i, uh as in, et as ir, TM as it, oL as j, xc as jn, rj as jt, vL as k, id as kn, vj as kt, EY as l, mg as ln, uM as lt, SY as m, mo as mn, uj as mt, d$ as n, B as nn, I as nr, aN as nt, lX as o, bc as on, N as or, cN as ot, hY as p, G as pn, Ej as pt, wF as q, pi as qn, t1 as qt, i$ as r, nd as rn, M as rr, oN as rt, eX as s, xh as sn, o as sr, dN as st, Vn as t, W as tn, ra as tr, iN as tt, nX as u, ds as un, aM as ut, dY as v, ru as vn, fj as vt, ez as w, R as wn, dj as wt, lz as x, z as xn, sj as xt, nB as y, du as yn, cj as yt, fF as z, ss as zn, cE as zt };

@@ -8,7 +8,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import type { Report } from '@/types/api'
+import type { Report, ReportRow } from '@/types/api'
 import type { ReportQuery } from '@/api/reports'
 import { periodContaining } from '@/utils/reportPeriod'
 
@@ -68,6 +68,7 @@ const report = (teil: Partial<Report> = {}): Report => ({
 		id: 7,
 		number: 'RE-2026-0007',
 		invoiceType: 'invoice',
+		billingKind: null,
 		status: 'committed',
 		recipientName: 'Muster GmbH',
 		date: '2026-03-02',
@@ -84,6 +85,8 @@ const report = (teil: Partial<Report> = {}): Report => ({
 	months: [{ month: '2026-03', count: 1, netCents: 10000, taxCents: 1900, grossCents: 11900 }],
 	...teil,
 })
+
+const row = (teil: Partial<ReportRow> = {}): ReportRow => ({ ...report().rows[0], ...teil })
 
 const chip = (wrapper: ReturnType<typeof mount>, label: string) =>
 	wrapper.findAll('.rw-seg__btn').find(c => c.text() === label)!
@@ -198,5 +201,47 @@ totals: { count: 0, netCents: 0, taxCents: 0, grossCents: 0 },
 		await flushPromises()
 
 		expect(wrapper.find('.stub-note').text()).toBe('Bitte einen gültigen Zeitraum angeben.')
+	})
+
+	it('kennzeichnet Abschlag und Schlussrechnung in der Belegliste', async () => {
+		getReport.mockResolvedValue(report({ rows: [row({ billingKind: 'partial' })] }))
+		const abschlag = mount(ReportsView)
+		await flushPromises()
+		expect(abschlag.text()).toContain('Abschlag')
+		expect(abschlag.text()).not.toContain('Schlussrechnung')
+		abschlag.unmount()
+
+		getReport.mockResolvedValue(report({ rows: [row({ billingKind: 'final' })] }))
+		const schluss = mount(ReportsView)
+		await flushPromises()
+		expect(schluss.text()).toContain('Schlussrechnung')
+		expect(schluss.text()).not.toContain('Abschlag')
+		schluss.unmount()
+
+		getReport.mockResolvedValue(report({ rows: [row({ billingKind: null })] }))
+		const regulaer = mount(ReportsView)
+		await flushPromises()
+		expect(regulaer.text()).not.toContain('Abschlag')
+		expect(regulaer.text()).not.toContain('Schlussrechnung')
+		regulaer.unmount()
+	})
+
+	it('nennt einen Abschlag in der Sicht nach Rechnungsdatum als Zahlungstag-Beleg, in der Zahlungssicht nicht', async () => {
+		getReport.mockResolvedValue(report({ rows: [row({ billingKind: 'partial' })] }))
+		const wrapper = mount(ReportsView)
+		await flushPromises()
+		expect(wrapper.text()).toContain('zählt am Zahlungstag')
+
+		await chip(wrapper, 'Nach Zahlungseingang').trigger('click')
+		await flushPromises()
+		expect(wrapper.text()).not.toContain('zählt am Zahlungstag')
+	})
+
+	it('zeigt eine stornierte Schlussrechnung mit Schlussrechnung und Storniert', async () => {
+		getReport.mockResolvedValue(report({ rows: [row({ billingKind: 'final', status: 'cancelled' })] }))
+		const wrapper = mount(ReportsView)
+		await flushPromises()
+		expect(wrapper.text()).toContain('Schlussrechnung')
+		expect(wrapper.text()).toContain('Storniert')
 	})
 })

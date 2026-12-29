@@ -19,6 +19,7 @@ use OCP\IDBConnection;
  * @template-extends QBMapper<Mandate>
  */
 class MandateMapper extends QBMapper {
+	use RequiresCompany;
 
 	public const TABLE = 'rechnungswerk_mandate';
 

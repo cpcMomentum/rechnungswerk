@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { computeTotals } from './invoiceCalc'
+import { computeTotals, lineTotalCents } from './invoiceCalc'
 
 describe('computeTotals', () => {
 	it('adds a positive rounding adjustment to the total', () => {
@@ -40,6 +40,11 @@ describe('computeTotals', () => {
 		], false, -1)
 		expect(totals.totalCents).toBe(-50000)
 		expect(totals.roundingAdjustmentCents).toBe(-1)
+	})
+
+	it('rundet eine negative Steuergruppe wie der Server von null weg', () => {
+		expect(computeTotals([{ taxRateBp: 1900, lineTotalCents: -50 }]).taxBreakdown[0].taxCents).toBe(-10)
+		expect(lineTotalCents('-0,5', 100)).toBe(-1)
 	})
 
 	it('groups mixed decimal rates and rounds per group', () => {

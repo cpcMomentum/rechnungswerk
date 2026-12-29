@@ -17,6 +17,8 @@ use OCP\DB\Types;
 /**
  * @method string getOwnerUserId()
  * @method void setOwnerUserId(string $ownerUserId)
+ * @method ?int getCompanyId()
+ * @method void setCompanyId(?int $companyId)
  * @method ?string getNumber()
  * @method void setNumber(?string $number)
  * @method string getStatus()
@@ -97,6 +99,14 @@ use OCP\DB\Types;
  * @method void setRelatedQuoteId(?int $relatedQuoteId)
  * @method ?int getRecurringId()
  * @method void setRecurringId(?int $recurringId)
+ * @method ?int getOrderId()
+ * @method void setOrderId(?int $orderId)
+ * @method ?string getOrderTitle()
+ * @method void setOrderTitle(?string $orderTitle)
+ * @method ?string getBillingKind()
+ * @method void setBillingKind(?string $billingKind)
+ * @method ?int getReceivedCents()
+ * @method void setReceivedCents(?int $receivedCents)
  * @method int getSubtotalCents()
  * @method void setSubtotalCents(int $subtotalCents)
  * @method int getTotalCents()
@@ -172,12 +182,15 @@ class Invoice extends Entity implements JsonSerializable {
 	/** Quotes (#111) live on the same table as a third document type. */
 	public const TYPE_QUOTE = 'quote';
 	public const TYPE_RECURRING_TEMPLATE = 'recurring_template';
+	/** An agreed job that advance invoices and one final invoice are billed against. */
+	public const TYPE_ORDER = 'order';
 
 	public const TYPES = [
 		self::TYPE_INVOICE,
 		self::TYPE_CANCELLATION,
 		self::TYPE_QUOTE,
 		self::TYPE_RECURRING_TEMPLATE,
+		self::TYPE_ORDER,
 	];
 
 	/** Document types that behave like real invoices (own sequential number circle). */
@@ -225,6 +238,10 @@ class Invoice extends Entity implements JsonSerializable {
 		self::SPECIAL_TAX_EXEMPT_DOMESTIC,
 	];
 
+	/** Role of an invoice within an order; null for ordinary invoices. */
+	public const BILLING_PARTIAL = 'partial';
+	public const BILLING_FINAL = 'final';
+
 	public const PAYMENT_METHOD_TRANSFER = 'transfer';
 	public const PAYMENT_METHOD_DIRECT_DEBIT = 'sepa_dd';
 	public const PAYMENT_METHOD_CASH = 'cash';
@@ -255,6 +272,7 @@ class Invoice extends Entity implements JsonSerializable {
 	public const DATEV_SENDING = 'sending';
 
 	protected ?string $ownerUserId = null;
+	protected ?int $companyId = null;
 	protected ?string $number = null;
 	protected ?string $status = null;
 	protected ?string $invoiceType = null;
@@ -320,6 +338,11 @@ class Invoice extends Entity implements JsonSerializable {
 	protected ?int $documentBackfilled = null;
 	protected ?int $relatedQuoteId = null;
 	protected ?int $recurringId = null;
+	protected ?int $orderId = null;
+	protected ?string $orderTitle = null;
+	protected ?string $billingKind = null;
+	/** Money received for a paid advance; null when it was paid in full. */
+	protected ?int $receivedCents = null;
 	protected ?int $subtotalCents = null;
 	protected ?int $totalCents = null;
 	protected ?int $roundingAdjustmentCents = null;
@@ -355,6 +378,7 @@ class Invoice extends Entity implements JsonSerializable {
 
 	public function __construct() {
 		$this->addType('ownerUserId', Types::STRING);
+		$this->addType('companyId', Types::INTEGER);
 		$this->addType('apiKeyId', Types::INTEGER);
 		$this->addType('idempotencyKey', Types::STRING);
 		$this->addType('number', Types::STRING);
@@ -397,6 +421,10 @@ class Invoice extends Entity implements JsonSerializable {
 		$this->addType('documentBackfilled', Types::SMALLINT);
 		$this->addType('relatedQuoteId', Types::INTEGER);
 		$this->addType('recurringId', Types::INTEGER);
+		$this->addType('orderId', Types::INTEGER);
+		$this->addType('orderTitle', Types::STRING);
+		$this->addType('billingKind', Types::STRING);
+		$this->addType('receivedCents', Types::INTEGER);
 		$this->addType('subtotalCents', Types::INTEGER);
 		$this->addType('totalCents', Types::INTEGER);
 		$this->addType('roundingAdjustmentCents', Types::INTEGER);
@@ -446,6 +474,19 @@ class Invoice extends Entity implements JsonSerializable {
 	 */
 	public function isTaxExemptCase(): bool {
 		return in_array($this->getSpecialTaxCase(), self::SPECIAL_TAX_EXEMPT_CASES, true);
+	}
+
+	/** No VAT is charged at all: small business (§ 19 UStG) or one of the special tax cases. */
+	public function isTaxExempt(): bool {
+		return (int)$this->getSmallBusiness() === 1 || $this->isTaxExemptCase();
+	}
+
+	public function isAdvance(): bool {
+		return $this->getInvoiceType() === self::TYPE_INVOICE && $this->getBillingKind() === self::BILLING_PARTIAL;
+	}
+
+	public function isFinalInvoice(): bool {
+		return $this->getInvoiceType() === self::TYPE_INVOICE && $this->getBillingKind() === self::BILLING_FINAL;
 	}
 
 	/**
@@ -531,6 +572,10 @@ class Invoice extends Entity implements JsonSerializable {
 			'documentBackfilled' => (bool)$this->getDocumentBackfilled(),
 			'relatedQuoteId' => $this->getRelatedQuoteId(),
 			'recurringId' => $this->getRecurringId(),
+			'orderId' => $this->getOrderId(),
+			'orderTitle' => $this->getOrderTitle(),
+			'billingKind' => $this->getBillingKind(),
+			'receivedCents' => $this->getReceivedCents(),
 			'subtotalCents' => $this->getSubtotalCents(),
 			'totalCents' => $this->getTotalCents(),
 			'roundingAdjustmentCents' => (int)$this->getRoundingAdjustmentCents(),

@@ -106,7 +106,7 @@ class McpKeyStore {
 		);
 	}
 
-	/** Nur der eigene Schlüssel; endgültig gelöscht samt seiner Zugriffszeile. */
+	/** Nur der eigene Schlüssel, endgültig gelöscht. Seine Zugriffszeile geht mit, außer sie trägt die Sperre der Person. */
 	public function revoke(string $userId, int $id): bool {
 		$row = $this->repository->findKey($id);
 		if ($row === null || $row['user_id'] !== $userId) {
@@ -114,7 +114,7 @@ class McpKeyStore {
 		}
 
 		$this->repository->deleteKeyForUser($id, $userId);
-		$this->repository->deleteAccess($userId, self::credentialOf($id));
+		$this->repository->deleteUnblockedAccess($userId, self::credentialOf($id));
 		$this->audit->recordAdmin($userId, 'key revoked', 'key ' . $id);
 
 		return true;
@@ -126,11 +126,13 @@ class McpKeyStore {
 		$this->repository->deleteAccessesForUser($userId);
 	}
 
-	/** @return string|null null erlaubt den Zugriff, sonst der Grund fürs Log */
+	/**
+	 * Eine gesperrte Zeile sperrt die Person: für jeden Schlüssel und jeden Client, auch für später angelegte.
+	 *
+	 * @return string|null null erlaubt den Zugriff, sonst der Grund fürs Log
+	 */
 	public function blockedReason(AuthenticatedCaller $caller): ?string {
-		$access = $this->repository->findAccess($caller->userId, self::credentialFor($caller));
-
-		return $access !== null && $access['blocked_at'] !== null ? 'Zugriff gesperrt' : null;
+		return $this->isBlocked($caller->userId) ? 'Zugriff gesperrt' : null;
 	}
 
 	/** Legt die Zugriffszeile beim ersten Aufruf an, danach höchstens alle USED_INTERVAL Sekunden ein Schreibzugriff. */
@@ -149,12 +151,22 @@ class McpKeyStore {
 	}
 
 	/**
+	 * `blockedAt` gilt für die Person und steht deshalb an jeder ihrer Zeilen.
+	 *
 	 * @return list<array{id: int, userId: string, credential: string, via: string, keyName: string|null, firstSeen: int, lastUsed: int, blockedAt: int|null}>
 	 */
 	public function accesses(): array {
 		$names = [];
 		foreach ($this->repository->keyNames() as $id => $name) {
 			$names[self::credentialOf($id)] = $name;
+		}
+		$rows = $this->repository->allAccesses();
+		$blocked = [];
+		foreach ($rows as $row) {
+			if ($row['blocked_at'] !== null) {
+				$userId = (string)$row['user_id'];
+				$blocked[$userId] = min($blocked[$userId] ?? PHP_INT_MAX, (int)$row['blocked_at']);
+			}
 		}
 
 		return array_map(static fn (array $row): array => [
@@ -165,16 +177,47 @@ class McpKeyStore {
 			'keyName' => $row['via'] === AuthenticatedCaller::VIA_KEY ? ($names[(string)$row['credential']] ?? null) : null,
 			'firstSeen' => (int)$row['first_seen'],
 			'lastUsed' => (int)$row['last_used'],
-			'blockedAt' => $row['blocked_at'] === null ? null : (int)$row['blocked_at'],
-		], $this->repository->allAccesses());
+			'blockedAt' => $blocked[(string)$row['user_id']] ?? null,
+		], $rows);
 	}
 
+	/** Sperrt die Person hinter der Zeile, nicht nur diesen einen Zugang. */
 	public function block(string $adminId, int $accessId): bool {
-		return $this->setBlocked($adminId, $accessId, $this->time->getTime(), 'access blocked');
+		$access = $this->repository->findAccessById($accessId);
+		if ($access === null) {
+			return false;
+		}
+		$userId = (string)$access['user_id'];
+		$this->repository->blockUser($userId, $this->time->getTime());
+		// Ein gleichzeitiger Widerruf kann die letzte Zeile entfernt haben; dann gäbe es keine Sperre.
+		if (!$this->isBlocked($userId)) {
+			return false;
+		}
+		$this->audit->recordAdmin($adminId, 'access blocked', 'user ' . $userId);
+
+		return true;
 	}
 
+	/** Hebt die Sperre der Person auf und räumt die Zeilen ihrer inzwischen widerrufenen Schlüssel weg. */
 	public function unblock(string $adminId, int $accessId): bool {
-		return $this->setBlocked($adminId, $accessId, null, 'access unblocked');
+		$access = $this->repository->findAccessById($accessId);
+		if ($access === null) {
+			return false;
+		}
+		$userId = (string)$access['user_id'];
+		if (!$this->isBlocked($userId)) {
+			return true;
+		}
+		$this->repository->unblockUser($userId);
+		$this->audit->recordAdmin($adminId, 'access unblocked', 'user ' . $userId);
+		$existing = array_map(static fn (array $key): string => self::credentialOf((int)$key['id']), $this->repository->findKeysForUser($userId));
+		foreach ($this->repository->accessesForUser($userId) as $row) {
+			if ($row['via'] === AuthenticatedCaller::VIA_KEY && !in_array($row['credential'], $existing, true)) {
+				$this->repository->deleteUnblockedAccess($userId, (string)$row['credential']);
+			}
+		}
+
+		return true;
 	}
 
 	public function keyDays(): int {
@@ -185,14 +228,14 @@ class McpKeyStore {
 		$this->appConfig->setValueInt($this->app->appId(), self::KEY_DAYS, $this->clampDays($days));
 	}
 
-	private function setBlocked(string $adminId, int $accessId, ?int $blockedAt, string $action): bool {
-		if ($this->repository->findAccessById($accessId) === null) {
-			return false;
+	private function isBlocked(string $userId): bool {
+		foreach ($this->repository->accessesForUser($userId) as $access) {
+			if ($access['blocked_at'] !== null) {
+				return true;
+			}
 		}
-		$this->repository->setBlocked($accessId, $blockedAt);
-		$this->audit->recordAdmin($adminId, $action, 'access ' . $accessId);
 
-		return true;
+		return false;
 	}
 
 	private function clampDays(int $days): int {

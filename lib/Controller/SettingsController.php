@@ -61,7 +61,7 @@ class SettingsController extends Controller {
 		if (!$this->permissionService->hasAccess($this->userId)) {
 			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
 		}
-		return new DataResponse($this->serialize($this->settingsService->getCompany()));
+		return new DataResponse($this->serialize($this->settingsService->getCompany(null)));
 	}
 
 	/**
@@ -80,7 +80,7 @@ class SettingsController extends Controller {
 		$data['archiveFolderPath'] = $this->archiveFolderPath($settings->getArchiveFolderId());
 		$data['timezones'] = CompanyClock::zoneNames();
 		// Kalendertag der Firma, damit der Client nicht das Browserdatum nimmt (Berichte).
-		$data['today'] = $this->clock->today()->format('Y-m-d');
+		$data['today'] = $this->clock->today(null)->format('Y-m-d');
 		if (!$this->sepaUnlocked()) {
 			foreach (SettingsService::SEPA_FIELDS as $field) {
 				unset($data[$field]);
@@ -238,7 +238,7 @@ class SettingsController extends Controller {
 		if (!$this->permissionService->hasAccess($this->userId)) {
 			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
 		}
-		$fileId = $this->settingsService->getCompany()->getLogoFileId();
+		$fileId = $this->settingsService->getCompany(null)->getLogoFileId();
 		if ($fileId === null) {
 			return new DataResponse(['error' => 'Kein Logo gesetzt.'], Http::STATUS_NOT_FOUND);
 		}

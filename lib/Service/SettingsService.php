@@ -29,11 +29,7 @@ class SettingsService {
 
 	private const IMAP_SECURITIES = ['ssl', 'starttls', 'tls'];
 
-	/**
-	 * Single central company-settings row. The app is one company per Nextcloud
-	 * instance (It. 6); the per-user model of It. 1–5 is collapsed into one row
-	 * keyed by this constant in owner_user_id.
-	 */
+	/** owner_user_id of the first company; every document points to its company by the row's id. */
 	public const COMPANY_KEY = '__company__';
 
 	public const SEPA_FIELDS = ['sepaCreditorId', 'sepaPrenoticeDays', 'sepaLeadDays'];
@@ -52,8 +48,8 @@ class SettingsService {
 	 * account is configured (host empty) → caller falls back to Nextcloud's
 	 * system mailer.
 	 */
-	public function getSmtpConfig(): ?MailAccount {
-		$s = $this->getCompany();
+	public function getSmtpConfig(?int $companyId): ?MailAccount {
+		$s = $this->getCompany($companyId);
 		$host = trim((string)$s->getSmtpHost());
 		if ($host === '') {
 			return null;
@@ -80,8 +76,8 @@ class SettingsService {
 	 * Decrypted IMAP config for the DATEV confirmation poller (#36), or null if
 	 * no IMAP account is configured (host empty).
 	 */
-	public function getImapConfig(): ?MailAccount {
-		$s = $this->getCompany();
+	public function getImapConfig(?int $companyId): ?MailAccount {
+		$s = $this->getCompany($companyId);
 		$host = trim((string)$s->getImapHost());
 		if ($host === '') {
 			return null;
@@ -105,9 +101,13 @@ class SettingsService {
 	}
 
 	/**
-	 * Return the central company settings, creating a default row on first access.
+	 * @param ?int $companyId null for the first company, which gets a default row on first access
+	 * @throws DoesNotExistException for an id that is no company; it must never fall back to another letterhead
 	 */
-	public function getCompany(): Settings {
+	public function getCompany(?int $companyId): Settings {
+		if ($companyId !== null) {
+			return $this->mapper->findById($companyId);
+		}
 		try {
 			return $this->mapper->findByOwner(self::COMPANY_KEY);
 		} catch (DoesNotExistException) {
@@ -139,7 +139,7 @@ class SettingsService {
 	 * @param array<string, mixed> $data
 	 */
 	public function save(array $data): Settings {
-		$settings = $this->getCompany();
+		$settings = $this->getCompany(null);
 		$this->validate($data, $settings);
 		$this->applySepa($settings, $data);
 
@@ -245,7 +245,7 @@ class SettingsService {
 			// Anchor the counter to the current year so it keeps running for the
 			// rest of the year; only the next Jan 1 resets to 1.
 			if ($oldMode === Settings::RESET_MODE_CONTINUOUS && $newMode === Settings::RESET_MODE_YEARLY) {
-				$settings->setNumberCounterYear($this->clock->currentYear());
+				$settings->setNumberCounterYear($this->clock->currentYear(null));
 			}
 		}
 		// Manuell gesetzte nächste Rechnungsnummer (#270): die Anfrage trägt den
@@ -256,7 +256,7 @@ class SettingsService {
 		// bereits erzwungen.
 		if (array_key_exists('numberCounter', $data) && $data['numberCounter'] !== null && $data['numberCounter'] !== '') {
 			$settings->setNumberCounter(max(0, (int)$data['numberCounter']));
-			$settings->setNumberCounterYear($this->clock->currentYear());
+			$settings->setNumberCounterYear($this->clock->currentYear(null));
 		}
 		if (($settings->getQuoteNumberFormat() ?? '') === '') {
 			$settings->setQuoteNumberFormat(Settings::DEFAULT_QUOTE_NUMBER_FORMAT);
@@ -267,7 +267,7 @@ class SettingsService {
 			$newMode = (string)$data['quoteNumberResetMode'];
 			$settings->setQuoteNumberResetMode($newMode);
 			if ($oldMode === Settings::RESET_MODE_CONTINUOUS && $newMode === Settings::RESET_MODE_YEARLY) {
-				$settings->setQuoteNumberCounterYear($this->clock->currentYear());
+				$settings->setQuoteNumberCounterYear($this->clock->currentYear(null));
 			}
 		}
 
@@ -447,7 +447,7 @@ class SettingsService {
 			$effectiveMode = array_key_exists('numberResetMode', $data)
 				? (string)$data['numberResetMode']
 				: ($current->getNumberResetMode() ?: Settings::DEFAULT_RESET_MODE);
-			$currentYear = $this->clock->currentYear();
+			$currentYear = $this->clock->currentYear(null);
 			$activeCounter = ($effectiveMode === Settings::RESET_MODE_CONTINUOUS
 				|| $current->getNumberCounterYear() === $currentYear)
 				? (int)$current->getNumberCounter() : 0;
@@ -599,7 +599,7 @@ class SettingsService {
 	 * exists and is an allowed image type.
 	 */
 	public function saveLogoFileId(?int $fileId): Settings {
-		$settings = $this->getCompany();
+		$settings = $this->getCompany(null);
 		$settings->setLogoFileId($fileId);
 		$settings->setUpdatedAt(new DateTime());
 		return $this->mapper->update($settings);
@@ -607,7 +607,7 @@ class SettingsService {
 
 	/** Target folder for the Nextcloud filing (#38); managed like the logo via a dedicated, validated endpoint. */
 	public function saveArchiveFolderId(?int $folderId): Settings {
-		$settings = $this->getCompany();
+		$settings = $this->getCompany(null);
 		$settings->setArchiveFolderId($folderId);
 		if ($folderId === null) {
 			// Without a target the toggle is meaningless — switch it off so the
@@ -633,15 +633,15 @@ class SettingsService {
 	 * never hand out the same sequential number (a duplicate invoice number
 	 * would violate GoBD).
 	 */
-	public function reserveNextNumber(\DateTimeInterface $date): string {
-		$this->getCompany();
+	public function reserveNextNumber(\DateTimeInterface $date, ?int $companyId): string {
+		$companyId = (int)$this->getCompany($companyId)->getId();
 		$year = (int)$date->format('Y');
 
 		// Lock the company settings row for the rest of the caller's transaction.
 		$select = $this->db->getQueryBuilder();
 		$select->select('number_counter', 'number_counter_year', 'number_format', 'number_reset_mode')
 			->from(self::SETTINGS_TABLE)
-			->where($select->expr()->eq('owner_user_id', $select->createNamedParameter(self::COMPANY_KEY)));
+			->where($select->expr()->eq('id', $select->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		$select = RowLock::apply($select, $this->db);
 		$result = $select->executeQuery();
 		$row = $result->fetch();
@@ -674,7 +674,7 @@ class SettingsService {
 			->set('number_counter', $update->createNamedParameter($next, IQueryBuilder::PARAM_INT))
 			->set('number_counter_year', $update->createNamedParameter($year, IQueryBuilder::PARAM_INT))
 			->set('updated_at', $update->createNamedParameter(new DateTime(), IQueryBuilder::PARAM_DATETIME_MUTABLE))
-			->where($update->expr()->eq('owner_user_id', $update->createNamedParameter(self::COMPANY_KEY)));
+			->where($update->expr()->eq('id', $update->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		$update->executeStatement();
 
 		return InvoiceCalculator::formatNumber($format, $next, $date);
@@ -690,14 +690,14 @@ class SettingsService {
 	 * MUST be called inside a DB transaction owned by the caller (the company
 	 * settings row is locked for the rest of it, see RowLock).
 	 */
-	public function reserveNextQuoteNumber(\DateTimeInterface $date): string {
-		$this->getCompany();
+	public function reserveNextQuoteNumber(\DateTimeInterface $date, ?int $companyId): string {
+		$companyId = (int)$this->getCompany($companyId)->getId();
 		$year = (int)$date->format('Y');
 
 		$select = $this->db->getQueryBuilder();
 		$select->select('quote_number_counter', 'quote_number_counter_year', 'quote_number_format', 'quote_number_reset_mode')
 			->from(self::SETTINGS_TABLE)
-			->where($select->expr()->eq('owner_user_id', $select->createNamedParameter(self::COMPANY_KEY)));
+			->where($select->expr()->eq('id', $select->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		$select = RowLock::apply($select, $this->db);
 		$result = $select->executeQuery();
 		$row = $result->fetch();
@@ -727,7 +727,7 @@ class SettingsService {
 			->set('quote_number_counter', $update->createNamedParameter($next, IQueryBuilder::PARAM_INT))
 			->set('quote_number_counter_year', $update->createNamedParameter($year, IQueryBuilder::PARAM_INT))
 			->set('updated_at', $update->createNamedParameter(new DateTime(), IQueryBuilder::PARAM_DATETIME_MUTABLE))
-			->where($update->expr()->eq('owner_user_id', $update->createNamedParameter(self::COMPANY_KEY)));
+			->where($update->expr()->eq('id', $update->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		$update->executeStatement();
 
 		return InvoiceCalculator::formatNumber($format, $next, $date);

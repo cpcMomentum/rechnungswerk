@@ -14,6 +14,7 @@ use OCA\Rechnungswerk\Db\Invoice;
 use OCA\Rechnungswerk\Db\InvoiceItem;
 use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Service\GirocodeService;
+use OCA\Rechnungswerk\Service\ProgressBilling;
 use OCA\Rechnungswerk\Service\ZugferdService;
 use OCP\Files\IRootFolder;
 use OCP\ITempManager;
@@ -195,6 +196,64 @@ class EInvoiceSamplesTest extends TestCase {
 				self::totals($inv, [[1900, 20000]]);
 				return [$inv, [self::item(1000000, 1900, 20000)], $settings, null, null];
 			}],
+			'progress-advance' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setBillingKind(Invoice::BILLING_PARTIAL);
+				$inv->setPerformancePeriodStart(new DateTime('2026-07-01'));
+				$inv->setPerformancePeriodEnd(new DateTime('2026-07-31'));
+				self::totals($inv, [[1900, 300000]]);
+				return [$inv, [self::item(30000000, 1900, 300000, '1')], self::settings(), null, null];
+			}],
+			'progress-advance-intra-community' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setBillingKind(Invoice::BILLING_PARTIAL);
+				$inv->setSpecialTaxCase(Invoice::SPECIAL_TAX_INTRA_COMMUNITY);
+				$inv->setRecipientCountry('AT');
+				$inv->setRecipientCity('Wien');
+				$inv->setRecipientPostalCode('1010');
+				$inv->setRecipientVatId('ATU12345678');
+				$inv->setPerformanceDate(new DateTime('2026-07-31'));
+				self::totals($inv, [[1900, 300000]], exempt: true);
+				return [$inv, [self::item(30000000, 1900, 300000, '1')], self::settings(), null, null];
+			}],
+			'progress-final' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setBillingKind(Invoice::BILLING_FINAL);
+				self::totals($inv, [[700, 60000], [1900, 500000]]);
+				return [$inv, [
+					self::item(100000000, 1900, 1000000, '1'),
+					self::item(10000000, 700, 100000, '1'),
+					...self::deductions(5, 'RE-2026-0005', [[700, 40000], [1900, 300000]]),
+					...self::deductions(6, 'RE-2026-0006', [[1900, 200000]]),
+				], self::settings(), null, null];
+			}],
+			'progress-final-rate-change' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setBillingKind(Invoice::BILLING_FINAL);
+				self::totals($inv, [[1600, -300000], [1900, 1000000]]);
+				return [$inv, [self::item(100000000, 1900, 1000000, '1'), ...self::deductions(5, 'RE-2026-0005', [[1600, 300000]])], self::settings(), null, null];
+			}],
+			'progress-final-fully-paid' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setBillingKind(Invoice::BILLING_FINAL);
+				self::totals($inv, [[1900, 0]]);
+				return [$inv, [self::item(100000000, 1900, 1000000, '1'), ...self::deductions(5, 'RE-2026-0005', [[1900, 1000000]])], self::settings(), null, null];
+			}],
+			'progress-final-reverse-charge' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setBillingKind(Invoice::BILLING_FINAL);
+				$inv->setSpecialTaxCase(Invoice::SPECIAL_TAX_REVERSE_CHARGE);
+				$inv->setRecipientVatId('DE987654321');
+				self::totals($inv, [[1900, 700000]], exempt: true);
+				return [$inv, [self::item(100000000, 1900, 1000000, '1'), ...self::deductions(5, 'RE-2026-0005', [[1900, 300000]], exempt: true)], self::settings(), null, null];
+			}],
+			'progress-final-small-business' => [static function (): array {
+				$inv = self::invoice();
+				$inv->setBillingKind(Invoice::BILLING_FINAL);
+				$inv->setSmallBusiness(1);
+				self::totals($inv, [[0, 700000]], exempt: true);
+				return [$inv, [self::item(100000000, 0, 1000000, '1'), ...self::deductions(5, 'RE-2026-0005', [[0, 300000]], exempt: true)], self::settings(1), null, null];
+			}],
 		];
 	}
 
@@ -215,6 +274,22 @@ class EInvoiceSamplesTest extends TestCase {
 			}
 			file_put_contents($dir . '/' . $this->dataName() . '.pdf', $pdf);
 		}
+	}
+
+	/**
+	 * @param array<int, array{0: int, 1: int}> $groups [rateBp, netCents]
+	 * @return InvoiceItem[]
+	 */
+	private static function deductions(int $id, string $number, array $groups, bool $exempt = false): array {
+		$advance = self::invoice();
+		$advance->setId($id);
+		$advance->setNumber($number);
+		$advance->setBillingKind(Invoice::BILLING_PARTIAL);
+		$advance->setIssueDate(new DateTime('2026-05-16'));
+		$advance->setPaidAt(new DateTime('2026-05-20'));
+		$advance->setSmallBusiness($exempt ? 1 : 0);
+		self::totals($advance, $groups, $exempt);
+		return ProgressBilling::deductionItems($advance, 1);
 	}
 
 	private static function settings(int $smallBusiness = 0): Settings {

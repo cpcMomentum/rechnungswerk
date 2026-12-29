@@ -40,12 +40,15 @@ class AuditService {
 	) {
 	}
 
-	public function record(string $action, Invoice $document): void {
+	/** @param ?int $amountCents only for admin_audit, e.g. the amount received */
+	public function record(string $action, Invoice $document, ?int $amountCents = null): void {
 		$this->recordEntry(
 			$action,
 			(int)$document->getId(),
 			(string)$document->getInvoiceType(),
 			$document->getNumber(),
+			$document->getCompanyId(),
+			$amountCents,
 		);
 	}
 
@@ -55,10 +58,11 @@ class AuditService {
 			(int)$series->getId(),
 			Recurring::TYPE_SERIES,
 			null,
+			$series->getCompanyId(),
 		);
 	}
 
-	private function recordEntry(string $action, int $documentId, string $documentType, ?string $documentNumber): void {
+	private function recordEntry(string $action, int $documentId, string $documentType, ?string $documentNumber, ?int $companyId, ?int $amountCents = null): void {
 		$entry = new AuditEntry();
 		$entry->setCreatedAt($this->timeFactory->getTime());
 		$entry->setUserId($this->authContext->getUserId());
@@ -67,11 +71,12 @@ class AuditService {
 		$entry->setDocumentId($documentId);
 		$entry->setDocumentType($documentType);
 		$entry->setDocumentNumber($documentNumber);
+		$entry->setCompanyId($companyId);
 		$this->mapper->insert($entry);
 
 		// admin_audit drops the whole line when a parameter is null, hence the string casts.
 		$this->pending[] = new CriticalActionPerformedEvent(
-			'Rechnungswerk: %s on %s %s (number %s) by %s, API key %s',
+			'Rechnungswerk: %s on %s %s (number %s) by %s, API key %s' . ($amountCents !== null ? ', amount in cents %s' : ''),
 			[
 				'action' => $action,
 				'type' => $documentType,
@@ -79,7 +84,7 @@ class AuditService {
 				'number' => (string)($documentNumber ?? '-'),
 				'user' => (string)($entry->getUserId() ?? '-'),
 				'apiKey' => (string)($entry->getApiKeyId() ?? '-'),
-			]
+			] + ($amountCents !== null ? ['amount' => (string)$amountCents] : [])
 		);
 	}
 

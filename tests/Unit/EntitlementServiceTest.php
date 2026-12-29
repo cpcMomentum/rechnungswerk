@@ -1016,7 +1016,7 @@ class EntitlementServiceTest extends TestCase {
 	}
 
 	public function testGatedWerkPlusFeaturesIncludeRecurringInvoices(): void {
-		$this->assertSame(['api_keys', 'rw_mcp', 'sepa_export', 'rw_recurring'], EntitlementService::GATED_FLAGS);
+		$this->assertSame(['api_keys', 'rw_mcp', 'sepa_export', 'rw_recurring', \OCA\Rechnungswerk\Service\OrderService::FLAG], EntitlementService::GATED_FLAGS);
 		foreach (EntitlementService::GATED_FLAGS as $flag) {
 			$this->assertContains($flag, EntitlementService::FLAGS);
 		}

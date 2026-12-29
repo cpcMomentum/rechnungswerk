@@ -126,6 +126,16 @@ class AuditServiceTest extends TestCase {
 		$this->service->flush();
 	}
 
+	public function testTheReceivedAmountReachesTheAuditLog(): void {
+		$this->mapper->method('insert')->willReturnArgument(0);
+		$this->eventDispatcher->expects($this->once())->method('dispatchTyped')
+			->with($this->callback(static fn (CriticalActionPerformedEvent $event): bool
+				=> str_ends_with(vsprintf($event->getLogMessage(), $event->getParameters()), 'amount in cents 238000')));
+
+		$this->service->record(AuditEntry::PAY, $this->draft(), 238000);
+		$this->service->flush();
+	}
+
 	public function testEventWaitsForFlush(): void {
 		$this->mapper->method('insert')->willReturnArgument(0);
 		$this->eventDispatcher->expects($this->never())->method('dispatchTyped');
@@ -142,6 +152,23 @@ class AuditServiceTest extends TestCase {
 		$this->service->record(AuditEntry::COMMIT, $this->draft());
 		$this->service->flush();
 		$this->addToAssertionCount(1);
+	}
+
+	public function testAnEntryKeepsTheCompanyOfItsDocument(): void {
+		$stored = [];
+		$this->mapper->method('insert')->willReturnCallback(function (AuditEntry $entry) use (&$stored): AuditEntry {
+			$stored[] = $entry->getCompanyId();
+			return $entry;
+		});
+		$document = $this->draft();
+		$document->setCompanyId(8);
+		$series = new \OCA\Rechnungswerk\Db\Recurring();
+		$series->setCompanyId(9);
+
+		$this->service->record(AuditEntry::COMMIT, $document);
+		$this->service->recordRecurring(AuditEntry::RECURRING_PAUSE, $series);
+
+		$this->assertSame([8, 9], $stored);
 	}
 
 	public function testRecordNowDispatchesRightAway(): void {

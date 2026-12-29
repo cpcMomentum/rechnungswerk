@@ -23,7 +23,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 
-/** Die eigenen App-Schlüssel für den MCP-Zugang; wer keinen Zugriff auf RechnungsWerk hat, bleibt draußen. */
+/** Die eigenen App-Schlüssel für den MCP-Zugang; wer keinen Zugriff auf RechnungsWerk hat, kann sie nur noch ansehen und widerrufen. */
 class McpKeyController extends Controller {
 
 	public function __construct(
@@ -52,6 +52,7 @@ class McpKeyController extends Controller {
 			'keyDays' => $this->keys->keyDays(),
 			'maxKeys' => McpKeyStore::MAX_PER_USER,
 			'keys' => $this->keys->keysOf($uid),
+			'allowed' => $this->permissions->hasAccess($uid),
 		]);
 	}
 
@@ -59,7 +60,7 @@ class McpKeyController extends Controller {
 	#[PasswordConfirmationRequired]
 	public function create(string $name = '', bool $readOnly = false): JSONResponse {
 		$uid = $this->caller();
-		if ($uid === null) {
+		if ($uid === null || !$this->permissions->hasAccess($uid)) {
 			return $this->forbidden();
 		}
 		if (!$this->app->licensed()) {
@@ -92,9 +93,9 @@ class McpKeyController extends Controller {
 			: new JSONResponse([], Http::STATUS_NOT_FOUND);
 	}
 
-	/** Die Kennung der Person, oder null ohne Sitzung und ohne Zugriff auf RechnungsWerk. */
+	/** Die Kennung der Person, oder null ohne Sitzung. */
 	private function caller(): ?string {
-		return $this->userId === null || !$this->permissions->hasAccess($this->userId) ? null : $this->userId;
+		return $this->userId;
 	}
 
 	private function forbidden(): JSONResponse {

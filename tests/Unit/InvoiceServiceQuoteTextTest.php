@@ -90,6 +90,7 @@ class InvoiceServiceQuoteTextTest extends TestCase {
 			$this->createMock(AttachmentService::class),
 			$this->createMock(\OCA\Rechnungswerk\Service\DirectDebitService::class),
 			$this->textSnippets,
+			$this->createMock(\OCA\Rechnungswerk\Service\EntitlementService::class),
 		);
 	}
 

@@ -109,7 +109,7 @@ export interface Customer {
 }
 
 export type InvoiceStatus = 'draft' | 'committed' | 'cancelled'
-export type InvoiceType = 'invoice' | 'cancellation' | 'quote' | 'recurring_template'
+export type InvoiceType = 'invoice' | 'cancellation' | 'quote' | 'recurring_template' | 'order'
 /** Derived payment status (#117); null for drafts and cancellation documents. */
 export type PaymentStatus = 'unpaid' | 'overdue' | 'paid'
 /** Derived quote status (#111); null for non-quote documents. */
@@ -126,6 +126,7 @@ export const INVOICE_TYPE_LABELS: Record<InvoiceType, string> = {
 	cancellation: 'Storno',
 	quote: 'Angebot',
 	recurring_template: 'Serienvorlage',
+	order: 'Auftrag',
 }
 
 export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
@@ -159,6 +160,8 @@ export interface InvoiceItem {
 	taxRateBp: number
 	lineTotalCents: number
 	sortOrder: number
+	/** Set on the lines of a final invoice that deduct an advance. */
+	advanceInvoiceId?: number | null
 }
 
 export interface Invoice {
@@ -166,6 +169,7 @@ export interface Invoice {
 	number: string | null
 	status: InvoiceStatus
 	invoiceType: InvoiceType
+	smallBusiness?: boolean
 	recipientName: string | null
 	recipientContactId: string | null
 	customerId: number | null
@@ -237,6 +241,12 @@ export interface Invoice {
 	quoteStatus: QuoteStatus | null
 	/** Series whose run produced this invoice; null for standalone documents. */
 	recurringId: number | null
+	/** Order this advance or final invoice belongs to. */
+	orderId: number | null
+	orderTitle: string | null
+	billingKind: 'partial' | 'final' | null
+	/** Money received for a paid advance; null when it was paid in full. */
+	receivedCents: number | null
 	createdAt: string | null
 	updatedAt: string | null
 }
@@ -245,6 +255,25 @@ export interface Invoice {
 export interface InvoiceDetail extends Invoice {
 	items: InvoiceItem[]
 	/** Nur in Antworten auf Anlegen, Ändern und Duplizieren, z. B. PAYMENT_TERM_BELOW_PRENOTICE. */
+	warnings?: string[]
+}
+
+/** An agreed job; the figures cover its advance invoices, net. */
+export interface Order extends Invoice {
+	orderStatus: 'running' | 'settled'
+	invoicedNetCents: number
+	draftNetCents: number
+	receivedNetCents: number
+	remainingNetCents: number
+	/** Whole job net once the final invoice is committed, otherwise null. */
+	finalNetCents: number | null
+	/** An advance was committed at some time, so the order can be finished without WerkPlus. */
+	started: boolean
+}
+
+export interface OrderDetail extends Order {
+	items: InvoiceItem[]
+	invoices: Invoice[]
 	warnings?: string[]
 }
 
@@ -400,6 +429,7 @@ export interface ReportRow {
 	id: number
 	number: string | null
 	invoiceType: InvoiceType
+	billingKind: 'partial' | 'final' | null
 	status: InvoiceStatus
 	recipientName: string | null
 	/** Das Datum, nach dem der Beleg in den Zeitraum fällt (Y-m-d). */

@@ -244,12 +244,12 @@ describe('McpSettings', () => {
 		const wrapper = mount(McpSettings)
 		await flushPromises()
 
-		await buttons(wrapper, 'Sperren')[0]!.trigger('click')
+		await buttons(wrapper, 'Person sperren')[0]!.trigger('click')
 		await flushPromises()
 
 		expect(blockAccess).toHaveBeenCalledWith(3)
 		expect(wrapper.find('tbody').text()).toContain('Gesperrt')
-		expect(buttons(wrapper, 'Entsperren')).toHaveLength(1)
+		expect(buttons(wrapper, 'Person entsperren')).toHaveLength(1)
 	})
 
 	it('unblocks an access', async () => {
@@ -258,11 +258,11 @@ describe('McpSettings', () => {
 		const wrapper = mount(McpSettings)
 		await flushPromises()
 
-		await buttons(wrapper, 'Entsperren')[0]!.trigger('click')
+		await buttons(wrapper, 'Person entsperren')[0]!.trigger('click')
 		await flushPromises()
 
 		expect(unblockAccess).toHaveBeenCalledWith(3)
-		expect(buttons(wrapper, 'Sperren')).toHaveLength(1)
+		expect(buttons(wrapper, 'Person sperren')).toHaveLength(1)
 	})
 
 	it('shows a message when blocking fails', async () => {
@@ -271,10 +271,18 @@ describe('McpSettings', () => {
 		const wrapper = mount(McpSettings)
 		await flushPromises()
 
-		await buttons(wrapper, 'Sperren')[0]!.trigger('click')
+		await buttons(wrapper, 'Person sperren')[0]!.trigger('click')
 		await flushPromises()
 
 		expect(wrapper.find('.stub-note--error').text()).toBe('Zugang nicht gefunden.')
+	})
+
+	it('explains that a block covers the whole person', async () => {
+		get.mockResolvedValue(status({ accesses: [access()] }))
+		const wrapper = mount(McpSettings)
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.')
 	})
 
 	it('shows an empty hint without accesses', async () => {

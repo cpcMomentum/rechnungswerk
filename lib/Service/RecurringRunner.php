@@ -57,7 +57,7 @@ class RecurringRunner {
 		$this->lapse->settle();
 		$this->finisher->closeInterrupted();
 
-		$today = $this->clock->today();
+		$today = $this->clock->today(null);
 		$budget = self::MAX_PER_RUN;
 		$skip = [];
 		$summaries = [];

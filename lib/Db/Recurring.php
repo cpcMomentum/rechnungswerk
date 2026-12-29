@@ -18,6 +18,8 @@ use OCP\DB\Types;
  *
  * @method string getOwnerUserId()
  * @method void setOwnerUserId(string $ownerUserId)
+ * @method ?int getCompanyId()
+ * @method void setCompanyId(?int $companyId)
  * @method string getName()
  * @method void setName(string $name)
  * @method int getTemplateId()
@@ -115,6 +117,7 @@ class Recurring extends Entity implements JsonSerializable {
 	];
 
 	protected ?string $ownerUserId = null;
+	protected ?int $companyId = null;
 	protected ?string $name = null;
 	protected ?int $templateId = null;
 	protected ?int $customerId = null;
@@ -142,6 +145,7 @@ class Recurring extends Entity implements JsonSerializable {
 
 	public function __construct() {
 		$this->addType('ownerUserId', Types::STRING);
+		$this->addType('companyId', Types::INTEGER);
 		$this->addType('name', Types::STRING);
 		$this->addType('templateId', Types::INTEGER);
 		$this->addType('customerId', Types::INTEGER);

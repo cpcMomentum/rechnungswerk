@@ -39,7 +39,8 @@ class UpdateInvoiceDraft extends InvoiceWriteTool {
 	}
 
 	public function description(): string {
-		return 'Changes a draft. Only the given fields change; items, if given, replace all lines. '
+		return 'Changes a draft. Only the given fields change; items, if given, replace all lines; '
+			. 'the deductions of a final invoice are kept by the server and never belong in items. '
 			. 'customer_id copies that customer\'s data again. Committed and cancelled invoices cannot be changed.';
 	}
 
