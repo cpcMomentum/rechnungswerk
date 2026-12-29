@@ -62,7 +62,7 @@ const props = defineProps<{
 	open: boolean
 	invoice: InvoiceDetail | null
 	defaultBody: string
-	/** Text snippets offered as mail text (#566). */
+	/** Text snippets offered as mail text. */
 	snippets?: TextSnippet[]
 	saving?: boolean
 	/** Wording of the dialog: an invoice (default) or a quote (#111). */
@@ -115,7 +115,7 @@ const snippetId = ref<number | null>(null)
 
 const SNIPPET_SLOTS: SnippetSlot[] = ['opening', 'closing']
 const snippetGroups = computed(() => SNIPPET_SLOTS
-	.map(slot => ({ slot, items: (props.snippets ?? []).filter(s => s.slot === slot) }))
+	.map(slot => ({ slot, items: (props.snippets ?? []).filter(s => s.slot === slot && (s.content ?? '').trim() !== '') }))
 	.filter(g => g.items.length > 0))
 
 /** Replaces the message with the chosen snippet; without one, back to the default text. */

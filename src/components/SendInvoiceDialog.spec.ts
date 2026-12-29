@@ -159,6 +159,7 @@ describe('SendInvoiceDialog: Mailtext aus Textbaustein (#566)', () => {
 		{ id: 1, docType: 'invoice', slot: 'opening', label: 'Stammkunde', content: 'Hallo,\nanbei die Rechnung.' },
 		{ id: 2, docType: 'invoice', slot: 'closing', label: 'Gruß', content: 'Viele Grüße' },
 		{ id: 3, docType: 'invoice', slot: 'closing', label: 'Leer', content: null },
+		{ id: 4, docType: 'invoice', slot: 'closing', label: 'Nur Leerzeichen', content: ' \n' },
 	] as unknown as TextSnippet[]
 
 	function dialog(list?: TextSnippet[]) {
@@ -172,7 +173,7 @@ describe('SendInvoiceDialog: Mailtext aus Textbaustein (#566)', () => {
 	it('bietet die Bausteine an und startet mit dem Standardtext', () => {
 		const w = dialog(snippets)
 
-		expect(w.findAll('option').map(o => o.text())).toEqual(['EN:— Standardtext —', 'Stammkunde', 'Gruß', 'Leer'])
+		expect(w.findAll('option').map(o => o.text())).toEqual(['EN:— Standardtext —', 'Stammkunde', 'Gruß'])
 		expect(w.findAll('optgroup')).toHaveLength(2)
 		expect(body(w)).toBe('Standard')
 	})
@@ -189,11 +190,8 @@ describe('SendInvoiceDialog: Mailtext aus Textbaustein (#566)', () => {
 		])
 	})
 
-	it('leert die Nachricht bei einem Baustein ohne Text', async () => {
-		const w = dialog(snippets)
-		await w.find('select').setValue('3')
-
-		expect(body(w)).toBe('')
+	it('zeigt das Feld nicht, wenn alle Bausteine leer sind', () => {
+		expect(dialog(snippets.slice(2)).find('select').exists()).toBe(false)
 	})
 
 	it('fällt beim Abwählen auf den Standardtext zurück', async () => {
