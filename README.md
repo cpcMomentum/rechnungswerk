@@ -12,6 +12,7 @@ für deutsche Unternehmen — mit frei wählbarem Empfänger pro Rechnung und au
 - Automatische DATEV-Übergabe per Upload Mail beim Festschreiben
 - Kundenversand: PDF-Download und In-App-Versand (Empfänger aus Nextcloud-Kontakten), auf Wunsch mit weiteren Anhängen je Beleg
 - E-Rechnungen prüfen: erhaltene ZUGFeRD-, Factur-X- und XRechnung-Dateien lesen und auf Fehler prüfen (Vorprüfung)
+- Aufträge mit Abschlags- und Schlussrechnungen (WerkPlus)
 - Serienrechnungen (WerkPlus) nach Zeitplan: Entwurf, festgeschrieben oder gleich versendet
 - SEPA-Lastschriften (WerkPlus) als Sammeldatei für die Bank
 - Produktkatalog für wiederkehrende Leistungen

@@ -7,6 +7,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 ### Added
 
 - **Aufträge, Abschlags- und Schlussrechnungen (#264, WerkPlus):** Ein Auftrag entsteht aus einem Angebot oder von Hand und wird in
@@ -20,6 +22,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Changed
 
+- **Rechnungen:** Positionen mit einem Steuersatz unter 0 % oder über 99,9 % werden abgelehnt
 - **KI-Zugriff über MCP:** Eine Sperre gilt jetzt für die ganze Person, mit allen ihren Schlüsseln und
   verbundenen Werkzeugen, auch für später angelegte; ein Widerruf hebt sie nicht auf. Für Schlüssel gibt es keine
   Fehlversuchsbremse mehr.
@@ -35,6 +38,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Rand hinaus, sie brechen jetzt um
 - **Rechnungen:** Festgeschriebene Belege zeigen im Editor weiter ihre eigene Umsatzsteuer, auch wenn die Firma später auf
   Kleinunternehmer oder zurück wechselt. An gespeicherten Beträgen und PDFs ändert sich nichts
+- **Rechnungen:** Die Summenvorschau rundet negative Beträge wie der Server. Bisher konnte sie um einen Cent abweichen
+
+### Security
+
+- **Bibliotheken:** Die Pakete für die PDF-Erzeugung (masterminds/html5 2.15.1) und den Mailversand (PHPMailer 7.5.3) sind
+  aktualisiert. Für die bisherigen Versionen sind Sicherheitslücken gemeldet, die RechnungsWerk nach unserer Prüfung nicht betreffen
 
 ## [0.11.0] - 2026-12-23
 
@@ -963,7 +972,8 @@ Erster öffentlicher Release im Nextcloud App Store. Rechnungen und E-Rechnungen
   `SettingsService` (per-Owner-Stammdaten, jahresbasierter Nummernkreis)
 - REST-API `/api/v1/invoices` (CRUD + `/commit`, `/cancel`)
 
-[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/cpcMomentum/rechnungswerk/compare/v0.9.2...v0.9.3
