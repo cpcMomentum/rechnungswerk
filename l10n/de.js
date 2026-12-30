@@ -1516,6 +1516,8 @@ OC.L10N.register(
     "Der Rundungsausgleich ist höher als der Rest. Setze ihn auf 0, dann lässt sich die Schlussrechnung festschreiben." : "Der Rundungsausgleich ist höher als der Rest. Setze ihn auf 0, dann lässt sich die Schlussrechnung festschreiben.",
     "Rest netto" : "Rest netto",
     "Auf dieser Schlussrechnung ist nichts mehr offen, deshalb gibt es keine Zahlung zum Zurücknehmen." : "Auf dieser Schlussrechnung ist nichts mehr offen, deshalb gibt es keine Zahlung zum Zurücknehmen.",
-    "Diese Schlussrechnung gehört zum Auftrag „{title}“. Du kannst die Positionen anpassen, etwa für Nachträge. Kunde und Steuerfall kommen aus dem Auftrag. Prüfe den Leistungszeitraum: Er stammt aus der Planung." : "Diese Schlussrechnung gehört zum Auftrag „{title}“. Du kannst die Positionen anpassen, etwa für Nachträge. Kunde und Steuerfall kommen aus dem Auftrag. Prüfe den Leistungszeitraum: Er stammt aus der Planung."
+    "Diese Schlussrechnung gehört zum Auftrag „{title}“. Du kannst die Positionen anpassen, etwa für Nachträge. Kunde und Steuerfall kommen aus dem Auftrag. Prüfe den Leistungszeitraum: Er stammt aus der Planung." : "Diese Schlussrechnung gehört zum Auftrag „{title}“. Du kannst die Positionen anpassen, etwa für Nachträge. Kunde und Steuerfall kommen aus dem Auftrag. Prüfe den Leistungszeitraum: Er stammt aus der Planung.",
+    "Aus Textbaustein einfügen" : "Aus Textbaustein einfügen",
+    "— Standardtext —" : "— Standardtext —"
 },
 "nplurals=2; plural=(n != 1);");

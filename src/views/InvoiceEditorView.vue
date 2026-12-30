@@ -654,6 +654,7 @@
 			:open="sendDialogOpen"
 			:invoice="invoice"
 			:defaultBody="defaultMailBody"
+			:snippets="mailSnippets"
 			:saving="sending"
 			:kind="isQuote ? 'quote' : 'invoice'"
 			@close="sendDialogOpen = false"
@@ -764,6 +765,7 @@ const docStore = computed(() => (isQuote.value ? quoteStore : invoiceStore))
 const snippetDocType = computed<SnippetDocType>(() => (isQuote.value ? 'quote' : 'invoice'))
 const openingSnippets = computed(() => textSnippetStore.forSlot(snippetDocType.value, 'opening'))
 const closingSnippets = computed(() => textSnippetStore.forSlot(snippetDocType.value, 'closing'))
+const mailSnippets = computed(() => [...openingSnippets.value, ...closingSnippets.value])
 // Die beiden Einfüge-Funktionen stehen bei den Textbausteinen, `form` entsteht
 // erst weiter unten (Zeile ~454). Zur Laufzeit unkritisch, weil sie erst auf
 // Klick laufen — der Hinweis ist trotzdem berechtigt, deshalb hier benannt

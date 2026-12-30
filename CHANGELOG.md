@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Versand an Kunden (#566):** Beim Senden einer Rechnung oder eines Angebots lässt sich der Mailtext aus einem
+  Textbaustein übernehmen. Ohne Auswahl bleibt es beim bisherigen Text aus dem Beleg
+
 ## [0.12.0] - 2026-12-29
 
 ### Added
