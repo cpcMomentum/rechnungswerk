@@ -1549,6 +1549,8 @@ OC.L10N.register(
     "nächste Nummer {number}" : "nächste Nummer {number}",
     "Wechseln" : "Wechseln",
     "Weitere Firmen gehören zu WerkPlus. Die erste Firma bleibt kostenlos." : "Weitere Firmen gehören zu WerkPlus. Die erste Firma bleibt kostenlos.",
-    "Wieder öffnen" : "Wieder öffnen"
+    "Wieder öffnen" : "Wieder öffnen",
+    "Aus Textbaustein einfügen" : "Aus Textbaustein einfügen",
+    "— Standardtext —" : "— Standardtext —"
 },
 "nplurals=2; plural=(n != 1);");

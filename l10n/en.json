@@ -1548,7 +1548,9 @@
 		"nächste Nummer {number}": "next number {number}",
 		"Wechseln": "Switch",
 		"Weitere Firmen gehören zu WerkPlus. Die erste Firma bleibt kostenlos.": "Further companies are part of WerkPlus. The first company stays free of charge.",
-		"Wieder öffnen": "Reopen"
+		"Wieder öffnen": "Reopen",
+		"Aus Textbaustein einfügen": "Insert from text snippet",
+		"— Standardtext —": "— default text —"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

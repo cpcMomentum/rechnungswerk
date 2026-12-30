@@ -142,7 +142,7 @@ vi.mock('@/components/ConfirmDialog.vue', () => ({
 	},
 }))
 vi.mock('@/components/SendInvoiceDialog.vue', () => ({
-	default: { name: 'SendInvoiceDialog', props: ['open'], emits: ['send', 'close'], template: '<div class="stub-send-dialog" />' },
+	default: { name: 'SendInvoiceDialog', props: ['open', 'snippets'], emits: ['send', 'close'], template: '<div class="stub-send-dialog" />' },
 }))
 vi.mock('@/components/DocumentAttachments.vue', () => ({ default: { name: 'DocumentAttachments', props: ['kind', 'documentId', 'readonly'], template: '<div />' } }))
 vi.mock('@/components/PaymentMethodField.vue', () => ({
@@ -798,6 +798,18 @@ fromInvoiceId: 3,
 		await flushPromises()
 
 		expect(sendQuote).toHaveBeenCalledWith(4, expect.objectContaining({ to: 'kunde@example.com' }))
+	})
+
+	it.each(['invoice', 'quote'])('bietet im Versanddialog die Textbausteine der Belegart an (%s)', async (type) => {
+		mocks.route.name = `${type}-detail`
+		mocks.invoice.get.mockResolvedValue(committedInvoice())
+		mocks.quote.get.mockResolvedValue(committedQuote())
+		mocks.snippets.forSlot.mockImplementation((docType, slot) => [{ id: 1, label: `${docType}-${slot}`, content: 'Text' }])
+		const wrapper = await mountEditor({ id: '3' })
+		mocks.snippets.forSlot.mockReset().mockReturnValue([])
+
+		const offered = wrapper.findComponent({ name: 'SendInvoiceDialog' }).props('snippets') as Array<{ label: string }>
+		expect(offered.map(s => s.label)).toEqual([`${type}-opening`, `${type}-closing`])
 	})
 
 	it('löscht eine Serie nach Bestätigung und kehrt zur Liste zurück', async () => {

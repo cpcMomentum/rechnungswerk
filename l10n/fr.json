@@ -1548,7 +1548,9 @@
 		"nächste Nummer {number}": "prochain numéro {number}",
 		"Wechseln": "Changer",
 		"Weitere Firmen gehören zu WerkPlus. Die erste Firma bleibt kostenlos.": "Les entreprises supplémentaires font partie de WerkPlus. La première entreprise reste gratuite.",
-		"Wieder öffnen": "Rouvrir"
+		"Wieder öffnen": "Rouvrir",
+		"Aus Textbaustein einfügen": "Insérer depuis un modèle de texte",
+		"— Standardtext —": "— texte par défaut —"
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }
