@@ -92,6 +92,22 @@ class SettingsControllerSaveTest extends TestCase {
 		$this->assertSame(123, $data['archiveFolderId']);
 	}
 
+	public function testSettingsAreReadAndSavedForTheNamedCompany(): void {
+		$second = new Settings();
+		$second->setId(8);
+		$service = $this->createMock(SettingsService::class);
+		$service->method('getCompany')->willReturnCallback(static fn (?int $id): Settings => $id === 8 ? $second : throw new \OCP\AppFramework\Db\DoesNotExistException(''));
+		$service->expects($this->once())->method('save')->with(['iban' => 'DE00'], 8)->willReturn($second);
+		$service->expects($this->once())->method('saveArchiveFolderId')->with(null, 8);
+		$controller = $this->buildController($second, true, $service);
+
+		$this->assertSame(8, $controller->show('8')->getData()['id']);
+		$controller->save(['iban' => 'DE00'], '8');
+		$controller->deleteArchiveFolder('8');
+		$this->assertSame(400, $controller->show('9')->getStatus());
+		$this->assertSame(400, $controller->deleteLogo('9')->getStatus());
+	}
+
 	public function testSettingsCarryTheZonesThisServerAccepts(): void {
 		$data = $this->buildController(new Settings())->save(['iban' => 'DE00'])->getData();
 

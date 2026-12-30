@@ -40,9 +40,10 @@ class RecurringMapper extends QBMapper {
 	}
 
 	/** @return Recurring[] newest first */
-	public function findFiltered(?string $status = null, ?int $customerId = null, int $limit = 100, int $offset = 0): array {
+	public function findFiltered(int $companyId, ?string $status = null, ?int $customerId = null, int $limit = 100, int $offset = 0): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')->from($this->tableName);
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		if ($status !== null) {
 			$qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($status, IQueryBuilder::PARAM_STR)));
 		}
@@ -81,6 +82,18 @@ class RecurringMapper extends QBMapper {
 			->where($qb->expr()->neq('status', $qb->createNamedParameter(Recurring::STATUS_ENDED, IQueryBuilder::PARAM_STR)))
 			->andWhere($qb->expr()->lt('next_run_date', $qb->createNamedParameter($today, IQueryBuilder::PARAM_DATE_MUTABLE)));
 		return $this->findEntities($qb);
+	}
+
+	/** Series that would still produce documents, paused ones included. */
+	public function countRunning(int $companyId): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('*', 'count'))->from($this->tableName)
+			->where($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->neq('status', $qb->createNamedParameter(Recurring::STATUS_ENDED, IQueryBuilder::PARAM_STR)));
+		$result = $qb->executeQuery();
+		$count = (int)$result->fetchOne();
+		$result->closeCursor();
+		return $count;
 	}
 
 	private function byId(int $id): IQueryBuilder {

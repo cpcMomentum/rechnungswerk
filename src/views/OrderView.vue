@@ -169,7 +169,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate as t } from '@nextcloud/l10n'
 import { showWarning } from '@nextcloud/dialogs'
@@ -194,6 +194,7 @@ import { INVOICE_STATUS_LABELS, UNIT_CODE_LABELS, type Invoice, type OrderDetail
 import { formatIsoDate } from '@/utils/dateFormat'
 import { formatCents, formatTaxRate } from '@/utils/money'
 import { decimalToInput } from '@/utils/numberInput'
+import { adoptCompany } from '@/company'
 import { progressInvoicesEnabled } from '@/werkplusFeatures'
 
 const props = defineProps<{ id: string }>()
@@ -246,10 +247,16 @@ function messageOf(e: unknown, fallback: string): string {
 	return (e as { message?: string }).message ?? fallback
 }
 
+let left = false
+onUnmounted(() => { left = true })
+
 async function load() {
 	const id = Number(props.id)
 	const loaded = await getOrder(id)
-	if (id === Number(props.id)) {
+	if (id === Number(props.id) && !left) {
+		if (adoptCompany(loaded.companyId)) {
+			settingsStore.fetch().catch(() => { /* only the default payment date depends on it */ })
+		}
 		order.value = loaded
 		refresh.value++
 	}

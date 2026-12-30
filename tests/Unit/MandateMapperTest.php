@@ -92,17 +92,17 @@ class MandateMapperTest extends TestCase {
 		$this->assertSame([['reference', 'M-1', IQueryBuilder::PARAM_STR]], $this->conditions);
 	}
 
-	public function testFilteredWithoutFiltersHasNoConditions(): void {
-		$this->assertSame([], $this->mapper()->findFiltered(null, null, 100, 0));
+	public function testFilteredWithoutFiltersOnlyAsksForTheCompany(): void {
+		$this->assertSame([], $this->mapper()->findFiltered(8, null, null, 100, 0));
 		$this->assertSame(0, $this->andWheres);
 		$this->assertSame(['max' => 100, 'first' => 0], $this->paging);
 	}
 
 	public function testFilteredCombinesReferenceAndCustomer(): void {
-		$this->assertSame([], $this->mapper()->findFiltered('M-1', 7, 20, 40));
+		$this->assertSame([], $this->mapper()->findFiltered(8, 'M-1', 7, 20, 40));
 		$this->assertSame(2, $this->andWheres);
 		$this->assertSame(['max' => 20, 'first' => 40], $this->paging);
-		$this->assertSame([['reference', 'M-1', IQueryBuilder::PARAM_STR], ['customer_id', 7, IQueryBuilder::PARAM_INT]], $this->conditions);
+		$this->assertSame([['company_id', 8, IQueryBuilder::PARAM_INT], ['reference', 'M-1', IQueryBuilder::PARAM_STR], ['customer_id', 7, IQueryBuilder::PARAM_INT]], $this->conditions);
 	}
 
 	public function testActiveByCustomerSelectsOnlyActiveMandatesOfThatCustomerWithoutLimit(): void {
@@ -112,9 +112,10 @@ class MandateMapperTest extends TestCase {
 	}
 
 	public function testFilteredFindsActiveMandatesWithoutCustomerBySearch(): void {
-		$this->assertSame([], $this->mapper()->findFiltered(null, null, 500, 0, withoutCustomer: true, status: 'active', search: '50%'));
+		$this->assertSame([], $this->mapper()->findFiltered(8, null, null, 500, 0, withoutCustomer: true, status: 'active', search: '50%'));
 
 		$this->assertSame([
+			['company_id', 8, IQueryBuilder::PARAM_INT],
 			['isnull:customer_id', null, null],
 			['status', 'active', IQueryBuilder::PARAM_STR],
 			['ilike:reference', '%50\\%%', IQueryBuilder::PARAM_STR],

@@ -152,7 +152,7 @@ class RecurringService {
 		$customerId = $this->optionalId($query['customerId'] ?? null, 'customerId');
 		$limit = $this->integer($query['limit'] ?? 100, 'limit', 1, InvoiceService::LIST_LIMIT_MAX);
 		$offset = $this->integer($query['offset'] ?? 0, 'offset', 0);
-		$series = $this->mapper->findFiltered($status, $customerId, $limit, $offset);
+		$series = $this->mapper->findFiltered($this->invoices->companyOf($query), $status, $customerId, $limit, $offset);
 		$templateIds = array_values(array_unique(array_map(
 			static fn (Recurring $item): int => (int)$item->getTemplateId(),
 			$series,
@@ -311,6 +311,7 @@ class RecurringService {
 			if ($series->getStatus() !== Recurring::STATUS_PAUSED) {
 				throw $this->stateError($this->l10n->t('Nur eine angehaltene Serie kann fortgesetzt werden.'));
 			}
+			$this->invoices->assertNewDocumentsAllowed($series->getCompanyId());
 
 			$takenOver = $series->getPauseReason() === Recurring::PAUSE_OWNER_NO_ACCESS && $series->getOwnerUserId() !== $userId;
 			if ($takenOver) {

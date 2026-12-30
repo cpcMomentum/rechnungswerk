@@ -62,6 +62,7 @@ export interface RecurringRun {
 
 export interface RecurringSeries extends RecurringSchedule {
 	id: number
+	companyId?: number | null
 	name: string
 	templateId: number
 	customerId: number | null

@@ -36,10 +36,11 @@ class InvoiceMapper extends QBMapper {
 	 * @param non-empty-list<string> $types
 	 * @return Invoice[]
 	 */
-	public function findByTypes(array $types, ?int $limit = null, int $offset = 0): array {
+	public function findByTypes(array $types, int $companyId, ?int $limit = null, int $offset = 0): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
 			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)))
 			->orderBy('created_at', 'DESC')
 			->addOrderBy('id', 'DESC');
 		if ($limit !== null) {
@@ -51,21 +52,12 @@ class InvoiceMapper extends QBMapper {
 	/**
 	 * @param non-empty-list<string> $types
 	 */
-	public function countByTypes(array $types): int {
+	public function countByTypes(array $types, int $companyId): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count('id', 'total'))->from($this->tableName)
-			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)));
+			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		return $this->fetchCount($qb);
-	}
-
-	/**
-	 * All real invoices (invoice + cancellation) of the company, newest first.
-	 * Excludes quotes (#111), which have their own list.
-	 *
-	 * @return Invoice[]
-	 */
-	public function findAll(): array {
-		return $this->findByTypes(Invoice::INVOICE_TYPES);
 	}
 
 	/**
@@ -122,7 +114,7 @@ class InvoiceMapper extends QBMapper {
 	 * Wie findAll(), eingegrenzt fuer Maschinenklienten und die Handy-App. Entwuerfe
 	 * haben kein Rechnungsdatum und fallen bei einem Datumsfilter heraus.
 	 *
-	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
+	 * @param array{companyId?: int, orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime, limit?: int, offset?: int} $filter
 	 * @return Invoice[]
 	 */
 	public function findFiltered(array $filter): array {
@@ -139,7 +131,7 @@ class InvoiceMapper extends QBMapper {
 	/**
 	 * Trefferzahl zu findFiltered() ohne limit/offset.
 	 *
-	 * @param array{orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime} $filter
+	 * @param array{companyId?: int, orderNumber?: string, referenceNumber?: string, search?: string, customerId?: int, recurringId?: int, paymentStatus?: string, today?: \DateTime, status?: string, from?: \DateTime, to?: \DateTime} $filter
 	 */
 	public function countFiltered(array $filter): int {
 		$qb = $this->db->getQueryBuilder();
@@ -153,9 +145,9 @@ class InvoiceMapper extends QBMapper {
 	 *
 	 * @return array{openCount: int, openTotalCents: int, overdueCount: int, overdueTotalCents: int}
 	 */
-	public function openTotals(\DateTime $today, ?int $customerId = null): array {
-		$open = $this->sumOpen($today, $customerId, overdueOnly: false);
-		$overdue = $this->sumOpen($today, $customerId, overdueOnly: true);
+	public function openTotals(\DateTime $today, int $companyId, ?int $customerId = null): array {
+		$open = $this->sumOpen($today, $companyId, $customerId, overdueOnly: false);
+		$overdue = $this->sumOpen($today, $companyId, $customerId, overdueOnly: true);
 		return [
 			'openCount' => $open['count'],
 			'openTotalCents' => $open['cents'],
@@ -165,14 +157,15 @@ class InvoiceMapper extends QBMapper {
 	}
 
 	/** @return array{count: int, cents: int} */
-	private function sumOpen(\DateTime $today, ?int $customerId, bool $overdueOnly): array {
+	private function sumOpen(\DateTime $today, int $companyId, ?int $customerId, bool $overdueOnly): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count('id', 'cnt'))
 			->selectAlias($qb->func()->sum('total_cents'), 'sum_cents')
 			->from($this->tableName)
 			->where($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
 			->andWhere($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
-			->andWhere($qb->expr()->isNull('paid_at'));
+			->andWhere($qb->expr()->isNull('paid_at'))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		if ($overdueOnly) {
 			$qb->andWhere($qb->expr()->lt('due_date', $qb->createNamedParameter($today, IQueryBuilder::PARAM_DATE_MUTABLE)));
 		}
@@ -188,6 +181,9 @@ class InvoiceMapper extends QBMapper {
 	/** @param array<string, mixed> $filter */
 	private function applyFilter(IQueryBuilder $qb, array $filter): void {
 		$qb->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)));
+		if (isset($filter['companyId'])) {
+			$qb->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($filter['companyId'], IQueryBuilder::PARAM_INT)));
+		}
 		if (isset($filter['orderNumber'])) {
 			$qb->andWhere($qb->expr()->eq('order_number', $qb->createNamedParameter($filter['orderNumber'])));
 		}
@@ -249,15 +245,16 @@ class InvoiceMapper extends QBMapper {
 	}
 
 	/**
-	 * All invoices (not quotes) referencing a given customer (newest first), for
+	 * A company's invoices (not quotes) referencing a given customer (newest first), for
 	 * the customer view (#60).
 	 *
 	 * @return Invoice[]
 	 */
-	public function findByCustomerId(int $customerId): array {
+	public function findByCustomerId(int $customerId, int $companyId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
 			->where($qb->expr()->eq('customer_id', $qb->createNamedParameter($customerId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
 			->orderBy('created_at', 'DESC')
 			->addOrderBy('id', 'DESC');
@@ -297,7 +294,7 @@ class InvoiceMapper extends QBMapper {
 	 * @param \DateTime $toExclusive Tag NACH dem letzten Tag des Zeitraums
 	 * @return Invoice[] aelteste zuerst
 	 */
-	public function findIssuedBetween(\DateTime $from, \DateTime $toExclusive): array {
+	public function findIssuedBetween(\DateTime $from, \DateTime $toExclusive, int $companyId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
 			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
@@ -307,6 +304,7 @@ class InvoiceMapper extends QBMapper {
 			)))
 			->andWhere($qb->expr()->gte('issue_date', $qb->createNamedParameter($from, IQueryBuilder::PARAM_DATE_MUTABLE)))
 			->andWhere($qb->expr()->lt('issue_date', $qb->createNamedParameter($toExclusive, IQueryBuilder::PARAM_DATE_MUTABLE)))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)))
 			->orderBy('issue_date', 'ASC')
 			->addOrderBy('id', 'ASC');
 		return $this->findEntities($qb);
@@ -322,13 +320,14 @@ class InvoiceMapper extends QBMapper {
 	 * @param \DateTime $toExclusive Tag NACH dem letzten Tag des Zeitraums
 	 * @return Invoice[] aelteste zuerst
 	 */
-	public function findPaidBetween(\DateTime $from, \DateTime $toExclusive): array {
+	public function findPaidBetween(\DateTime $from, \DateTime $toExclusive, int $companyId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
 			->where($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
 			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_COMMITTED)))
 			->andWhere($qb->expr()->gte('paid_at', $qb->createNamedParameter($from, IQueryBuilder::PARAM_DATETIME_MUTABLE)))
 			->andWhere($qb->expr()->lt('paid_at', $qb->createNamedParameter($toExclusive, IQueryBuilder::PARAM_DATETIME_MUTABLE)))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)))
 			->orderBy('paid_at', 'ASC')
 			->addOrderBy('id', 'ASC');
 		return $this->findEntities($qb);
@@ -339,14 +338,15 @@ class InvoiceMapper extends QBMapper {
 	 *
 	 * @return Invoice[]
 	 */
-	public function findPendingDatev(): array {
+	public function findPendingDatev(int $companyId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
 			->where($qb->expr()->in('invoice_type', $qb->createNamedParameter(Invoice::INVOICE_TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
 			->andWhere($qb->expr()->in('datev_status', $qb->createNamedParameter(
 				[Invoice::DATEV_PENDING, Invoice::DATEV_SENDING],
 				IQueryBuilder::PARAM_STR_ARRAY,
-			)));
+			)))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)));
 		return $this->findEntities($qb);
 	}
 
@@ -408,10 +408,11 @@ class InvoiceMapper extends QBMapper {
 	 *
 	 * @return string[]
 	 */
-	public function findQuoteNumbersInFamily(string $base): array {
+	public function findQuoteNumbersInFamily(string $base, ?int $companyId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('number')->from($this->tableName)
 			->where($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_QUOTE)))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->orX(
 				$qb->expr()->eq('number', $qb->createNamedParameter($base)),
 				$qb->expr()->like('number', $qb->createNamedParameter(
@@ -429,8 +430,30 @@ class InvoiceMapper extends QBMapper {
 		return $numbers;
 	}
 
+	/**
+	 * @param string[] $numbers
+	 * @param int[] $companyIds companies to look at, $companyId itself is left out
+	 * @return list<string> those of $numbers that one of these companies uses as well
+	 */
+	public function findNumbersOfOthers(array $numbers, int $companyId, array $companyIds): array {
+		$others = array_values(array_diff($companyIds, [$companyId]));
+		$found = [];
+		foreach ($others === [] ? [] : array_chunk($numbers, 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('number')->from($this->tableName)
+				->where($qb->expr()->in('number', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)))
+				->andWhere($qb->expr()->in('company_id', $qb->createNamedParameter($others, IQueryBuilder::PARAM_INT_ARRAY)));
+			$result = $qb->executeQuery();
+			while ($row = $result->fetch()) {
+				$found[] = (string)$row['number'];
+			}
+			$result->closeCursor();
+		}
+		return array_values(array_unique($found));
+	}
+
 	/** @return Invoice[] unpaid direct debit invoices due by $until that are in no batch file or came back */
-	public function findDirectDebitDue(\DateTime $until): array {
+	public function findDirectDebitDue(\DateTime $until, int $companyId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->tableName)
 			->where($qb->expr()->eq('invoice_type', $qb->createNamedParameter(Invoice::TYPE_INVOICE)))
@@ -443,6 +466,7 @@ class InvoiceMapper extends QBMapper {
 				$qb->expr()->eq('debit_status', $qb->createNamedParameter(Invoice::DEBIT_RETURNED)),
 			))
 			->andWhere($qb->expr()->lte('due_date', $qb->createNamedParameter($until, IQueryBuilder::PARAM_DATE_MUTABLE)))
+			->andWhere($qb->expr()->eq('company_id', $qb->createNamedParameter($companyId, IQueryBuilder::PARAM_INT)))
 			->orderBy('due_date', 'ASC')->addOrderBy('id', 'ASC');
 		return $this->findEntities($qb);
 	}

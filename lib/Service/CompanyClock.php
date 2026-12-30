@@ -57,6 +57,15 @@ class CompanyClock {
 		return new DateTime($local, new DateTimeZone('UTC'));
 	}
 
+	/** The upper bound for a query across companies; whether a day has come decides today() of the own company. */
+	public function latestToday(): DateTime {
+		$latest = $this->today(null);
+		foreach ($this->settingsMapper->findCompanies() as $company) {
+			$latest = max($latest, $this->today($company->getId()));
+		}
+		return $latest;
+	}
+
 	public function currentYear(?int $companyId): int {
 		return (int)$this->today($companyId)->format('Y');
 	}

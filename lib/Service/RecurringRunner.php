@@ -43,6 +43,7 @@ class RecurringRunner {
 		private readonly RecurringLapse $lapse,
 		private readonly NotificationService $notifications,
 		private readonly CompanyClock $clock,
+		private readonly SettingsService $settings,
 		private readonly ApiKeyMapper $apiKeys,
 		private readonly IDBConnection $db,
 		private readonly LoggerInterface $logger,
@@ -57,15 +58,25 @@ class RecurringRunner {
 		$this->lapse->settle();
 		$this->finisher->closeInterrupted();
 
-		$today = $this->clock->today(null);
+		$latest = $this->clock->latestToday();
 		$budget = self::MAX_PER_RUN;
 		$skip = [];
 		$summaries = [];
 		// Each pass takes one occurrence per series, so a long backlog cannot starve the others.
-		while ($budget > 0 && ($due = $this->mapper->findDue($today, $skip, $budget)) !== []) {
+		while ($budget > 0 && ($due = $this->mapper->findDue($latest, $skip, $budget)) !== []) {
 			foreach ($due as $series) {
 				$owner = (string)$series->getOwnerUserId();
 				try {
+					$today = $this->clock->today($series->getCompanyId());
+					if ($series->getNextRunDate() > $today) {
+						$skip[] = (int)$series->getId();
+						continue;
+					}
+					if (!CompanyChoice::allowsNewDocuments($this->settings->getCompany($series->getCompanyId()), $this->entitlements)) {
+						$skip[] = (int)$series->getId();
+						$this->dropMissed($series, $today);
+						continue;
+					}
 					if (!$this->ownerMayRun($owner)) {
 						$skip[] = (int)$series->getId();
 						$this->pause($series);
@@ -89,6 +100,23 @@ class RecurringRunner {
 				$this->notifications->notifyRecurringSummary((string)$owner, $summary);
 			}
 		}
+	}
+
+	/** What fell due while the company was locked is never caught up. */
+	private function dropMissed(Recurring $series, DateTime $today): void {
+		$this->change((int)$series->getId(), function (Recurring $current) use ($today): bool {
+			if ($current->getStatus() !== Recurring::STATUS_ACTIVE || $current->getNextRunDate() === null || $current->getNextRunDate() >= $today) {
+				return false;
+			}
+			$missed = $current->getNextRunDate()->format('Y-m-d');
+			$this->schedule->skipPast($current, $today);
+			$current->setUpdatedAt(new DateTime()); // tz-ok: Zeitstempel
+			if ($current->getStatus() === Recurring::STATUS_ENDED) {
+				$this->audit->recordRecurring(AuditEntry::RECURRING_END, $current);
+			}
+			$this->logger->warning('RechnungsWerk: Serientermine einer gesperrten oder archivierten Firma entfallen', ['recurring' => $current->getId(), 'from' => $missed]);
+			return true;
+		});
 	}
 
 	private function ownerMayRun(string $owner): bool {

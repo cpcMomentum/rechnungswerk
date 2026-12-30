@@ -4,7 +4,8 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { companyId } from '@/company'
 import type { RecurringPreview, RecurringRun, RecurringSeries } from '@/types/recurring'
 import {
 	createRecurring as apiCreate,
@@ -27,6 +28,8 @@ export const useRecurringStore = defineStore('recurring', () => {
 	const series = ref<RecurringSeries[]>([])
 	const loading = ref(false)
 
+	watch(companyId, () => { series.value = [] }, { flush: 'sync' })
+
 	function upsert(item: RecurringSeries): void {
 		const index = series.value.findIndex(entry => entry.id === item.id)
 		if (index === -1) {
@@ -41,6 +44,7 @@ export const useRecurringStore = defineStore('recurring', () => {
 		const limit = query.limit ?? 100
 		let offset = query.offset ?? 0
 		const all: RecurringSeries[] = []
+		const company = companyId.value
 		loading.value = true
 		try {
 			while (true) {
@@ -50,6 +54,10 @@ export const useRecurringStore = defineStore('recurring', () => {
 					break
 				}
 				offset += page.length
+			}
+			// Pages of two companies must not mix.
+			if (company !== companyId.value) {
+				return await fetchAll(query)
 			}
 			series.value = all
 		} finally {

@@ -166,6 +166,7 @@ export interface InvoiceItem {
 
 export interface Invoice {
 	id: number
+	companyId?: number | null
 	number: string | null
 	status: InvoiceStatus
 	invoiceType: InvoiceType

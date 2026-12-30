@@ -41,9 +41,13 @@ class OrderService {
 	) {
 	}
 
-	/** @return list<array<string, mixed>> */
-	public function list(): array {
-		$orders = $this->mapper->findByTypes([Invoice::TYPE_ORDER]);
+	/**
+	 * @return list<array<string, mixed>>
+	 * @throws ValidationException
+	 */
+	public function list(mixed $companyId = null): array {
+		$company = CompanyChoice::of($companyId, $this->settings, $this->l10n);
+		$orders = $this->mapper->findByTypes([Invoice::TYPE_ORDER], (int)$company->getId());
 		$byOrder = $this->mapper->findByOrderIds(array_map(static fn (Invoice $order): int => (int)$order->getId(), $orders));
 		return array_values(array_map(
 			fn (Invoice $order): array => $order->jsonSerialize() + $this->billing($order, $byOrder[(int)$order->getId()] ?? []),
@@ -144,6 +148,7 @@ class OrderService {
 			$invoices = $this->mapper->findByOrderIds([$id])[$id] ?? [];
 			if (!$this->isStarted($invoices)) {
 				$this->invoices->assertAdvancesEnabled();
+				$this->invoices->assertFollowUpAllowed($order);
 			}
 			$live = $this->live($invoices);
 			$this->assertNoFinalInvoice($live);

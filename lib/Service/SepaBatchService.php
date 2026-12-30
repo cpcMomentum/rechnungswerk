@@ -71,15 +71,15 @@ class SepaBatchService {
 	}
 
 	/** @return array{until: string, earliestCollection: string, blocking: list<string>, items: list<array<string, mixed>>} */
-	public function due(?string $until): array {
+	public function due(?string $until, mixed $companyId = null): array {
 		$this->assertUnlocked();
-		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
+		$settings = $this->company($companyId);
+		$today = $this->today($settings->getId());
 		$limit = $until === null || $until === '' ? $today->modify('+' . self::MAX_DAYS_AHEAD . ' days') : $this->parseDate($until);
-		$settings = $this->settingsService->getCompany(null);
 		$earliest = $this->calendar->addBusinessDays($today, $settings->effectiveLeadDays());
 
 		$latest = $this->latestCollection($today);
-		$invoices = $this->invoiceMapper->findDirectDebitDue(new DateTime($limit->format('Y-m-d')));
+		$invoices = $this->invoiceMapper->findDirectDebitDue(new DateTime($limit->format('Y-m-d')), (int)$settings->getId());
 		$mandates = $this->mandatesOf($invoices);
 		$queued = $this->singleUseQueued($mandates);
 		$items = [];
@@ -112,18 +112,18 @@ class SepaBatchService {
 	}
 
 	/** @return array{batch: array<string, mixed>, skipped: list<array{invoiceId: int, number: ?string, code: string, message: string}>} */
-	public function create(array $invoiceIds, string $scheme, string $userId): array {
+	public function create(array $invoiceIds, string $scheme, string $userId, mixed $companyId = null): array {
 		$this->assertUnlocked();
 		if (!in_array($scheme, Mandate::SCHEMES, true)) {
 			throw $this->invalid($this->l10n->t('Die Lastschriftart muss CORE oder B2B sein.'));
 		}
 		$ids = $this->parseIds($invoiceIds);
-		$settings = $this->settingsService->getCompany(null);
+		$settings = $this->company($companyId);
 		$blocking = $this->blocking($settings);
 		if ($blocking !== []) {
 			throw $this->invalid(implode(' ', $blocking));
 		}
-		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
+		$today = $this->today($settings->getId());
 		$earliest = $this->calendar->addBusinessDays($today, $settings->effectiveLeadDays());
 		$latest = $this->latestCollection($today);
 		$frozen = null;
@@ -148,7 +148,7 @@ class SepaBatchService {
 					continue;
 				}
 				$collection = $this->collectionDate($invoice, $earliest);
-				$code = $this->invoiceProblem($invoice);
+				$code = $this->invoiceProblem($invoice, $settings->getId());
 				if ($code === null && $collection->format('Y-m-d') > $latest) {
 					$code = 'TOO_EARLY';
 				}
@@ -192,14 +192,15 @@ class SepaBatchService {
 	}
 
 	/** @return list<array<string, mixed>> newest first */
-	public function list(): array {
-		return array_map(fn (SepaBatch $b): array => $this->presentBatch($b), $this->batchMapper->findRecent(self::LIST_LIMIT));
+	public function list(mixed $companyId = null): array {
+		$company = (int)$this->company($companyId)->getId();
+		return array_map(fn (SepaBatch $b): array => $this->presentBatch($b), $this->batchMapper->findRecent(self::LIST_LIMIT, $company));
 	}
 
 	/** @return array<string, mixed> */
 	public function get(int $id): array {
 		$batch = $this->batchMapper->find($id) ?? throw $this->notFound();
-		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
+		$today = $this->today($batch->getCompanyId());
 		$items = [];
 		foreach ($this->itemMapper->findByBatch($id) as $item) {
 			$mandate = $this->mandateMapper->find($item->getMandateId());
@@ -226,11 +227,11 @@ class SepaBatchService {
 
 	/** @return array{batch: array<string, mixed>, warnings: array<string, list<string>>} a final or one-off collection ends its mandate */
 	public function submit(int $id, string $userId): array {
-		$today = DateTimeImmutable::createFromMutable($this->clock->today(null));
 		$revoked = [];
 		$this->db->beginTransaction();
 		try {
 			$batch = $this->openBatch($id);
+			$today = $this->today($batch->getCompanyId());
 			$items = $this->itemMapper->findByBatch($id);
 			$invoices = [];
 			foreach ($this->sortedIds(array_map(static fn (SepaItem $i): int => $i->getInvoiceId(), $items)) as $invoiceId) {
@@ -545,7 +546,19 @@ class SepaBatchService {
 		return $this->calendar->onOrAfter($due > $earliest ? $due : $earliest);
 	}
 
-	private function invoiceProblem(Invoice $invoice): ?string {
+	/** @throws ValidationException */
+	private function company(mixed $companyId): Settings {
+		return CompanyChoice::of($companyId, $this->settingsService, $this->l10n);
+	}
+
+	private function today(?int $companyId): DateTimeImmutable {
+		return DateTimeImmutable::createFromMutable($this->clock->today($companyId));
+	}
+
+	private function invoiceProblem(Invoice $invoice, ?int $companyId): ?string {
+		if ($invoice->getCompanyId() !== $companyId && $invoice->getCompanyId() !== null) {
+			return 'OTHER_COMPANY';
+		}
 		if ($invoice->getDebitStatus() === Invoice::DEBIT_SCHEDULED || $invoice->getDebitStatus() === Invoice::DEBIT_SUBMITTED) {
 			return 'ALREADY_SCHEDULED';
 		}
@@ -577,6 +590,9 @@ class SepaBatchService {
 		}
 		if ($mandate->getCustomerId() !== null && $mandate->getCustomerId() !== $invoice->getCustomerId()) {
 			return 'MANDATE_FOREIGN';
+		}
+		if (!$mandate->belongsTo($invoice->getCompanyId())) {
+			return 'MANDATE_OTHER_COMPANY';
 		}
 		if ($this->singleUse($mandate) && isset($queued[(int)$mandate->getId()])) {
 			return 'MANDATE_IN_OPEN_BATCH';
@@ -642,6 +658,8 @@ class SepaBatchService {
 			'MANDATE_COMPLETED' => $this->l10n->t('Das Mandat ist beendet: Der letztmalige oder einmalige Einzug ist eingereicht. Ein erneuter Einzug ist nicht möglich; es bleiben eine Überweisung durch den Kunden oder der Storno.'),
 			'MANDATE_EXPIRED' => $this->l10n->t('Das Mandat ist verfallen (36 Monate ohne Einzug).'),
 			'MANDATE_FOREIGN' => $this->l10n->t('Das Mandat gehört zu einem anderen Kunden.'),
+			'MANDATE_OTHER_COMPANY' => $this->l10n->t('Das Mandat wurde einer anderen Firma erteilt.'),
+			'OTHER_COMPANY' => $this->l10n->t('Die Rechnung gehört zu einer anderen Firma.'),
 			'MANDATE_IN_OPEN_BATCH' => $this->l10n->t('Das Mandat gilt nur für einen Einzug, und der steckt schon in einer Sammeldatei.'),
 			'ADDRESS_REQUIRED' => $this->l10n->t('Das Konto liegt außerhalb des EWR; das Mandat braucht Ort und Land des Zahlers.'),
 			'IBAN_NOT_SEPA' => $this->l10n->t('Das Konto liegt außerhalb des SEPA-Raums.'),

@@ -59,17 +59,18 @@ class MandateService {
 	 * @throws IllegalStateException on a reference already taken by other data
 	 */
 	public function create(string $userId, array $data, ?int $apiKeyId): array {
-		$input = $this->validate($data);
+		$companyId = CompanyChoice::of($data['companyId'] ?? null, $this->settingsService, $this->l10n)->getId();
+		$input = $this->validate($data, $companyId);
 		// calculateHMAC() returns the raw 64-byte digest; hex gives the 128 characters of iban_hmac.
 		$hmac = bin2hex($this->crypto->calculateHMAC($input['iban']));
 
 		$existing = $this->mapper->findByReference($input['reference']);
 		if ($existing !== null) {
-			return ['mandate' => $this->present($this->assertSame($existing, $input, $hmac)), 'created' => false];
+			return ['mandate' => $this->present($this->assertSame($existing, $input, $hmac, $companyId)), 'created' => false];
 		}
 
 		$mandate = new Mandate();
-		$mandate->setCompanyId($this->settingsService->getCompany(null)->getId());
+		$mandate->setCompanyId($companyId);
 		$mandate->setReference($input['reference']);
 		$mandate->setScheme($input['scheme']);
 		$mandate->setRecurring($input['recurring']);
@@ -101,7 +102,7 @@ class MandateService {
 				throw $e;
 			}
 			$this->logger->info('Rechnungswerk: concurrent mandate create resolved to the stored mandate', ['mandate' => $winner->getId()]);
-			return ['mandate' => $this->present($this->assertSame($winner, $input, $hmac)), 'created' => false];
+			return ['mandate' => $this->present($this->assertSame($winner, $input, $hmac, $companyId)), 'created' => false];
 		}
 
 		$this->auditService->recordMandate(self::AUDIT_CREATE, $mandate);
@@ -114,6 +115,7 @@ class MandateService {
 	 * @throws ValidationException
 	 */
 	public function list(array $filters): array {
+		$companyId = (int)CompanyChoice::of($filters['companyId'] ?? null, $this->settingsService, $this->l10n)->getId();
 		$reference = $filters['reference'] ?? null;
 		if ($reference !== null && !is_string($reference)) {
 			throw $this->invalid($this->l10n->t('Die Mandatsreferenz im Filter muss ein einzelner Text sein.'));
@@ -141,7 +143,7 @@ class MandateService {
 		if ($search !== null && mb_strlen($search) > self::SEARCH_MAX_LENGTH) {
 			throw $this->invalid($this->l10n->t('Die Suche darf höchstens %d Zeichen lang sein.', [self::SEARCH_MAX_LENGTH]));
 		}
-		$mandates = $this->mapper->findFiltered($reference, $customerId, min($limit, self::LIST_LIMIT_MAX), $offset, $withoutCustomer, $status, $search);
+		$mandates = $this->mapper->findFiltered($companyId, $reference, $customerId, min($limit, self::LIST_LIMIT_MAX), $offset, $withoutCustomer, $status, $search);
 		return array_map(fn (Mandate $m): array => $this->present($m), $mandates);
 	}
 
@@ -222,7 +224,7 @@ class MandateService {
 	 *
 	 * @param array<string, mixed> $input
 	 */
-	private function assertSame(Mandate $stored, array $input, string $hmac): Mandate {
+	private function assertSame(Mandate $stored, array $input, string $hmac, ?int $companyId): Mandate {
 		if ($stored->getStatus() === Mandate::STATUS_COMPLETED) {
 			throw (new IllegalStateException($this->l10n->t('Das Mandat mit der Referenz %s ist beendet. Bitte für ein neues Mandat eine neue Referenz verwenden.', [$input['reference']])))
 				->withErrorCode(ErrorCode::MANDATE_REFERENCE_CONFLICT);
@@ -231,7 +233,8 @@ class MandateService {
 			throw (new IllegalStateException($this->l10n->t('Das Mandat mit der Referenz %s ist widerrufen. Bitte für ein neues Mandat eine neue Referenz verwenden.', [$input['reference']])))
 				->withErrorCode(ErrorCode::MANDATE_REFERENCE_CONFLICT);
 		}
-		$same = $stored->getScheme() === $input['scheme']
+		$same = $stored->belongsTo($companyId)
+			&& $stored->getScheme() === $input['scheme']
 			&& $stored->getRecurring() === $input['recurring']
 			&& $stored->getSignedAt()?->format('Y-m-d') === $input['signedAt']->format('Y-m-d')
 			&& $stored->getAccountHolder() === $input['accountHolder']
@@ -254,7 +257,7 @@ class MandateService {
 	 * @return array{reference: string, scheme: string, recurring: int, signedAt: DateTime, accountHolder: string, iban: string, bic: ?string, customerId: ?int, street: ?string, postalCode: ?string, city: ?string, country: ?string}
 	 * @throws ValidationException
 	 */
-	private function validate(array $data): array {
+	private function validate(array $data, ?int $companyId): array {
 		$reference = $data['reference'] ?? null;
 		$reference = is_string($reference) ? trim($reference) : '';
 		if (!preg_match(self::REFERENCE_PATTERN, $reference) || str_starts_with($reference, '/') || str_contains($reference, '//')) {
@@ -272,7 +275,7 @@ class MandateService {
 			throw $this->invalid($this->l10n->t('Wiederkehrend muss true oder false sein.'));
 		}
 
-		$signedAt = $this->signatureDate($data['signedAt'] ?? null);
+		$signedAt = $this->signatureDate($data['signedAt'] ?? null, $companyId);
 
 		$holder = $data['accountHolder'] ?? null;
 		$holder = is_string($holder) ? trim($holder) : '';
@@ -339,12 +342,12 @@ class MandateService {
 		];
 	}
 
-	private function signatureDate(mixed $value): DateTime {
+	private function signatureDate(mixed $value, ?int $companyId): DateTime {
 		$date = is_string($value) ? DateTime::createFromFormat('!Y-m-d', $value) : false;
 		if ($date === false || $date->format('Y-m-d') !== $value) {
 			throw $this->invalid($this->l10n->t('Das Unterschriftsdatum muss ein gültiges Datum im Format JJJJ-MM-TT sein.'));
 		}
-		if ($value > $this->clock->today(null)->format('Y-m-d')) {
+		if ($value > $this->clock->today($companyId)->format('Y-m-d')) {
 			throw $this->invalid($this->l10n->t('Das Unterschriftsdatum darf nicht in der Zukunft liegen.'));
 		}
 		return $date;

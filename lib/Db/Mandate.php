@@ -150,6 +150,11 @@ class Mandate extends Entity implements JsonSerializable {
 		return self::SEQ_RCUR;
 	}
 
+	/** A mandate only authorises the company it was given to. */
+	public function belongsTo(?int $companyId): bool {
+		return $this->companyId === null || $this->companyId === $companyId;
+	}
+
 	public function effectiveStatus(DateTimeInterface $today): string {
 		if ($this->status === self::STATUS_REVOKED || $this->status === self::STATUS_COMPLETED) {
 			return $this->status;

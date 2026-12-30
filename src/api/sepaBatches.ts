@@ -4,6 +4,7 @@
  */
 
 import { apiGet, apiPost, apiUrl } from './client'
+import { companyGet, forCompany } from '@/company'
 
 export type DebitScheme = 'CORE' | 'B2B'
 
@@ -72,15 +73,15 @@ export interface SkippedDebit {
 }
 
 export const fetchDueDebits = (until = ''): Promise<DueDebits> =>
-	apiGet<DueDebits>('/direct-debits/due' + (until !== '' ? `?until=${encodeURIComponent(until)}` : ''))
+	companyGet<DueDebits>('/direct-debits/due' + (until !== '' ? `?until=${encodeURIComponent(until)}` : ''))
 
-export const listSepaBatches = (): Promise<SepaBatch[]> => apiGet<SepaBatch[]>('/sepa-batches')
+export const listSepaBatches = (): Promise<SepaBatch[]> => companyGet<SepaBatch[]>('/sepa-batches')
 
 export const getSepaBatch = (id: number): Promise<SepaBatch & { items: SepaBatchItem[] }> =>
 	apiGet<SepaBatch & { items: SepaBatchItem[] }>(`/sepa-batches/${id}`)
 
 export const createSepaBatch = (invoiceIds: number[], scheme: DebitScheme): Promise<{ batch: SepaBatch, skipped: SkippedDebit[] }> =>
-	apiPost<{ batch: SepaBatch, skipped: SkippedDebit[] }, { data: { invoiceIds: number[], scheme: DebitScheme } }>('/sepa-batches', { data: { invoiceIds, scheme } })
+	apiPost<{ batch: SepaBatch, skipped: SkippedDebit[] }, { data: { invoiceIds: number[], scheme: DebitScheme } }>('/sepa-batches', { data: forCompany({ invoiceIds, scheme }) })
 
 export const submitSepaBatch = (id: number): Promise<{ batch: SepaBatch, warnings: { revokedMandates?: string[] } | [] }> =>
 	apiPost<{ batch: SepaBatch, warnings: { revokedMandates?: string[] } | [] }, Record<string, never>>(`/sepa-batches/${id}/submit`, {})

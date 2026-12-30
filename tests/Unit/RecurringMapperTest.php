@@ -107,9 +107,10 @@ class RecurringMapperTest extends TestCase {
 	}
 
 	public function testFilteredCombinesStatusCustomerAndPaging(): void {
-		$this->assertSame([], $this->mapper()->findFiltered('paused', 7, 20, 40));
-		$this->assertSame(['status', 'customer_id'], $this->columns);
+		$this->assertSame([], $this->mapper()->findFiltered(8, 'paused', 7, 20, 40));
+		$this->assertSame(['company_id', 'status', 'customer_id'], $this->columns);
 		$this->assertSame([
+			[8, IQueryBuilder::PARAM_INT],
 			['paused', IQueryBuilder::PARAM_STR],
 			[7, IQueryBuilder::PARAM_INT],
 		], $this->parameters);
@@ -118,8 +119,8 @@ class RecurringMapperTest extends TestCase {
 	}
 
 	public function testFilteredWithoutFiltersStillAppliesPaging(): void {
-		$this->assertSame([], $this->mapper()->findFiltered(null, null, 100, 0));
-		$this->assertSame([], $this->columns);
+		$this->assertSame([], $this->mapper()->findFiltered(8, null, null, 100, 0));
+		$this->assertSame(['company_id'], $this->columns);
 		$this->assertSame(0, $this->andWheres);
 		$this->assertSame(['max' => 100, 'first' => 0], $this->paging);
 	}

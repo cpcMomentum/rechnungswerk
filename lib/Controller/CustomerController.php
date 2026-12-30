@@ -14,12 +14,15 @@ use OCA\Rechnungswerk\Db\InvoiceMapper;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\NotFoundException;
 use OCA\Rechnungswerk\Exception\ValidationException;
+use OCA\Rechnungswerk\Service\CompanyChoice;
 use OCA\Rechnungswerk\Service\CustomerService;
 use OCA\Rechnungswerk\Service\PermissionService;
+use OCA\Rechnungswerk\Service\SettingsService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 
 class CustomerController extends Controller {
@@ -30,6 +33,8 @@ class CustomerController extends Controller {
 		private readonly CustomerService $customerService,
 		private readonly InvoiceMapper $invoiceMapper,
 		private readonly PermissionService $permissionService,
+		private readonly SettingsService $settingsService,
+		private readonly IL10N $l10n,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -67,7 +72,7 @@ class CustomerController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function invoices(int $id): DataResponse {
+	public function invoices(int $id, mixed $companyId = null): DataResponse {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
@@ -76,7 +81,12 @@ class CustomerController extends Controller {
 		} catch (NotFoundException $e) {
 			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::CUSTOMER_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		}
-		return new DataResponse($this->invoiceMapper->findByCustomerId($id));
+		try {
+			$company = CompanyChoice::of($companyId, $this->settingsService, $this->l10n);
+		} catch (ValidationException $e) {
+			return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
+		}
+		return new DataResponse($this->invoiceMapper->findByCustomerId($id, (int)$company->getId()));
 	}
 
 	#[NoAdminRequired]

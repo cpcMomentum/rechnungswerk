@@ -85,7 +85,9 @@ class MandateServiceTest extends TestCase {
 		$company = new Settings();
 		$company->setId(5);
 		$service = $this->createMock(SettingsService::class);
-		$service->method('getCompany')->willReturn($company);
+		$further = new Settings();
+		$further->setId(8);
+		$service->method('getCompany')->willReturnCallback(static fn (?int $id): Settings => $id === 8 ? $further : $company);
 		return $service;
 	}
 
@@ -130,6 +132,17 @@ class MandateServiceTest extends TestCase {
 		$this->assertSame(Mandate::SEQ_RCUR, $result['mandate']['sequenceType']);
 		$this->assertStringNotContainsString(self::IBAN, json_encode($result));
 		$this->assertStringNotContainsString('0532013000', json_encode($result));
+	}
+
+	public function testTheSignatureDateIsJudgedInTheZoneOfTheCompany(): void {
+		$stored = null;
+		$this->captureInsert($stored);
+
+		$this->service()->create('alice', $this->data(['signedAt' => '2026-12-17', 'companyId' => 8]), null);
+		$this->assertSame(8, $stored->getCompanyId());
+
+		$this->expectException(ValidationException::class);
+		$this->service()->create('alice', $this->data(['signedAt' => '2026-12-17']), null);
 	}
 
 	public function testCreateNormalizesSchemeAndBic(): void {
@@ -455,7 +468,7 @@ class MandateServiceTest extends TestCase {
 		$m->setSignedAt(new \DateTime('2026-01-01'));
 		$m->setIbanEnc('enc(secret)');
 		$m->setIbanMasked('DE89 •••• 3000');
-		$this->mapper->expects($this->once())->method('findFiltered')->with('M-1', 7, MandateService::LIST_LIMIT_DEFAULT, 0)->willReturn([$m]);
+		$this->mapper->expects($this->once())->method('findFiltered')->with(5, 'M-1', 7, MandateService::LIST_LIMIT_DEFAULT, 0)->willReturn([$m]);
 
 		$list = $this->service()->list(['reference' => 'M-1', 'customerId' => '7']);
 
@@ -471,7 +484,7 @@ class MandateServiceTest extends TestCase {
 
 	public function testListCanAskForMandatesWithoutCustomerThatAreStillActive(): void {
 		$this->mapper->expects($this->once())->method('findFiltered')
-			->with(null, null, 500, 0, true, Mandate::STATUS_ACTIVE, 'muster')
+			->with(5, null, null, 500, 0, true, Mandate::STATUS_ACTIVE, 'muster')
 			->willReturn([]);
 
 		$this->service()->list(['withoutCustomer' => '1', 'status' => 'active', 'q' => '  muster ', 'limit' => '500']);
@@ -505,20 +518,20 @@ class MandateServiceTest extends TestCase {
 	}
 
 	public function testListPagesWithDefaultLimitAndOffset(): void {
-		$this->mapper->expects($this->once())->method('findFiltered')->with(null, null, 100, 0)->willReturn([]);
+		$this->mapper->expects($this->once())->method('findFiltered')->with(5, null, null, 100, 0)->willReturn([]);
 
 		$this->assertSame([], $this->service()->list([]));
 	}
 
 	public function testListCapsTheLimitAndPassesTheOffset(): void {
-		$this->mapper->expects($this->once())->method('findFiltered')->with(null, null, MandateService::LIST_LIMIT_MAX, 40)->willReturn([]);
+		$this->mapper->expects($this->once())->method('findFiltered')->with(5, null, null, MandateService::LIST_LIMIT_MAX, 40)->willReturn([]);
 
 		$this->service()->list(['limit' => '1000', 'offset' => '40']);
 		$this->assertSame(500, MandateService::LIST_LIMIT_MAX);
 	}
 
 	public function testListAcceptsAnExactLimit(): void {
-		$this->mapper->expects($this->once())->method('findFiltered')->with(null, null, 1, 0)->willReturn([]);
+		$this->mapper->expects($this->once())->method('findFiltered')->with(5, null, null, 1, 0)->willReturn([]);
 
 		$this->service()->list(['limit' => 1]);
 	}
@@ -572,7 +585,7 @@ class MandateServiceTest extends TestCase {
 
 	public function testListCanFilterUsedUpMandates(): void {
 		$this->mapper->expects($this->once())->method('findFiltered')
-			->with(null, null, 100, 0, false, Mandate::STATUS_COMPLETED, null)
+			->with(5, null, null, 100, 0, false, Mandate::STATUS_COMPLETED, null)
 			->willReturn([]);
 
 		$this->service()->list(['status' => 'completed']);
@@ -591,5 +604,16 @@ class MandateServiceTest extends TestCase {
 
 		$this->expectException(IllegalStateException::class);
 		$this->service()->create('alice', $this->data(), 3);
+	}
+
+	public function testAReferenceOfAnotherCompanyIsNoReplay(): void {
+		$stored = null;
+		$this->captureInsert($stored);
+		$this->service()->create('alice', $this->data(), null);
+		$stored->setCompanyId(9);
+		$this->mapper->method('findByReference')->willReturn($stored);
+
+		$this->expectException(IllegalStateException::class);
+		$this->service()->create('alice', $this->data(), null);
 	}
 }

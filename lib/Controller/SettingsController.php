@@ -11,8 +11,10 @@ namespace OCA\Rechnungswerk\Controller;
 
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Db\Settings;
+use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Exception\ValidationException;
 use OCA\Rechnungswerk\Service\ApiKeyService;
+use OCA\Rechnungswerk\Service\CompanyChoice;
 use OCA\Rechnungswerk\Service\CompanyClock;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\PermissionService;
@@ -54,14 +56,27 @@ class SettingsController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function show(): DataResponse {
+	public function show(mixed $companyId = null): DataResponse {
 		if ($this->userId === null) {
 			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->hasAccess($this->userId)) {
 			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
 		}
-		return new DataResponse($this->serialize($this->settingsService->getCompany(null)));
+		try {
+			return new DataResponse($this->serialize($this->company($companyId)));
+		} catch (ValidationException $e) {
+			return $this->unknownCompany($e);
+		}
+	}
+
+	/** @throws ValidationException */
+	private function company(mixed $companyId): Settings {
+		return CompanyChoice::of($companyId, $this->settingsService, $this->l10n);
+	}
+
+	private function unknownCompany(ValidationException $e): DataResponse {
+		return new DataResponse(['error' => $e->getMessage(), 'code' => ErrorCode::VALIDATION_FAILED], Http::STATUS_BAD_REQUEST);
 	}
 
 	/**
@@ -80,7 +95,7 @@ class SettingsController extends Controller {
 		$data['archiveFolderPath'] = $this->archiveFolderPath($settings->getArchiveFolderId());
 		$data['timezones'] = CompanyClock::zoneNames();
 		// Kalendertag der Firma, damit der Client nicht das Browserdatum nimmt (Berichte).
-		$data['today'] = $this->clock->today(null)->format('Y-m-d');
+		$data['today'] = $this->clock->today($settings->getId())->format('Y-m-d');
 		if (!$this->sepaUnlocked()) {
 			foreach (SettingsService::SEPA_FIELDS as $field) {
 				unset($data[$field]);
@@ -114,7 +129,7 @@ class SettingsController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function save(array $data = []): DataResponse {
+	public function save(array $data = [], mixed $companyId = null): DataResponse {
 		if ($this->userId === null) {
 			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
@@ -130,7 +145,7 @@ class SettingsController extends Controller {
 			], Http::STATUS_FORBIDDEN);
 		}
 		try {
-			return new DataResponse($this->serialize($this->settingsService->save($data)));
+			return new DataResponse($this->serialize($this->settingsService->save($data, $this->company($companyId)->getId())));
 		} catch (ValidationException $e) {
 			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
@@ -143,7 +158,7 @@ class SettingsController extends Controller {
 	 * does not matter that the central settings are not owned by a real user.
 	 */
 	#[NoAdminRequired]
-	public function setLogo(string $path = ''): DataResponse {
+	public function setLogo(string $path = '', mixed $companyId = null): DataResponse {
 		if ($this->userId === null) {
 			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
@@ -161,20 +176,30 @@ class SettingsController extends Controller {
 		if (!$node instanceof File || !in_array($node->getMimeType(), self::LOGO_MIMES, true)) {
 			return new DataResponse(['error' => 'Bitte ein PNG-, JPEG- oder GIF-Bild wählen.'], Http::STATUS_BAD_REQUEST);
 		}
-		$settings = $this->settingsService->saveLogoFileId($node->getId());
+		try {
+			$company = $this->company($companyId);
+		} catch (ValidationException $e) {
+			return $this->unknownCompany($e);
+		}
+		$settings = $this->settingsService->saveLogoFileId($node->getId(), $company->getId());
 		return new DataResponse(['logoFileId' => $settings->getLogoFileId()]);
 	}
 
 	/** Remove the company logo (app admin only). */
 	#[NoAdminRequired]
-	public function deleteLogo(): DataResponse {
+	public function deleteLogo(mixed $companyId = null): DataResponse {
 		if ($this->userId === null) {
 			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->isAdmin($this->userId)) {
 			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
 		}
-		$this->settingsService->saveLogoFileId(null);
+		try {
+			$company = $this->company($companyId);
+		} catch (ValidationException $e) {
+			return $this->unknownCompany($e);
+		}
+		$this->settingsService->saveLogoFileId(null, $company->getId());
 		return new DataResponse(['logoFileId' => null]);
 	}
 
@@ -184,7 +209,7 @@ class SettingsController extends Controller {
 	 * — team/group folders included.
 	 */
 	#[NoAdminRequired]
-	public function setArchiveFolder(string $path = ''): DataResponse {
+	public function setArchiveFolder(string $path = '', mixed $companyId = null): DataResponse {
 		if ($this->userId === null) {
 			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
@@ -205,7 +230,12 @@ class SettingsController extends Controller {
 		if (($node->getPermissions() & Constants::PERMISSION_CREATE) === 0) {
 			return new DataResponse(['error' => 'In diesem Ordner dürfen keine Dateien angelegt werden.'], Http::STATUS_BAD_REQUEST);
 		}
-		$settings = $this->settingsService->saveArchiveFolderId($node->getId());
+		try {
+			$company = $this->company($companyId);
+		} catch (ValidationException $e) {
+			return $this->unknownCompany($e);
+		}
+		$settings = $this->settingsService->saveArchiveFolderId($node->getId(), $company->getId());
 		return new DataResponse([
 			'archiveFolderId' => $settings->getArchiveFolderId(),
 			'archiveFolderPath' => $this->archiveFolderPath($settings->getArchiveFolderId()),
@@ -214,14 +244,19 @@ class SettingsController extends Controller {
 
 	/** Clear the archive target folder (app admin only); disables the toggle. */
 	#[NoAdminRequired]
-	public function deleteArchiveFolder(): DataResponse {
+	public function deleteArchiveFolder(mixed $companyId = null): DataResponse {
 		if ($this->userId === null) {
 			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->isAdmin($this->userId)) {
 			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
 		}
-		$this->settingsService->saveArchiveFolderId(null);
+		try {
+			$company = $this->company($companyId);
+		} catch (ValidationException $e) {
+			return $this->unknownCompany($e);
+		}
+		$this->settingsService->saveArchiveFolderId(null, $company->getId());
 		return new DataResponse(['archiveFolderId' => null, 'archiveFolderPath' => null, 'archiveEnabled' => false]);
 	}
 
@@ -231,14 +266,19 @@ class SettingsController extends Controller {
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function getLogo(): DataDisplayResponse|DataResponse {
+	public function getLogo(mixed $companyId = null): DataDisplayResponse|DataResponse {
 		if ($this->userId === null) {
 			return new DataResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 		if (!$this->permissionService->hasAccess($this->userId)) {
 			return new DataResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
 		}
-		$fileId = $this->settingsService->getCompany(null)->getLogoFileId();
+		try {
+			$company = $this->company($companyId);
+		} catch (ValidationException $e) {
+			return $this->unknownCompany($e);
+		}
+		$fileId = $company->getLogoFileId();
 		if ($fileId === null) {
 			return new DataResponse(['error' => 'Kein Logo gesetzt.'], Http::STATUS_NOT_FOUND);
 		}

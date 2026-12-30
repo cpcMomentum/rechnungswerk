@@ -42,8 +42,8 @@ class OrderController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function index(): DataResponse {
-		return $this->rejection(false) ?? new DataResponse($this->orders->list());
+	public function index(mixed $companyId = null): DataResponse {
+		return $this->rejection(false) ?? $this->run(fn (): DataResponse => new DataResponse($this->orders->list($companyId)));
 	}
 
 	#[NoAdminRequired]

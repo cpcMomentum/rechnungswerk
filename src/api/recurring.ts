@@ -6,6 +6,7 @@
 import type { InvoiceInput } from '@/api/invoices'
 import type { RecurringPreview, RecurringRun, RecurringSchedule, RecurringSeries } from '@/types/recurring'
 import { apiDelete, apiGet, apiPatch, apiPost } from './client'
+import { companyGet, forCompany } from '@/company'
 
 export interface RecurringQuery {
 	status?: string
@@ -36,7 +37,7 @@ export const listRecurring = (query: RecurringQuery = {}): Promise<RecurringSeri
 		}
 	}
 	const suffix = params.size > 0 ? `?${params.toString()}` : ''
-	return apiGet<RecurringSeries[]>(`/recurring${suffix}`)
+	return companyGet<RecurringSeries[]>(`/recurring${suffix}`)
 }
 
 export const getRecurring = (id: number): Promise<RecurringSeries> =>
@@ -46,7 +47,7 @@ export const createRecurring = (data: RecurringInput, idempotencyKey?: string): 
 	const config = idempotencyKey
 		? { headers: { 'Idempotency-Key': idempotencyKey } }
 		: undefined
-	return apiPost<RecurringSeries, { data: RecurringInput }>('/recurring', { data }, config)
+	return apiPost<RecurringSeries, { data: RecurringInput }>('/recurring', { data: forCompany(data) }, config)
 }
 
 export const updateRecurring = (id: number, data: RecurringUpdateInput): Promise<RecurringSeries> =>

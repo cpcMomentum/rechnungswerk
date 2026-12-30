@@ -37,12 +37,12 @@ class ReportController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function show(string $from = '', string $to = '', string $basis = ReportService::BASIS_ISSUE): DataResponse {
+	public function show(string $from = '', string $to = '', string $basis = ReportService::BASIS_ISSUE, mixed $companyId = null): DataResponse {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
 		try {
-			return new DataResponse($this->reportService->build($from, $to, $basis));
+			return new DataResponse($this->reportService->build($from, $to, $basis, $companyId));
 		} catch (ValidationException $e) {
 			return $this->validationFailed($e);
 		}
@@ -53,12 +53,12 @@ class ReportController extends Controller {
 	// Safe: read-only, access-gated below, authenticated session required.
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function csv(string $from = '', string $to = '', string $basis = ReportService::BASIS_ISSUE): Response {
+	public function csv(string $from = '', string $to = '', string $basis = ReportService::BASIS_ISSUE, mixed $companyId = null): Response {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
 		try {
-			$report = $this->reportService->build($from, $to, $basis);
+			$report = $this->reportService->build($from, $to, $basis, $companyId);
 		} catch (ValidationException $e) {
 			return $this->validationFailed($e);
 		}
@@ -72,12 +72,12 @@ class ReportController extends Controller {
 	// Same reasoning as csv(): anchor download, read-only, access-gated.
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function pdf(string $from = '', string $to = '', string $basis = ReportService::BASIS_ISSUE): Response {
+	public function pdf(string $from = '', string $to = '', string $basis = ReportService::BASIS_ISSUE, mixed $companyId = null): Response {
 		if (($r = $this->guardAccess()) !== null) {
 			return $r;
 		}
 		try {
-			$report = $this->reportService->build($from, $to, $basis);
+			$report = $this->reportService->build($from, $to, $basis, $companyId);
 		} catch (ValidationException $e) {
 			return $this->validationFailed($e);
 		}

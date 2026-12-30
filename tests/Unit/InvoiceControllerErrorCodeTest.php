@@ -88,6 +88,16 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 		$this->assertSame(ErrorCode::INVOICE_STATE_INVALID, $response->getData()['code']);
 	}
 
+	public function testDuplicateInAnArchivedCompanyAnswersTheReason(): void {
+		$controller = $this->controller();
+		$this->service->method('duplicate')->willThrowException(new ValidationException('Diese Firma ist archiviert.'));
+
+		$response = $controller->duplicate(7);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'Diese Firma ist archiviert.', 'code' => ErrorCode::VALIDATION_FAILED], $response->getData());
+	}
+
 	public function testUnreadableAmountIsTellableFromAMissingField(): void {
 		$unreadable = (new NumberFormatMessage($this->l10nStub()))
 			->asValidationException(new NumberFormatException('149.00', NumberFormatException::KIND_PRICE));
@@ -132,9 +142,9 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 
 	public function testListPassesTheFiltersAndRefusesUnreadableOnes(): void {
 		$controller = $this->controller();
-		$this->request->method('getParam')->willReturnMap([['orderNumber', null, 'WP-1'], ['referenceNumber', null, 'WP-2026-000123'], ['status', null, ['draft']]]);
+		$this->request->method('getParam')->willReturnMap([['companyId', null, '8'], ['orderNumber', null, 'WP-1'], ['referenceNumber', null, 'WP-2026-000123'], ['status', null, ['draft']]]);
 		$this->service->expects($this->once())->method('list')
-			->with(['orderNumber' => 'WP-1', 'referenceNumber' => 'WP-2026-000123', 'status' => ['draft'], 'from' => null, 'to' => null, 'limit' => null, 'offset' => null, 'search' => null, 'customerId' => null, 'paymentStatus' => null, 'recurringId' => null])
+			->with(['companyId' => '8', 'orderNumber' => 'WP-1', 'referenceNumber' => 'WP-2026-000123', 'status' => ['draft'], 'from' => null, 'to' => null, 'limit' => null, 'offset' => null, 'search' => null, 'customerId' => null, 'paymentStatus' => null, 'recurringId' => null])
 			->willReturn([]);
 
 		$response = $controller->index();
@@ -149,6 +159,16 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame(ErrorCode::VALIDATION_FAILED, $response->getData()['code']);
+	}
+
+	public function testDuplicatingForALockedCompanyAnswersWithTheFeature(): void {
+		$controller = $this->controller();
+		$this->service->method('duplicate')->willThrowException(new \OCA\Rechnungswerk\Exception\FeatureLockedException('Gesperrt.', 'tenants', ErrorCode::COMPANY_FEATURE_LOCKED));
+
+		$response = $controller->duplicate(7);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('tenants', $response->getData()['feature']);
 	}
 
 	public function testListAnswersTheTotalCountInAHeader(): void {
@@ -179,8 +199,8 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 
 	public function testOpenSummaryAnswersTheFigures(): void {
 		$controller = $this->controller();
-		$this->request->method('getParam')->willReturnMap([['customerId', null, '7']]);
-		$this->service->expects($this->once())->method('openSummary')->with(['customerId' => '7'])->willReturn(['openCount' => 2]);
+		$this->request->method('getParam')->willReturnMap([['customerId', null, '7'], ['companyId', null, '8']]);
+		$this->service->expects($this->once())->method('openSummary')->with(['customerId' => '7', 'companyId' => '8'])->willReturn(['openCount' => 2]);
 
 		$response = $controller->openSummary();
 

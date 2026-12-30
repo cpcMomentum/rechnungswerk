@@ -4,8 +4,9 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { Invoice, InvoiceDetail } from '@/types/api'
+import { companyId } from '@/company'
 import {
 	cancelInvoice as apiCancel,
 	commitInvoice as apiCommit,
@@ -23,6 +24,9 @@ import {
 export const useInvoiceStore = defineStore('invoice', () => {
 	const invoices = ref<Invoice[]>([])
 	const loading = ref(false)
+
+	// Documents of the previous company must not stand under the new one while its list loads.
+	watch(companyId, () => { invoices.value = [] }, { flush: 'sync' })
 
 	async function fetchAll(): Promise<void> {
 		loading.value = true

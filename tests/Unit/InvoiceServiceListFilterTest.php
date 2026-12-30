@@ -44,7 +44,11 @@ class InvoiceServiceListFilterTest extends TestCase {
 		parent::setUp();
 		$this->invoiceMapper = $this->createMock(InvoiceMapper::class);
 		$settingsService = $this->createMock(SettingsService::class);
-		$settingsService->method('getCompany')->willReturn(new Settings());
+		$settingsService->method('getCompany')->willReturnCallback(static function (?int $id): Settings {
+			$company = new Settings();
+			$company->setId($id ?? 5);
+			return $company;
+		});
 
 		$this->service = new InvoiceService(
 			$this->invoiceMapper,
@@ -69,22 +73,20 @@ class InvoiceServiceListFilterTest extends TestCase {
 	}
 
 	public function testWithoutFilterTheWholeStockIsRead(): void {
-		$this->invoiceMapper->expects($this->once())->method('findAll')->willReturn([]);
-		$this->invoiceMapper->expects($this->never())->method('findFiltered');
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')->with(['companyId' => 5])->willReturn([]);
 
 		$this->assertSame([], $this->service->list());
 	}
 
 	public function testEmptyUnknownAndArrayParametersAreNoFilter(): void {
-		$this->invoiceMapper->expects($this->once())->method('findAll')->willReturn([]);
-		$this->invoiceMapper->expects($this->never())->method('findFiltered');
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')->with(['companyId' => 5])->willReturn([]);
 
 		$this->service->list(['orderNumber' => null, 'status' => '', 'from' => ' ', 'colour' => 'blue', 'limit' => ['5']]);
 	}
 
 	public function testOrderNumberIsPassedOnExactly(): void {
 		$this->invoiceMapper->expects($this->once())->method('findFiltered')
-			->with(['orderNumber' => 'WP-2026-000123'])
+			->with(['companyId' => 5, 'orderNumber' => 'WP-2026-000123'])
 			->willReturn([]);
 
 		$this->assertSame([], $this->service->list(['orderNumber' => ' WP-2026-000123 ']));
@@ -93,7 +95,7 @@ class InvoiceServiceListFilterTest extends TestCase {
 	/** Maschinenklienten tragen ihre Bestellnummer in referenceNumber (BT-14). */
 	public function testReferenceNumberIsPassedOnExactly(): void {
 		$this->invoiceMapper->expects($this->once())->method('findFiltered')
-			->with(['referenceNumber' => 'WP-2026-000123-K'])
+			->with(['companyId' => 5, 'referenceNumber' => 'WP-2026-000123-K'])
 			->willReturn([]);
 
 		$this->assertSame([], $this->service->list(['referenceNumber' => ' WP-2026-000123-K ']));
@@ -101,15 +103,14 @@ class InvoiceServiceListFilterTest extends TestCase {
 
 	public function testOrderNumberAndReferenceNumberStaySeparate(): void {
 		$this->invoiceMapper->expects($this->once())->method('findFiltered')
-			->with(['orderNumber' => 'A', 'referenceNumber' => 'B'])
+			->with(['companyId' => 5, 'orderNumber' => 'A', 'referenceNumber' => 'B'])
 			->willReturn([]);
 
 		$this->service->list(['orderNumber' => 'A', 'referenceNumber' => 'B']);
 	}
 
 	public function testEmptyReferenceNumberIsNoFilter(): void {
-		$this->invoiceMapper->expects($this->once())->method('findAll')->willReturn([]);
-		$this->invoiceMapper->expects($this->never())->method('findFiltered');
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')->with(['companyId' => 5])->willReturn([]);
 
 		$this->service->list(['referenceNumber' => '  ']);
 	}
@@ -141,12 +142,12 @@ class InvoiceServiceListFilterTest extends TestCase {
 		$this->service->list(['offset' => '10']);
 
 		$this->assertSame(InvoiceService::LIST_LIMIT_MAX, $captured[0]['limit']);
-		$this->assertSame(['offset' => 10, 'limit' => InvoiceService::LIST_LIMIT_MAX], $captured[1]);
+		$this->assertSame(['companyId' => 5, 'offset' => 10, 'limit' => InvoiceService::LIST_LIMIT_MAX], $captured[1]);
 	}
 
 	public function testRecurringIdIsPassedOnExactly(): void {
 		$this->invoiceMapper->expects($this->once())->method('findFiltered')
-			->with(['recurringId' => 7])
+			->with(['companyId' => 5, 'recurringId' => 7])
 			->willReturn([]);
 
 		$this->assertSame([], $this->service->list(['recurringId' => ' 7 ']));
@@ -154,7 +155,6 @@ class InvoiceServiceListFilterTest extends TestCase {
 
 	public function testInvalidRecurringIdIsRefused(): void {
 		$this->invoiceMapper->expects($this->never())->method('findFiltered');
-		$this->invoiceMapper->expects($this->never())->method('findAll');
 
 		$this->expectException(ValidationException::class);
 		$this->service->list(['recurringId' => 'abc']);
@@ -176,7 +176,6 @@ class InvoiceServiceListFilterTest extends TestCase {
 	#[DataProvider('unreadable')]
 	public function testUnreadableValueOfAKnownFilterIsRefused(array $query): void {
 		$this->invoiceMapper->expects($this->never())->method('findFiltered');
-		$this->invoiceMapper->expects($this->never())->method('findAll');
 
 		$this->expectException(ValidationException::class);
 		$this->service->list($query);
@@ -198,5 +197,13 @@ class InvoiceServiceListFilterTest extends TestCase {
 
 		$this->assertSame('RE-2026-0007', $rows[0]['relatedNumber']);
 		$this->assertSame('RE-2026-0007', $rows[1]['relatedNumber']);
+	}
+
+	public function testTheNamedCompanyIsPassedOn(): void {
+		$this->invoiceMapper->expects($this->once())->method('findFiltered')->with(['companyId' => 8])->willReturn([]);
+		$this->invoiceMapper->expects($this->once())->method('openTotals')->with($this->anything(), 8, null)->willReturn([]);
+
+		$this->service->list(['companyId' => '8']);
+		$this->service->openSummary(['companyId' => '8']);
 	}
 }

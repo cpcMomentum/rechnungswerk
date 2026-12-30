@@ -27,6 +27,7 @@ use OCA\Rechnungswerk\Service\AuditService;
 use OCA\Rechnungswerk\Service\CountryService;
 use OCA\Rechnungswerk\Service\DirectDebitService;
 use OCA\Rechnungswerk\Service\DocumentStore;
+use OCA\Rechnungswerk\Service\CompanyChoice;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\InvoiceService;
 use OCA\Rechnungswerk\Service\MailService;
@@ -52,6 +53,7 @@ class OrderServiceTest extends TestCase {
 	/** @var array<int, Settings> further companies by id */
 	private array $companies = [];
 	private bool $enabled = true;
+	private bool $tenants = false;
 	private int $nextNumber = 41;
 	/** @var array<int, Invoice> */
 	private array $rows = [];
@@ -124,7 +126,7 @@ class OrderServiceTest extends TestCase {
 		$db = $this->createMock(IDBConnection::class);
 
 		$entitlements = $this->createMock(EntitlementService::class);
-		$entitlements->method('hasFeature')->willReturnCallback(fn (string $flag): bool => $flag === OrderService::FLAG && $this->enabled);
+		$entitlements->method('hasFeature')->willReturnCallback(fn (string $flag): bool => ($flag === OrderService::FLAG && $this->enabled) || ($flag === CompanyChoice::FLAG && $this->tenants));
 		$this->invoices = new InvoiceService(
 			$mapper, $itemMapper, $settingsService,
 			$this->createMock(ZugferdService::class), $this->createMock(ArchiveService::class),
@@ -672,6 +674,66 @@ class OrderServiceTest extends TestCase {
 		$this->invoices->cancel((int)$advance->getId(), 'alice');
 		$this->orders->update($id, ['orderTitle' => 'Dachausbau Süd']);
 		$this->assertSame('Dachausbau Süd', $this->orders->list()[0]['orderTitle']);
+	}
+
+	private function furtherCompany(): Settings {
+		$company = new Settings();
+		$company->setId(8);
+		$company->setOwnerUserId(SettingsService::COMPANY_KEY . '0123456789abcdef');
+		$company->setCompanyName('Muster Immobilien GmbH');
+		return $this->companies[8] = $company;
+	}
+
+	/** @return array<string, array{bool, class-string<\Throwable>, string}> */
+	public static function lockedCompanies(): array {
+		return [
+			'without WerkPlus' => [false, FeatureLockedException::class, 'Weitere Firmen gehören zu WerkPlus'],
+			'archived' => [true, ValidationException::class, 'archiviert'],
+		];
+	}
+
+	/** @param class-string<\Throwable> $class */
+	#[DataProvider('lockedCompanies')]
+	public function testALockedCompanyKeepsItsDocumentsButTakesNoNewOnes(bool $archived, string $class, string $message): void {
+		$company = $this->furtherCompany();
+		$this->tenants = true;
+		$id = $this->order(['companyId' => 8]);
+		$advance = $this->committed($id);
+		$draft = $this->advance($id);
+		$untouched = $this->order(['companyId' => 8]);
+		$invoice = (int)$this->invoices->create('alice', ['companyId' => 8, 'recipientName' => 'Sommer', 'items' => [$this->item('10,00')]])['id'];
+		$this->quote()->setCompanyId(8);
+		$this->tenants = $archived;
+		$company->setArchived($archived ? 1 : 0);
+		$before = count($this->rows);
+		$data = ['companyId' => 8, 'recipientName' => 'Sommer', 'items' => []];
+
+		foreach ([
+			'invoice' => fn () => $this->invoices->create('alice', $data),
+			'copy' => fn () => $this->invoices->duplicate($invoice, 'alice'),
+			'quote' => fn () => $this->invoices->createQuote('alice', $data),
+			'invoice from quote' => fn () => $this->invoices->convertToInvoice(70, 'alice'),
+			'quote revision' => fn () => $this->invoices->reviseQuote(70, 'alice'),
+			'order' => fn () => $this->order(['companyId' => 8]),
+			'order from quote' => fn () => $this->orders->create('alice', ['quoteId' => 70, 'orderTitle' => 'Dach']),
+			'advance' => fn () => $this->advance($id),
+			'only invoice of an order' => fn () => $this->orders->createFinal($untouched, 'alice'),
+			'series' => fn () => $this->invoices->createRecurringTemplate('alice', $data),
+			'series from invoice' => fn () => $this->invoices->createRecurringTemplateFromInvoice((int)$advance->getId(), 'alice', []),
+		] as $what => $action) {
+				$this->assertRefused($class, $message, $action);
+		}
+		$this->assertCount($before, $this->rows);
+		$this->assertSame(Invoice::QUOTE_ACCEPTED, $this->rows[70]->getQuoteStatus());
+
+		$this->invoices->commit((int)$draft->getId());
+		$this->invoices->commit($invoice);
+		$this->invoices->markPaid($invoice);
+		$this->invoices->markPaid((int)$advance->getId(), null, '100,00');
+		$this->invoices->cancel((int)$draft->getId(), 'alice');
+		$this->assertSame(Invoice::STATUS_COMMITTED, $this->rows[$invoice]->getStatus());
+		$this->orders->createFinal($id, 'alice');
+		$this->assertNotNull($this->invoices->create('alice', ['recipientName' => 'Sommer', 'items' => []])['id'], 'The first company stays free.');
 	}
 
 	public function testASettledOrderTakesNoFurtherAdvance(): void {

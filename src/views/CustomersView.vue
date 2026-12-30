@@ -14,6 +14,7 @@
 			</div>
 		</div>
 
+		<NcNoteCard v-if="multipleCompanies" type="info" :text="t('rechnungswerk', 'Kunden und Produkte gelten für alle Firmen gemeinsam.')" />
 		<NcNoteCard v-if="error" type="error" :text="error" />
 
 		<NcEmptyContent v-if="!store.loading && store.customers.length === 0"
@@ -89,6 +90,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { translate as t } from '@nextcloud/l10n'
+import { multipleCompanies } from '@/company'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'

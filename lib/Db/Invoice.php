@@ -533,6 +533,7 @@ class Invoice extends Entity implements JsonSerializable {
 	public function jsonSerialize(): array {
 		return [
 			'id' => $this->getId(),
+			'companyId' => $this->getCompanyId(),
 			'number' => $this->getNumber(),
 			'status' => $this->getStatus(),
 			'invoiceType' => $this->getInvoiceType(),

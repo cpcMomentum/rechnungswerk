@@ -4,8 +4,9 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { Invoice, InvoiceDetail } from '@/types/api'
+import { companyId } from '@/company'
 import type { InvoiceInput } from '@/api/invoices'
 import {
 	acceptQuote as apiAccept,
@@ -28,6 +29,9 @@ import {
 export const useQuoteStore = defineStore('quote', () => {
 	const quotes = ref<Invoice[]>([])
 	const loading = ref(false)
+
+	// Documents of the previous company must not stand under the new one while its list loads.
+	watch(companyId, () => { quotes.value = [] }, { flush: 'sync' })
 
 	async function fetchAll(): Promise<void> {
 		loading.value = true

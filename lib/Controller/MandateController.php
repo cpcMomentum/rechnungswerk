@@ -54,6 +54,7 @@ class MandateController extends Controller {
 		}
 		try {
 			return new DataResponse($this->mandateService->list([
+				'companyId' => $this->request->getParam('companyId'),
 				'reference' => $this->request->getParam('reference'),
 				'customerId' => $this->request->getParam('customerId'),
 				'limit' => $this->request->getParam('limit'),

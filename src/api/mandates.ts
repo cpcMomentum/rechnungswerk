@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { apiGet, apiPost } from './client'
+import { apiPost } from './client'
+import { companyGet } from '@/company'
 
 /** Die volle IBAN kommt nie beim Client an, nur ibanMasked. */
 export interface Mandate {
@@ -38,7 +39,7 @@ export interface RevokedMandate {
 }
 
 export const listMandates = (customerId: number): Promise<Mandate[]> =>
-	apiGet<Mandate[]>(`/mandates?customerId=${encodeURIComponent(String(customerId))}`)
+	companyGet<Mandate[]>(`/mandates?customerId=${encodeURIComponent(String(customerId))}`)
 
 /** Höchstzahl je Abruf; darüber hinaus grenzt die Suche ein. */
 export const USABLE_MANDATES_LIMIT = 500
@@ -50,7 +51,7 @@ export const listUsableMandates = async (customerId: number | null, search = '')
 		if (search.trim() !== '') {
 			query.set('q', search.trim())
 		}
-		return apiGet<Mandate[]>(`/mandates?${query.toString()}`)
+		return companyGet<Mandate[]>(`/mandates?${query.toString()}`)
 	}
 	const parts = await Promise.all([
 		...(customerId === null ? [] : [fetchPart({ customerId: String(customerId) })]),

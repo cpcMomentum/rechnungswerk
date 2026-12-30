@@ -12,6 +12,7 @@ namespace OCA\Rechnungswerk\Notification;
 use OCA\Rechnungswerk\AppInfo\Application;
 use OCA\Rechnungswerk\Db\RecurringRun;
 use OCA\Rechnungswerk\Exception\ErrorCode;
+use OCA\Rechnungswerk\Service\CompanyChoice;
 use OCA\Rechnungswerk\Service\EntitlementService;
 use OCA\Rechnungswerk\Service\OrderService;
 use OCA\Rechnungswerk\Service\TrialNoticeService;
@@ -229,6 +230,7 @@ class Notifier implements INotifier {
 			'sepa_export' => $l10n->t('SEPA-Lastschriften'),
 			'rw_recurring' => $l10n->t('Serienrechnungen'),
 			OrderService::FLAG => $l10n->t('Abschlagsrechnungen'),
+			CompanyChoice::FLAG => $l10n->t('weitere Firmen'),
 		];
 	}
 

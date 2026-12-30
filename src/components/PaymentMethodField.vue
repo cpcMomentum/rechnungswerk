@@ -55,6 +55,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { companyId } from '@/company'
 import { translate as t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { listUsableMandates, USABLE_MANDATES_LIMIT, type Mandate } from '@/api/mandates'
@@ -176,9 +177,12 @@ async function load() {
 	}
 }
 
-watch(() => [props.method, props.customerId] as const, (now, before) => {
-	if (before !== undefined && now[1] !== before[1]) {
+watch(() => [props.method, props.customerId, companyId.value] as const, (now, before) => {
+	if (before !== undefined && (now[1] !== before[1] || now[2] !== before[2])) {
 		preselect = true
+	}
+	if (before !== undefined && now[2] !== before[2]) {
+		mandates.value = []
 	}
 	load()
 }, { immediate: true })

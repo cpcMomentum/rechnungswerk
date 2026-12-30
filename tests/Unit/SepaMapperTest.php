@@ -81,7 +81,7 @@ class SepaMapperTest extends TestCase {
 	public function testRecentBatchesAreLimitedNewestFirst(): void {
 		$mapper = new SepaBatchMapper($this->db());
 
-		$this->assertSame([], $mapper->findRecent(100));
+		$this->assertSame([], $mapper->findRecent(100, 8));
 		$this->assertContains('orderBy:["id","DESC"]', $this->calls);
 		$this->assertContains('setMaxResults:[100]', $this->calls);
 	}
@@ -118,9 +118,9 @@ class SepaMapperTest extends TestCase {
 	public function testDueDirectDebitsSelectOnlyCollectableInvoices(): void {
 		$mapper = new InvoiceMapper($this->db());
 
-		$this->assertSame([], $mapper->findDirectDebitDue(new \DateTime('2026-12-30')));
+		$this->assertSame([], $mapper->findDirectDebitDue(new \DateTime('2026-12-30'), 8));
 		$values = array_map(static fn (array $p) => $p[0] instanceof \DateTimeInterface ? $p[0]->format('Y-m-d') : $p[0], $this->params);
-		$this->assertSame([Invoice::TYPE_INVOICE, Invoice::STATUS_COMMITTED, Invoice::PAYMENT_METHOD_DIRECT_DEBIT, 0, Invoice::DEBIT_RETURNED, '2026-12-30'], $values);
+		$this->assertSame([Invoice::TYPE_INVOICE, Invoice::STATUS_COMMITTED, Invoice::PAYMENT_METHOD_DIRECT_DEBIT, 0, Invoice::DEBIT_RETURNED, '2026-12-30', 8], $values);
 		$this->assertContains('andWhere:["paid_at IS NULL"]', $this->calls);
 		$this->assertContains('orX:["debit_status IS NULL","debit_status = :p5"]', $this->calls);
 		$this->assertContains('orderBy:["due_date","ASC"]', $this->calls);

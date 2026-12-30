@@ -184,8 +184,11 @@ class DirectDebitServiceTest extends TestCase {
 		$this->service()->applyToDraft($this->draft(), ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
 
 		$mandate->setCompanyId(8);
+		$draft = $this->draft();
+		$draft->setCompanyId(8);
 		$this->expectException(ValidationException::class);
-		$this->service()->applyToDraft($this->draft(), ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
+		$this->expectExceptionMessage('verfallen');
+		$this->service()->applyToDraft($draft, ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
 	}
 
 	public function testAnExpiredMandateCannotBeChosen(): void {
@@ -500,5 +503,19 @@ class DirectDebitServiceTest extends TestCase {
 		$this->assertSame(DirectDebitService::WARNING_DIRECT_DEBIT_RESET, $this->service()->carryOver($original, $template));
 		$this->expectException(ValidationException::class);
 		$this->service()->applyToDraft($template, ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
+	}
+
+	public function testAMandateOfAnotherCompanyCannotBeChosen(): void {
+		$mandate = $this->mandate();
+		$mandate->setCompanyId(3);
+		$this->mandates->method('find')->willReturn($mandate);
+		$draft = $this->draft();
+		$draft->setCompanyId(3);
+		$this->service()->applyToDraft($draft, ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
+		$this->assertSame(5, $draft->getMandateId());
+
+		$draft->setCompanyId(8);
+		$this->expectException(ValidationException::class);
+		$this->service()->applyToDraft($draft, ['paymentMethod' => 'sepa_dd', 'mandateId' => 5], $this->settings());
 	}
 }

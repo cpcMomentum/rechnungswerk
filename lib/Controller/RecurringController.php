@@ -52,6 +52,7 @@ class RecurringController extends Controller {
 		}
 		try {
 			return new DataResponse(array_map($this->visible(...), $this->recurringService->list([
+				'companyId' => $this->request->getParam('companyId'),
 				'status' => $this->request->getParam('status'),
 				'customerId' => $this->request->getParam('customerId'),
 				'limit' => $this->request->getParam('limit'),

@@ -6,6 +6,7 @@
 import type { InvoiceDetail, Order, OrderDetail } from '@/types/api'
 import type { InvoiceInput } from '@/api/invoices'
 import { apiDelete, apiGet, apiPatch, apiPost } from './client'
+import { companyGet, forCompany } from '@/company'
 
 export interface AdvanceInput {
 	label: string
@@ -14,13 +15,13 @@ export interface AdvanceInput {
 }
 
 export const listOrders = (): Promise<Order[]> =>
-	apiGet<Order[]>('/orders')
+	companyGet<Order[]>('/orders')
 
 export const getOrder = (id: number): Promise<OrderDetail> =>
 	apiGet<OrderDetail>(`/orders/${id}`)
 
 export const createOrder = (data: InvoiceInput | { quoteId: number, orderTitle: string }): Promise<OrderDetail> =>
-	apiPost<OrderDetail>('/orders', { data })
+	apiPost<OrderDetail>('/orders', { data: forCompany(data) })
 
 export const updateOrder = (id: number, data: InvoiceInput): Promise<OrderDetail> =>
 	apiPatch<OrderDetail>(`/orders/${id}`, { data })

@@ -17,6 +17,7 @@ use OCA\Rechnungswerk\Db\Recurring;
 use OCA\Rechnungswerk\Db\RecurringMapper;
 use OCA\Rechnungswerk\Db\RecurringRun;
 use OCA\Rechnungswerk\Db\RecurringRunMapper;
+use OCA\Rechnungswerk\Db\Settings;
 use OCA\Rechnungswerk\Exception\ErrorCode;
 use OCA\Rechnungswerk\Notification\NotificationService;
 use OCA\Rechnungswerk\Service\ApiKeyService;
@@ -31,6 +32,7 @@ use OCA\Rechnungswerk\Service\RecurringFinisher;
 use OCA\Rechnungswerk\Service\RecurringLapse;
 use OCA\Rechnungswerk\Service\RecurringRunner;
 use OCA\Rechnungswerk\Service\RecurringSchedule;
+use OCA\Rechnungswerk\Service\SettingsService;
 use OCA\Rechnungswerk\Service\RecurringSummary;
 use OCP\DB\Exception as DbException;
 use OCP\IDBConnection;
@@ -70,6 +72,9 @@ class RecurringRunnerTest extends TestCase {
 	private array $actors = [];
 	/** @var array<int, \Throwable> */
 	private array $failing = [];
+
+	private bool $tenants = true;
+	private bool $archived = false;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -118,7 +123,14 @@ class RecurringRunnerTest extends TestCase {
 
 	private function runner(string $now = '2026-03-15T10:00:00Z'): RecurringRunner {
 		$entitlements = $this->createMock(EntitlementService::class);
-		$entitlements->method('hasFeature')->with('rw_recurring')->willReturnCallback(fn (): bool => $this->flag);
+		$entitlements->method('hasFeature')->willReturnCallback(fn (string $flag): bool => $flag === 'rw_recurring' ? $this->flag : $this->tenants);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getCompany')->willReturnCallback(function (?int $id): Settings {
+			$company = new Settings();
+			$company->setOwnerUserId(SettingsService::COMPANY_KEY . ($id === 8 ? '0123456789abcdef' : ''));
+			$company->setArchived($id === 8 && $this->archived ? 1 : 0);
+			return $company;
+		});
 		$permissions = $this->createMock(PermissionService::class);
 		$permissions->method('hasAccess')->willReturnCallback(fn (string $uid): bool => $this->access[$uid] ?? false);
 		$users = $this->createMock(IUserManager::class);
@@ -135,7 +147,7 @@ class RecurringRunnerTest extends TestCase {
 		return new RecurringRunner(
 			$this->mapper, $this->runMapper, new RecurringSchedule(new RecurrenceCalculator()), $this->drafts, $this->finisher,
 			$this->audit, $this->auth, $permissions, $users, $entitlements, $this->lapse, $this->notifications,
-			$this->companyClock($now), $apiKeys, $this->db, $this->createMock(LoggerInterface::class),
+			$this->companyClock($now, null, '', [8 => 'Pacific/Kiritimati']), $settings, $apiKeys, $this->db, $this->createMock(LoggerInterface::class),
 		);
 	}
 
@@ -552,5 +564,49 @@ class RecurringRunnerTest extends TestCase {
 
 		$this->assertCount(RecurringRunner::MAX_PER_RUN, $this->runs);
 		$this->assertContains(2, array_map(static fn (RecurringRun $r): ?int => $r->getRecurringId(), $this->runs));
+	}
+
+	/** @return array<string, array{bool, bool}> */
+	public static function lockedCompanies(): array {
+		return ['without WerkPlus' => [false, false], 'archived' => [true, true]];
+	}
+
+	#[DataProvider('lockedCompanies')]
+	public function testASeriesOfALockedCompanyRunsNeitherNowNorLater(bool $tenants, bool $archived): void {
+		$this->tenants = $tenants;
+		$this->archived = $archived;
+		$this->addSeries(1);
+		$this->addSeries(2)->setCompanyId(8);
+
+		$this->runner()->run();
+		$this->assertSame([1], array_map(static fn (RecurringRun $r): int => (int)$r->getRecurringId(), $this->runs));
+		$this->assertSame('2026-04-01', $this->series[2]->getNextRunDate()->format('Y-m-d'));
+
+		$this->tenants = true;
+		$this->archived = false;
+		$this->runner()->run();
+		$this->assertCount(1, $this->runs, 'Nothing is caught up.');
+	}
+
+	public function testASeriesThatEndsWhileItsCompanyIsLockedIsAudited(): void {
+		$this->tenants = false;
+		$series = $this->addSeries(2);
+		$series->setCompanyId(8);
+		$series->setEndType(Recurring::END_DATE);
+		$series->setEndDate(new DateTime('2026-03-10', new \DateTimeZone('UTC')));
+		$this->audit->expects($this->once())->method('recordRecurring')->with(AuditEntry::RECURRING_END);
+
+		$this->runner()->run();
+
+		$this->assertSame(Recurring::STATUS_ENDED, $this->series[2]->getStatus());
+	}
+
+	public function testAnOccurrenceIsDueOnTheDayOfItsOwnCompany(): void {
+		$this->addSeries(1, '2026-03-02');
+		$this->addSeries(2, '2026-03-02')->setCompanyId(8);
+
+		$this->runner('2026-03-01T12:00:00Z')->run();
+
+		$this->assertSame([2], array_map(static fn (RecurringRun $r): int => (int)$r->getRecurringId(), $this->runs));
 	}
 }

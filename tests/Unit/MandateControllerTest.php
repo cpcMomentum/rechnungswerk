@@ -176,9 +176,9 @@ class MandateControllerTest extends TestCase {
 
 	public function testReadWithTheRightListsAndShows(): void {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getParam')->willReturnMap([['reference', null, 'M-1'], ['customerId', null, null], ['limit', null, '20'], ['offset', null, '40'], ['withoutCustomer', null, '1'], ['status', null, 'active'], ['q', null, 'muster']]);
+		$request->method('getParam')->willReturnMap([['companyId', null, '8'], ['reference', null, 'M-1'], ['customerId', null, null], ['limit', null, '20'], ['offset', null, '40'], ['withoutCustomer', null, '1'], ['status', null, 'active'], ['q', null, 'muster']]);
 		$mandates = $this->createMock(MandateService::class);
-		$mandates->expects($this->once())->method('list')->with(['reference' => 'M-1', 'customerId' => null, 'limit' => '20', 'offset' => '40', 'withoutCustomer' => '1', 'status' => 'active', 'q' => 'muster'])->willReturn([self::PRESENTED]);
+		$mandates->expects($this->once())->method('list')->with(['companyId' => '8', 'reference' => 'M-1', 'customerId' => null, 'limit' => '20', 'offset' => '40', 'withoutCustomer' => '1', 'status' => 'active', 'q' => 'muster'])->willReturn([self::PRESENTED]);
 		$mandates->method('get')->with(11)->willReturn(self::PRESENTED);
 		$controller = $this->controller($this->context('alice', machine: true, scopes: ['mandates:read']), $mandates, $request);
 
