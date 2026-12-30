@@ -588,11 +588,19 @@
 			:confirmLabel="t('rechnungswerk', 'Fortlaufend aktivieren')"
 			@close="confirmQuoteResetMode = false"
 			@confirm="applyQuoteResetMode" />
+
+		<ConfirmDialog
+			:open="editTarget !== null"
+			:name="t('rechnungswerk', 'Ungespeicherte Änderungen')"
+			:message="t('rechnungswerk', 'Deine Änderungen sind noch nicht gespeichert. Wenn du die Firma wechselst, gehen sie verloren.')"
+			:confirmLabel="t('rechnungswerk', 'Wechseln')"
+			@close="editTarget = null"
+			@confirm="editTarget !== null && editCompany(editTarget, true)" />
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { translate as t } from '@nextcloud/l10n'
 // FilePicker statt des seit NC 30 veralteten OC.dialogs (#221). Das Stylesheet
@@ -644,7 +652,7 @@ import { formatTaxRate, formatTaxRateInput, parseTaxRatePercent } from '@/utils/
 import { DEFAULT_ACCENT, textColorOn, whiteWouldFail } from '@/utils/colorUtils'
 import { previewInvoiceNumber } from '@/utils/invoiceNumber'
 import { previewFileName } from '@/utils/fileName'
-import { currentCompany, loadCompanies, multipleCompanies } from '@/company'
+import { clearDraftCheck, companyId, currentCompany, loadCompanies, multipleCompanies, setDraftCheck } from '@/company'
 import { sepaEnabled } from '@/werkplusFeatures'
 import { isSettingsSectionVisible } from '@/utils/settingsAccess'
 
@@ -794,11 +802,6 @@ watch(() => route.query.section, (section) => {
 /** The same for every company. */
 const SHARED_SECTIONS = ['firmen', 'zugriff', 'werkplus', 'apikeys', 'mcp']
 
-function editCompany(id: number) {
-	activeSection.value = 'firma'
-	router.replace({ name: 'settings', query: { company: String(id) } })
-}
-
 function goToSnippets() {
 	router.push({ name: 'text-snippets' })
 }
@@ -862,6 +865,41 @@ let searchTimer: ReturnType<typeof setTimeout> | null = null
 
 const smtpPassword = ref('')
 const imapPassword = ref('')
+
+/** Logo and archive folder are stored at once, so they are not part of what could be lost. */
+const editState = () => JSON.stringify([
+	{ ...form.value, logoFileId: null, archiveFolderId: null },
+	taxRateRows.value,
+	nextNumberInput.value,
+	smtpPassword.value,
+	imapPassword.value,
+	appAdmins.value.map(p => p.id),
+	appUsers.value.map(p => p.id),
+])
+let savedState: string | null = null
+const markSaved = () => { savedState = editState() }
+const isDirty = () => savedState !== null && editState() !== savedState
+/** For values the server already has: they must not count as unsaved, but earlier input still does. */
+function applyStored(change: () => void) {
+	const clean = !isDirty()
+	change()
+	if (clean) { markSaved() }
+}
+setDraftCheck(isDirty)
+onUnmounted(() => clearDraftCheck(isDirty))
+
+const editTarget = ref<number | null>(null)
+
+function editCompany(id: number, discard = false) {
+	if (!discard && id !== companyId.value && isDirty()) {
+		editTarget.value = id
+		return
+	}
+	editTarget.value = null
+	activeSection.value = 'firma'
+	router.replace({ name: 'settings', query: { company: String(id) } })
+}
+
 const testingSmtp = ref(false)
 const smtpTestResult = ref('')
 const smtpTestOk = ref(false)
@@ -936,9 +974,12 @@ onMounted(async () => {
 	try {
 		await store.fetch()
 		hydrate()
+		markSaved()
 		const perms = await getPermissions()
-		appAdmins.value = idsToPrincipals(perms.admins)
-		appUsers.value = idsToPrincipals(perms.users)
+		applyStored(() => {
+			appAdmins.value = idsToPrincipals(perms.admins)
+			appUsers.value = idsToPrincipals(perms.users)
+		})
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Laden fehlgeschlagen'))
 	}
@@ -1204,10 +1245,12 @@ async function onRemoveArchiveFolder() {
 	error.value = ''
 	try {
 		await deleteArchiveFolder()
-		if (form.value) {
-			form.value.archiveFolderId = null
-			form.value.archiveEnabled = false
-		}
+		applyStored(() => {
+			if (form.value) {
+				form.value.archiveFolderId = null
+				form.value.archiveEnabled = false
+			}
+		})
 		archiveFolderPath.value = null
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Zielordner konnte nicht entfernt werden.'))
@@ -1366,7 +1409,7 @@ async function onSave() {
 		// step failed so a partial save is not silently misread as "all saved".
 		try {
 			await store.save(payload)
-			await loadCompanies()
+			loadCompanies().catch(() => { /* the settings are saved, only the name in the switcher is old */ })
 		} catch (e) {
 			fail(e, t('rechnungswerk', 'Speichern der Einstellungen fehlgeschlagen.'))
 			return
@@ -1383,6 +1426,7 @@ async function onSave() {
 		smtpPassword.value = ''
 		imapPassword.value = ''
 		hydrate()
+		markSaved()
 	} finally {
 		savingPerms.value = false
 	}

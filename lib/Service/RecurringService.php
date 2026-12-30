@@ -311,6 +311,7 @@ class RecurringService {
 			if ($series->getStatus() !== Recurring::STATUS_PAUSED) {
 				throw $this->stateError($this->l10n->t('Nur eine angehaltene Serie kann fortgesetzt werden.'));
 			}
+			$this->invoices->assertNewDocumentsAllowed($series->getCompanyId());
 
 			$takenOver = $series->getPauseReason() === Recurring::PAUSE_OWNER_NO_ACCESS && $series->getOwnerUserId() !== $userId;
 			if ($takenOver) {

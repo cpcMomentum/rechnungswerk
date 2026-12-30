@@ -14,7 +14,7 @@ vi.mock('@nextcloud/vue/components/NcActions', () => ({ default: { name: 'NcActi
 vi.mock('@nextcloud/vue/components/NcActionButton', () => ({ default: { name: 'NcActionButton', template: '<button class="stub-item"><slot /></button>' } }))
 vi.mock('@nextcloud/vue/components/NcActionSeparator', () => ({ default: { name: 'NcActionSeparator', template: '<hr>' } }))
 vi.mock('@/components/ConfirmDialog.vue', () => ({
-	default: { name: 'ConfirmDialog', props: ['open'], emits: ['confirm', 'close'], template: '<button v-if="open" class="stub-confirm" @click="$emit(\'confirm\')" />' },
+	default: { name: 'ConfirmDialog', props: ['open', 'name'], emits: ['confirm', 'close'], template: '<button v-if="open" class="stub-confirm" @click="$emit(\'confirm\')" />' },
 }))
 
 import { companies, companyId, companyReload, setDraftCheck } from '@/company'
@@ -77,6 +77,18 @@ describe('CompanySwitcher', () => {
 		await wrapper.find('.stub-confirm').trigger('click')
 		expect(companyId.value).toBe(8)
 		expect(companyReload.value).toBe(before)
+	})
+
+	it('asks before unsaved settings are lost and then loads those of the other company', async () => {
+		route.name = 'settings'
+		setDraftCheck(() => true)
+		const wrapper = open()
+		const before = companyReload.value
+		await pick(wrapper, 'Immobilien')
+		expect(companyId.value).toBe(3)
+		expect(wrapper.findComponent({ name: 'ConfirmDialog' }).props('name')).toBe('Ungespeicherte Änderungen')
+		await wrapper.find('.stub-confirm').trigger('click')
+		expect([companyId.value, companyReload.value]).toEqual([8, before + 1])
 	})
 
 	it('puts archived companies last and offers the administration to admins only', () => {

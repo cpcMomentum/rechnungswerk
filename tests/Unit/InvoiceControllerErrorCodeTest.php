@@ -88,6 +88,16 @@ class InvoiceControllerErrorCodeTest extends TestCase {
 		$this->assertSame(ErrorCode::INVOICE_STATE_INVALID, $response->getData()['code']);
 	}
 
+	public function testDuplicateInAnArchivedCompanyAnswersTheReason(): void {
+		$controller = $this->controller();
+		$this->service->method('duplicate')->willThrowException(new ValidationException('Diese Firma ist archiviert.'));
+
+		$response = $controller->duplicate(7);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'Diese Firma ist archiviert.', 'code' => ErrorCode::VALIDATION_FAILED], $response->getData());
+	}
+
 	public function testUnreadableAmountIsTellableFromAMissingField(): void {
 		$unreadable = (new NumberFormatMessage($this->l10nStub()))
 			->asValidationException(new NumberFormatException('149.00', NumberFormatException::KIND_PRICE));

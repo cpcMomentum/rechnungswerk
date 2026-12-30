@@ -263,7 +263,15 @@ class InvoiceService {
 	 * @throws FeatureLockedException
 	 */
 	public function assertFollowUpAllowed(Invoice $source): void {
-		CompanyChoice::assertNewDocuments($this->settingsService->getCompany($source->getCompanyId()), $this->entitlementService, $this->l10n);
+		$this->assertNewDocumentsAllowed($source->getCompanyId());
+	}
+
+	/**
+	 * @throws ValidationException
+	 * @throws FeatureLockedException
+	 */
+	public function assertNewDocumentsAllowed(?int $companyId): void {
+		CompanyChoice::assertNewDocuments($this->settingsService->getCompany($companyId), $this->entitlementService, $this->l10n);
 	}
 
 	/**

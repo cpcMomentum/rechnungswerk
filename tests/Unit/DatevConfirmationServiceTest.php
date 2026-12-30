@@ -243,11 +243,12 @@ class DatevConfirmationServiceTest extends TestCase {
 	private array $visits = [];
 
 	/** @param array<int, ?MailAccount> $mailboxes by company id @param array<int, string> $failing */
-	private function polling(array $mailboxes, array $pending, array $failing = [], array $shared = []): DatevConfirmationService {
+	private function polling(array $mailboxes, array $pending, array $failing = [], array $shared = [], array $uploading = []): DatevConfirmationService {
 		$settings = $this->createMock(SettingsService::class);
-		$settings->method('companies')->willReturn(array_map(static function (int $id): Settings {
+		$settings->method('companies')->willReturn(array_map(static function (int $id) use ($uploading): Settings {
 			$company = new Settings();
 			$company->setId($id);
+			$company->setDatevUploadMail(in_array($id, $uploading, true) ? 'upload@datev.example' : null);
 			return $company;
 		}, array_keys($mailboxes)));
 		$settings->method('getImapConfig')->willReturnCallback(static fn (?int $id): ?MailAccount => $mailboxes[$id]);
@@ -350,5 +351,15 @@ class DatevConfirmationServiceTest extends TestCase {
 		$this->visits = [];
 		$this->polling([1 => $this->mailbox('bau'), 2 => $this->mailbox('immo')], $pending, [], ['RE-1'])->poll();
 		$this->assertSame([['bau', 'RE-1,RE-9'], ['immo', 'RE-1']], $this->visits);
+	}
+
+	public function testReceiptsOfACompanyWithoutAMailboxMayArriveInAnyOther(): void {
+		$mailboxes = [1 => $this->mailbox('bau'), 2 => null];
+		$pending = [1 => [$this->pending('RE-1'), $this->pending('RE-9')]];
+
+		$this->polling($mailboxes, $pending, [], ['RE-1'], [1, 2])->poll();
+		$this->polling($mailboxes, $pending, [], ['RE-1'], [1])->poll();
+
+		$this->assertSame([['bau', 'RE-9 whole'], ['bau', 'RE-1,RE-9']], $this->visits);
 	}
 }

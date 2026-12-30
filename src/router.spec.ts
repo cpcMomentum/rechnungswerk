@@ -54,4 +54,15 @@ describe('Firmenwechsel über die Adresse', () => {
 		expect(router.currentRoute.value.fullPath).toBe('/invoices')
 		expect(companyId.value).toBe(8)
 	})
+
+	it('behält den geöffneten Beleg im Verlauf', async () => {
+		companies.value = [{ id: 3, name: 'A', archived: false, first: true }, { id: 8, name: 'B', archived: false, first: false }]
+		companyId.value = 3
+		await router.push({ name: 'invoice-detail', params: { id: '5' } })
+		await router.push({ name: 'invoices', query: { company: '8' } })
+		const back = new Promise<void>(resolve => { const stop = router.afterEach(() => { stop(); resolve() }) })
+		router.back()
+		await back
+		expect(router.currentRoute.value.fullPath).toBe('/invoices/5')
+	})
 })

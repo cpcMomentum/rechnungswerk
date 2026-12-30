@@ -55,6 +55,7 @@ vi.mock('@nextcloud/vue/components/NcLoadingIcon', () => ({ default: { template:
 vi.mock('@nextcloud/vue/components/NcEmptyContent', () => ({ default: { props: ['name'], template: '<div class="stub-empty">{{ name }}</div>' } }))
 
 import { createPinia } from 'pinia'
+import { companies, companyId } from '@/company'
 import AdvanceDialog from '@/components/AdvanceDialog.vue'
 import AdvancePaymentDialog from '@/components/AdvancePaymentDialog.vue'
 import { formatCents } from '@/utils/money'
@@ -109,6 +110,23 @@ describe('OrderView', () => {
 	it('zeigt die vier Beträge des Auftrags', async () => {
 		const w = await show(order({ receivedNetCents: 200000, draftNetCents: 100000, remainingNetCents: 600000 }))
 		expect(w.findAll('.rw-kpi__num').map(n => n.text())).toEqual([1000000, 300000, 200000, 700000].map(c => formatCents(c)))
+	})
+
+	it('zeigt den Auftrag unter seiner eigenen Firma, aber nicht mehr nach dem Verlassen', async () => {
+		companies.value = [{ id: 3, name: 'A', archived: false, first: true }, { id: 8, name: 'B', archived: false, first: false }]
+		companyId.value = 3
+		await show(order({ companyId: 8 }))
+		expect(companyId.value).toBe(8)
+
+		let answer: (value: unknown) => void = () => {}
+		m.get.mockReturnValue(new Promise(resolve => { answer = resolve }))
+		const w = mount(OrderView, { props: { id: '7' }, global: { stubs: { RouterLink } } })
+		w.unmount()
+		answer(order({ companyId: 3 }))
+		await flushPromises()
+		expect(companyId.value).toBe(8)
+		companies.value = []
+		companyId.value = null
 	})
 
 	it('öffnet nach dem Anlegen den Entwurf und behält bei einer Ablehnung den Dialog', async () => {

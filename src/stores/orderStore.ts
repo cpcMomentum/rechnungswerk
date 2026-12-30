@@ -4,13 +4,17 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { companyId } from '@/company'
 import { listOrders } from '@/api/orders'
 import type { Order } from '@/types/api'
 
 export const useOrderStore = defineStore('order', () => {
 	const orders = ref<Order[]>([])
 	const loading = ref(false)
+
+	// Orders of the previous company must not stand under the new one while its list loads.
+	watch(companyId, () => { orders.value = [] }, { flush: 'sync' })
 
 	async function fetchAll(): Promise<void> {
 		loading.value = true

@@ -51,6 +51,14 @@
 				: isQuote
 					? t('rechnungswerk', 'Dieses Angebot ist festgeschrieben und kann nicht mehr geändert werden.')
 					: t('rechnungswerk', 'Diese Rechnung ist festgeschrieben und kann nicht mehr geändert werden.')" />
+		<NcNoteCard v-if="companyLock === 'archived'" type="warning"
+			:text="t('rechnungswerk', 'Diese Firma ist archiviert. Neue Belege sind nicht möglich.')" />
+		<NcNoteCard v-else-if="companyLock === 'werkplus'" type="info"
+			:text="t('rechnungswerk', 'Weitere Firmen gehören zu WerkPlus. Die erste Firma bleibt kostenlos.')">
+			<template #actions>
+				<WerkPlusUnlockLink />
+			</template>
+		</NcNoteCard>
 		<NcNoteCard v-if="recurringLocked" type="info"
 			:text="t('rechnungswerk', 'Serienrechnungen sind Teil von WerkPlus. Der geplante Lauf ist pausiert.')">
 			<template #actions>
@@ -524,20 +532,20 @@
 
 		<!-- Sticky actions -->
 		<div class="rw-action-bar">
-			<NcButton v-if="isOrder && !readonly" variant="primary" :disabled="saving" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
+			<NcButton v-if="isOrder && !readonly" variant="primary" :disabled="saving || saveBlocked" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
 			<template v-else-if="isRecurring">
-				<NcButton v-if="!readonly" :disabled="saving" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
+				<NcButton v-if="!readonly" :disabled="saving || saveBlocked" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
 				<NcButton v-if="recurring && canEdit" variant="error" :disabled="saving" @click="askDelete">
 					{{ t('rechnungswerk', 'Löschen') }}
 				</NcButton>
 			</template>
 			<template v-else-if="!readonly">
-				<NcButton :disabled="saving" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
-				<NcButton :disabled="saving" @click="openPreview">
+				<NcButton :disabled="saving || saveBlocked" @click="save()">{{ t('rechnungswerk', 'Speichern') }}</NcButton>
+				<NcButton :disabled="saving || saveBlocked" @click="openPreview">
 					<template #icon><EyeOutlineIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Vorschau') }}
 				</NcButton>
-				<NcButton variant="primary" :disabled="saving || advanceLocked || openAdvances.length > 0 || overpaid" @click="askFinalize">
+				<NcButton variant="primary" :disabled="saving || saveBlocked || advanceLocked || openAdvances.length > 0 || overpaid" @click="askFinalize">
 					<template #icon><LockIcon :size="20" /></template>
 					{{ t('rechnungswerk', 'Festschreiben') }}
 				</NcButton>
@@ -718,7 +726,7 @@ import RecurringModeFields from '@/components/RecurringModeFields.vue'
 import PaymentMethodField from '@/components/PaymentMethodField.vue'
 import DebitReturnDialog from '@/components/DebitReturnDialog.vue'
 import WerkPlusUnlockLink from '@/components/WerkPlusUnlockLink.vue'
-import { progressInvoicesEnabled, recurringEnabled } from '@/werkplusFeatures'
+import { companiesEnabled, progressInvoicesEnabled, recurringEnabled } from '@/werkplusFeatures'
 import { submitDebitReturn } from '@/utils/debitReturn'
 import { usePermissionStore } from '@/stores/permissionStore'
 import { customerMailFallbackBody, RECURRING_MAIL_SUBJECT } from '@/utils/customerMail'
@@ -734,7 +742,7 @@ import { useRecurringStore } from '@/stores/recurringStore'
 import { useProductStore } from '@/stores/productStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useTextSnippetStore } from '@/stores/textSnippetStore'
-import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type ContactMatch, type Customer, type InvoiceDetail, type OrderDetail, type PaymentMethod, type SnippetDocType, type TextSnippet } from '@/types/api'
+import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, QUOTE_STATUS_LABELS, type ContactMatch, type Customer, type InvoiceDetail, type OrderDetail, type PaymentMethod, type Settings, type SnippetDocType, type TextSnippet } from '@/types/api'
 import { emptyItem, itemFromInvoiceItem, type EditorItem } from '@/types/editor'
 import { formatCents, formatTaxRate, euroInputToE4 } from '@/utils/money'
 import { computeTotals, lineTotalCents } from '@/utils/invoiceCalc'
@@ -893,6 +901,7 @@ mandateId: null as number | null,
 offerFreeform: false,
 })
 const form = reactive(emptyForm())
+let customerTerm = false
 
 const TAX_EXEMPT_CASES = ['reverse_charge', 'intra_community', 'export', 'exempt_domestic']
 const taxExempt = computed(() =>
@@ -1249,6 +1258,7 @@ async function initNew(token: number = navToken) {
 	form.greeting = textSnippetStore.defaultContent(snippetDocType.value, 'opening')
 	form.extraText = textSnippetStore.defaultContent(snippetDocType.value, 'closing')
 	form.paymentTermDays = isQuote.value ? '' : (s?.defaultPaymentTermDays ?? '')
+	customerTerm = false
 
 	let source: InvoiceDetail | null = null
 	if (isRecurring.value && typeof route.query.fromInvoiceId === 'string') {
@@ -1288,9 +1298,18 @@ async function initNew(token: number = navToken) {
 
 const isNewDocument = computed(() => invoice.value === null && recurring.value === null)
 const sender = computed(() => {
+	if (!multipleCompanies.value) { return null }
 	const own = recurring.value?.companyId ?? invoice.value?.companyId
-	return multipleCompanies.value ? (companies.value.find(c => c.id === own) ?? currentCompany.value) : null
+	return own == null ? currentCompany.value : (companies.value.find(c => c.id === own) ?? null)
 })
+const companyLock = computed<'archived' | 'werkplus' | null>(() => {
+	const company = isNewDocument.value && !props.id ? sender.value : null
+	if (company?.archived) { return 'archived' }
+	return company && !company.first && !companiesEnabled() ? 'werkplus' : null
+})
+/** Until the settings of the new company are here, the draft still carries those of the old one. */
+const switchPending = ref(false)
+const saveBlocked = computed(() => switchPending.value || companyLock.value !== null)
 const senderDetail = computed(() => {
 	const s = settingsStore.settings
 	if (!s || s.id !== sender.value?.id) { return '' }
@@ -1316,25 +1335,50 @@ onUnmounted(() => {
 	navToken++
 })
 
+/** A company without VAT sets every line to 0 %, so the rates before that are kept here. */
+const ratesWithVat = new WeakMap<EditorItem, number>()
+
+function exchangeTaxRates(before: Settings | null, after: Settings | null) {
+	if (!after || after.smallBusiness) { return }
+	for (const item of items.value) {
+		const unused = item.name.trim() === '' && item.description.trim() === ''
+		if (before?.smallBusiness) {
+			const productRate = productStore.products.find(p => p.id === item.productId)?.defaultTaxRateBp
+			item.taxRateBp = (unused ? undefined : ratesWithVat.get(item) ?? productRate) ?? after.defaultTaxRateBp
+		} else if (unused && item.taxRateBp === before?.defaultTaxRateBp) {
+			item.taxRateBp = after.defaultTaxRateBp
+		}
+	}
+}
+
 // A started new document keeps its content; only what came from the other company is exchanged.
 watch(companyId, async () => {
 	if (!isNewDocument.value || props.id || !formReady.value) { return }
 	const before = settingsStore.settings
 	form.mandateId = null
+	if (!before?.smallBusiness) {
+		items.value.forEach(item => ratesWithVat.set(item, item.taxRateBp))
+	}
+	switchPending.value = true
 	try {
 		await settingsStore.fetch()
 	} catch (e) {
 		fail(e, t('rechnungswerk', 'Laden fehlgeschlagen'))
 		return
 	}
+	switchPending.value = false
 	const after = settingsStore.settings
-	if (!isQuote.value && form.paymentTermDays === (before?.defaultPaymentTermDays ?? '')) {
+	exchangeTaxRates(before, after)
+	if (!isQuote.value && !customerTerm && form.paymentTermDays === (before?.defaultPaymentTermDays ?? '')) {
 		form.paymentTermDays = after?.defaultPaymentTermDays ?? ''
 	}
-	for (const [field, key] of [['sellerContactPerson', 'contactPerson'], ['sellerContactPhone', 'contactPhone'], ['sellerContactEmail', 'contactEmail'], ['taxExemptionReason', 'exemptDomesticReasonDefault']] as const) {
-		if (form[field] !== '' && form[field] === before?.[key]) {
+	for (const [field, key] of [['sellerContactPerson', 'contactPerson'], ['sellerContactPhone', 'contactPhone'], ['sellerContactEmail', 'contactEmail']] as const) {
+		if (form[field] === (before?.[key] ?? '')) {
 			form[field] = after?.[key] ?? ''
 		}
+	}
+	if (form.taxExemptionReason !== '' && form.taxExemptionReason === before?.exemptDomesticReasonDefault) {
+		form.taxExemptionReason = after?.exemptDomesticReasonDefault ?? ''
 	}
 })
 
@@ -1450,6 +1494,7 @@ function onCustomerSelect(c: Customer) {
 	// Customer default carries over to the invoice header (per-line tax stays per item).
 	if (c.defaultPaymentTermDays != null) {
 		form.paymentTermDays = c.defaultPaymentTermDays
+		customerTerm = true
 	}
 }
 

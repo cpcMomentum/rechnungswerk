@@ -196,7 +196,7 @@ class ImapClient {
 	 *
 	 * @return array{raw: string, literals: string[]}
 	 */
-	private function command(string $command): array {
+	private function command(#[\SensitiveParameter] string $command): array {
 		if ($this->stream === null) {
 			throw new ImapException('IMAP: nicht verbunden');
 		}

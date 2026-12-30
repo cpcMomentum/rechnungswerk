@@ -546,6 +546,20 @@ class RecurringServiceTest extends TestCase {
 		$this->service->resume(9, 'alice', true);
 	}
 
+	public function testASeriesOfALockedCompanyStaysPaused(): void {
+		$this->current = $this->series(['status' => Recurring::STATUS_PAUSED]);
+		$this->current->setCompanyId(8);
+		$this->invoices->expects($this->once())->method('assertNewDocumentsAllowed')->with(8)
+			->willThrowException(new FeatureLockedException('locked', 'tenants', ErrorCode::COMPANY_FEATURE_LOCKED));
+
+		try {
+			$this->service->resume(9, 'alice', true);
+			$this->fail('The next run would drop its occurrences.');
+		} catch (FeatureLockedException) {
+			$this->assertSame(Recurring::STATUS_PAUSED, $this->current->getStatus());
+		}
+	}
+
 	public function testScheduleChangeWithoutRunsStartsAtTheNextFutureOccurrence(): void {
 		$this->current = $this->series();
 		$this->invoices->method('updateRecurringTemplate')->willReturn(['id' => 11]);

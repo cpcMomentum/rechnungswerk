@@ -66,6 +66,12 @@ describe('CompaniesSection', () => {
 		expect(wrapper.text()).toContain('Die erste Firma bleibt kostenlos.')
 	})
 
+	it('names the company in its buttons', () => {
+		companies.value = [A, B, { ...B, id: 9, name: 'Alt GmbH', archived: true }]
+		const labels = mount(CompaniesSection).findAll('button').map(b => b.attributes('aria-label'))
+		expect(labels).toEqual(expect.arrayContaining([`${B.name} archivieren`, 'Alt GmbH wieder öffnen']))
+	})
+
 	it('archives only further companies, after asking', async () => {
 		const wrapper = mount(CompaniesSection)
 		expect(wrapper.findAll('button').filter(b => b.text() === 'Archivieren')).toHaveLength(1)

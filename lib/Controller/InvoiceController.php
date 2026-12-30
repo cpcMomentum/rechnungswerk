@@ -301,6 +301,8 @@ class InvoiceController extends Controller {
 			return new DataResponse($this->invoiceService->duplicate($id, $this->actingUserId()), Http::STATUS_CREATED);
 		} catch (FeatureLockedException $e) {
 			return $this->locked($e);
+		} catch (ValidationException $e) {
+			return $this->fail($e, ErrorCode::VALIDATION_FAILED, Http::STATUS_BAD_REQUEST);
 		} catch (NotFoundException $e) {
 			return $this->fail($e, ErrorCode::INVOICE_NOT_FOUND, Http::STATUS_NOT_FOUND);
 		} catch (IllegalStateException $e) {

@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 const mocks = vi.hoisted(() => ({
 	route: { name: 'recurring-detail', query: {} as Record<string, string> },
@@ -43,7 +43,7 @@ reject: vi.fn(),
 convert: vi.fn(),
 revise: vi.fn(),
 	},
-	product: { products: [], fetchAll: vi.fn(async () => {}) },
+	product: { products: [] as Array<{ id: number, defaultTaxRateBp: number }>, fetchAll: vi.fn(async () => {}) },
 	settings: { settings: { today: '2026-12-21', smallBusiness: false, datevUploadMail: null as string | null } as Record<string, unknown>, fetch: vi.fn(async () => {}) },
 	snippets: {
 		ensureLoaded: vi.fn(async () => {}),
@@ -53,6 +53,7 @@ defaultContent: vi.fn(() => ''),
 	permission: { info: { canEdit: true } },
 	recurringEnabled: { value: true },
 	progressEnabled: { value: true },
+	companiesEnabled: { value: true },
 	orders: { get: vi.fn(), create: vi.fn(), update: vi.fn() },
 }))
 vi.mock('@/api/orders', () => ({ getOrder: mocks.orders.get, createOrder: mocks.orders.create, updateOrder: mocks.orders.update }))
@@ -70,7 +71,7 @@ vi.mock('@/stores/productStore', () => ({ useProductStore: () => mocks.product }
 vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => mocks.settings }))
 vi.mock('@/stores/textSnippetStore', () => ({ useTextSnippetStore: () => mocks.snippets }))
 vi.mock('@/stores/permissionStore', () => ({ usePermissionStore: () => mocks.permission }))
-vi.mock('@/werkplusFeatures', () => ({ recurringEnabled: () => mocks.recurringEnabled.value, progressInvoicesEnabled: () => mocks.progressEnabled.value }))
+vi.mock('@/werkplusFeatures', () => ({ recurringEnabled: () => mocks.recurringEnabled.value, progressInvoicesEnabled: () => mocks.progressEnabled.value, companiesEnabled: () => mocks.companiesEnabled.value }))
 vi.mock('@/components/WerkPlusUnlockLink.vue', () => ({
 	default: { template: '<a class="stub-unlock" href="https://werkwolke.de/preis?app=rechnungswerk">Mit WerkPlus freischalten</a>' },
 }))
@@ -237,6 +238,11 @@ const settingsOf = (id: number) => ({
 	exemptDomesticReasonDefault: id === 8 ? 'Steuerfrei § 4 Nr. 12' : 'Steuerfrei § 4 Nr. 9',
 })
 type Editor = Awaited<ReturnType<typeof mountEditor>>
+enableAutoUnmount(afterEach)
+
+interface Row { productId?: number | null, name: string, description: string, taxRateBp: number }
+const rowsOf = (wrapper: Editor) => (wrapper.vm as unknown as { items: Row[] }).items
+const saveButton = (wrapper: Editor) => wrapper.findAll('.stub-button').find(b => b.text() === 'Speichern')!
 const formOf = (wrapper: Editor) => (wrapper.vm as unknown as { form: Record<string, unknown> }).form
 
 describe('InvoiceEditorView with several companies', () => {
@@ -244,6 +250,7 @@ describe('InvoiceEditorView with several companies', () => {
 		vi.clearAllMocks()
 		companies.value = [A, B]
 		companyId.value = 3
+		mocks.companiesEnabled.value = true
 		mocks.route.name = 'invoice-new'
 		mocks.route.query = {}
 		mocks.settings.settings = settingsOf(3)
@@ -280,6 +287,102 @@ describe('InvoiceEditorView with several companies', () => {
 		await flushPromises()
 
 		expect(form).toMatchObject({ paymentTermDays: 7, sellerContactPerson: 'Kim Muster' })
+	})
+
+	it('keeps the term agreed with the customer even if it equals the default of the old company', async () => {
+		const wrapper = await mountEditor({})
+		wrapper.findComponent({ name: 'CustomerPicker' }).vm.$emit('select', { id: 7, name: 'Familie Sommer', defaultPaymentTermDays: 14 })
+
+		companyId.value = 8
+		await flushPromises()
+
+		expect(formOf(wrapper).paymentTermDays).toBe(14)
+	})
+
+	it('fills in the contact the old company did not have, but not one that was removed', async () => {
+		mocks.settings.settings = { ...settingsOf(3), contactPerson: null, contactPhone: '030 1' }
+		mocks.settings.fetch.mockImplementation(async () => {
+			mocks.settings.settings = companyId.value === 8
+				? { ...settingsOf(8), contactPhone: '0331 2' }
+				: { ...settingsOf(3), contactPerson: null, contactPhone: '030 1' }
+		})
+		const wrapper = await mountEditor({})
+		formOf(wrapper).sellerContactPhone = ''
+
+		companyId.value = 8
+		await flushPromises()
+
+		expect(formOf(wrapper)).toMatchObject({ sellerContactPerson: 'Büro Potsdam', sellerContactPhone: '' })
+	})
+
+	it('brings the tax rates back after a company without VAT', async () => {
+		const small = (id: number) => ({ ...settingsOf(id), smallBusiness: id === 8, defaultTaxRateBp: 1900 })
+		mocks.settings.settings = small(3)
+		mocks.settings.fetch.mockImplementation(async () => { mocks.settings.settings = small(companyId.value!) })
+		const wrapper = await mountEditor({})
+		mocks.product.products = [{ id: 4, defaultTaxRateBp: 700 }]
+		const row = rowsOf(wrapper)[0]
+		Object.assign(row, { name: 'Buch', taxRateBp: 700 })
+
+		companyId.value = 8
+		await flushPromises()
+		row.taxRateBp = 0
+		rowsOf(wrapper).push({ ...row, name: 'Neu bei der anderen Firma' }, { ...row, name: 'Produkt', productId: 4 })
+		companyId.value = 3
+		await flushPromises()
+
+		expect(rowsOf(wrapper).map(r => r.taxRateBp)).toEqual([700, 1900, 700])
+	})
+
+	it('gives an unused line the default rate of the new company', async () => {
+		const rate = (id: number) => ({ ...settingsOf(id), defaultTaxRateBp: id === 8 ? 700 : 1900 })
+		mocks.settings.settings = rate(3)
+		mocks.settings.fetch.mockImplementation(async () => { mocks.settings.settings = rate(companyId.value!) })
+		const wrapper = await mountEditor({})
+		rowsOf(wrapper).splice(0, 1, { ...rowsOf(wrapper)[0], name: 'Beratung', taxRateBp: 1900 }, { ...rowsOf(wrapper)[0], name: '', description: '', taxRateBp: 1900 })
+
+		companyId.value = 8
+		await flushPromises()
+
+		expect(rowsOf(wrapper).map(r => r.taxRateBp)).toEqual([1900, 700])
+	})
+
+	it('cannot be saved for the new company while the data of the old one is still in it', async () => {
+		const wrapper = await mountEditor({})
+		mocks.settings.fetch.mockRejectedValueOnce(new Error('offline'))
+
+		companyId.value = 8
+		await flushPromises()
+		expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+
+		companyId.value = 3
+		await flushPromises()
+		expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
+	})
+
+	it.each([
+		['archived', { ...B, archived: true }, true, 'Diese Firma ist archiviert. Neue Belege sind nicht möglich.'],
+		['locked', B, false, 'Weitere Firmen gehören zu WerkPlus. Die erste Firma bleibt kostenlos.'],
+	])('says at once that a company is %s', async (_case, company, enabled, text) => {
+		companies.value = [A, company]
+		companyId.value = 8
+		mocks.companiesEnabled.value = enabled
+		const wrapper = await mountEditor({})
+
+		expect(wrapper.text()).toContain(text)
+		expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+
+		companyId.value = 3
+		await flushPromises()
+		expect(wrapper.text()).not.toContain(text)
+	})
+
+	it('names no sender when the company of the document is not in the list', async () => {
+		mocks.route.name = 'invoice-detail'
+		mocks.invoice.get.mockResolvedValue({ ...invoiceDraft(), companyId: 99 })
+		const wrapper = await mountEditor({ id: '3' })
+
+		expect(wrapper.find('[data-test="sender"]').exists()).toBe(false)
 	})
 
 	it('still protects the draft after the view was replaced by a new one', async () => {

@@ -48,11 +48,14 @@ class DatevConfirmationService {
 	 */
 	public function poll(): array {
 		$companies = [];
+		$withoutMailbox = [];
 		foreach ($this->settingsService->companies() as $company) {
 			$id = (int)$company->getId();
 			$cfg = $this->settingsService->getImapConfig($id);
 			if ($cfg !== null) {
 				$companies[$id] = [$company, $cfg];
+			} elseif (trim((string)$company->getDatevUploadMail()) !== '') {
+				$withoutMailbox[] = $id;
 			}
 		}
 		if ($companies === []) {
@@ -62,6 +65,8 @@ class DatevConfirmationService {
 		$failure = null;
 		foreach ($companies as $id => [$company, $cfg]) {
 			$sharing = array_keys(array_filter($companies, static fn (array $other): bool => self::sameMailbox($cfg, $other[1])));
+			// Nobody reads their receipts, so these may arrive in any of the mailboxes.
+			$sharing = array_merge($sharing, $withoutMailbox);
 			try {
 				foreach ($this->pollCompany($id, $cfg, $company->getImapCleanup() === 1, $sharing) as $key => $count) {
 					$total[$key] = ($total[$key] ?? 0) + $count;
@@ -85,7 +90,7 @@ class DatevConfirmationService {
 	}
 
 	/**
-	 * @param int[] $sharing companies reading the same mailbox
+	 * @param int[] $sharing companies whose receipts may be in this mailbox
 	 * @return array{pending: int, messages?: int, matched?: int}
 	 */
 	private function pollCompany(int $companyId, MailAccount $cfg, bool $cleanup, array $sharing): array {
@@ -214,7 +219,7 @@ class DatevConfirmationService {
 	 *
 	 * @param array<string, Invoice> $byMsgId  normalized message-id → invoice
 	 * @param array<string, Invoice> $byNumber invoice number → invoice
-	 * @param bool $shared several companies read this mailbox, so the number of one may be part of another's
+	 * @param bool $shared receipts of several companies may be here, so the number of one may be part of another's
 	 */
 	public static function resolve(string $inReplyTo, string $subject, string $body, array $byMsgId, array $byNumber, ?\DateTimeInterface $repliedAt = null, bool $shared = false): ?Invoice {
 		$norm = self::normalizeId($inReplyTo);

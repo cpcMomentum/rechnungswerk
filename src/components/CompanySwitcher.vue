@@ -25,8 +25,10 @@
 			</NcActionButton>
 		</NcActions>
 		<ConfirmDialog :open="target !== null"
-			:name="t('rechnungswerk', 'Firma wechseln?')"
-			:message="t('rechnungswerk', 'Der Entwurf wird dann ein Beleg von „{name}“, mit Briefkopf, Bankverbindung und Nummer dieser Firma.', { name: target ? nameOf(target) : '' }, undefined, { escape: false })"
+			:name="inSettings ? t('rechnungswerk', 'Ungespeicherte Änderungen') : t('rechnungswerk', 'Firma wechseln?')"
+			:message="inSettings
+				? t('rechnungswerk', 'Deine Änderungen sind noch nicht gespeichert. Wenn du die Firma wechselst, gehen sie verloren.')
+				: t('rechnungswerk', 'Der Entwurf wird dann ein Beleg von „{name}“, mit Briefkopf, Bankverbindung und Nummer dieser Firma.', { name: target ? nameOf(target) : '' }, undefined, { escape: false })"
 			:confirmLabel="t('rechnungswerk', 'Wechseln')"
 			@close="target = null" @confirm="confirmed" />
 	</div>
@@ -58,6 +60,7 @@ const LIST_OF: Record<string, string> = {
 const route = useRoute()
 const router = useRouter()
 const target = ref<Company | null>(null)
+const inSettings = computed(() => route.name === 'settings')
 const sorted = computed(() => [...companies.value].sort((a, b) => Number(a.archived) - Number(b.archived)))
 
 const nameOf = (company: Company): string => company.name || t('rechnungswerk', 'Firma ohne Namen')
@@ -79,7 +82,7 @@ function choose(company: Company) {
 
 function confirmed() {
 	if (target.value !== null) {
-		adoptCompany(target.value.id)
+		(inSettings.value ? selectCompany : adoptCompany)(target.value.id)
 	}
 	target.value = null
 }

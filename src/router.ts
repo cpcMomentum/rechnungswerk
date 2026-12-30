@@ -63,7 +63,7 @@ router.beforeEach((to) => {
 	wanted = Number(to.query.company)
 	const query = { ...to.query }
 	delete query.company
-	return { path: to.path, query, replace: true }
+	return { path: to.path, query }
 })
 router.afterEach((_to, _from, failure) => {
 	if (wanted !== null && !isNavigationFailure(failure, NavigationFailureType.aborted)) {

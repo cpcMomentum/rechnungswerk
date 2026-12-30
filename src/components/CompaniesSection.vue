@@ -13,7 +13,11 @@
 					<NcButton :aria-label="t('rechnungswerk', '{name} bearbeiten', { name: company.name }, undefined, { escape: false })" @click="edit(company)">
 						{{ t('rechnungswerk', 'Bearbeiten') }}
 					</NcButton>
-					<NcButton v-if="!company.first" variant="tertiary" :disabled="busy" @click="company.archived ? archive(company, false) : (target = company)">
+					<NcButton v-if="!company.first" variant="tertiary" :disabled="busy"
+						:aria-label="company.archived
+							? t('rechnungswerk', '{name} wieder öffnen', { name: company.name }, undefined, { escape: false })
+							: t('rechnungswerk', '{name} archivieren', { name: company.name }, undefined, { escape: false })"
+						@click="company.archived ? archive(company, false) : (target = company)">
 						{{ company.archived ? t('rechnungswerk', 'Wieder öffnen') : t('rechnungswerk', 'Archivieren') }}
 					</NcButton>
 				</div>
